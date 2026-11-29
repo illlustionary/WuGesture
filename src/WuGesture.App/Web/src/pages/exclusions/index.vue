@@ -29,7 +29,7 @@ function toggleDisableEdgeActions(application) {
       <IconActionButton
         icon="add"
         label="添加程序"
-        class="exclusion-add-button"
+        variant="filled"
         @click="exclusionsStore.openExcludedApplicationPicker()"
       />
     </template>
@@ -104,11 +104,6 @@ function toggleDisableEdgeActions(application) {
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-medium);
   background: var(--md-sys-color-surface-container-lowest);
-}
-
-:deep(.exclusion-add-button) {
-  width: 36px;
-  height: 36px;
 }
 
 .rules-panel {

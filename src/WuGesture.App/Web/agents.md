@@ -42,7 +42,8 @@ Stage 2 introduced a self-built control kit; new code should use these component
 - `src/components/ui/AppButton.vue`: filled/tonal/outlined/text/danger button, `md` (40) and `sm` (32) sizes, `leading` slot for an 18px icon.
 - `src/components/ui/AppChip.vue`: 32-high, 8-radius chip with `selected` / `disabled` / `removable` (emits `remove`).
 - `src/components/ui/AppDivider.vue`: 1px `outlineVariant` divider with `inset` / `vertical`.
-- `src/components/ui/IconActionButton.vue`: 36×36 icon button (`icon` / `label` / `tone` / `color` / `showTooltip`); `inheritAttrs: false` so class, `disabled` and `@click` land on the inner `<button>`.
+- `src/components/ui/IconActionButton.vue`: 36×36 icon button (`icon` / `label` / `tone` / `color` / `showTooltip` / `variant`); `variant` supports `standard` (default, transparent), `filled` (primary container) and `tonal` (`surfaceContainerHighest`); `inheritAttrs: false` so class, `disabled` and `@click` land on the inner `<button>`.
+  - Add-button convention: page- and section-level “add” actions use `variant="filled"`; inline form additions use `variant="tonal"`; the sidebar “新增” control keeps `standard`. Do not use the legacy `.primary-button` / `.secondary-button` text-button classes on `IconActionButton`; they only look correct because of scoped overrides.
 - `src/components/ui/HoverBubble.vue`: MD3 plain tooltip (`inverseSurface`, 4 radius, no arrow), 500ms delay, also shown on keyboard `focus-visible`; root node is always `.hover-bubble-trigger`.
 - `src/components/form/BaseInput.vue`: Filled Text Field (48 high, 8 top radius, 2px primary bottom border on focus), still a single `<input>`; `type=color/range` keep the native styling.
 - `src/components/form/CustomSelect.vue`: Exposed Dropdown, 48-high trigger, 4-radius menu, 48-high items, selected item uses `secondaryContainer` plus a check icon; keeps `modelValue` / `value`, keyboard navigation and Teleport.

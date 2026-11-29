@@ -219,7 +219,7 @@ function resetChips() {
         <IconActionButton
           icon="add"
           label="添加规则"
-          class="primary-button"
+          variant="filled"
         />
         <IconActionButton
           icon="delete"
@@ -229,8 +229,7 @@ function resetChips() {
         <IconActionButton
           icon="test"
           label="悬停可看气泡提示"
-          class="secondary-button"
-          color="var(--md-sys-color-primary)"
+          variant="tonal"
         />
         <span class="md3-preview__hint">鼠标悬停或 Tab 聚焦图标按钮查看 Tooltip</span>
       </div>

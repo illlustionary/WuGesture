@@ -21,7 +21,7 @@ rulesStore.setActiveScope(scopeKind)
       <IconActionButton
         icon="add"
         label="添加规则"
-        class="primary-button"
+        variant="filled"
         @click="rulesStore.openAddRule(scopeKind)"
       />
     </template>

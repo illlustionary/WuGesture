@@ -223,7 +223,7 @@ function emitRename(rule: RuleRow, event: Event) {
         class="gesture-table__empty empty-state empty-state--compact"
       >
         <strong>还没有手势规则</strong>
-        <span>点击右上角“添加手势”创建第一条规则，支持方向手势、方向 + 滚轮修饰、快捷键和窗口控制。</span>
+        <span>点击右上角的添加按钮创建第一条规则，支持方向手势、方向 + 滚轮修饰、快捷键和窗口控制。</span>
       </div>
     </div>
   </div>

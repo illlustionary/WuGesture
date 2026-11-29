@@ -63,7 +63,7 @@ function addApplication() {
             <IconActionButton
               icon="add"
               label="添加程序"
-              class="secondary-button"
+              variant="filled"
               @click="addApplication"
             />
           </template>
@@ -97,7 +97,7 @@ function addApplication() {
             <IconActionButton
               icon="add"
               label="添加手势"
-              class="primary-button"
+              variant="filled"
               @click="editor.openAddRule(scopeKind)"
             />
           </template>

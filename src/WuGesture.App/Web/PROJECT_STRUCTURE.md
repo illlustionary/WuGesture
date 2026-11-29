@@ -77,7 +77,7 @@ src
 - `src\theme\palettes.ts`：8 套预设 seed 色板（蓝/青/绿/紫/粉/橙/红/灰）与默认色 `#529EF1`；保存色值而非索引。
 - `src\theme\scheme.ts`：MD3 配色引擎，封装 `@material/material-color-utilities`，以 seed + 变体生成浅/深两套完整角色色板；负责颜色/枚举归一化、Windows 强调色可用性判断与回退，以及标题栏 `surface` / `onSurface` 派生。`scheme.test.ts` 覆盖确定性、变体和标题栏派生；`contrast.test.ts` 用 WCAG 2.1 公式对 8 套预设 × 浅/深色的正文（≥4.5）、图形（≥3）、装饰（≥1.5）配对做矩阵断言，并对浅色 `outline-variant` / `surface-container` 的 1.46–1.47 已知差距做双向校验；同时通过 `virtual:raw-source` 读取 `_color.scss` 里固定的 `success` / `warning` 扩展角色，断言 `on-*` 配对、关于页状态文字和 Snackbar 图标（`success-container` 等）的对比度。
 - `src\theme\applyScheme.ts`：把生成的色板注入 `<style id="md-scheme">`（同时写入 `:root` 与 `[data-theme='dark']`），用 `localStorage` 缓存首屏色板和明暗模式（两个独立键），挂载前先套用上次模式；之后只切换 `data-theme` 完成明暗模式切换。`applyScheme(input, { cache: false })` 供取色器逐帧预览使用，只替换样式文本、不写缓存；`setThemeMode` 在 `data-theme` 已经是目标值时直接返回，避免拖动时重复写属性和缓存。
-- `src\types\ui.ts`：基础控件的共享类型契约（`SelectOption`、`SelectOptionValue`、`ButtonVariant`、`ButtonSize`、`ChipVariant`）。
+- `src\types\ui.ts`：基础控件的共享类型契约（`SelectOption`、`SelectOptionValue`、`ButtonVariant`、`IconButtonVariant`、`ButtonSize`、`ChipVariant`）。
 
 ## MD3 Base Controls
 
@@ -86,7 +86,7 @@ src
 - `src\components\ui\AppButton.vue`：MD3 按钮，`variant` 支持 `filled` / `tonal` / `outlined` / `text` / `danger`，`size` 支持 `md`（40）/ `sm`（32），`leading` 插槽放 18px 图标。
 - `src\components\ui\AppChip.vue`：高 32、8 圆角的 Chip，支持 `selected` / `disabled` / `removable`（`remove` 事件）。
 - `src\components\ui\AppDivider.vue`：1px `outlineVariant` 分割线，支持 `inset` / `vertical`。
-- `src\components\ui\IconActionButton.vue`：36×36 图标按钮，`icon` / `label` / `tone` / `color` / `showTooltip`；`inheritAttrs: false`，class、`disabled`、`@click` 直接落到内部 `<button>`。
+- `src\components\ui\IconActionButton.vue`：36×36 图标按钮，`icon` / `label` / `tone` / `color` / `showTooltip` / `variant`；`variant` 支持 `standard`（默认，透明）、`filled`（primary 容器）和 `tonal`（`surfaceContainerHighest`）；`inheritAttrs: false`，class、`disabled`、`@click` 直接落到内部 `<button>`。页面/区段级“添加”统一用 `filled`，表单内联“添加”用 `tonal`，侧栏“新增”保持 `standard`；不要在 `IconActionButton` 上继续使用 `.primary-button` / `.secondary-button` 等文字按钮类。
 - `src\components\ui\HoverBubble.vue`：MD3 plain tooltip，`inverseSurface` + 4 圆角、无箭头，延迟 500ms，`pointerenter` 与键盘 `focus-visible` 都会显示；根节点固定为 `.hover-bubble-trigger`。
 - `src\components\form\BaseInput.vue`：Filled Text Field（高 48、顶角 8、聚焦 2px primary 底边），仍是单根 `<input>`；`type=color/range` 交回全局原生样式。
 - `src\components\form\CustomSelect.vue`：Exposed Dropdown，触发器 48、菜单圆角 4、项高 48、选中项 `secondaryContainer` + 勾选；保留 `modelValue` / `value` 双入口、键盘导航和 Teleport。

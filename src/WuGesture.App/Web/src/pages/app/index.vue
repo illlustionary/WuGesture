@@ -133,7 +133,7 @@ const orderedCategories = computed({
             <IconActionButton
               icon="add"
               label="添加手势"
-              class="primary-button"
+              variant="filled"
               @click="editor.openAddRule(scopeKind)"
             />
           </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { IconButtonVariant } from '@/types/ui'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import HoverBubble from '@/components/ui/HoverBubble.vue'
 
@@ -13,11 +14,13 @@ withDefaults(
     tone?: string
     color?: string
     showTooltip?: boolean
+    variant?: IconButtonVariant
   }>(),
   {
     tone: 'neutral',
     color: '',
-    showTooltip: true
+    showTooltip: true,
+    variant: 'standard'
   }
 )
 </script>
@@ -34,6 +37,7 @@ withDefaults(
       :aria-label="label"
       :class="[icon]"
       :data-tone="tone"
+      :data-variant="variant"
       :style="{ color }"
     >
       <AppIcon
@@ -96,12 +100,12 @@ withDefaults(
     color: var(--md-sys-color-on-surface-variant);
   }
 
-  &.primary-button {
+  &[data-variant='filled'] {
     background: var(--md-sys-color-primary);
     color: var(--md-sys-color-on-primary);
   }
 
-  &.secondary-button {
+  &[data-variant='tonal'] {
     background: var(--md-sys-color-surface-container-highest);
     color: var(--md-sys-color-on-surface);
   }

@@ -89,7 +89,8 @@ function removeArgument(index) {
         <IconActionButton
           icon="add"
           label="选择文件或程序"
-          class="secondary-button gesture-rule-program-fields__add-button"
+          variant="tonal"
+          class="gesture-rule-program-fields__add-button"
           @click="emit('select-program')"
         />
       </div>
@@ -111,7 +112,8 @@ function removeArgument(index) {
           <IconActionButton
             icon="add"
             label="添加运行参数"
-            class="secondary-button gesture-rule-program-fields__add-button"
+            variant="tonal"
+            class="gesture-rule-program-fields__add-button"
             @click="addArgument"
           />
         </div>

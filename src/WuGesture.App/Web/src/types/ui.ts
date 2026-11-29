@@ -10,6 +10,8 @@ export interface SelectOption {
 
 export type ButtonVariant = 'filled' | 'tonal' | 'outlined' | 'text' | 'danger'
 
+export type IconButtonVariant = 'standard' | 'filled' | 'tonal'
+
 export type ButtonSize = 'md' | 'sm'
 
 export type ChipVariant = 'assist' | 'filter' | 'input'
