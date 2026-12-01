@@ -140,6 +140,75 @@ public sealed class GestureConfigMapperTests
     }
 
     [Fact]
+    public void ToRules_MapsModifierButtonsAndRemovesTheTrigger()
+    {
+        var config = new GestureConfig
+        {
+            Rules =
+            [
+                new GestureRuleConfig
+                {
+                    MouseButton = GestureConfigContract.MouseButtons.Middle,
+                    ModifierButtons = ["right", "left", "middle", "left", "unknown"],
+                    Pattern = ["Up"],
+                    Action = new GestureActionConfig
+                    {
+                        Type = GestureConfigContract.ActionTypes.Hotkey,
+                        Keys = ["Control", "C"]
+                    }
+                }
+            ]
+        };
+
+        var rule = Assert.Single(GestureConfigMapper.ToRules(config));
+
+        Assert.Equal(GestureMouseButton.Middle, rule.MouseButton);
+        Assert.Equal(GestureModifierButtons.Left | GestureModifierButtons.Right, rule.ModifierButtons);
+    }
+
+    [Fact]
+    public void FromRules_WritesModifierButtonsInFixedOrder()
+    {
+        var rule = new GestureRule(
+            [GestureDirection.Up],
+            "global",
+            "Test",
+            new HotkeyAction([Keys.Control, Keys.C]))
+        {
+            ModifierButtons = GestureModifierButtons.Middle | GestureModifierButtons.Left
+        };
+
+        var config = GestureConfigMapper.FromRules([rule]);
+
+        Assert.Equal(["left", "middle"], config.Rules[0].ModifierButtons);
+    }
+
+    [Fact]
+    public void ToRules_FallsBackToRightForLeftOrUnknownTriggerButtons()
+    {
+        var config = new GestureConfig
+        {
+            Rules =
+            [
+                new GestureRuleConfig
+                {
+                    MouseButton = GestureConfigContract.MouseButtons.Left,
+                    Pattern = ["Up"],
+                    Action = new GestureActionConfig
+                    {
+                        Type = GestureConfigContract.ActionTypes.Hotkey,
+                        Keys = ["Escape"]
+                    }
+                }
+            ]
+        };
+
+        var rule = Assert.Single(GestureConfigMapper.ToRules(config));
+
+        Assert.Equal(GestureMouseButton.Right, rule.MouseButton);
+    }
+
+    [Fact]
     public void FromRules_PreservesScopeButtonAndHotkey()
     {
         var rule = new GestureRule(

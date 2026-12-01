@@ -12,7 +12,7 @@ public sealed class GestureInputCaptureTests
     {
         var capture = new GestureInputCapture(_ => true);
         var started = new List<(Point Location, GestureInputButton Button)>();
-        capture.GestureStarted += (location, button, _, _) => started.Add((location, button));
+        capture.GestureStarted += (location, button, _, _, _) => started.Add((location, button));
 
         var args = At(10, 20);
 
@@ -29,7 +29,7 @@ public sealed class GestureInputCaptureTests
     {
         var capture = new GestureInputCapture(_ => false);
         var started = 0;
-        capture.GestureStarted += (_, _, _, _) => started++;
+        capture.GestureStarted += (_, _, _, _, _) => started++;
 
         var args = At(0, 0);
 
@@ -62,7 +62,7 @@ public sealed class GestureInputCaptureTests
         capture.SetPaused(true);
         capture.SetRecordingRequest("recording-1");
         string? receivedId = null;
-        capture.GestureStarted += (_, _, _, id) => receivedId = id;
+        capture.GestureStarted += (_, _, _, _, id) => receivedId = id;
 
         var args = At(3, 4);
 
@@ -77,7 +77,7 @@ public sealed class GestureInputCaptureTests
     {
         var capture = new GestureInputCapture(_ => true);
         var moves = new List<Point>();
-        capture.GestureMoved += (location, _) => moves.Add(location);
+        capture.GestureMoved += (location, _, _) => moves.Add(location);
 
         capture.HandleMove(At(1, 1));
         Assert.Empty(moves);
@@ -94,7 +94,7 @@ public sealed class GestureInputCaptureTests
     {
         var capture = new GestureInputCapture(_ => true);
         GestureInputButton? ended = null;
-        capture.GestureEnded += (_, button) => ended = button;
+        capture.GestureEnded += (_, button, _) => ended = button;
 
         capture.HandleButtonDown(At(0, 0), GestureInputButton.Right);
         var releaseArgs = At(5, 5);
@@ -110,7 +110,7 @@ public sealed class GestureInputCaptureTests
     {
         var capture = new GestureInputCapture(_ => true);
         var endedCount = 0;
-        capture.GestureEnded += (_, _) => endedCount++;
+        capture.GestureEnded += (_, _, _) => endedCount++;
 
         capture.HandleButtonDown(At(0, 0), GestureInputButton.Right);
         capture.SetPaused(true);
@@ -128,25 +128,103 @@ public sealed class GestureInputCaptureTests
     }
 
     [Fact]
-    public void HandleButtonDown_WithAnotherButton_SwallowsThePreviousRelease()
+    public void HandleButtonDown_WithAnotherButton_BecomesAStickyModifier()
     {
         var capture = new GestureInputCapture(_ => true);
-        var ended = new List<GestureInputButton>();
-        capture.GestureEnded += (_, button) => ended.Add(button);
+        var ended = new List<(GestureInputButton Button, GestureModifierButtons Modifiers)>();
+        capture.GestureEnded += (_, button, modifiers) => ended.Add((button, modifiers));
 
         capture.HandleButtonDown(At(0, 0), GestureInputButton.Right);
-        capture.HandleButtonDown(At(0, 0), GestureInputButton.Middle);
+        var middleDown = At(0, 0);
+        capture.HandleButtonDown(middleDown, GestureInputButton.Middle);
 
-        var rightRelease = At(0, 0);
-        capture.HandleButtonUp(rightRelease, GestureInputButton.Right);
-        Assert.True(rightRelease.Handled);
-        Assert.Empty(ended);
+        Assert.True(middleDown.Handled);
 
         var middleRelease = At(0, 0);
         capture.HandleButtonUp(middleRelease, GestureInputButton.Middle);
         Assert.True(middleRelease.Handled);
-        var endedButton = Assert.Single(ended);
-        Assert.Equal(GestureInputButton.Middle, endedButton);
+        Assert.Empty(ended);
+
+        var rightRelease = At(0, 0);
+        capture.HandleButtonUp(rightRelease, GestureInputButton.Right);
+        Assert.True(rightRelease.Handled);
+        var gesture = Assert.Single(ended);
+        Assert.Equal(GestureInputButton.Right, gesture.Button);
+        Assert.Equal(GestureModifierButtons.Middle, gesture.Modifiers);
+    }
+
+    [Fact]
+    public void HandleButtonDown_LeftAfterTrigger_IsSwallowedAndSticky()
+    {
+        var capture = new GestureInputCapture(_ => true);
+        var modifiers = new List<GestureModifierButtons>();
+        capture.GestureModifiersChanged += value => modifiers.Add(value);
+
+        capture.HandleButtonDown(At(0, 0), GestureInputButton.Right);
+        var leftDown = At(0, 0);
+        capture.HandleButtonDown(leftDown, GestureInputButton.Left);
+        var leftUp = At(0, 0);
+        capture.HandleButtonUp(leftUp, GestureInputButton.Left);
+
+        Assert.True(leftDown.Handled);
+        Assert.True(leftUp.Handled);
+        Assert.Equal([GestureModifierButtons.Left], modifiers);
+
+        var rightUp = At(0, 0);
+        capture.HandleButtonUp(rightUp, GestureInputButton.Right);
+        Assert.True(rightUp.Handled);
+    }
+
+    [Fact]
+    public void HandleButtonDown_LeftWithoutTrigger_IsPassedThrough()
+    {
+        var capture = new GestureInputCapture(_ => true);
+        var started = 0;
+        capture.GestureStarted += (_, _, _, _, _) => started++;
+
+        var leftDown = At(0, 0);
+        capture.HandleButtonDown(leftDown, GestureInputButton.Left);
+        var leftUp = At(0, 0);
+        capture.HandleButtonUp(leftUp, GestureInputButton.Left);
+
+        Assert.False(leftDown.Handled);
+        Assert.False(leftUp.Handled);
+        Assert.Equal(0, started);
+    }
+
+    [Fact]
+    public void HandleButtonDown_LeftHeldBeforeTrigger_IsNotAModifierAndItsReleaseIsPassedThrough()
+    {
+        var capture = new GestureInputCapture(_ => true);
+        var ended = new List<GestureModifierButtons>();
+        capture.GestureEnded += (_, _, modifiers) => ended.Add(modifiers);
+
+        var leftDown = At(0, 0);
+        capture.HandleButtonDown(leftDown, GestureInputButton.Left);
+        capture.HandleButtonDown(At(0, 0), GestureInputButton.Right);
+
+        var leftUp = At(0, 0);
+        capture.HandleButtonUp(leftUp, GestureInputButton.Left);
+        capture.HandleButtonUp(At(0, 0), GestureInputButton.Right);
+
+        Assert.False(leftDown.Handled);
+        Assert.False(leftUp.Handled);
+        Assert.Equal([GestureModifierButtons.None], ended);
+    }
+
+    [Fact]
+    public void HandleButtonUp_AfterGestureEnd_KeepsSwallowingModifierRelease()
+    {
+        var capture = new GestureInputCapture(_ => true);
+
+        capture.HandleButtonDown(At(0, 0), GestureInputButton.Right);
+        capture.HandleButtonDown(At(0, 0), GestureInputButton.Left);
+        capture.HandleButtonUp(At(0, 0), GestureInputButton.Right);
+
+        var leftUp = At(0, 0);
+        capture.HandleButtonUp(leftUp, GestureInputButton.Left);
+
+        Assert.True(leftUp.Handled);
     }
 
     [Fact]

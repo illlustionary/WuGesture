@@ -33,6 +33,12 @@ public sealed class GestureRuleConfig
 
     public string MouseButton { get; set; } = GestureConfigContract.MouseButtons.Right;
 
+    /// <summary>
+    /// Mouse buttons pressed after the trigger button. They are sticky for the whole gesture and
+    /// are compared as a set, independent of press order.
+    /// </summary>
+    public List<string> ModifierButtons { get; set; } = [];
+
     public List<string> Pattern { get; set; } = [];
 
     /// <summary>

@@ -466,6 +466,23 @@ export function normalizeMouseButton(button) {
   return String(button ?? '').toLowerCase() === MOUSE_BUTTONS.middle ? MOUSE_BUTTONS.middle : MOUSE_BUTTONS.right
 }
 
+// 修饰键按集合处理：白名单、去重、去掉触发键，并固定为 left,right,middle 顺序。
+export function normalizeModifierButtons(buttons, triggerButton) {
+  const trigger = normalizeMouseButton(triggerButton)
+  const allowed = [MOUSE_BUTTONS.left, MOUSE_BUTTONS.right, MOUSE_BUTTONS.middle]
+  const values = new Set(
+    (Array.isArray(buttons) ? buttons : [])
+      .map(button =>
+        String(button ?? '')
+          .trim()
+          .toLowerCase()
+      )
+      .filter(button => allowed.includes(button) && button !== trigger)
+  )
+
+  return allowed.filter(button => values.has(button))
+}
+
 export function normalizeWheelModifier(value) {
   const normalized = String(value ?? '')
     .trim()

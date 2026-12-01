@@ -4,7 +4,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import BaseDialog from './BaseDialog.vue'
 
 interface WelcomeStep {
-  key: 'gesture' | 'scope' | 'feedback'
+  key: 'gesture' | 'modifier' | 'scope' | 'feedback'
   title: string
   lead: string
   note: string
@@ -29,6 +29,12 @@ const steps: WelcomeStep[] = [
     title: '按住右键，划一笔',
     lead: '按住右键向下划，松开就是「粘贴」。',
     note: '划得太短会当作普通右键单击，菜单照常弹出。'
+  },
+  {
+    key: 'modifier',
+    title: '一笔手势，多个动作',
+    lead: '按住右键划动时，点一下左键或滚动滚轮，就能给手势加修饰。',
+    note: '先按下的键决定触发键；方向只支持上下左右组合，单独一笔还能用对角线。左键只能做修饰。'
   },
   {
     key: 'scope',
@@ -87,7 +93,7 @@ function previous() {
   <BaseDialog
     :open="open"
     title="欢迎使用 WuGesture"
-    description="三步了解手势怎么用；之后可以从侧栏底部的「?」重新查看。"
+    description="四步了解手势怎么用；之后可以从侧栏底部的「?」重新查看。"
     title-id="welcome-dialog-title"
     :show-close="true"
     :show-actions="false"
@@ -143,6 +149,77 @@ function previous() {
             class="wd-result-text"
           >
             粘贴
+          </text>
+        </svg>
+
+        <svg
+          v-else-if="step.key === 'modifier'"
+          viewBox="0 0 200 140"
+          aria-hidden="true"
+        >
+          <rect
+            x="30"
+            y="10"
+            width="44"
+            height="64"
+            rx="22"
+            class="wd-mouse"
+          />
+          <path
+            d="M52 10a22 22 0 0 1 22 22v4H52z"
+            class="wd-mouse-button"
+          />
+          <path
+            d="M52 10v26M30 36h44"
+            class="wd-mouse-line"
+          />
+          <text
+            x="94"
+            y="50"
+            text-anchor="middle"
+            class="wd-plus"
+          >
+            +
+          </text>
+          <rect
+            x="114"
+            y="10"
+            width="44"
+            height="64"
+            rx="22"
+            class="wd-mouse"
+          />
+          <path
+            d="M114 36h22V10a22 22 0 0 0-22 22z"
+            class="wd-mouse-button"
+          />
+          <path
+            d="M136 10v26M114 36h44"
+            class="wd-mouse-line"
+          />
+          <path
+            d="M100 88v20"
+            class="wd-arrow"
+          />
+          <path
+            d="M94 102l6 7 6-7"
+            class="wd-arrow"
+          />
+          <rect
+            x="62"
+            y="112"
+            width="76"
+            height="24"
+            rx="12"
+            class="wd-result"
+          />
+          <text
+            x="100"
+            y="128"
+            text-anchor="middle"
+            class="wd-result-text"
+          >
+            复制
           </text>
         </svg>
 
@@ -369,6 +446,12 @@ function previous() {
   fill: none;
   stroke: var(--md-sys-color-outline);
   stroke-width: 1.5;
+}
+
+.wd-plus {
+  fill: var(--md-sys-color-on-surface-variant);
+  font-size: 20px;
+  font-weight: 700;
 }
 
 .wd-arrow {

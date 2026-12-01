@@ -71,6 +71,56 @@ public sealed class GestureConfigNormalizerTests
     }
 
     [Fact]
+    public void Normalize_NormalizesTriggerAndModifierButtons()
+    {
+        var config = new GestureConfig
+        {
+            Rules =
+            [
+                new GestureRuleConfig
+                {
+                    MouseButton = " LEFT ",
+                    ModifierButtons = ["middle", "left", "right", "middle", "unknown", " left "],
+                    Pattern = ["Up"]
+                },
+                new GestureRuleConfig
+                {
+                    MouseButton = "middle",
+                    ModifierButtons = ["middle", "right", "LEFT"],
+                    Pattern = ["Down"]
+                }
+            ]
+        };
+
+        GestureConfigNormalizer.Normalize(config);
+
+        Assert.Equal(GestureConfigContract.MouseButtons.Right, config.Rules[0].MouseButton);
+        Assert.Equal(["left", "middle"], config.Rules[0].ModifierButtons);
+        Assert.Equal(GestureConfigContract.MouseButtons.Middle, config.Rules[1].MouseButton);
+        Assert.Equal(["left", "right"], config.Rules[1].ModifierButtons);
+    }
+
+    [Fact]
+    public void Normalize_KeepsLegacyMultiStrokeDiagonalRules()
+    {
+        var config = new GestureConfig
+        {
+            Rules =
+            [
+                new GestureRuleConfig
+                {
+                    Pattern = ["UpLeft", "Down"],
+                    ActionName = "旧对角线"
+                }
+            ]
+        };
+
+        GestureConfigNormalizer.Normalize(config);
+
+        Assert.Equal(["UpLeft", "Down"], config.Rules[0].Pattern);
+    }
+
+    [Fact]
     public void Normalize_TrimsAndDeduplicatesCategories()
     {
         var config = new GestureConfig { Categories = [" 工具 ", "", "工具", "浏览器"] };

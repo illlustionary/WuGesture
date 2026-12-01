@@ -25,6 +25,7 @@ public static class GestureConfigMapper
                 MouseButton = rule.MouseButton == GestureMouseButton.Middle
                     ? GestureConfigContract.MouseButtons.Middle
                     : GestureConfigContract.MouseButtons.Right,
+                ModifierButtons = rule.ModifierButtons.ToConfigNames().ToList(),
                 ActionName = rule.ActionName,
                 Pattern = rule.Pattern.Select(direction => direction.ToString()).ToList(),
                 WheelModifier = ToConfigWheelModifier(rule.WheelModifier),
@@ -47,6 +48,7 @@ public static class GestureConfigMapper
             ? GetDefaultActionName(config.Action, action)
             : config.ActionName;
         var mouseButton = ParseMouseButton(config.MouseButton);
+        var modifierButtons = ParseModifierButtons(config.ModifierButtons, mouseButton);
         var pattern = new List<GestureDirection>();
         foreach (var directionName in config.Pattern ?? [])
         {
@@ -73,6 +75,7 @@ public static class GestureConfigMapper
             action,
             mouseButton)
         {
+            ModifierButtons = modifierButtons,
             WheelModifier = hasWheelModifier ? wheelModifier : null,
             ExecuteOnWheel = hasWheelModifier && config.ExecuteOnWheel
         };
@@ -200,6 +203,33 @@ public static class GestureConfigMapper
         return string.Equals(mouseButton, GestureConfigContract.MouseButtons.Middle, StringComparison.OrdinalIgnoreCase)
             ? GestureMouseButton.Middle
             : GestureMouseButton.Right;
+    }
+
+    private static GestureModifierButtons ParseModifierButtons(
+        IEnumerable<string>? values,
+        GestureMouseButton triggerButton)
+    {
+        var modifiers = GestureModifierButtons.None;
+        foreach (var value in values ?? [])
+        {
+            var normalized = (value ?? "").Trim();
+            if (string.Equals(normalized, GestureConfigContract.MouseButtons.Left, StringComparison.OrdinalIgnoreCase))
+            {
+                modifiers |= GestureModifierButtons.Left;
+            }
+            else if (string.Equals(normalized, GestureConfigContract.MouseButtons.Right, StringComparison.OrdinalIgnoreCase))
+            {
+                modifiers |= GestureModifierButtons.Right;
+            }
+            else if (string.Equals(normalized, GestureConfigContract.MouseButtons.Middle, StringComparison.OrdinalIgnoreCase))
+            {
+                modifiers |= GestureModifierButtons.Middle;
+            }
+        }
+
+        return triggerButton == GestureMouseButton.Middle
+            ? modifiers & ~GestureModifierButtons.Middle
+            : modifiers & ~GestureModifierButtons.Right;
     }
 
     private static bool TryParseWheelModifier(string? value, out GestureWheelDirection direction)

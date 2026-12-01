@@ -15,6 +15,7 @@ import {
   normalizeAmount,
   normalizeBrightnessOperation,
   normalizeEdgeTriggerType,
+  normalizeModifierButtons,
   normalizeMouseButton,
   normalizeVolumeOperation,
   normalizeWheelModifier,
@@ -23,7 +24,11 @@ import {
 } from './gestureEditorNormalizers'
 
 export function getGestureMnemonic(source) {
-  const button = MOUSE_BUTTON_SYMBOLS[normalizeMouseButton(source?.mouseButton)] ?? MOUSE_BUTTON_SYMBOLS.right
+  const mouseButton = normalizeMouseButton(source?.mouseButton)
+  const button = MOUSE_BUTTON_SYMBOLS[mouseButton] ?? MOUSE_BUTTON_SYMBOLS.right
+  const modifiers = normalizeModifierButtons(source?.modifierButtons, mouseButton)
+    .map(modifier => MOUSE_BUTTON_SYMBOLS[modifier] ?? '')
+    .join('')
   const pattern = Array.isArray(source?.pattern) ? source.pattern : parsePattern(source?.patternText)
   const directions = pattern.map(direction => DIRECTION_SYMBOLS[direction] ?? '').join('')
   const modifier = normalizeWheelModifier(source?.wheelModifier)
@@ -33,7 +38,7 @@ export function getGestureMnemonic(source) {
     return ''
   }
 
-  return `${button}${directions}${wheel}`
+  return `${button}${modifiers ? `+${modifiers}` : ''}${directions}${wheel}`
 }
 
 export function getActionLabel(rule) {

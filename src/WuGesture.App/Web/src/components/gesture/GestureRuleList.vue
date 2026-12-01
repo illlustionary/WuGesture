@@ -9,6 +9,7 @@ interface RuleRow {
   patternText?: string
   wheelModifier?: string
   mouseButton?: string
+  modifierButtons?: string[]
   keysText?: string
   actionType?: string
   [key: string]: unknown
@@ -37,6 +38,7 @@ const DIRECTION_DETAILS: Record<string, DirectionDetails> = {
 }
 
 const BUTTON_LABELS: Record<string, string> = {
+  left: '左键',
   right: '右键',
   middle: '中键'
 }
@@ -83,6 +85,16 @@ function gestureSegments(rule: RuleRow): GestureSegment[] {
 
 function mouseButtonLabel(rule: RuleRow): string {
   return BUTTON_LABELS[String(rule?.mouseButton ?? '').toLowerCase()] ?? '右键'
+}
+
+function modifierButtonLabels(rule: RuleRow): string[] {
+  const trigger = String(rule?.mouseButton ?? '').toLowerCase()
+  const values = Array.isArray(rule?.modifierButtons) ? rule.modifierButtons : []
+  return values
+    .map(button => String(button ?? '').toLowerCase())
+    .filter((button, index, list) => button !== trigger && list.indexOf(button) === index)
+    .map(button => BUTTON_LABELS[button])
+    .filter(Boolean)
 }
 
 function actionKeys(rule: RuleRow): string[] {
@@ -144,6 +156,12 @@ function emitRename(rule: RuleRow, event: Event) {
               <span class="keycap keycap--subtle keycap--mouse">
                 {{ mouseButtonLabel(rule) }}
               </span>
+              <template v-if="modifierButtonLabels(rule).length > 0">
+                <span class="gesture-pattern-button__plus">+</span>
+                <span class="keycap keycap--subtle keycap--mouse">
+                  {{ modifierButtonLabels(rule).join(' + ') }}
+                </span>
+              </template>
               <span
                 v-for="(segment, index) in gestureSegments(rule)"
                 :key="`${rule.id}-${segment.value}-${index}`"
@@ -431,6 +449,12 @@ function emitRename(rule: RuleRow, event: Event) {
     font-size: var(--md-sys-typescale-label-small-size);
     font-weight: var(--md-sys-typescale-label-small-weight);
     letter-spacing: 0.02em;
+  }
+
+  &__plus {
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: var(--md-sys-typescale-label-small-size);
+    font-weight: var(--md-sys-typescale-label-small-weight);
   }
 
   &__screen-reader-text {

@@ -6,6 +6,7 @@ namespace WuGesture.App.GestureEngine;
 internal enum GestureInputButton
 {
     None,
+    Left,
     Right,
     Middle
 }
@@ -14,7 +15,10 @@ internal sealed class GestureInputCapture
 {
     private readonly object stateLock = new();
     private readonly Func<Point, bool> canCaptureNormalGesture;
-    private GestureInputButton activeButton;
+    private GestureInputButton activeTrigger;
+    private GestureModifierButtons modifierButtons;
+    private GestureModifierButtons pressedButtons;
+    private GestureModifierButtons swallowedDowns;
     private GestureInputButton suppressedReleaseButton;
     private bool wheelCaptureAllowed;
     private long suppressWheelUntilTick;
@@ -27,11 +31,17 @@ internal sealed class GestureInputCapture
         this.canCaptureNormalGesture = canCaptureNormalGesture;
     }
 
-    public event Action<Point, GestureInputButton, long, string?>? GestureStarted;
+    public event Action<Point, GestureInputButton, GestureModifierButtons, long, string?>? GestureStarted;
 
-    public event Action<Point, long>? GestureMoved;
+    public event Action<Point, GestureModifierButtons, long>? GestureMoved;
 
-    public event Action<Point, GestureInputButton>? GestureEnded;
+    public event Action<Point, GestureInputButton, GestureModifierButtons>? GestureEnded;
+
+    /// <summary>
+    /// Raised when a new modifier is pressed during the current gesture. Modifiers are sticky for
+    /// the rest of the gesture, so releasing one does not raise this event again.
+    /// </summary>
+    public event Action<GestureModifierButtons>? GestureModifiersChanged;
 
     public void SetPaused(bool paused)
     {
@@ -43,10 +53,11 @@ internal sealed class GestureInputCapture
             }
 
             isPaused = paused;
-            if (paused && activeButton != GestureInputButton.None)
+            if (paused && activeTrigger != GestureInputButton.None)
             {
-                suppressedReleaseButton = activeButton;
-                activeButton = GestureInputButton.None;
+                suppressedReleaseButton = activeTrigger;
+                activeTrigger = GestureInputButton.None;
+                modifierButtons = GestureModifierButtons.None;
                 wheelCaptureAllowed = false;
             }
         }
@@ -85,7 +96,7 @@ internal sealed class GestureInputCapture
             return !disposed &&
                    !isPaused &&
                    recordingRequestId is null &&
-                   activeButton != GestureInputButton.None &&
+                   activeTrigger != GestureInputButton.None &&
                    wheelCaptureAllowed;
         }
     }
@@ -109,7 +120,7 @@ internal sealed class GestureInputCapture
         {
             return !disposed &&
                    !isPaused &&
-                   activeButton == GestureInputButton.None &&
+                   activeTrigger == GestureInputButton.None &&
                    Environment.TickCount64 < suppressWheelUntilTick;
         }
     }
@@ -119,7 +130,10 @@ internal sealed class GestureInputCapture
         lock (stateLock)
         {
             disposed = true;
-            activeButton = GestureInputButton.None;
+            activeTrigger = GestureInputButton.None;
+            modifierButtons = GestureModifierButtons.None;
+            pressedButtons = GestureModifierButtons.None;
+            swallowedDowns = GestureModifierButtons.None;
             suppressedReleaseButton = GestureInputButton.None;
             wheelCaptureAllowed = false;
             suppressWheelUntilTick = 0;
@@ -129,15 +143,61 @@ internal sealed class GestureInputCapture
 
     public void HandleButtonDown(MouseHookEventArgs e, GestureInputButton button)
     {
+        if (button == GestureInputButton.None)
+        {
+            return;
+        }
+
+        var modifier = ToModifierButtons(button);
         string? recordingId;
+        var handledAsModifier = false;
+        var changedModifiers = GestureModifierButtons.None;
+
         lock (stateLock)
         {
-            if (disposed || (isPaused && recordingRequestId is null))
+            if (disposed)
             {
                 return;
             }
 
+            pressedButtons |= modifier;
+            if (isPaused && recordingRequestId is null)
+            {
+                return;
+            }
+
+            if (activeTrigger != GestureInputButton.None)
+            {
+                // Another mouse button pressed after the trigger is a sticky modifier. Its down
+                // and matching up are swallowed even if the gesture ends before the up arrives.
+                swallowedDowns |= modifier;
+                if ((modifierButtons & modifier) == 0)
+                {
+                    modifierButtons |= modifier;
+                    changedModifiers = modifierButtons;
+                }
+
+                e.Handled = true;
+                handledAsModifier = true;
+            }
+            else if (button == GestureInputButton.Left)
+            {
+                // Left cannot start a gesture. Without a trigger it is a normal click and must
+                // reach the target application.
+                return;
+            }
+
             recordingId = recordingRequestId;
+        }
+
+        if (handledAsModifier)
+        {
+            if (changedModifiers != GestureModifierButtons.None)
+            {
+                GestureModifiersChanged?.Invoke(changedModifiers);
+            }
+
+            return;
         }
 
         if (recordingId is null && !canCaptureNormalGesture(e.Location))
@@ -152,41 +212,84 @@ internal sealed class GestureInputCapture
                 return;
             }
 
-            recordingId = recordingRequestId;
-            if (activeButton != GestureInputButton.None && activeButton != button)
+            if (activeTrigger != GestureInputButton.None)
             {
-                suppressedReleaseButton = activeButton;
-            }
+                // The trigger appeared while the capture gate was being evaluated. Treat this
+                // press as a modifier so both the down and the later up stay swallowed.
+                swallowedDowns |= modifier;
+                if ((modifierButtons & modifier) == 0)
+                {
+                    modifierButtons |= modifier;
+                    changedModifiers = modifierButtons;
+                }
 
-            activeButton = button;
-            wheelCaptureAllowed = true;
-            if (suppressedReleaseButton == button)
+                e.Handled = true;
+                handledAsModifier = true;
+            }
+            else
             {
-                suppressedReleaseButton = GestureInputButton.None;
+                activeTrigger = button;
+                modifierButtons = GestureModifierButtons.None;
+                wheelCaptureAllowed = true;
+                if (suppressedReleaseButton == button)
+                {
+                    suppressedReleaseButton = GestureInputButton.None;
+                }
+
+                recordingId = recordingRequestId;
             }
         }
 
+        if (handledAsModifier)
+        {
+            if (changedModifiers != GestureModifierButtons.None)
+            {
+                GestureModifiersChanged?.Invoke(changedModifiers);
+            }
+
+            return;
+        }
+
         e.Handled = true;
-        GestureStarted?.Invoke(e.Location, button, Stopwatch.GetTimestamp(), recordingId);
+        GestureStarted?.Invoke(e.Location, button, GestureModifierButtons.None, Stopwatch.GetTimestamp(), recordingId);
     }
 
     public void HandleMove(MouseHookEventArgs e)
     {
+        GestureModifierButtons modifiers;
         lock (stateLock)
         {
-            if (disposed || activeButton == GestureInputButton.None)
+            if (disposed || activeTrigger == GestureInputButton.None)
             {
                 return;
             }
+
+            modifiers = modifierButtons;
         }
 
-        GestureMoved?.Invoke(e.Location, Stopwatch.GetTimestamp());
+        GestureMoved?.Invoke(e.Location, modifiers, Stopwatch.GetTimestamp());
     }
 
     public void HandleButtonUp(MouseHookEventArgs e, GestureInputButton button)
     {
+        if (button == GestureInputButton.None)
+        {
+            return;
+        }
+
+        var modifier = ToModifierButtons(button);
+        var ended = false;
+        var endedModifiers = GestureModifierButtons.None;
+
         lock (stateLock)
         {
+            if (disposed)
+            {
+                return;
+            }
+
+            pressedButtons &= ~modifier;
+
             if (suppressedReleaseButton == button)
             {
                 suppressedReleaseButton = GestureInputButton.None;
@@ -195,16 +298,38 @@ internal sealed class GestureInputCapture
                 return;
             }
 
-            if (disposed || activeButton != button)
+            if (activeTrigger == button)
             {
-                return;
+                activeTrigger = GestureInputButton.None;
+                wheelCaptureAllowed = false;
+                endedModifiers = modifierButtons;
+                modifierButtons = GestureModifierButtons.None;
+                e.Handled = true;
+                ended = true;
             }
-
-            activeButton = GestureInputButton.None;
-            wheelCaptureAllowed = false;
-            e.Handled = true;
+            else if ((swallowedDowns & modifier) != 0)
+            {
+                // A modifier released after the gesture ended still has to be swallowed: the
+                // target application never saw its down event.
+                swallowedDowns &= ~modifier;
+                e.Handled = true;
+            }
         }
 
-        GestureEnded?.Invoke(e.Location, button);
+        if (ended)
+        {
+            GestureEnded?.Invoke(e.Location, button, endedModifiers);
+        }
+    }
+
+    private static GestureModifierButtons ToModifierButtons(GestureInputButton button)
+    {
+        return button switch
+        {
+            GestureInputButton.Left => GestureModifierButtons.Left,
+            GestureInputButton.Right => GestureModifierButtons.Right,
+            GestureInputButton.Middle => GestureModifierButtons.Middle,
+            _ => GestureModifierButtons.None
+        };
     }
 }

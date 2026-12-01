@@ -42,6 +42,7 @@ public sealed class GestureService : IDisposable
     private bool disableGesturesInFullscreen;
     private bool disableGesturesOnDesktop;
     private ActiveMouseButton activeMouseButton = ActiveMouseButton.None;
+    private GestureModifierButtons activeModifiers = GestureModifierButtons.None;
     private GestureWheelDirection? wheelAccumulatorDirection;
     private int wheelAccumulator;
     private IReadOnlyList<GestureDirection>? wheelLockedPattern;
@@ -95,6 +96,7 @@ public sealed class GestureService : IDisposable
         inputCapture.GestureStarted += OnGestureStarted;
         inputCapture.GestureMoved += OnGestureMoved;
         inputCapture.GestureEnded += OnGestureEnded;
+        inputCapture.GestureModifiersChanged += OnGestureModifiersChanged;
     }
 
     public void UpdateMatcher(GestureMatcher newMatcher)
@@ -106,6 +108,7 @@ public sealed class GestureService : IDisposable
     private sealed record GestureStartInput(
         Point Location,
         ActiveMouseButton Button,
+        GestureModifierButtons Modifiers,
         long Timestamp,
         string? RecordingRequestId);
 
@@ -247,24 +250,30 @@ public sealed class GestureService : IDisposable
         synchronizationContext = SynchronizationContext.Current;
         parserWorker.Start();
         captureGate.Start();
+        mouseHook.LeftButtonDown += OnLeftButtonDown;
         mouseHook.RightButtonDown += OnRightButtonDown;
         mouseHook.MiddleButtonDown += OnMiddleButtonDown;
         mouseHook.MouseMove += OnMouseMove;
+        mouseHook.LeftButtonUp += OnLeftButtonUp;
         mouseHook.RightButtonUp += OnRightButtonUp;
         mouseHook.MiddleButtonUp += OnMiddleButtonUp;
         mouseHook.MouseWheel += OnMouseWheel;
+        mouseHook.MouseHorizontalWheel += OnMouseHorizontalWheel;
         try
         {
             mouseHook.Start();
         }
         catch
         {
+            mouseHook.LeftButtonDown -= OnLeftButtonDown;
             mouseHook.RightButtonDown -= OnRightButtonDown;
             mouseHook.MiddleButtonDown -= OnMiddleButtonDown;
             mouseHook.MouseMove -= OnMouseMove;
+            mouseHook.LeftButtonUp -= OnLeftButtonUp;
             mouseHook.RightButtonUp -= OnRightButtonUp;
             mouseHook.MiddleButtonUp -= OnMiddleButtonUp;
             mouseHook.MouseWheel -= OnMouseWheel;
+            mouseHook.MouseHorizontalWheel -= OnMouseHorizontalWheel;
             captureGate.Stop();
             parserWorker.Dispose();
             throw;
@@ -280,12 +289,15 @@ public sealed class GestureService : IDisposable
             return;
         }
 
+        mouseHook.LeftButtonDown -= OnLeftButtonDown;
         mouseHook.RightButtonDown -= OnRightButtonDown;
         mouseHook.MiddleButtonDown -= OnMiddleButtonDown;
         mouseHook.MouseMove -= OnMouseMove;
+        mouseHook.LeftButtonUp -= OnLeftButtonUp;
         mouseHook.RightButtonUp -= OnRightButtonUp;
         mouseHook.MiddleButtonUp -= OnMiddleButtonUp;
         mouseHook.MouseWheel -= OnMouseWheel;
+        mouseHook.MouseHorizontalWheel -= OnMouseHorizontalWheel;
         mouseHook.Dispose();
         captureGate.Stop();
         parserWorker.Dispose();
@@ -304,6 +316,11 @@ public sealed class GestureService : IDisposable
         Stop();
     }
 
+    private void OnLeftButtonDown(object? sender, MouseHookEventArgs e)
+    {
+        inputCapture.HandleButtonDown(e, GestureInputButton.Left);
+    }
+
     private void OnRightButtonDown(object? sender, MouseHookEventArgs e)
     {
         inputCapture.HandleButtonDown(e, GestureInputButton.Right);
@@ -319,6 +336,11 @@ public sealed class GestureService : IDisposable
         inputCapture.HandleMove(e);
     }
 
+    private void OnLeftButtonUp(object? sender, MouseHookEventArgs e)
+    {
+        inputCapture.HandleButtonUp(e, GestureInputButton.Left);
+    }
+
     private void OnRightButtonUp(object? sender, MouseHookEventArgs e)
     {
         inputCapture.HandleButtonUp(e, GestureInputButton.Right);
@@ -327,6 +349,21 @@ public sealed class GestureService : IDisposable
     private void OnMiddleButtonUp(object? sender, MouseHookEventArgs e)
     {
         inputCapture.HandleButtonUp(e, GestureInputButton.Middle);
+    }
+
+    private void OnMouseHorizontalWheel(object? sender, MouseWheelHookEventArgs e)
+    {
+        // Horizontal scrolling is never a gesture modifier, but while a gesture is held it must
+        // not leak to the target application either.
+        if (disposed)
+        {
+            return;
+        }
+
+        if (inputCapture.ShouldCaptureWheel() || inputCapture.ShouldSuppressWheel())
+        {
+            e.Handled = true;
+        }
     }
 
     private void OnMouseWheel(object? sender, MouseWheelHookEventArgs e)
@@ -352,21 +389,31 @@ public sealed class GestureService : IDisposable
         }
     }
 
-    private void OnGestureStarted(Point location, GestureInputButton button, long timestamp, string? recordingId)
+    private void OnGestureStarted(
+        Point location,
+        GestureInputButton button,
+        GestureModifierButtons modifiers,
+        long timestamp,
+        string? recordingId)
     {
-        var start = new GestureStartInput(location, ToActiveMouseButton(button), timestamp, recordingId);
+        var start = new GestureStartInput(location, ToActiveMouseButton(button), modifiers, timestamp, recordingId);
         parserWorker.Enqueue(() => StartTracking(start));
     }
 
-    private void OnGestureMoved(Point location, long timestamp)
+    private void OnGestureMoved(Point location, GestureModifierButtons modifiers, long timestamp)
     {
-        parserWorker.EnqueueLatestMove(() => ProcessMove(location, timestamp));
+        parserWorker.EnqueueLatestMove(() => ProcessMove(location, modifiers, timestamp));
     }
 
-    private void OnGestureEnded(Point location, GestureInputButton button)
+    private void OnGestureEnded(Point location, GestureInputButton button, GestureModifierButtons modifiers)
     {
         var activeButton = ToActiveMouseButton(button);
-        parserWorker.EnqueueAfterLatestMove(() => ProcessEnd(location, activeButton));
+        parserWorker.EnqueueAfterLatestMove(() => ProcessEnd(location, activeButton, modifiers));
+    }
+
+    private void OnGestureModifiersChanged(GestureModifierButtons modifiers)
+    {
+        parserWorker.Enqueue(() => ProcessModifiersChanged(modifiers));
     }
 
     private void StartTracking(GestureStartInput item)
@@ -439,6 +486,7 @@ public sealed class GestureService : IDisposable
         }
 
         activeMouseButton = button;
+        activeModifiers = item.Modifiers;
         session.Start(Interlocked.Increment(ref nextSessionId), item.Location);
         activeGestureContext = gestureContext;
         ResetWheelGestureState();
@@ -447,12 +495,14 @@ public sealed class GestureService : IDisposable
         RaiseProgress(session.Id, session.Snapshot(), [], true, ToPublicButton(button), force: true);
     }
 
-    private void ProcessMove(Point location, long timestamp)
+    private void ProcessMove(Point location, GestureModifierButtons modifiers, long timestamp)
     {
         if (disposed || !session.IsTracking)
         {
             return;
         }
+
+        activeModifiers = modifiers;
 
         if (recordingRequestId is null && IsDisabledInFullscreen())
         {
@@ -476,12 +526,36 @@ public sealed class GestureService : IDisposable
         PublishProgress(timestamp);
     }
 
-    private void ProcessEnd(Point location, ActiveMouseButton button)
+    private void ProcessEnd(Point location, ActiveMouseButton button, GestureModifierButtons modifiers)
     {
         if (!disposed && session.IsTracking && activeMouseButton == button)
         {
+            activeModifiers = modifiers;
             FinishTracking(location, button);
         }
+    }
+
+    /// <summary>
+    /// Modifiers are sticky, so a newly pressed button can change which rule is previewed while
+    /// the direction path stays the same. Refresh the hint immediately instead of waiting for the
+    /// next movement sample.
+    /// </summary>
+    private void ProcessModifiersChanged(GestureModifierButtons modifiers)
+    {
+        activeModifiers = modifiers;
+        if (disposed || !session.IsTracking || recordingRequestId is not null || session.HasWheelActivity)
+        {
+            return;
+        }
+
+        var pattern = wheelLockedPattern ?? recognizer.Recognize(session.Points);
+        RaisePreviewMatch(
+            session.Id,
+            session.Snapshot(),
+            pattern,
+            activeGestureContext.ScopeContext,
+            ToPublicButton(activeMouseButton),
+            activeModifiers);
     }
 
     private void ProcessWheel(int delta)
@@ -539,7 +613,7 @@ public sealed class GestureService : IDisposable
         // Freeze the direction path once a wheel modifier has identified a rule: continued
         // movement while scrolling must not turn the gesture into a different action.
         var pattern = wheelLockedPattern ?? recognizer.Recognize(session.Points);
-        var rule = matcher.MatchWheel(direction, pattern, gestureContext.ScopeContext, button);
+        var rule = matcher.MatchWheel(direction, pattern, gestureContext.ScopeContext, button, activeModifiers);
         if (rule is null)
         {
             wheelReleaseRule = null;
@@ -689,6 +763,7 @@ public sealed class GestureService : IDisposable
         var path = session.Snapshot();
 
         activeMouseButton = ActiveMouseButton.None;
+        activeModifiers = GestureModifierButtons.None;
         activeGestureContext = GestureExecutionContext.Empty;
         inputCapture.SetWheelCaptureAllowed(false);
         ResetWheelGestureState();
@@ -703,6 +778,7 @@ public sealed class GestureService : IDisposable
         var sessionId = session.Id;
         var recordingId = recordingRequestId;
         var gestureContext = activeGestureContext;
+        var modifiers = activeModifiers;
         var hasWheelActivity = session.HasWheelActivity;
         var wheelPattern = hasWheelActivity
             ? wheelLockedPattern ?? recognizer.Recognize(session.Points)
@@ -711,6 +787,7 @@ public sealed class GestureService : IDisposable
         recordingRequestId = null;
         session.BeginCompleting();
         activeMouseButton = ActiveMouseButton.None;
+        activeModifiers = GestureModifierButtons.None;
         activeGestureContext = GestureExecutionContext.Empty;
         inputCapture.SetWheelCaptureAllowed(false);
         if (hasWheelActivity)
@@ -737,7 +814,13 @@ public sealed class GestureService : IDisposable
 
                 GestureRecordingCompleted?.Invoke(
                     this,
-                    new GestureRecordingCompletedEventArgs(sessionId, recordingId, path, recordingPattern, ToPublicButton(button)));
+                    new GestureRecordingCompletedEventArgs(
+                        sessionId,
+                        recordingId,
+                        path,
+                        recordingPattern,
+                        ToPublicButton(button),
+                        modifiers));
             });
             return;
         }
@@ -799,7 +882,7 @@ public sealed class GestureService : IDisposable
 
         var publicButton = ToPublicButton(button);
         var pattern = recognizer.Recognize(session.Points);
-        var rule = matcher.Match(pattern, gestureContext.ScopeContext, publicButton);
+        var rule = matcher.Match(pattern, gestureContext.ScopeContext, publicButton, modifiers);
         if (rule is null)
         {
             RaiseProgress(sessionId, path, pattern, false, publicButton, force: true);
@@ -1161,7 +1244,7 @@ public sealed class GestureService : IDisposable
             return;
         }
 
-        RaisePreviewMatch(session.Id, path, pattern, activeGestureContext.ScopeContext, ToPublicButton(activeMouseButton));
+        RaisePreviewMatch(session.Id, path, pattern, activeGestureContext.ScopeContext, ToPublicButton(activeMouseButton), activeModifiers);
     }
 
     private void RaisePreviewMatch(
@@ -1169,9 +1252,10 @@ public sealed class GestureService : IDisposable
         IReadOnlyList<Point> path,
         IReadOnlyList<GestureDirection> pattern,
         GestureScopeContext context,
-        GestureMouseButton button)
+        GestureMouseButton button,
+        GestureModifierButtons modifiers)
     {
-        var rule = matcher.Match(pattern, context, button);
+        var rule = matcher.Match(pattern, context, button, modifiers);
         if (rule is null)
         {
             ClearPreviewMatch(sessionId);

@@ -4,6 +4,7 @@ import {
   normalizeAmount,
   normalizeBrightnessOperation,
   normalizeMouseButton,
+  normalizeModifierButtons,
   normalizeVolumeOperation,
   normalizeWheelModifier,
   normalizeWindowOperation,
@@ -91,6 +92,8 @@ export function useGestureRuleEditor({
     const hasWheelModifier = wheelModifier !== ''
     const executeOnWheel = hasWheelModifier && Boolean(draft.executeOnWheel)
     const actionType = normalizeActionType(draft.actionType)
+    const mouseButton = normalizeMouseButton(draft.mouseButton)
+    const modifierButtons = normalizeModifierButtons(draft.modifierButtons, mouseButton)
 
     if (pattern.length === 0 && !hasWheelModifier) {
       state.gestureRecognitionMessage = '请先录制方向手势，或选择滚轮修饰。'
@@ -111,7 +114,8 @@ export function useGestureRuleEditor({
       (pattern.length > 0 || hasWheelModifier) &&
       findDuplicateGestureRule({
         pattern,
-        mouseButton: draft.mouseButton,
+        mouseButton,
+        modifierButtons,
         wheelModifier
       })
     ) {
@@ -136,7 +140,8 @@ export function useGestureRuleEditor({
         patternText: toPatternText(pattern),
         wheelModifier,
         executeOnWheel,
-        mouseButton: normalizeMouseButton(draft.mouseButton),
+        mouseButton,
+        modifierButtons,
         keysText: draft.keysText,
         actionType,
         windowOperation: normalizeWindowOperation(draft.windowOperation),
@@ -158,7 +163,8 @@ export function useGestureRuleEditor({
     rule.patternText = toPatternText(pattern)
     rule.wheelModifier = wheelModifier
     rule.executeOnWheel = executeOnWheel
-    rule.mouseButton = normalizeMouseButton(draft.mouseButton)
+    rule.mouseButton = mouseButton
+    rule.modifierButtons = modifierButtons
     rule.keysText = draft.keysText
     rule.actionType = actionType
     rule.windowOperation = normalizeWindowOperation(draft.windowOperation)
@@ -234,7 +240,7 @@ export function useGestureRuleEditor({
     const requestId = createRequestId()
     state.gestureRecordingActive = true
     state.gestureRecordingRequestId = requestId
-    state.gestureRecognitionMessage = '录制中，再点一次停止。按住右键或中键绘制手势。'
+    state.gestureRecognitionMessage = '录制中，再点一次停止。按住右键或中键绘制手势；绘制中可点按左键或滚动滚轮加修饰。'
     webView.postSilent({
       type: WEBVIEW_MESSAGE_TYPES.startGestureRecording,
       requestId
@@ -291,6 +297,7 @@ export function useGestureRuleEditor({
       wheelModifier: normalizeWheelModifier(rule?.wheelModifier),
       executeOnWheel: Boolean(rule?.executeOnWheel),
       mouseButton: normalizeMouseButton(rule?.mouseButton),
+      modifierButtons: normalizeModifierButtons(rule?.modifierButtons, rule?.mouseButton),
       keysText: rule?.keysText ?? '',
       actionType: normalizeActionType(rule?.actionType),
       windowOperation: normalizeWindowOperation(rule?.windowOperation),
@@ -323,11 +330,13 @@ export function useGestureRuleEditor({
 
     state.gestureDraft.patternText = toPatternText(pattern)
     state.gestureDraft.mouseButton = normalizeMouseButton(message.button)
+    state.gestureDraft.modifierButtons = normalizeModifierButtons(message.modifiers, state.gestureDraft.mouseButton)
 
     if (
       findDuplicateGestureRule({
         pattern,
         mouseButton: state.gestureDraft.mouseButton,
+        modifierButtons: state.gestureDraft.modifierButtons,
         wheelModifier: state.gestureDraft.wheelModifier
       })
     ) {
@@ -381,11 +390,12 @@ export function useGestureRuleEditor({
     }
   }
 
-  function findDuplicateGestureRule({ pattern, mouseButton, wheelModifier }) {
+  function findDuplicateGestureRule({ pattern, mouseButton, modifierButtons, wheelModifier }) {
     const scopeKind = state.gestureEditorScopeKind
     const scopeName = state.gestureEditorScopeName
     const patternText = toPatternText(pattern)
     const normalizedMouseButton = normalizeMouseButton(mouseButton)
+    const normalizedModifierButtons = normalizeModifierButtons(modifierButtons, normalizedMouseButton)
     const normalizedWheelModifier = normalizeWheelModifier(wheelModifier)
 
     return state.rules.find(rule => {
@@ -398,6 +408,11 @@ export function useGestureRuleEditor({
       }
 
       if (normalizeMouseButton(rule.mouseButton) !== normalizedMouseButton) {
+        return false
+      }
+
+      const ruleModifierButtons = normalizeModifierButtons(rule.modifierButtons, normalizedMouseButton)
+      if (ruleModifierButtons.join(',') !== normalizedModifierButtons.join(',')) {
         return false
       }
 

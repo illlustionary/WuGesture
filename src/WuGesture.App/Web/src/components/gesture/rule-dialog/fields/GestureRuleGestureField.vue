@@ -5,11 +5,13 @@ import CustomSelect from '@/components/form/CustomSelect.vue'
 import GestureRuleField from './GestureRuleField.vue'
 import {
   DIRECTION_SYMBOLS,
+  MODIFIER_BUTTON_OPTIONS,
   MOUSE_BUTTON_OPTIONS,
   WHEEL_MODIFIER_OPTIONS,
-  WHEEL_TRIGGER_OPTIONS
+  WHEEL_TRIGGER_OPTIONS,
+  WHEEL_DIRECTIONS
 } from '@/constants/gestureEditorOptions'
-import { normalizeWheelModifier, parsePattern } from '@/utils/gestureEditorNormalizers'
+import { normalizeModifierButtons, normalizeWheelModifier, parsePattern } from '@/utils/gestureEditorNormalizers'
 
 const props = defineProps({
   draft: { type: Object, required: true },
@@ -27,8 +29,19 @@ const directionLabel = computed(() =>
 
 const hasWheelModifier = computed(() => normalizeWheelModifier(props.draft.wheelModifier) !== '')
 
-const mouseButtonLabel = computed(
-  () => MOUSE_BUTTON_OPTIONS.find(option => option.value === props.draft.mouseButton)?.label ?? '右键'
+const BUTTON_LABELS = Object.fromEntries(
+  [...MOUSE_BUTTON_OPTIONS, ...MODIFIER_BUTTON_OPTIONS].map(option => [option.value, option.label])
+)
+
+const triggerLabel = computed(() => {
+  const modifiers = normalizeModifierButtons(props.draft.modifierButtons, props.draft.mouseButton)
+    .map(button => BUTTON_LABELS[button])
+    .filter(Boolean)
+  return [BUTTON_LABELS[props.draft.mouseButton] ?? '右键', ...modifiers].join(' + ')
+})
+
+const wheelDirectionLabel = computed(() =>
+  normalizeWheelModifier(props.draft.wheelModifier) === WHEEL_DIRECTIONS.down ? '向下' : '向上'
 )
 
 const wheelTrigger = computed({
@@ -40,15 +53,15 @@ const wheelTrigger = computed({
 
 const hint = computed(() => {
   if (!hasWheelModifier.value) {
-    return `按住${mouseButtonLabel.value}绘制方向手势，松开时执行。`
+    return `按住${triggerLabel.value}划动，松开触发键时执行；划得太短会当作普通点击。`
   }
 
   const prefix = directionLabel.value
-    ? `先按住${mouseButtonLabel.value}绘制手势，再继续按住滚动滚轮。`
-    : `按住${mouseButtonLabel.value}直接滚动滚轮即可触发。`
+    ? `先按住${triggerLabel.value}画 ${directionLabel.value}，再滚动滚轮${wheelDirectionLabel.value}。`
+    : `按住${triggerLabel.value}直接滚动滚轮${wheelDirectionLabel.value}即可触发。`
   return props.draft.executeOnWheel
     ? `${prefix}每滚动一格执行一次。`
-    : `${prefix}滚轮只用于选择动作，松开${mouseButtonLabel.value}时执行一次。`
+    : `${prefix}滚轮只用于选择动作，松开触发键时执行一次。`
 })
 </script>
 
@@ -85,12 +98,8 @@ const hint = computed(() => {
     </div>
 
     <div class="gesture-rule-gesture-field__options">
-      <GestureRuleField label="按住按键">
-        <CustomSelect
-          v-model="draft.mouseButton"
-          :options="MOUSE_BUTTON_OPTIONS"
-          placeholder="选择鼠标按键"
-        />
+      <GestureRuleField label="触发键 / 修饰键">
+        <span class="gesture-rule-gesture-field__readonly">{{ triggerLabel }}</span>
       </GestureRuleField>
       <GestureRuleField label="滚轮修饰">
         <CustomSelect
@@ -114,6 +123,11 @@ const hint = computed(() => {
     <p class="gesture-rule-gesture-field__message">
       {{ hint }}
     </p>
+    <ul class="gesture-rule-gesture-field__tips">
+      <li>方向只支持 ↑ ↓ ← → 的组合；单独一笔可以用 ↖ ↗ ↙ ↘。</li>
+      <li>绘制中点一下左键或另一个鼠标键，会一直作为这一笔的修饰。</li>
+      <li>左键只能做修饰，不能起手；先按下的右键/中键决定触发键。</li>
+    </ul>
     <p
       v-if="message"
       class="gesture-rule-gesture-field__message"
@@ -210,6 +224,29 @@ const hint = computed(() => {
 }
 
 .gesture-rule-gesture-field__message {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line-height);
+}
+
+.gesture-rule-gesture-field__readonly {
+  display: flex;
+  align-items: center;
+  min-height: var(--md-sys-size-field-height);
+  padding: 0 var(--md-sys-spacing-lg);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+}
+
+.gesture-rule-gesture-field__tips {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding-left: 1.1em;
   color: var(--md-sys-color-on-surface-variant);
   font-size: var(--md-sys-typescale-body-small-size);
   line-height: var(--md-sys-typescale-body-small-line-height);

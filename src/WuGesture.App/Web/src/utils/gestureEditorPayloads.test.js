@@ -15,6 +15,7 @@ describe('toPayloadRule', () => {
       scopeKind: 'category',
       scopeName: ' 工具 ',
       mouseButton: 'MIDDLE',
+      modifierButtons: [' left ', 'right', 'left', 'middle'],
       patternText: 'Down, Right',
       keysText: 'Alt + Left',
       actionType: 'hotkey'
@@ -23,6 +24,7 @@ describe('toPayloadRule', () => {
     expect(payload).toMatchObject({
       scope: 'category:工具',
       mouseButton: 'middle',
+      modifierButtons: ['left', 'right'],
       pattern: ['Down', 'Right'],
       action: { type: 'hotkey', keys: ['Alt', 'Left'] }
     })
@@ -31,6 +33,20 @@ describe('toPayloadRule', () => {
   it('动作名称为空时使用手势助记符', () => {
     expect(toPayloadRule({ patternText: 'Left', mouseButton: 'right', actionType: 'hotkey' }).actionName).toBe('◑←')
     expect(toPayloadRule({ patternText: '', mouseButton: 'right', actionType: 'hotkey' }).actionName).toBe('')
+  })
+
+  it('缺少修饰键时写入空集合，助记符包含修饰键', () => {
+    expect(toPayloadRule({ patternText: 'Up', mouseButton: 'right', actionType: 'hotkey' })).toMatchObject({
+      modifierButtons: []
+    })
+    expect(
+      toPayloadRule({
+        patternText: 'Up',
+        mouseButton: 'right',
+        modifierButtons: ['left'],
+        actionType: 'hotkey'
+      }).actionName
+    ).toBe('◑+◐↑')
   })
 
   it('保留显式动作名称并去除空白', () => {

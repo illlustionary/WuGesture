@@ -24,6 +24,7 @@ internal static class WebViewRulesPayloadFactory
             {
                 scope = rule.Scope,
                 mouseButton = string.IsNullOrWhiteSpace(rule.MouseButton) ? GestureConfigContract.MouseButtons.Right : rule.MouseButton,
+                modifierButtons = rule.ModifierButtons,
                 pattern = rule.Pattern,
                 wheelModifier = rule.WheelModifier,
                 executeOnWheel = rule.ExecuteOnWheel,

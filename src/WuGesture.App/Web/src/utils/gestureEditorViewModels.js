@@ -4,6 +4,7 @@ import {
   normalizeAmount,
   normalizeBrightnessOperation,
   normalizeMouseButton,
+  normalizeModifierButtons,
   normalizeVolumeOperation,
   normalizeWheelModifier,
   normalizeWindowOperation,
@@ -15,6 +16,7 @@ import { getGestureMnemonic } from './gestureEditorFormatters'
 export function toViewRule(rule, id) {
   const scope = parseScope(rule.scope)
   const wheelModifier = normalizeWheelModifier(rule.wheelModifier)
+  const mouseButton = normalizeMouseButton(rule.mouseButton)
   return {
     id,
     scopeKind: scope.kind,
@@ -22,7 +24,8 @@ export function toViewRule(rule, id) {
     patternText: toPatternText(rule.pattern),
     wheelModifier,
     executeOnWheel: wheelModifier !== '' && Boolean(rule.executeOnWheel),
-    mouseButton: normalizeMouseButton(rule.mouseButton),
+    mouseButton,
+    modifierButtons: normalizeModifierButtons(rule.modifierButtons, mouseButton),
     actionName: rule.actionName ?? '',
     keysText: Array.isArray(rule.keys) ? rule.keys.join(' + ') : '',
     actionType: normalizeActionType(rule.actionType),
@@ -59,6 +62,7 @@ function normalizeCategories(categories) {
 export function createRuleModel(scopeKind, scopeName, values = {}, id) {
   const wheelModifier = normalizeWheelModifier(values.wheelModifier)
   const patternText = values.patternText ?? (wheelModifier ? '' : 'Left')
+  const mouseButton = normalizeMouseButton(values.mouseButton)
   return {
     id,
     scopeKind,
@@ -69,13 +73,15 @@ export function createRuleModel(scopeKind, scopeName, values = {}, id) {
       values.executeOnWheel === undefined
         ? wheelModifier !== ''
         : wheelModifier !== '' && Boolean(values.executeOnWheel),
-    mouseButton: normalizeMouseButton(values.mouseButton),
+    mouseButton,
+    modifierButtons: normalizeModifierButtons(values.modifierButtons, mouseButton),
     actionName:
       values.actionName ??
       getGestureMnemonic({
         patternText,
         wheelModifier,
-        mouseButton: values.mouseButton
+        mouseButton,
+        modifierButtons: values.modifierButtons
       }),
     keysText: values.keysText ?? '',
     actionType: normalizeActionType(values.actionType),
@@ -98,6 +104,7 @@ export function createEmptyGestureDraft() {
     wheelModifier: '',
     executeOnWheel: true,
     mouseButton: MOUSE_BUTTONS.right,
+    modifierButtons: [],
     keysText: '',
     actionType: ACTION_TYPES.hotkey,
     windowOperation: OPERATIONS.toggleMaximize,

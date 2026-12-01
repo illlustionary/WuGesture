@@ -292,6 +292,41 @@ public sealed class WebViewRulesPayloadFactoryTests
     }
 
     [Fact]
+    public void Create_IncludesModifierButtons()
+    {
+        var config = new GestureConfig
+        {
+            Rules =
+            [
+                new GestureRuleConfig
+                {
+                    Scope = GestureConfigContract.Scopes.Global,
+                    MouseButton = GestureConfigContract.MouseButtons.Right,
+                    ModifierButtons = [GestureConfigContract.MouseButtons.Left],
+                    Pattern = ["Up"],
+                    ActionName = "修饰",
+                    Action = new GestureActionConfig
+                    {
+                        Type = GestureConfigContract.ActionTypes.Hotkey,
+                        Keys = ["Control", "C"]
+                    }
+                }
+            ]
+        };
+        var loadedConfig = new LoadedGestureConfig(
+            "test.json",
+            config,
+            GestureConfigMapper.ToRules(config));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(loadedConfig));
+
+        var rule = document.RootElement.GetProperty("rules")[0];
+        Assert.Equal(
+            ["left"],
+            rule.GetProperty("modifierButtons").EnumerateArray().Select(item => item.GetString()));
+    }
+
+    [Fact]
     public void Create_IncludesOnboardingState()
     {
         var config = GestureConfigNormalizer.Normalize(new GestureConfig

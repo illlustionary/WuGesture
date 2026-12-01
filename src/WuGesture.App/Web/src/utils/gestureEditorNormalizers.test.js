@@ -13,6 +13,7 @@ import {
   normalizeEdgeActions,
   normalizeExcludedApplications,
   normalizeFrictionCount,
+  normalizeModifierButtons,
   normalizeWheelModifier,
   normalizeWheelTrigger,
   normalizeLevelOsdSettings,
@@ -59,6 +60,19 @@ describe('枚举与数值规范化', () => {
   it('鼠标按键只接受 middle，其余回退到 right', () => {
     expect(normalizeMouseButton('MIDDLE')).toBe('middle')
     expect(normalizeMouseButton('left')).toBe('right')
+  })
+
+  it('修饰键按集合归一化，去掉触发键、重复和非法值', () => {
+    expect(normalizeModifierButtons(['MIDDLE', 'left', 'right', 'left', ' unknown '], 'middle')).toEqual([
+      'left',
+      'right'
+    ])
+    expect(normalizeModifierButtons(['right', 'middle', 'left'], 'right')).toEqual(['left', 'middle'])
+  })
+
+  it('修饰键缺省或非法输入返回空集合', () => {
+    expect(normalizeModifierButtons(undefined, 'right')).toEqual([])
+    expect(normalizeModifierButtons('left', 'right')).toEqual([])
   })
 
   it('动作类型大小写不敏感，未知值回退到 hotkey', () => {

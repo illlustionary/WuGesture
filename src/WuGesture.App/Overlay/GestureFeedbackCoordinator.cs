@@ -140,6 +140,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
                 type = WebViewMessageTypes.GestureRecorded,
                 requestId = e.RequestId,
                 button = e.Button.ToString().ToLowerInvariant(),
+                modifiers = e.Modifiers.ToConfigNames(),
                 pattern = e.Pattern.Select(x => x.ToString()).ToArray()
             }));
         });

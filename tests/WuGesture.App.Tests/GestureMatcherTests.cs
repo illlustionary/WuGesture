@@ -56,6 +56,39 @@ public sealed class GestureMatcherTests
     }
 
     [Fact]
+    public void Match_RequiresTheSameModifierSet()
+    {
+        var plain = CreateRule("global", "Plain");
+        var left = CreateRule("global", "Left modifier", modifiers: GestureModifierButtons.Left);
+        var matcher = new GestureMatcher([plain, left]);
+
+        Assert.Same(plain, matcher.Match(RightPattern));
+        Assert.Same(left, matcher.Match(RightPattern, modifiers: GestureModifierButtons.Left));
+        Assert.Null(matcher.Match(RightPattern, modifiers: GestureModifierButtons.Middle));
+        Assert.Null(matcher.Match(RightPattern, modifiers: GestureModifierButtons.Left | GestureModifierButtons.Middle));
+    }
+
+    [Fact]
+    public void MatchWheel_RequiresTheSameModifierSet()
+    {
+        var plainWheel = CreateWheelRule("global", "Wheel", UpPattern, GestureWheelDirection.Up);
+        var leftWheel = CreateWheelRule(
+            "global",
+            "Wheel + left",
+            UpPattern,
+            GestureWheelDirection.Up,
+            modifiers: GestureModifierButtons.Left);
+        var matcher = new GestureMatcher([plainWheel, leftWheel]);
+
+        Assert.Same(plainWheel, matcher.MatchWheel(GestureWheelDirection.Up, UpPattern));
+        Assert.Same(
+            leftWheel,
+            matcher.MatchWheel(GestureWheelDirection.Up, UpPattern, modifiers: GestureModifierButtons.Left));
+        Assert.Null(
+            matcher.MatchWheel(GestureWheelDirection.Up, UpPattern, modifiers: GestureModifierButtons.Middle));
+    }
+
+    [Fact]
     public void MatchWheel_RequiresTheSamePatternDirectionButtonAndScopePriority()
     {
         var global = CreateWheelRule("global", "Global", UpPattern, GestureWheelDirection.Up);
@@ -92,7 +125,8 @@ public sealed class GestureMatcherTests
         string actionName,
         IReadOnlyList<GestureDirection> pattern,
         GestureWheelDirection modifier,
-        GestureMouseButton mouseButton = GestureMouseButton.Right)
+        GestureMouseButton mouseButton = GestureMouseButton.Right,
+        GestureModifierButtons modifiers = GestureModifierButtons.None)
     {
         return new GestureRule(
             pattern,
@@ -101,6 +135,7 @@ public sealed class GestureMatcherTests
             new WindowControlAction(WindowControlOperation.Minimize),
             mouseButton)
         {
+            ModifierButtons = modifiers,
             WheelModifier = modifier,
             ExecuteOnWheel = true
         };
@@ -109,13 +144,17 @@ public sealed class GestureMatcherTests
     private static GestureRule CreateRule(
         string scope,
         string actionName,
-        GestureMouseButton mouseButton = GestureMouseButton.Right)
+        GestureMouseButton mouseButton = GestureMouseButton.Right,
+        GestureModifierButtons modifiers = GestureModifierButtons.None)
     {
         return new GestureRule(
             RightPattern,
             scope,
             actionName,
             new WindowControlAction(WindowControlOperation.Minimize),
-            mouseButton);
+            mouseButton)
+        {
+            ModifierButtons = modifiers
+        };
     }
 }

@@ -1,3 +1,5 @@
+using WuGesture.App;
+
 namespace WuGesture.App.GestureEngine;
 
 internal static class GestureConfigNormalizer
@@ -32,9 +34,22 @@ internal static class GestureConfigNormalizer
         foreach (var rule in rules)
         {
             rule.Pattern ??= [];
+            rule.MouseButton = NormalizeTriggerButton(rule.MouseButton);
+            rule.ModifierButtons = NormalizeModifierButtons(rule.ModifierButtons, rule.MouseButton);
             rule.WheelModifier = NormalizeWheelModifier(rule.WheelModifier);
             // The execute-on-wheel switch only applies when a wheel modifier is configured.
             rule.ExecuteOnWheel = rule.WheelModifier.Length > 0 && rule.ExecuteOnWheel;
+
+            // Older multi-stroke rules could contain a diagonal in a later stroke. The recognizer
+            // collapses those strokes to horizontal/vertical, so the rule can no longer match.
+            // Keep the user's data instead of deleting it, but make the reason discoverable.
+            if (rule.Pattern.Count > 1 && rule.Pattern.Any(IsDiagonalDirection))
+            {
+                AppLogger.Warning(
+                    "GestureConfigNormalizer",
+                    "legacy-multistroke-diagonal",
+                    $"Rule '{rule.ActionName}' has a diagonal direction in a multi-stroke gesture and cannot match at runtime.");
+            }
 
             rule.Action ??= new GestureActionConfig();
             rule.Action.Path = (rule.Action.Path ?? "").Trim();
@@ -44,6 +59,57 @@ internal static class GestureConfigNormalizer
                 .Where(argument => argument.Length > 0)
                 .ToList();
         }
+    }
+
+    private static string NormalizeTriggerButton(string? value)
+    {
+        return string.Equals(value, GestureConfigContract.MouseButtons.Middle, StringComparison.OrdinalIgnoreCase)
+            ? GestureConfigContract.MouseButtons.Middle
+            : GestureConfigContract.MouseButtons.Right;
+    }
+
+    /// <summary>
+    /// Modifiers are a set: unknown values are dropped, the trigger button is removed, duplicates
+    /// are collapsed and the result is written in the fixed left/right/middle order.
+    /// </summary>
+    private static List<string> NormalizeModifierButtons(IEnumerable<string>? values, string triggerButton)
+    {
+        var normalized = (values ?? [])
+            .Select(value => (value ?? "").Trim().ToLowerInvariant())
+            .Where(value => value.Length > 0)
+            .Where(value => value is
+                GestureConfigContract.MouseButtons.Left or
+                GestureConfigContract.MouseButtons.Right or
+                GestureConfigContract.MouseButtons.Middle)
+            .Where(value => !string.Equals(value, triggerButton, StringComparison.OrdinalIgnoreCase))
+            .ToHashSet(StringComparer.Ordinal);
+
+        var result = new List<string>(3);
+        if (normalized.Contains(GestureConfigContract.MouseButtons.Left))
+        {
+            result.Add(GestureConfigContract.MouseButtons.Left);
+        }
+
+        if (normalized.Contains(GestureConfigContract.MouseButtons.Right))
+        {
+            result.Add(GestureConfigContract.MouseButtons.Right);
+        }
+
+        if (normalized.Contains(GestureConfigContract.MouseButtons.Middle))
+        {
+            result.Add(GestureConfigContract.MouseButtons.Middle);
+        }
+
+        return result;
+    }
+
+    private static bool IsDiagonalDirection(string direction)
+    {
+        return direction.Trim().ToLowerInvariant() is
+            "upleft" or
+            "upright" or
+            "downleft" or
+            "downright";
     }
 
     private static string NormalizeWheelModifier(string? value)

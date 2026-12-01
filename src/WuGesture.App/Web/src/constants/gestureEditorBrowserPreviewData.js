@@ -56,6 +56,15 @@ export const PREVIEW_RULES = [
   },
   {
     scope: 'global',
+    mouseButton: 'right',
+    modifierButtons: ['left'],
+    pattern: ['Up'],
+    actionName: '复制',
+    actionType: ACTION_TYPES.hotkey,
+    keys: ['Control', 'C']
+  },
+  {
+    scope: 'global',
     mouseButton: 'middle',
     pattern: [],
     wheelModifier: 'down',

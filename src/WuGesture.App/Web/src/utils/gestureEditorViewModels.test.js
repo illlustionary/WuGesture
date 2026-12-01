@@ -8,6 +8,7 @@ describe('toViewRule', () => {
         scope: 'app:Code.exe',
         pattern: ['Down', 'Right'],
         mouseButton: 'MIDDLE',
+        modifierButtons: ['left', 'left', 'middle'],
         actionName: '关闭窗口',
         keys: ['Alt', 'F4'],
         actionType: 'VOLUME',
@@ -27,6 +28,7 @@ describe('toViewRule', () => {
       scopeName: 'Code.exe',
       patternText: 'Down, Right',
       mouseButton: 'middle',
+      modifierButtons: ['left'],
       actionName: '关闭窗口',
       keysText: 'Alt + F4',
       actionType: 'volume',
@@ -50,6 +52,7 @@ describe('toViewRule', () => {
       patternText: '',
       wheelModifier: '',
       executeOnWheel: false,
+      modifierButtons: [],
       keysText: '',
       actionType: 'hotkey',
       amount: 5,
@@ -170,6 +173,21 @@ describe('createRuleModel', () => {
       actionName: '◑滚轮↑'
     })
   })
+
+  it('修饰键写入模型并进入助记符', () => {
+    const model = createRuleModel(
+      'global',
+      '',
+      { patternText: 'Up', mouseButton: 'right', modifierButtons: ['left'] },
+      8
+    )
+
+    expect(model).toMatchObject({
+      mouseButton: 'right',
+      modifierButtons: ['left'],
+      actionName: '◑+◐↑'
+    })
+  })
 })
 
 describe('createEmptyGestureDraft', () => {
@@ -180,6 +198,7 @@ describe('createEmptyGestureDraft', () => {
       wheelModifier: '',
       executeOnWheel: true,
       mouseButton: 'right',
+      modifierButtons: [],
       keysText: '',
       actionType: 'hotkey',
       windowOperation: 'toggle-maximize',

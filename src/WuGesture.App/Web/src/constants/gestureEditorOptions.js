@@ -1,9 +1,11 @@
 export const MOUSE_BUTTON_SYMBOLS = {
+  left: '◐',
   right: '◑',
   middle: '●'
 }
 
 export const MOUSE_BUTTONS = {
+  left: 'left',
   right: 'right',
   middle: 'middle'
 }
@@ -71,6 +73,12 @@ export const WHEEL_DIRECTION_OPTIONS = [
 ]
 
 export const MOUSE_BUTTON_OPTIONS = [
+  { value: MOUSE_BUTTONS.right, label: '右键' },
+  { value: MOUSE_BUTTONS.middle, label: '中键' }
+]
+
+export const MODIFIER_BUTTON_OPTIONS = [
+  { value: MOUSE_BUTTONS.left, label: '左键' },
   { value: MOUSE_BUTTONS.right, label: '右键' },
   { value: MOUSE_BUTTONS.middle, label: '中键' }
 ]

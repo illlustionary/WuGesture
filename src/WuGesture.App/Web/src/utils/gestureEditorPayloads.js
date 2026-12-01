@@ -5,6 +5,7 @@ import {
   normalizeBrightnessOperation,
   normalizeEdgeAction,
   normalizeFrictionCount,
+  normalizeModifierButtons,
   normalizeMouseButton,
   normalizeUiSettings,
   normalizeWebDavSettings,
@@ -22,6 +23,7 @@ export function toPayloadRule(rule) {
   return {
     scope: buildScope(rule.scopeKind, rule.scopeName),
     mouseButton: normalizeMouseButton(rule.mouseButton),
+    modifierButtons: normalizeModifierButtons(rule.modifierButtons, rule.mouseButton),
     pattern: parsePattern(rule.patternText),
     wheelModifier,
     executeOnWheel: wheelModifier !== '' && Boolean(rule.executeOnWheel),

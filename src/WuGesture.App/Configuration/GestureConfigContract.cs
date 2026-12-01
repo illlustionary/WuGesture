@@ -16,6 +16,7 @@ public static class GestureConfigContract
 
     public static class MouseButtons
     {
+        public const string Left = "left";
         public const string Right = "right";
         public const string Middle = "middle";
     }

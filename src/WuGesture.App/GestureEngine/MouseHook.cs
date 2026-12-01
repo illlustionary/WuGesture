@@ -12,11 +12,14 @@ public sealed class MouseHook : IDisposable
     private const uint PmNoRemove = 0x0000;
     private const uint LlmhfInjected = 0x00000001;
     private const int WmMouseMove = 0x0200;
+    private const int WmLButtonDown = 0x0201;
+    private const int WmLButtonUp = 0x0202;
     private const int WmRButtonDown = 0x0204;
     private const int WmRButtonUp = 0x0205;
     private const int WmMButtonDown = 0x0207;
     private const int WmMButtonUp = 0x0208;
     private const int WmMouseWheel = 0x020A;
+    private const int WmMouseHWheel = 0x020E;
     private const int SlowCallbackThresholdMilliseconds = 10;
     private static readonly TimeSpan SlowCallbackLogInterval = TimeSpan.FromSeconds(1);
     private static long lastSlowCallbackLogTimestamp;
@@ -36,9 +39,13 @@ public sealed class MouseHook : IDisposable
         proc = HookCallback;
     }
 
+    public event EventHandler<MouseHookEventArgs>? LeftButtonDown;
+
     public event EventHandler<MouseHookEventArgs>? RightButtonDown;
 
     public event EventHandler<MouseHookEventArgs>? MouseMove;
+
+    public event EventHandler<MouseHookEventArgs>? LeftButtonUp;
 
     public event EventHandler<MouseHookEventArgs>? RightButtonUp;
 
@@ -47,6 +54,12 @@ public sealed class MouseHook : IDisposable
     public event EventHandler<MouseHookEventArgs>? MiddleButtonUp;
 
     public event EventHandler<MouseWheelHookEventArgs>? MouseWheel;
+
+    /// <summary>
+    /// Horizontal wheel events are only used to swallow sideways scrolling while a gesture is
+    /// held; they never act as a gesture modifier.
+    /// </summary>
+    public event EventHandler<MouseWheelHookEventArgs>? MouseHorizontalWheel;
 
     public void Start()
     {
@@ -209,11 +222,17 @@ public sealed class MouseHook : IDisposable
         {
             switch (wParam.ToInt32())
             {
+                case WmLButtonDown:
+                    LeftButtonDown?.Invoke(this, args);
+                    break;
                 case WmRButtonDown:
                     RightButtonDown?.Invoke(this, args);
                     break;
                 case WmMouseMove:
                     MouseMove?.Invoke(this, args);
+                    break;
+                case WmLButtonUp:
+                    LeftButtonUp?.Invoke(this, args);
                     break;
                 case WmRButtonUp:
                     RightButtonUp?.Invoke(this, args);
@@ -230,6 +249,13 @@ public sealed class MouseHook : IDisposable
                         unchecked((short)((hookStruct.MouseData >> 16) & 0xffff)));
                     MouseWheel?.Invoke(this, wheelArgs);
                     args.Handled = wheelArgs.Handled;
+                    break;
+                case WmMouseHWheel:
+                    var horizontalWheelArgs = new MouseWheelHookEventArgs(
+                        new Point(hookStruct.Point.X, hookStruct.Point.Y),
+                        unchecked((short)((hookStruct.MouseData >> 16) & 0xffff)));
+                    MouseHorizontalWheel?.Invoke(this, horizontalWheelArgs);
+                    args.Handled = horizontalWheelArgs.Handled;
                     break;
             }
         }

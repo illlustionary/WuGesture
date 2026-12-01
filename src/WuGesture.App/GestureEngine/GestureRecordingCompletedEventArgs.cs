@@ -9,13 +9,15 @@ public sealed class GestureRecordingCompletedEventArgs : EventArgs
         string requestId,
         IReadOnlyList<Point> path,
         IReadOnlyList<GestureDirection> pattern,
-        GestureMouseButton button)
+        GestureMouseButton button,
+        GestureModifierButtons modifiers)
     {
         SessionId = sessionId;
         RequestId = requestId;
         Path = path;
         Pattern = pattern;
         Button = button;
+        Modifiers = modifiers;
     }
 
     public long SessionId { get; }
@@ -27,4 +29,6 @@ public sealed class GestureRecordingCompletedEventArgs : EventArgs
     public IReadOnlyList<GestureDirection> Pattern { get; }
 
     public GestureMouseButton Button { get; }
+
+    public GestureModifierButtons Modifiers { get; }
 }

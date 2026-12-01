@@ -12,7 +12,8 @@ public sealed class GestureMatcher
     public GestureRule? Match(
         IReadOnlyList<GestureDirection> pattern,
         GestureScopeContext? context = null,
-        GestureMouseButton button = GestureMouseButton.Right)
+        GestureMouseButton button = GestureMouseButton.Right,
+        GestureModifierButtons modifiers = GestureModifierButtons.None)
     {
         context ??= GestureScopeContext.Empty;
 
@@ -21,7 +22,7 @@ public sealed class GestureMatcher
 
         foreach (var rule in rules)
         {
-            if (rule.MouseButton != button)
+            if (rule.MouseButton != button || rule.ModifierButtons != modifiers)
             {
                 continue;
             }
@@ -60,7 +61,8 @@ public sealed class GestureMatcher
         GestureWheelDirection direction,
         IReadOnlyList<GestureDirection> pattern,
         GestureScopeContext? context = null,
-        GestureMouseButton button = GestureMouseButton.Right)
+        GestureMouseButton button = GestureMouseButton.Right,
+        GestureModifierButtons modifiers = GestureModifierButtons.None)
     {
         context ??= GestureScopeContext.Empty;
 
@@ -70,6 +72,7 @@ public sealed class GestureMatcher
         foreach (var rule in rules)
         {
             if (rule.MouseButton != button ||
+                rule.ModifierButtons != modifiers ||
                 rule.WheelModifier != direction ||
                 !rule.Pattern.SequenceEqual(pattern))
             {

@@ -22,6 +22,12 @@ public sealed record GestureRule(
     public GestureMouseButton MouseButton { get; init; } = GestureMouseButton.Right;
 
     /// <summary>
+    /// Sticky mouse modifiers pressed after the trigger button. Rules only match when the
+    /// current modifier set equals this value exactly.
+    /// </summary>
+    public GestureModifierButtons ModifierButtons { get; init; } = GestureModifierButtons.None;
+
+    /// <summary>
     /// Wheel modifier that must be applied to the held gesture for this rule to match.
     /// A null value means the rule is triggered by the direction pattern alone.
     /// </summary>

@@ -107,7 +107,7 @@ const canShowDetails = computed(() => props.status === 'available' && Boolean(pr
     <div class="about-panel__intro">
       <p>
         WuGesture 是一个 Windows 鼠标手势工具：按住右键或中键划出轨迹，就能执行快捷键、窗口控制、
-        音量或亮度调节，也可以启动程序。
+        音量或亮度调节，也可以启动程序；绘制中还能用左键或滚轮加修饰。
       </p>
       <dl class="about-panel__repos">
         <div class="about-panel__repo">
