@@ -21,11 +21,13 @@ const props = defineProps({
 
 defineEmits(['record'])
 
-const directionLabel = computed(() =>
+const directionSymbols = computed(() =>
   parsePattern(props.draft.patternText)
     .map(direction => DIRECTION_SYMBOLS[direction] ?? '')
-    .join('')
+    .filter(Boolean)
 )
+
+const directionLabel = computed(() => directionSymbols.value.join(''))
 
 const hasWheelModifier = computed(() => normalizeWheelModifier(props.draft.wheelModifier) !== '')
 
@@ -33,12 +35,15 @@ const BUTTON_LABELS = Object.fromEntries(
   [...MOUSE_BUTTON_OPTIONS, ...MODIFIER_BUTTON_OPTIONS].map(option => [option.value, option.label])
 )
 
-const triggerLabel = computed(() => {
-  const modifiers = normalizeModifierButtons(props.draft.modifierButtons, props.draft.mouseButton)
+const primaryButtonLabel = computed(() => BUTTON_LABELS[props.draft.mouseButton] ?? '右键')
+
+const modifierButtonLabels = computed(() =>
+  normalizeModifierButtons(props.draft.modifierButtons, props.draft.mouseButton)
     .map(button => BUTTON_LABELS[button])
     .filter(Boolean)
-  return [BUTTON_LABELS[props.draft.mouseButton] ?? '右键', ...modifiers].join(' + ')
-})
+)
+
+const triggerLabel = computed(() => [primaryButtonLabel.value, ...modifierButtonLabels.value].join(' + '))
 
 const wheelDirectionLabel = computed(() =>
   normalizeWheelModifier(props.draft.wheelModifier) === WHEEL_DIRECTIONS.down ? '向下' : '向上'
@@ -79,9 +84,32 @@ const hint = computed(() => {
     </div>
 
     <div class="gesture-rule-gesture-field__control">
-      <strong :class="{ 'is-empty': !directionLabel }">
-        {{ directionLabel || (hasWheelModifier ? '未录制方向手势' : '尚未录制') }}
-      </strong>
+      <div class="gesture-rule-gesture-field__value">
+        <span
+          v-if="directionLabel"
+          class="gesture-rule-gesture-field__keys"
+        >
+          <span class="keycap keycap--subtle">{{ primaryButtonLabel }}</span>
+          <span
+            v-for="(symbol, index) in directionSymbols"
+            :key="`direction-${index}`"
+            class="keycap keycap--subtle gesture-rule-gesture-field__direction"
+            >{{ symbol }}</span
+          >
+          <span
+            v-for="label in modifierButtonLabels"
+            :key="`modifier-${label}`"
+            class="keycap keycap--subtle"
+            >{{ label }}</span
+          >
+        </span>
+        <strong
+          v-if="!directionLabel"
+          class="is-empty"
+        >
+          {{ hasWheelModifier ? '未录制方向手势' : '尚未录制' }}
+        </strong>
+      </div>
       <button
         type="button"
         class="gesture-rule-gesture-field__record"
@@ -98,9 +126,6 @@ const hint = computed(() => {
     </div>
 
     <div class="gesture-rule-gesture-field__options">
-      <GestureRuleField label="触发键 / 修饰键">
-        <span class="gesture-rule-gesture-field__readonly">{{ triggerLabel }}</span>
-      </GestureRuleField>
       <GestureRuleField label="滚轮修饰">
         <CustomSelect
           v-model="draft.wheelModifier"
@@ -172,11 +197,19 @@ const hint = computed(() => {
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-small);
   background: var(--md-sys-color-surface-container);
+}
+
+.gesture-rule-gesture-field__value {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--md-sys-spacing-sm);
+  min-width: 0;
+  padding: 0 var(--md-sys-spacing-lg);
+  overflow: hidden;
 
   strong {
     min-width: 0;
-    flex: 1 1 auto;
-    padding: 0 var(--md-sys-spacing-lg);
     overflow: hidden;
     color: var(--md-sys-color-on-surface);
     font-size: var(--md-sys-typescale-body-medium-size);
@@ -189,6 +222,17 @@ const hint = computed(() => {
       font-weight: 500;
     }
   }
+}
+
+.gesture-rule-gesture-field__keys {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.gesture-rule-gesture-field__direction {
+  font-size: 14px;
 }
 
 .gesture-rule-gesture-field__record {
@@ -229,19 +273,6 @@ const hint = computed(() => {
   line-height: var(--md-sys-typescale-body-small-line-height);
 }
 
-.gesture-rule-gesture-field__readonly {
-  display: flex;
-  align-items: center;
-  min-height: var(--md-sys-size-field-height);
-  padding: 0 var(--md-sys-spacing-lg);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-surface-container);
-  color: var(--md-sys-color-on-surface);
-  font-size: var(--md-sys-typescale-body-medium-size);
-  line-height: var(--md-sys-typescale-body-medium-line-height);
-}
-
 .gesture-rule-gesture-field__tips {
   display: grid;
   gap: 2px;
@@ -255,6 +286,11 @@ const hint = computed(() => {
 @media (max-width: 720px) {
   .gesture-rule-gesture-field__control {
     flex-direction: column;
+
+    .gesture-rule-gesture-field__value {
+      width: 100%;
+      min-height: 40px;
+    }
 
     .gesture-rule-gesture-field__record {
       width: 100%;

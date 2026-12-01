@@ -207,7 +207,7 @@
 | `Web/src/utils/gestureEditorFormatters.js` | 助记符包含修饰键，如 `右键+左键 ↑` |
 | `Web/src/gestureEditor/modules/useGestureRuleEditor.js` | 录制结果写入触发键 + 修饰键；重复判断加入修饰键；录制提示更新 |
 | `Web/src/gestureEditor/context/gestureEditorContext.js` | 规则身份 key 加入修饰键 |
-| `Web/src/components/gesture/rule-dialog/fields/GestureRuleGestureField.vue` | 删除“按住按键”下拉；只读展示触发键/修饰键；替换提示文案 |
+| `Web/src/components/gesture/rule-dialog/fields/GestureRuleGestureField.vue` | 删除“按住按键”下拉；在录制行内以只读键帽展示触发键/修饰键；替换提示文案 |
 | `Web/src/components/gesture/GestureRuleList.vue` | 列表显示修饰键 chip |
 | `Web/src/components/dialog/HelpDialog.vue` | 新增“手势玩法”小节 |
 | `Web/src/components/dialog/WelcomeDialog.vue` | 新增首次引导步骤 |

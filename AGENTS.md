@@ -1,5 +1,6 @@
 # Agent Instructions
 
+0. 只有用户允许才能修改代码，否则需要询问用户是否允许开始修改代码
 1. 每次新会话开始处理本项目之前，先阅读 `PROJECT_STRUCTURE.md`。
 2. 每次修改项目后，检查是否需要同步更新 `PROJECT_STRUCTURE.md`。如果改动影响项目结构、启动流程、配置、构建发布、WebView 消息、核心模块职责或测试结构，必须更新。
 3. 每次修改完成后，都要先构建一次，再给出最终结果。
@@ -12,7 +13,7 @@
    cmd /c "pnpm format:check"
    cmd /c "pnpm typecheck"
    cmd /c "pnpm test"
-
+   
    # 在仓库根目录执行
    dotnet build WuGesture.slnx --nologo -warnaserror
    dotnet format WuGesture.slnx --verify-no-changes
