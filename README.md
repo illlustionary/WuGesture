@@ -98,7 +98,7 @@
 
 - **本地备份**：在「设置 > 配置」里导出/导入 JSON，导入前会再次确认覆盖；恢复默认会重置轨迹线、提示窗、应用行为、排除项、WebDAV 和更新设置，不动手势规则、分类、程序和边缘操作。
 - **WebDAV 同步**：测试连接成功后，可把当前配置保存到远端或从远端恢复。
-- **自动更新**：默认以 Gitee 为更新源（失败时自动回退 GitHub）；下载完成后校验发行说明里的 SHA256，退出后由脚本替换文件并重启。
+- **自动更新**：默认以 Gitee 为首选源，同时比较 GitHub 的发行版并取版本较高者；下载完成后校验发行说明里的 SHA256，退出后由脚本替换文件并重启。
 - **单实例**：重复启动只会唤醒已运行实例的配置窗口；`WuGesture.exe --exit` 可在不新建窗口的情况下请求退出。
 
 ## 界面导览
@@ -262,7 +262,7 @@ pnpm format:check
 ```powershell
 .\scripts\package-debug.ps1                                  # 调试包，不需要版本号
 .\scripts\publish-app.ps1                                    # 通用发布到 artifacts\publish
-.\scripts\package-release.ps1 -Version v1.4.9                # 发行包 + RELEASE_NOTES.md
+.\scripts\package-release.ps1 -Version v1.10.0               # 发行包 + RELEASE_NOTES.md
 ```
 
 打包脚本会关闭正在运行的 WuGesture、按版本发布，并调用 `scripts\verify-package.ps1` 校验必需文件、哈希资源与文件版本。
@@ -296,15 +296,15 @@ WuGesture/
 
 | 工作流 | 触发 | 内容 |
 | --- | --- | --- |
-| `ci.yml` | 推送到 `main` / PR | Prettier 检查、前端 Vitest、`dotnet build -warnaserror`、`dotnet format --verify-no-changes`、带覆盖率的测试与覆盖率下限校验 |
+| `ci.yml` | 推送到 `main` / PR | Prettier 检查、前端类型检查、前端 Vitest、`dotnet build -warnaserror`、`dotnet format --verify-no-changes`、带覆盖率的测试与覆盖率下限校验 |
 | `test.yml` | 被其他工作流复用 | 同一套测试门禁 |
 | `release.yml` | 推送 `v*` 标签 | 先跑测试，再打包、创建 GitHub Release，并把代码与标签镜像到 Gitee、创建 Gitee Release |
 
 发行步骤：确认 `main` 通过 CI 后打标签并推送。
 
 ```powershell
-git tag -a v1.4.9 -m "WuGesture v1.4.9"
-git push origin v1.4.9
+git tag -a v1.10.0 -m "WuGesture v1.10.0"
+git push origin v1.10.0
 ```
 
 发行说明由相邻标签之间的提交自动生成，ZIP 的 SHA256 会写进说明末尾；测试不通过时不会产生任何发行版。依赖更新由 `.github/dependabot.yml` 每周分组提交。

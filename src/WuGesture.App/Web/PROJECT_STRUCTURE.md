@@ -27,10 +27,10 @@ src\WuGesture.App\Web
 
 - `agents.md`：Web 子项目的代理指令。
 - `index.html`：Vite 入口 HTML，页面标题为 `WuGesture`。
-- `package.json`：前端工程依赖与脚本；`format` 和 `format:check` 使用本地 Prettier 按仓库根目录的 `.prettierrc.json` 格式化或校验前端源码，`test` 使用 Vitest 运行前端单元测试，`typecheck` 使用 `vue-tsc --noEmit` 做类型检查。
+- `package.json`：前端工程依赖与脚本；`format` 和 `format:check` 使用本地 Prettier 按仓库根目录的 `.prettierrc.json` 格式化或校验前端源码，`test` 使用 Vitest 运行前端单元测试，`typecheck` 先用 `vue-tsc --noEmit` 检查 `.ts` / `.d.ts` / `.vue`，再用 `vue-tsc -p tsconfig.checkjs.json --noEmit` 检查 `src\constants` 与 `src\utils` 的 `.js`。
 - `pnpm-lock.yaml`：锁定依赖树。
 - `pnpm-workspace.yaml`：工作区配置，并放行 `@parcel/watcher` 的本地构建脚本，避免非交互环境下依赖安装中断。
-- `tsconfig.json`：TypeScript / Vue 类型检查配置；`allowJs: true` 且 `checkJs: false`，只检查 `src` 下的 `.ts`、`.d.ts` 和 `.vue`，存量 `.js` 与 SFC 不受影响。`@/*` 指向 `src/*`，`@resources/*` 指向桌面宿主的 `Resources/*`。原 `jsconfig.json` 已被该文件取代。
+- `tsconfig.json`：TypeScript / Vue 类型检查配置；`allowJs: true` 且 `checkJs: false`，只检查 `src` 下的 `.ts`、`.d.ts` 和 `.vue`，这正是 `pnpm typecheck` 的第一份配置，存量 `.js` 由第二份配置单独覆盖。`@/*` 指向 `src/*`，`@resources/*` 指向桌面宿主的 `Resources/*`。原 `jsconfig.json` 已被该文件取代。
 - `tsconfig.checkjs.json`：分阶段开启的 JS 类型检查配置，继承 `tsconfig.json`，第一阶段的 `include` 只包含 `src\constants` 与 `src\utils` 的 `.js`（`checkJs: true`，并关闭 `noImplicitAny` 以避免存量代码大量隐式 any 报错）；`pnpm typecheck` 会依次运行两份配置，后续可把 `gestureEditor` 等目录加入 `include`。
 - `uno.config.js`：UnoCSS 配置，集中定义页面区块、表单、列表等常用 shortcuts；颜色统一映射到 `--md-sys-color-*` 语义令牌，shortcut 里不再出现写死的 rgba 色值。
 - `vite.config.js`：Vite 构建配置，包含 `vite-svg-loader`、UnoCSS Vite 插件，以及 `@` 到 `src`、`@resources` 到桌面宿主 `Resources` 目录的路径别名。`vite-svg-loader` 的 SVGO 配置覆盖了 `removeViewBox`，保证 24×24 描边图标在按 CSS 缩放到 18px 等尺寸时仍能等比缩放。`test.server.deps.inline` 把 `@material/material-color-utilities` 交给 Vite 解析，规避 0.4.0 包内无扩展名相对导入在 Node ESM 下无法加载的问题。`rawSourcePlugin` 提供 `virtual:raw-source?path=<相对路径>&raw` 虚拟模块，按源码文本返回仓库文件，供对比度测试读取 `_color.scss` 的真实令牌（`.scss` 直接 `?raw` 导入会被 CSS 管线接管并返回空字符串）。
@@ -143,6 +143,7 @@ src\composables
 - `useAppearanceTheme.ts`：配置界面主题入口，监听外观配置并生成/注入色板，跟随系统明暗变化，处理侧栏三态切换（跟随系统 → 浅色 → 深色 → 跟随系统），并在配置加载完成后把标题栏四个颜色字段回写保存；宿主配置到达前不按默认值写入 `data-theme`，避免浅色配置首帧先被深色默认值覆盖。
 - `useGestureEditorEventListeners.js`：应用壳注册的事件监听层，订阅手势编辑器通知和导航意图，并分别调用 Toast 与 Vue Router。
 - `useQuickSearch.js`：全局快速搜索的弹层开关、`Ctrl+K` 生命周期与结果直达，协调搜索 store 的 scope 选择、导航层和规则编辑入口。
+- `useSidebarOverlay.js`：侧栏收起/展开状态机，管理热区显示、覆盖层挂载与淡入淡出，并把 `uiSettings.sidebar.collapsed` 的收起偏好同步回配置。
 - `useSidebarScopeActions.js`：侧栏分类/程序的新建、重命名、删除、应用选择完成后的 scope 选择和导航协调。
 
 ## Gesture Editor
@@ -199,6 +200,8 @@ src\utils
 - `gestureEditorPayloads.js`：把编辑器内存模型转换成 WebView 保存、WebDAV 测试/备份使用的配置 payload；规则同时输出 `pattern`、`wheelModifier` 和 `executeOnWheel`，`gestureEditorPayloads.test.js` 覆盖各段映射和配置组装。
 - `gestureEditorViewModels.js`：把宿主配置消息转换成编辑器视图模型（含 `patternText`/`wheelModifier`/`executeOnWheel`），并提供规则和手势草稿模板；`gestureEditorViewModels.test.js` 覆盖字段映射和默认值。
 - `gestureEditorCollections.js`：按规则和应用程序列表聚合分类/程序侧栏条目；`gestureEditorCollections.test.js` 覆盖计数合并、空名称过滤和排序。
+- `gestureEditorRuntimeMessages.js`：把宿主发来的动作失败消息整理成用户可读文案，并在 5 秒窗口内做短时去重，避免连续拖动时刷屏；`gestureEditorRuntimeMessages.test.js` 覆盖文案回退和去重窗口。
+- `rangeProgress.js`：把滑块数值换算成 `%` 进度字符串，供 `BaseRange` 的 `--range-progress` 填充使用，并在非法边界下回退为 `0%`。
 
 ## Pages
 
@@ -236,7 +239,8 @@ src\pages
   - `settings\components\WebDavSettings.vue`：WebDAV 配置、测试、恢复和保存操作。
   - `settings\components\UpdateSettings.vue`：更新源下拉框和启动时自动检查开关，是更新相关设置的唯一编辑入口。
   - `settings\components\GestureHintSettings.vue`：底部提示窗配置，顶部内置提示窗实时预览。
-  - `settings\components\GestureSensitivitySettings.vue`：手势灵敏度三档配置。
+  - `settings\components\GestureSensitivitySettings.vue`：手势灵敏度配置，0–200% 连续滑块（步长 5，默认 110），对应 `GestureUiSettings.gestureSensitivity.percent`。
+  - `settings\components\SidebarSettings.vue`：侧栏唤醒距离配置，0–200px 滑块（步长 2），决定侧栏收起后鼠标靠近左边缘多远时自动展开。
   - `settings\composables\useUiSettingsDraft.js`：基于 `gestureEditorNormalizers.js` 的共享设置深拷贝创建草稿，负责 debounce 保存、重置和预览样式计算；导入配置前会丢弃未提交的草稿，避免旧值在导入完成后覆盖新配置。
 - `settings\theme\index.vue`：外观设置独立页（`/settings/theme`），提供明暗模式、配色来源（8 套预设 / 自定义取色 + HEX / 跟随 Windows 强调色）、实时预览和 250ms 防抖保存；切换时即时重算色板并同步标题栏颜色。自定义取色器的 `input` 事件只更新草稿，由 `requestAnimationFrame` 合并成每帧最多一次色板重算（拖动期间不写 `localStorage` 缓存），取色器关闭（`change`）时再补写缓存并持久化；已应用过的草稿签名不会重复计算。
   - `settings\theme\components\PalettePresetGrid.vue`：8 套预设色板网格，用 `primary` / `secondary` / `tertiary` / `surfaceContainer` 四色条预览并标出当前选中项。
@@ -274,7 +278,7 @@ src\pages
 - `边缘操作` 的触发角、摩擦边、边缘滚动分别通过独立子路由展示配置；页面左侧是屏幕示意图，触发角的热区在四角，摩擦边和边缘滚动的热区在四边（滚动按上下方向拆成两个按钮），点击热区或右侧卡片都会打开同一个独立弹窗编辑启用状态、命令和参数，名称由触发类型、位置与滚轮方向自动生成，关闭弹窗后自动保存。示意图标注“对每一块显示器生效”，不按真实像素比例绘制触发范围。内容区宽度不足 1180px 时页面改为上下堆叠，示意图卡片按内容高度收缩，动作列表在下方继续滚动，不会互相覆盖。
 - `排除项` 页维护不执行鼠标手势的程序列表；可通过拖动鼠标或浏览 exe 添加程序，也可为单个排除项勾选“同时禁用边缘操作”，列表会展示从 exe 路径动态提取的应用图标。
 - `全局`、`分类` 和 `程序` 规则页会显示共享的作用域优先级提示，明确 `程序 > 分类 > 全局` 以及未命中当前层级时的继承关系。
-- `设置` 的每个配置项通过独立子路由展示；本地导出、本地导入和恢复默认集中到「设置 > 配置」页，侧栏设置分组只保留导航入口。恢复默认会通过确认弹窗二次确认；本地导入在用户选好 JSON 文件后由桌面宿主再次确认覆盖，避免误选文件直接丢失配置。本地导入/导出只处理主配置 JSON，不包含窗口状态。页面中的调整会在输入变化时 debounce 自动保存，并在控件变更结束或离开页面时强制提交最后一次修改；普通自动保存成功不弹出 toast，保存失败仍会提示。本地编辑期间会避免宿主回传覆盖当前滑块值。设置页也包含开机自启动（默认关闭）、启动模式（普通 / 管理员 / 跳过 UAC）、关闭按钮行为，以及 WebDAV 地址、账号、密码和远程路径。开机自启动、全屏禁用等布尔项使用共享自定义复选控件，单选下拉（含启动模式）使用共享弹层式 `CustomSelect`。临时暂停只由侧栏状态标识和托盘菜单提供，不写入配置文件。轨迹线、音量/亮度 OSD 和底部提示窗预览分别内置在对应独立设置页顶部，音量/亮度 OSD 区块还提供实际桌面测试按钮；三个预览容器统一为 12 圆角、`outlineVariant` 描边和 `surfaceContainer` 底色，内部气泡/线条仍使用运行时动态变量；手势灵敏度使用宽松、标准、严格三档。WebDAV 区域提供测试、恢复和保存按钮；当前 WebDAV 参数测试成功后，才允许把当前配置保存到远程或从远程恢复本地配置。三个操作互斥：任一操作进行中，其余按钮全部禁用，被点击的按钮显示“测试中…”“备份中…”或“恢复中…”，直到宿主回传 `webdav-result` 才恢复可用。密码输入框右侧有显示/隐藏按钮，切换时在 `password` 与 `text` 之间切换输入类型，并用 `eye`/`eye-off` 图标和 `aria-label` 同步状态；“更新”页的“启动时自动检查更新”复选卡片与“应用行为”页一致，最多占一行的一半宽度，窄屏下改为整行。
+- `设置` 的每个配置项通过独立子路由展示；本地导出、本地导入和恢复默认集中到「设置 > 配置」页，侧栏设置分组只保留导航入口。恢复默认会通过确认弹窗二次确认；本地导入在用户选好 JSON 文件后由桌面宿主再次确认覆盖，避免误选文件直接丢失配置。本地导入/导出只处理主配置 JSON，不包含窗口状态。页面中的调整会在输入变化时 debounce 自动保存，并在控件变更结束或离开页面时强制提交最后一次修改；普通自动保存成功不弹出 toast，保存失败仍会提示。本地编辑期间会避免宿主回传覆盖当前滑块值。设置页也包含开机自启动（默认关闭）、启动模式（普通 / 管理员 / 跳过 UAC）、关闭按钮行为，以及 WebDAV 地址、账号、密码和远程路径。开机自启动、全屏禁用等布尔项使用共享自定义复选控件，单选下拉（含启动模式）使用共享弹层式 `CustomSelect`。临时暂停只由侧栏状态标识和托盘菜单提供，不写入配置文件。轨迹线、音量/亮度 OSD 和底部提示窗预览分别内置在对应独立设置页顶部，音量/亮度 OSD 区块还提供实际桌面测试按钮；三个预览容器统一为 12 圆角、`outlineVariant` 描边和 `surfaceContainer` 底色，内部气泡/线条仍使用运行时动态变量；手势灵敏度使用 0–200% 连续滑块（默认 110），侧栏设置页可调唤醒距离。WebDAV 区域提供测试、恢复和保存按钮；当前 WebDAV 参数测试成功后，才允许把当前配置保存到远程或从远程恢复本地配置。三个操作互斥：任一操作进行中，其余按钮全部禁用，被点击的按钮显示“测试中…”“备份中…”或“恢复中…”，直到宿主回传 `webdav-result` 才恢复可用。密码输入框右侧有显示/隐藏按钮，切换时在 `password` 与 `text` 之间切换输入类型，并用 `eye`/`eye-off` 图标和 `aria-label` 同步状态；“更新”页的“启动时自动检查更新”复选卡片与“应用行为”页一致，最多占一行的一半宽度，窄屏下改为整行。
 - `关于&更新` 是侧栏最外层的独立页面，分「关于」和「更新」两个区块：「关于」介绍软件用途，提供 GitHub 与 Gitee 仓库地址外链，并只读展示当前版本、更新源和是否在启动时自动检查；「更新」提供检查更新按钮、状态提示和“查看更新”入口，确认后才由全局更新弹窗下载、校验并重启安装，弹窗会注明实际使用的更新源以及回退原因。更新源和自动检查开关统一放在“设置 > 更新”中修改。
 - 分类新增通过名称弹窗完成，不再使用左侧内联输入框；分类和程序名称都通过双击列表项后在弹窗里重命名。
 - 分类页、程序页和排除项页添加程序时都会先显示前端弹窗，用户可通过“拖动选择窗口”将鼠标移到目标窗口后松开，或选择“浏览 exe 文件”作为备用方式。
@@ -415,13 +419,13 @@ src\pages
 pnpm test
 ```
 
-类型检查单独执行，只检查 `src` 下的 `.ts`、`.d.ts` 和 `.vue`，存量 `.js` 不纳入检查：
+类型检查单独执行，`pnpm typecheck` 会依次跑两份配置：`tsconfig.json` 检查 `src` 下的 `.ts`、`.d.ts` 和 `.vue`（存量 `.js` 不纳入），`tsconfig.checkjs.json` 再对 `src\constants` 与 `src\utils` 的 `.js` 开启 `checkJs`：
 
 ```powershell
 pnpm typecheck
 ```
 
-Vitest 直接复用 `vite.config.js` 的路径别名，不需要额外的测试配置。测试文件与被测模块同目录，当前覆盖 `utils` 下的纯函数：`gestureEditorNormalizers`（枚举回退、数值收敛、作用域解析、排除项进程名归一化和去重、边缘操作合并、启动模式白名单与旧 `runAsAdministrator` 迁移）、`gestureEditorPayloads`（配置 payload 映射）、`gestureEditorViewModels`（宿主消息到编辑器模型）、`gestureEditorCollections`（侧栏条目聚合）和 `theme/scheme`（颜色归一化、8 套预设、色板确定性、动态强调色回退、标题栏派生）；`gestureEditor\modules\useGestureRuleEditor` 覆盖重复手势判断，包括修饰键集合与触发键顺序。`*.test.js` / `*.test.ts` 不参与 `vite build`，也被桌面工程的增量前端构建排除。
+Vitest 直接复用 `vite.config.js` 的路径别名，不需要额外的测试配置。测试文件与被测模块同目录，当前覆盖 `utils` 下的纯函数：`gestureEditorNormalizers`（枚举回退、数值收敛、作用域解析、排除项进程名归一化和去重、边缘操作合并、启动模式白名单与旧 `runAsAdministrator` 迁移）、`gestureEditorPayloads`（配置 payload 映射）、`gestureEditorViewModels`（宿主消息到编辑器模型）、`gestureEditorCollections`（侧栏条目聚合）、`gestureEditorRuntimeMessages`（动作失败文案与去重窗口）和 `theme/scheme`（颜色归一化、8 套预设、色板确定性、动态强调色回退、标题栏派生）；`gestureEditor\modules\useGestureRuleEditor` 覆盖重复手势判断，包括修饰键集合与触发键顺序。`*.test.js` / `*.test.ts` 不参与 `vite build`，也被桌面工程的增量前端构建排除。
 
 ## 构建
 

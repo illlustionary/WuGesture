@@ -25,13 +25,13 @@
 将 `v*` 标签上传到 GitHub 后，GitHub Actions 会自动发行：
 
 ```powershell
-git push github v0.97
+git push github v1.10.0
 ```
 
-GitHub Actions 的 `.github/workflows/release.yml` 在收到标签后生成 framework-dependent `win-x64` 发行包、ZIP 文件和基于相邻标签提交整理的更新说明，并创建 GitHub Release。ZIP 内的根目录固定为 `WuGesture`，而 ZIP 文件名保留版本号，例如 `WuGesture-v0.97-windows-x64.zip`。更新说明末尾会以 `SHA256 (WuGesture-v0.97-windows-x64.zip): <哈希>` 的格式记录 ZIP 的 SHA256，应用内更新下载完成后直接读取发行说明（Release 描述）里的这行校验，不再附加或下载单独的校验文件；重新运行工作流覆盖 ZIP 时也会同步刷新更新说明。仅需在本地生成待检查发行包时，先创建对应标签，再执行：
+GitHub Actions 的 `.github/workflows/release.yml` 在收到标签后生成 framework-dependent `win-x64` 发行包、ZIP 文件和基于相邻标签提交整理的更新说明，并创建 GitHub Release。ZIP 内的根目录固定为 `WuGesture`，而 ZIP 文件名保留版本号，例如 `WuGesture-v1.10.0-windows-x64.zip`。更新说明末尾会以 `SHA256 (WuGesture-v1.10.0-windows-x64.zip): <哈希>` 的格式记录 ZIP 的 SHA256，应用内更新下载完成后直接读取发行说明（Release 描述）里的这行校验，不再附加或下载单独的校验文件；重新运行工作流覆盖 ZIP 时也会同步刷新更新说明。仅需在本地生成待检查发行包时，先创建对应标签，再执行：
 
 ```powershell
-.\scripts\package-release.ps1 -Version v0.97
+.\scripts\package-release.ps1 -Version v1.10.0
 ```
 
 该命令使用 `artifacts\release\` 作为唯一输出根目录，其中包含 `WuGesture\`、版本化 ZIP 和 `RELEASE_NOTES.md`；SHA256 也会打印到控制台，方便手工核对。通用发布命令单独使用 `artifacts\publish\WuGesture\`。
@@ -39,7 +39,7 @@ GitHub Actions 的 `.github/workflows/release.yml` 在收到标签后生成 fram
 打包完成后，`package-release.ps1` 会自动调用 `scripts\verify-package.ps1` 校验发行包：必需文件（`WuGesture.exe`、`WuGesture.dll`、`Web\index.html`、`WebView2Loader.dll`、WebView2 程序集等）齐全，`Web\index.html` 引用的哈希资源都存在，没有混入 `node_modules` 或 `*.test.*` / `*.spec.*`，并且 `WuGesture.exe` 的文件版本与标签版本一致。任一检查失败都不会继续生成更新说明或发布；需要单独复查已有 ZIP 时，可手动执行：
 
 ```powershell
-.\scripts\verify-package.ps1 -ArchivePath artifacts\release\WuGesture-v0.97-windows-x64.zip -Version v0.97
+.\scripts\verify-package.ps1 -ArchivePath artifacts\release\WuGesture-v1.10.0-windows-x64.zip -Version v1.10.0
 ```
 
 ### 发行门禁
@@ -47,17 +47,23 @@ GitHub Actions 的 `.github/workflows/release.yml` 在收到标签后生成 fram
 `release.yml` 会先运行共享测试流程 `test.yml`（前端 Prettier 格式检查、前端类型检查、前端 Vitest 测试、`dotnet build -warnaserror`、`dotnet format --verify-no-changes`、带覆盖率的单元测试，以及 `scripts\check-coverage.ps1` 的覆盖率下限校验），只有全部通过才会打包和发布。本地提交前可用同样的命令自查：
 
 ```powershell
-dotnet format WuGesture.slnx                 # 自动修复 C# 格式
+# 在 src\WuGesture.App\Web 下执行（本机执行策略禁止 pnpm.ps1，统一用 cmd 调用）
+cmd /c "pnpm format:check"
+cmd /c "pnpm typecheck"
+cmd /c "pnpm test"
+
+# 在仓库根目录执行
+dotnet build WuGesture.slnx --nologo -warnaserror
 dotnet format WuGesture.slnx --verify-no-changes
-dotnet test WuGesture.slnx --collect:"XPlat Code Coverage" --results-directory artifacts\test-results
+dotnet test WuGesture.slnx --no-build --collect:"XPlat Code Coverage" --results-directory artifacts\test-results
 .\scripts\check-coverage.ps1
 ```
 
 覆盖率下限写在 `scripts\check-coverage.ps1` 里（行 23%、分支 21%），脚本只比较最新一批报告（10 分钟窗口）并要求同批次每份报告都达标，补测试后应同步上调，避免门禁随代码增长而失效。标签指向的提交如果编译失败或测试不通过，GitHub 和 Gitee 都不会产生新的发行版；此时需要修复代码后删除并重建标签（远程名按你的配置替换，本仓库的 GitHub 远程是 `origin`）：
 
 ```powershell
-git tag -d v0.97
-git push origin :refs/tags/v0.97
+git tag -d v1.10.0
+git push origin :refs/tags/v1.10.0
 ```
 
 日常提交由 `ci.yml` 在推送 `main` 和提交 PR 时运行同一套流程，因此正常情况下标签流水线的测试不会失败；它主要用于拦住“给历史提交打标签”这类操作。

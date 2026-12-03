@@ -10,6 +10,8 @@ WuGesture 的桌面宿主使用 WinForms 和 WebView2；配置界面是独立的
 
 ```text
 MouseHook
+-> GestureInputCapture (high-priority hook callback: capture decision and event enqueue only)
+-> GestureParserWorker (dedicated high-priority parser thread)
 -> GestureService
 -> GestureRecognizer / wheel notch accumulator
 -> GestureMatcher
@@ -17,7 +19,7 @@ MouseHook
 -> MouseTrailForm / WebView 状态
 ```
 
-`GestureService` 跟踪右键或中键轨迹，`GestureRecognizer` 将轨迹转换为 8 方向模式，`GestureMatcher` 按当前前台窗口的作用域选择规则，`ActionExecutor` 执行命中的动作。先按下的右键/中键是触发键，之后按下的左键或另一个鼠标键作为粘滞修饰参与规则身份：同方向、不同修饰集合可以命中不同规则，左键只能做修饰、不能起手，手势开始前已经按住的键不算修饰也不会被吞。滚轮不是独立手势，而是按住手势键时叠加的修饰符：先用方向手势选中规则，再继续按住滚动滚轮，滚轮上/下与当前方向路径和鼠标键修饰集合一起精确匹配；方向为空 + 滚轮修饰表示按住直接滚动。滚轮事件按 120 的物理刻度累计，`ExecuteOnWheel = true` 时每格立即执行一次，`false` 时滚轮只用于选择规则、松开按键时执行一次。按住手势键滚动期间，连续规则执行动作不会结束轨迹和提示，提示会随滚轮方向切换并跟随轨迹末端。只有当前按键存在滚轮修饰规则时才参与规则匹配；按住手势键期间左/右/中键点击和滚轮一律被吞掉（与 WGestures 一致），不会传给目标应用，而暂停和录制期间输入仍照常传递。
+`MouseHook` 只负责把输入交给 `GestureInputCapture`；捕获层在钩子回调内同步决定是否吞键，并把路径事件无等待投递给独立的 `GestureParserWorker` 线程。`GestureParserWorker` 串行调度 `GestureService`，后者跟踪右键或中键轨迹，`GestureRecognizer` 将轨迹转换为 8 方向模式，`GestureMatcher` 按当前前台窗口的作用域选择规则，`ActionExecutor` 执行命中的动作。这样钩子线程不会等待识别、覆盖层或 WebView。先按下的右键/中键是触发键，之后按下的左键或另一个鼠标键作为粘滞修饰参与规则身份：同方向、不同修饰集合可以命中不同规则，左键只能做修饰、不能起手，手势开始前已经按住的键不算修饰也不会被吞。滚轮不是独立手势，而是按住手势键时叠加的修饰符：先用方向手势选中规则，再继续按住滚动滚轮，滚轮上/下与当前方向路径和鼠标键修饰集合一起精确匹配；方向为空 + 滚轮修饰表示按住直接滚动。滚轮事件按 120 的物理刻度累计，`ExecuteOnWheel = true` 时每格立即执行一次，`false` 时滚轮只用于选择规则、松开按键时执行一次。按住手势键滚动期间，连续规则执行动作不会结束轨迹和提示，提示会随滚轮方向切换并跟随轨迹末端。只有当前按键存在滚轮修饰规则时才参与规则匹配；按住手势键期间左/右/中键点击和滚轮一律被吞掉（与 WGestures 一致），不会传给目标应用，而暂停和录制期间输入仍照常传递。
 
 性能约束：钩子回调、手势解析线程和 16ms 边缘轮询都属于延迟敏感路径，任何对"外部进程"的查询都可能被安全软件的自防卫机制拖慢。窗口所属进程的身份统一由 `WindowProcessCache` 提供（1 秒短期缓存），底层用 `OpenProcess` + `QueryFullProcessImageNameW` 读取，不枚举模块也不访问 `Process.MainModule`。实测在卡巴斯基 UI 进程上，`MainModule` 单次约 700ms，而 `QueryFullProcessImageNameW` 约 0.15ms；钩子回调超过 10ms 或进程查询超过 50ms 都会写入应用日志以便发现回归。为避免同类问题影响输入链，手势捕获门控和边缘操作轮询都不在各自的触发线程上做查询：`GestureCaptureGate` 在后台线程按 32ms 发布"当前窗口是否禁止手势"的快照，hook 只读快照；`EdgeActionService` 的 16ms 轮询也运行在独立后台线程，UI 线程只接收已命中的动作。
 
@@ -37,7 +39,7 @@ MouseHook
 
 ## 动作与运行时界面
 
-当前动作类型包括快捷键、窗口控制、音量控制和亮度控制。边缘操作独立于手势规则，可配置触发角、摩擦边和边缘滚轮。快捷键通过 `SendInput` 注入，注入失败时会先补发全量抬键避免修饰键卡住，再短暂重试；仍失败则记录按键、成功事件数和 Win32 错误码。窗口控制和手势前置激活只作用于真正的应用窗口：桌面、任务栏、任务视图、Alt+Tab 切换器、开始菜单、搜索、Shell 弹层、隐藏窗口和被 DWM 遮蔽的窗口都会跳过。这些窗口不属于用户应用，向任务视图/Alt+Tab 这类 Shell UI 窗口发送“最小化”或“关闭窗口”会让 explorer.exe 在 `Windows.UI.Xaml.dll` 中崩溃并重启整个 Shell，表现为系统卡死。边缘轮询只接受 `GetCursorPos` 成功返回的光标位置，并在系统唤醒后短暂忽略采样——唤醒过渡期间该调用会失败，而 WinForms 的 `Cursor.Position` 会静默返回 `(0, 0)`，正好命中左上角触发角。
+当前动作类型包括快捷键、窗口控制、音量控制、亮度控制和运行程序。边缘操作独立于手势规则，可配置触发角、摩擦边和边缘滚轮。快捷键通过 `SendInput` 注入，注入失败时会先补发全量抬键避免修饰键卡住，再短暂重试；仍失败则记录按键、成功事件数和 Win32 错误码。运行程序动作在后台队列启动或打开所选文件：`.exe`/`.com` 直接启动，其他类型（文档、快捷方式、批处理、脚本）交给 Shell 用默认关联程序打开，参数按配置顺序传入，不等待退出也不主动提权。窗口控制和手势前置激活只作用于真正的应用窗口：桌面、任务栏、任务视图、Alt+Tab 切换器、开始菜单、搜索、Shell 弹层、隐藏窗口和被 DWM 遮蔽的窗口都会跳过。这些窗口不属于用户应用，向任务视图/Alt+Tab 这类 Shell UI 窗口发送“最小化”或“关闭窗口”会让 explorer.exe 在 `Windows.UI.Xaml.dll` 中崩溃并重启整个 Shell，表现为系统卡死。边缘轮询只接受 `GetCursorPos` 成功返回的光标位置，并在系统唤醒后短暂忽略采样——唤醒过渡期间该调用会失败，而 WinForms 的 `Cursor.Position` 会静默返回 `(0, 0)`，正好命中左上角触发角。
 
 原生侧还提供轨迹线、手势提示、音量/亮度 OSD，以及全屏禁用、应用排除、暂停和托盘驻留。各项显示行为由 `uiSettings` 配置控制。
 

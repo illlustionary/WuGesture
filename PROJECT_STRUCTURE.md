@@ -101,6 +101,7 @@ src\WuGesture.App
 - `AppLogger.cs`：应用级结构化 JSONL 日志。`Program.cs` 会在入口初始化它，以记录启动/退出、单实例 IPC（包括第二个实例的转发失败）、WebView2 Runtime 版本和未处理异常；配置操作、WebView 宿主及动作失败也会记录。日志异步批量写入 `%LocalAppData%\WuGesture\logs\application-YYYYMMDD.log`，单文件达到 2MB 时保留一份 `.previous` 轮转日志，保留最近 7 天；队列满时会生成丢弃标记，写入失败时回退到 `%TEMP%\WuGesture-application-log-error.log`。日志不记录配置 JSON、WebDAV 凭据或 WebView 消息正文。
 - `WebViewHost.cs`：负责 WebView2 控件的创建、销毁、虚拟主机映射、导航和消息事件订阅；导航前使用宿主提供的默认底色和浅深主题标记，避免配置窗口重建时客户端区域按白色首帧绘制；入站消息仍同步交由 `MainForm` 的业务处理器执行，宿主不存在时出站消息直接丢弃。只有 `https://appassets.wugesture.invalid` 下的页面可以投递消息：入站消息会校验 `Source`（虚拟主机名固定落在 RFC 6761 保留的 `.invalid` 下，第三方永远无法注册同名站点；映射若意外缺失，导航只会失败而不会落到外部站点），离开该主机的导航一律取消并交给默认浏览器，新窗口请求也只做外部打开；控件同时关闭外部拖放，避免把文件或链接拖进窗口后导航到其他来源。WebView2 使用显式创建的 `CoreWebView2Environment`，profile 固定放在 `%LocalAppData%\WuGesture\WebView2`（不再放在 exe 旁边，安装目录可能只读、发布脚本也会清空输出目录）；`ready`/`disposed` 日志会记录浏览器进程号，释放后 3 秒内仍未退出的浏览器进程会被回收，保证关闭到托盘后不残留 Chromium 进程；Release 构建关闭 DevTools、默认右键菜单、浏览器快捷键和缩放，避免配置界面被误刷新或缩放。
 - `WebViewMessageDtos.cs`：集中 WebView 入站消息 DTO，并提供所有处理器共用的 `WebMessageJson.Options`（大小写不敏感），避免宿主和协调器各自维护一份序列化设置。
+- `WebViewMessageTypes.cs`：桌面宿主侧 WebView 入站/出站消息类型常量，前端对应常量见 Web 子项目的 `gestureEditorOptions.js`。
 - `WebViewRulesPayloadFactory.cs`：把已加载的手势配置转换为 WebView `rules` 消息 payload；其中 `appVersion` 提供程序集版本给配置界面，`uiSettings.appearance` 将明暗模式、配色来源、种子色、调色板变体和运行态 `systemAccent`（宿主读取的 Windows 强调色）传给前端，`uiSettings.onboarding` 下发首次引导完成标记，应用程序和排除项的运行态消息项会补充应用图标 PNG data URL。
 - `ApplicationIconDataUrl.cs`：从可执行文件提取图标并转换为 WebView 可用的 PNG data URL；按可执行文件路径 + 文件长度 + 最后写入时间缓存结果（最多 128 项，溢出整体清空），避免每次 `rules` payload 都重新解码所有已配置程序和排除项的图标。
 - `WebMessageRouter.cs`：解析 WebView 入站消息并按 `type` 分发到 `MainForm` 提供的处理器字典；字符串消息交给状态查询回调，未知类型只记一条警告，JSON 解析失败或处理器抛异常时统一记录 `message-failed` 日志并回调失败处理，避免坏消息穿透到 WinForms 消息循环。
@@ -111,13 +112,17 @@ src\WuGesture.App
 - `ElevationState.cs`：判断当前进程是否已带管理员令牌，并读取当前用户 SID，供提权启动和计划任务创建共用。
 - `StartupHandoff.cs`：在计划任务重启前后传递“后台启动”“更新后重启”标记（`%LocalAppData%\WuGesture\pending-startup`）；只影响首次窗口状态和更新提示。
 - `ConfigurationCoordinator.cs`：所有“替换本地配置”的入口——保存、重载、恢复默认、本地导入/导出、WebDAV 测试/备份/恢复；由 `MainForm` 提供当前配置、应用回调、WebView 回执、UI 线程调度和对话框 owner，避免主窗体重复拼装 `GestureConfig` 并各自处理异常。编辑器自动保存只做“内存校验 + 应用 + 入队”，实际的原子写盘（含 `flushToDisk`）交给 `ConfigWriteScheduler` 在后台线程完成，因此拖动滑块或连续点开关时 UI 线程不再被 fsync 打断；保存成功后只回 `configResult`，不再把全量 `rules`（含所有应用图标 data URL）回灌给编辑器，编辑器本身就是数据源。重载、恢复默认、导入、导出和 WebDAV 备份/恢复在读取或替换文件前先等待挂起的后台写盘完成，避免读到旧文件。本地导入在用户选好 JSON 文件后弹出覆盖确认（默认选中“否”），取消或拒绝都不会改动配置。导出时写出口令为空的 `uiSettings.webDav.password`，本地配置和 WebDAV 备份仍保留凭据。窗体关闭时 `Dispose` 会等待最后一次写盘落地。
-- `ConfigWriteScheduler.cs`：配置写盘的串行后台队列（单个后台线程 + `Monitor`）。尚未开始的写入会被新的写入直接替换，因此一次拖动只落一次盘；`Flush` 供重载/导入/导出/WebDAV 在读写文件前同步等待，`Dispose` 在退出前等待最后一次写入完成（最多 3 秒）。写盘结果通过 `MainForm.BeginInvokeSafe` 回到 UI 线程后再回执前端。
 - `ApplicationPickerCoordinator.cs`：处理“选择应用程序”“拾取窗口”“打开程序目录”三条 WebView 消息；文件对话框和窗口拾取都使用宿主提供的 owner，窗口拾取的光标颜色按配置主题（未显式指定时读系统偏好）解析，失败统一通过回执回调上报。
+- `ApplicationTargetPickerForm.cs`：窗口拾取阶段的全屏透明取景窗体，通过临时低级鼠标 hook 跟踪光标下的窗口，按主题色绘制准星，并在完成或取消时返回 `PickedApplication` 或错误信息。
 - `UpdateCoordinator.cs`：进程启动时（仅一次）按 `uiSettings.update` 的开关和更新源检查最新发行版，并把结果、下载进度和失败原因转发给设置页/更新弹窗；检查按版本号比较两个源的发行版并取较高者，开始下载前再次确认更新包版本高于当前版本，避免回退安装。下载、解压和启动更新脚本都在后台线程完成，只有需要退出换文件时才回到 UI 线程关闭主窗体。重启时沿用原启动参数并去掉 `--elevated-relaunch` 和上一次的 `--updated`；真正替换成功后由更新脚本追加 `--updated`，回滚重启则不带该参数。配置界面完成首次 `get-status` 前、窗口隐藏/最小化或 WebView2 已释放时先缓存提示（记录 `update-prompt-deferred` 原因），等前端监听器就绪、WebView2 重建并真正还原窗口后再补发（记录 `update-prompt-posted`）。因此后台启动的自动检查结果不会因为“启动时没打开配置窗口”而丢失。
+- `Updater\UpdateService.cs`：查询 Gitee/GitHub Release API、按版本号挑选 `WuGesture-v<版本>-windows-x64.zip`、下载到 `%LocalAppData%\WuGesture\updates`、从发行说明读取 `SHA256 (<ZIP 文件名>): <哈希>` 校验 ZIP、解压并检查 `WuGesture.exe` 与 `Web\index.html`；缺少哈希、哈希不匹配或校验异常都会删除下载包并中止更新。
+- `Updater\UpdateModels.cs`：更新检查、下载进度、失败原因和发行说明的数据模型。
+- `Updater\UpdateSources.cs`：Gitee / GitHub 两个更新源的 ID、显示名、API 基址和发行页地址，并负责来源归一化。
+- `Updater\apply-update.ps1`：内置的独立替换脚本；等待旧进程退出、备份安装目录、移入新版本并重启，失败时回滚到备份，安装目录不可写时通过 UAC 启动。
 - `SystemTheme.cs`：读取 Windows 的“应用模式”偏好，供系统标题栏配色、窗口拾取光标和托盘菜单主题共用，避免同一判断分散在多处。
+- `WindowsAccentColor.cs`：读取系统强调色（DWM `ColorizationColor`）供前端“跟随 Windows 强调色”使用；结果缓存 2 秒，读取被策略阻止时回退到 `#529EF1`。
 - `WindowStateStore.cs`：负责配置窗口位置、尺寸和最大化状态的读写、校验与屏幕边界规范化。默认/最小尺寸按 DIP 定义（1280×720），通过 `Scale(logical, dpi)` 按 `dpi/96` 换算成物理像素，再用目标显示器工作区夹取；`TryLoad` 按保存坐标所在显示器取工作区，副屏保存的位置不会被拉回主屏。`GetMinimumSize` 返回的尺寸不会超过工作区，避免小屏 + 高缩放下最小尺寸比屏幕还大。
 - `AppIdentity.cs` 集中应用显示名、AppData 子目录、自启动注册表值、单实例 IPC（唤醒/退出）的请求与确认事件名和内部启动参数（`--startup`、`--elevated-relaunch`、`--updated`、`--exit`、`--scheduled-launch`、`--task-create`、`--task-delete`、`--task-handover`）；开机自启动、管理员重启和计划任务都直接调用当前 `WuGesture.exe`。
-- `ConfigStorageContract.cs` 集中本地配置文件名和窗口状态文件名；本地导入/导出只处理主配置文件，不包含窗口状态文件。
 - `WebViewHostContract.cs` 集中 WebView2 虚拟主机、入口 URL、宿主输出目录中的 Web 前端路径片段和 WebView2 profile 目录名，并负责把 profile 目录解析到 `%LocalAppData%\WuGesture\WebView2`。
 - 配置窗口默认/最小尺寸为 1280×720 **DIP**，构造时用 `GetDpiForSystem()`（已创建句柄时用 `DeviceDpi`）换算出物理像素，并在 `OnDpiChanged` 里按新 DPI 和当前显示器工作区刷新 `MinimumSize`；进程通过 csproj 的 `ApplicationHighDpiMode=PerMonitorV2` 声明 Per-Monitor V2，运行时修改显示缩放会产生真正的 `WM_DPICHANGED`，而不是让 DWM 位图拉伸整个窗口（SystemAware 下配置窗口与全屏覆盖层都会错位、残影）。首次启动以该尺寸（必要时夹到工作区）居中显示，关闭窗口时会保存窗口位置、大小和最大化状态，恢复时把小于当前最小尺寸（含 0×0）的历史尺寸提升到最小尺寸而不是拒绝。窗口按设置选择隐藏到托盘、最小化到任务栏或直接退出；标题栏关闭按钮、Alt+F4 和外部 `WM_CLOSE`（鼠标手势“关闭窗口”、自动化工具、任务管理器）走同一套判定，只有设置为“退出应用”或系统关机/`Application.Exit` 才结束进程。隐藏到托盘会在收到关闭信号时直接同步隐藏并释放 WebView2 配置界面、回收浏览器进程，不经过系统最小化，避免 Alt+Tab/任务视图在切换键释放时还原出 WebView2 已释放的空白窗口；托盘恢复时重建 WebView2（若窗口还在屏幕上、WebView2 未释放，则只置顶激活，不再重建）。释放与回收结果会写入 `hidden-to-tray`、`disposed` 和 `browser-process-exited` / `browser-process-reclaimed` 日志；隐藏后被 Shell 再次请求显示时会记录 `hidden-window-rehidden` 并拒绝该请求，因此不会留下空白的配置窗口。通过托盘菜单“退出”始终会真正释放后台手势服务并结束进程。
 - 托盘菜单提供“打开配置”、“暂停 WuGesture”和“退出”；菜单为自绘圆角样式并跟随配置界面主题（浅色/深色/跟随系统），不再使用系统默认灰色下拉框。暂停项会暂停手势识别和边缘操作，但保留后台进程和配置界面。暂停时仅系统托盘图标切换为灰度 + 54% 不透明度（与配置页侧栏暂停态的品牌图标一致），并在托盘提示文字中标记“已暂停”，任务栏窗口图标不变。
@@ -187,11 +192,11 @@ src\WuGesture.App\GestureEngine
 - `GestureDirection.cs`：8 方向枚举。
 - `GestureWheelDirection.cs`：滚轮修饰方向枚举（`Up` / `Down`）。
 - `GestureRule.cs`：运行时规则以及快捷键、窗口、音量、亮度和程序动作模型；`WheelModifier` 非空时表示该规则需要方向路径 + 滚轮修饰共同匹配，`ExecuteOnWheel` 控制每格连续执行还是松键执行一次。
-- `GestureUiSettings.cs`：持久化的 UI 设置模型，包括配置界面外观、轨迹窗、提示泡泡、音量/亮度 OSD、手势灵敏度和首次启动引导的完成状态。
 - `MouseTrailForm.cs`：全虚拟桌面的透明分层覆盖窗，负责窗口生命周期、鼠标穿透、DIB/HDC 缓冲和画面提交；启动后预热窗口句柄、DIB/HDC 缓冲和全透明分层位图，但空闲时保持隐藏，避免覆盖自动隐藏任务栏；重新显示时直接提交实际脏区域，不重新创建图形资源或清空整个虚拟桌面。新轨迹接管旧提示时会合并两者脏矩形后一次清除、重绘和提交，提示和 OSD 淡出帧也只重绘自身区域；命中手势结束时同样按旧轨迹与提示范围处理，避免重复更新整个虚拟桌面。首次 `UpdateLayeredWindow` 提交失败会记录 Win32 错误、窗口状态和缓存/当前虚拟屏幕信息，并通知主窗体异步重建整套覆盖层资源。即使轨迹线关闭，提示仍可单独使用此覆盖层显示。覆盖层只在创建时是 `TopMost`，又因为 `WS_EX_NOACTIVATE` 永不激活，所以在 topmost 层内不会自行上浮；因此每笔新手势开始绘制、提示或 OSD 首次显示时会用 `SetWindowPos(HWND_TOPMOST, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)` 把它重新插到 topmost 层顶部，避免晚于覆盖层创建、随后变成 topmost 的窗口（例如更新完立刻启动的程序）长期压在覆盖层之上；每次手势最多调用一次，不移动、不缩放、不激活、不触发重绘。覆盖层在构造时缓存虚拟屏矩形和对应尺寸的 DIB，因此显示缩放变化时必须重建整套资源：`MainForm.OnDpiChanged` 直接调度覆盖层恢复，覆盖层自身收到 `WM_DPICHANGED` 时也通过 `ScreenGeometryChanged` 通知主窗体（覆盖层横跨整个虚拟屏，只有它所在的那块显示器会收到该消息）。
 - `MouseTrailRenderer.cs`：管理手势路径、轨迹画笔和增量轨迹绘制。
 - `GestureHintRenderer.cs`：管理规则命中提示的样式、尺寸定位、显示/淡出计时和同层绘制；手势松键时预览提示立即按配置开始自动关闭，最终提示无缝接续预览并按同一配置重新计时，避免最终识别回调延后时提示停留。
 - `LevelOsdRenderer.cs`：管理音量/亮度 OSD 的图标、轨道、数值、位置、显示/淡出计时和同层绘制；喇叭和太阳图标按 24×24 逻辑网格用 GDI+ 矢量绘制，颜色跟随 OSD 文字色，不再依赖嵌入 PNG。
+- `FadeOverlaySurface.cs`：把带淡出透明度的内容先绘制到预乘 alpha 的离屏位图，再合成到共享分层窗口缓冲区，使文字抗锯齿不受透明黑底影响。
 - 运行时窗体会从配置里的 `uiSettings` 读取并应用轨迹颜色、线宽、未激活/激活透明度、提示泡泡外观和显示/淡出时长，以及音量/亮度 OSD 的显示时长、尺寸、圆角和位置。三个渲染器独立维护内容和淡出 alpha，任一层结束都不会清空其他层。
 
 手势流水线：
@@ -247,15 +252,17 @@ src\WuGesture.App\Configuration
 - `GestureConfig.cs`：JSON DTO；`categories` 独立保存空分类，避免以空手势规则作为分类占位。
 - `GestureConfigContract.cs`：配置和运行时共享的字符串契约常量，包括 scope、鼠标按键、动作类型、操作名、边缘触发类型/位置、边缘滚轮方向、关闭按钮行为和启动模式（`normal` / `admin` / `skip-uac`）。
 - `GestureConfigStore.cs`：加载、保存、重置默认配置，并处理本地/WebDAV 配置的 JSON 读写与 `LoadedGestureConfig` 组装；`Prepare` 只做 schema 校验、归一化和运行时规则映射而不写盘，供自动保存先应用内存配置、再交给后台写盘。缺少或过旧版本的配置会先备份（本地配置）再按当前默认值补全可读取字段并保存为当前版本，损坏配置才重置；未来版本始终拒绝覆盖。无法读取配置、配置目录不可写或未来版本配置会抛出 `GestureConfigLoadException`，由 `Program` 向用户显示原因后退出；备份失败时保留原文件并以内存配置继续运行，通过 `LoadedGestureConfig.Warning` 交给窗口提示。保存采用原子写入：先写同目录的 `gestures.json.tmp` 并刷盘，再用 `File.Replace` 一步替换（不支持替换的文件系统回退到覆盖移动），任何失败路径都会清理临时文件，断电或崩溃不会留下被截断的配置。旧版的布尔字段 `uiSettings.appBehavior.runAsAdministrator` 会在与默认值合并之前迁移为 `startMode`（`true` → `admin`，`false` → `normal`），因此旧配置不会在合并时丢掉提权设置，下一次保存后旧字段也不再写回。
+- `GestureConfigLoadException.cs`：配置不可读、配置目录不可写或版本高于当前支持版本时抛出的用户可读异常；`Program` 在创建主窗口前显示原因并退出，原文件保持不变。
 - `GestureConfigNormalizer.cs`：集中当前配置 schema 的空值补全、UI 设置范围校验和排除项规范化；后端仍是配置校验的最终权威。
 - `ApplicationIdentityNormalizer.cs`：集中可执行文件名/进程名的规范化，供配置、排除项和应用分类匹配复用。
 - `ConfigStorageContract.cs`：配置文件名和窗口状态文件名常量。
+- `ConfigWriteScheduler.cs`：配置写盘的串行后台队列（单个后台线程 + `Monitor`）。尚未开始的写入会被新的写入直接替换，因此一次拖动只落一次盘；`Flush` 供重载/导入/导出/WebDAV 在读写文件前同步等待，`Dispose` 在退出前等待最后一次写入完成（最多 3 秒）。写盘结果通过 `MainForm.BeginInvokeSafe` 回到 UI 线程后再回执前端。
+- `GestureUiSettings.cs`：持久化的 UI 设置模型，包括配置界面外观、侧栏、轨迹窗、提示泡泡、音量/亮度 OSD、手势灵敏度和首次启动引导的完成状态。
 - `GestureConfigMapper.cs`：把配置 DTO 映射为运行时 `GestureRule`。
 - `DefaultGestureConfig.cs`：当前用户配置快照的安全默认值，包含全局规则、空分类/应用归属、UI/应用行为和边缘操作；WebDAV 凭据不写入默认配置。
 - `DefaultGestureRules.cs`：默认全局规则。
 - `WebDavConfigSyncService.cs`：WebDAV 配置备份/恢复服务，负责测试连接、上传本地完整配置、下载远端配置并按远程路径规则创建目录。远程路径只有以 `.json` 结尾时才按文件名处理，其余按目录追加 `gestures.json`，并拒绝包含 `..` 的路径；设置页对明文 `http://` 显示传输警告。
 - `WebDavProtocolContract.cs`：WebDAV 协议方法、请求头、认证 scheme、媒体类型和超时常量。
-- `WebViewMessageTypes.cs`：桌面宿主侧 WebView 入站/出站消息类型常量。
 - `rules` 消息和保存请求会携带独立 `categories` 列表，空分类无需依赖手势规则或程序归属即可保留。
 
 当前支持的配置：
@@ -326,7 +333,7 @@ src\WuGesture.App\Web\PROJECT_STRUCTURE.md
 - 运行时动作失败通过 `gesture-action-failed` / `edge-action-failed` 通知前端（携带动作名和错误信息），前端用 Snackbar 提示并对同一错误做 5 秒去重，不再静默丢弃。
 - 更新流程使用独立消息：前端发送 `check-update`、`start-update`、`cancel-update`、`open-update-page`，宿主回传 `update-available`、`update-none`、`update-error`、`update-progress`、`update-failed`、`update-restarting`、`update-completed`；具体字段见 Web 子项目文档。
 - `WuGesture.App.csproj` 在 `.NET` 构建前自动执行 `pnpm exec vite build --outDir <宿主输出目录>\Web`；Vite 会清空该最终输出目录，源码 `Web` 目录不会被覆盖。普通构建输出到 `$(OutputPath)\Web`，`dotnet publish -o` 输出到实际 `$(PublishDir)\Web`，不生成或复制中间 `dist` 目录。
-- 前端构建是增量的：`WebFrontendSource` 收集 `Web` 目录下除 `node_modules`、`*.md` 和 `*.test.js` 之外的所有文件，作为 `BuildWebFrontend` 目标的 `Inputs`，输出为宿主 `Web\index.html`；源文件都不比 `index.html` 新时 MSBuild 直接跳过整个 `vite build`（只改 C# 的构建不会再跑前端）。测试文件不进入前端产物，也不会触发前端重建。Vite 会对资源名做哈希，任何真实前端改动都会重写 `index.html`，因此这个比较不会漏构建。
+- 前端构建是增量的：`WebFrontendSource` 收集 `Web` 目录下除 `node_modules`、`*.md`、`*.test.*` 和 `*.spec.*` 之外的所有文件，作为 `BuildWebFrontend` 目标的 `Inputs`，输出为宿主 `Web\index.html`；源文件都不比 `index.html` 新时 MSBuild 直接跳过整个 `vite build`（只改 C# 的构建不会再跑前端）。测试文件不进入前端产物，也不会触发前端重建。Vite 会对资源名做哈希，任何真实前端改动都会重写 `index.html`，因此这个比较不会漏构建。
 
 ## 测试
 
@@ -367,6 +374,9 @@ tests\WuGesture.App.Tests
 - `EdgeActionConfigNormalizer`：缺 trigger/location 的项丢弃、`program` 降级为空快捷键、摩擦边/滚轮非法位置回退、四角操作保持原样。
 - `ConfiguredScopeContextProvider`：应用名到分类的映射、忽略大小写、分类裁剪去重、未知应用保持原上下文、重复配置后写覆盖前写。
 - `FullscreenWindowHeuristics`：窗口覆盖显示器的边界容差、负坐标副屏、标题栏样式和带边框最大化窗口判定。
+- `ActionExecutorHotkeyTests`：常见按键的扫描码补全、方向键和右 Ctrl/Alt 的扩展键标志，以及不同字母不被映射到同一扫描码。
+- `HotkeyDeliveryPolicyTests`：单键降级投递的准入判断、前台不可恢复状态（最小化/Shell UI）、`WM_KEYDOWN`/`WM_KEYUP` 的 `lParam` 构造和稳定日志标记。
+- `ProcessIdentityQueryTests`：通过 `OpenProcess` + `QueryFullProcessImageNameW` 读取当前进程身份、无效 PID 返回失败，以及 `WindowProcessCache` 对空窗口返回失败。
 - `DesktopSurfaceWalker`：桌面外壳类识别、父窗口/属主窗口遍历、`root`/`rootOwner` 入口、循环链终止和 32 个关联窗口上限。
 - `ShellUiWindowHeuristics`：Shell 窗口类识别（任务视图、Alt+Tab 切换器、任务栏、开始菜单、搜索等）、Shell 宿主进程识别、explorer 文件夹窗口与对话框放行、未知 explorer 窗口按 Shell UI 拦截、可见/未遮蔽判定以及大小写不敏感匹配。
 
@@ -374,6 +384,7 @@ tests\WuGesture.App.Tests
 - 前端 `gestureEditorPayloads`：规则/动作/程序/边缘操作/UI 设置到配置 payload 的映射、分类去重和 WebDAV 签名。
 - 前端 `gestureEditorViewModels`：宿主规则与程序到编辑器模型的字段映射、默认值与分类去重。
 - 前端 `gestureEditorCollections`：分类/程序侧栏条目的计数合并、空名称过滤和名称排序。
+- 前端 `gestureEditorRuntimeMessages`：动作失败文案拼接、空值回退和 5 秒去重窗口。
 
 测试工程引用 `coverlet.collector`，可以用 `dotnet test --collect:"XPlat Code Coverage"` 生成 cobertura 覆盖率报告；CI 会把报告作为构建产物上传，并用 `scripts\check-coverage.ps1` 校验行/分支覆盖率不低于当前下限（行 23%、分支 21%），防止覆盖率悄悄回退。补测试后应同步上调该脚本里的下限。当前覆盖率集中在纯逻辑模块，钩子和动作执行仍然没有自动化覆盖；前端纯逻辑由 Web 子项目的 Vitest 测试覆盖，详见 `src\WuGesture.App\Web\PROJECT_STRUCTURE.md`。
 
