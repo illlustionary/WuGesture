@@ -2,7 +2,9 @@
 
 # WuGesture
 
-**Windows 鼠标手势工具** —— 按住右键或中键划一笔，就能执行快捷键、控制窗口、调节音量亮度，或者触发屏幕边缘的快捷操作。
+**Windows 鼠标手势与边缘操作工具** —— 按住右键或中键划一笔，就能执行快捷键、控制窗口、调节音量亮度或启动程序；屏幕四角、四边和边缘滚动也能分别绑定动作。
+
+支持 8 方向与多笔画组合、鼠标键 / 滚轮修饰、全局 / 分类 / 程序三级规则，以及触发角、摩擦边、边缘滚动三类边缘操作。界面遵循 Material Design 3，提供浅色 / 深色与自定义配色。
 
 [![release](https://img.shields.io/github/v/release/illlustionary/WuGesture?color=4c8eda&label=release)](https://github.com/illlustionary/WuGesture/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/illlustionary/WuGesture/ci.yml?branch=main&label=CI)](https://github.com/illlustionary/WuGesture/actions)
@@ -15,7 +17,9 @@
 
 手势轨迹实时跟随鼠标，匹配到规则后会在鼠标所在屏幕底部显示命中的动作名；轨迹和提示绘制在透明覆盖层上，鼠标穿透、不抢焦点，底层应用照常操作。
 
-<p align="center"><img src="docs/images/global-rules.webp" width="720" alt="全局手势规则界面"></p>
+<p align="center"><img src="docs/images/global-rules.webp" width="720" alt="全局手势规则列表：名称、手势组合与执行命令"></p>
+
+全局规则页一行一条规则，直接展示名称、完整手势组合（鼠标键、修饰键与滚轮）和最终执行命令；双击行或点手势按钮即可编辑。
 
 ## 目录
 
@@ -43,9 +47,9 @@
 - **目标窗口可选**：动作作用于「手势起始窗口」或「当前窗口」，适配切换焦点式的用法。
 - **灵敏度可调**：0–200% 连续滑块，越高越容易识别出方向与转角，中等值适合大多数鼠标。
 
-<p align="center"><img src="docs/images/rule-editor.webp" width="720" alt="手势编辑弹窗：手势、名称与执行命令"></p>
+<p align="center"><img src="docs/images/rule-editor.webp" width="720" alt="手势编辑弹窗：名称、手势录制、滚轮修饰与执行命令"></p>
 
-在规则列表里点手势按钮就能打开上面的弹窗，重新录制方向手势、改名称、选择滚轮修饰与触发方式，或者切换命令类型与具体操作。触发键和修饰键由录制自动识别，不需要手动选择。
+在规则列表里点手势按钮就能打开上面的弹窗，重新录制方向手势、改名称、选择滚轮修饰与触发方式，或者切换命令类型与具体操作。触发键和修饰键由录制自动识别，不需要手动选择。弹窗打开期间手势和边缘操作会暂停，关闭后自动恢复。
 
 ### 动作类型
 
@@ -111,6 +115,7 @@
 | 规则 | 分类 / 程序 | 按分类或具体进程覆盖规则、维护归属关系 |
 | 边缘 | 触发角 / 摩擦边 / 边缘滚动 | 屏幕边缘的快捷操作 |
 | — | 排除项 | 不响应手势的程序，可单独关闭其边缘操作 |
+| 设置 | 外观 | 浅色 / 深色 / 跟随系统，配色来源与调色板 |
 | 设置 | 配置 | 导出、导入、恢复默认 |
 | 设置 | 轨迹线 / 手势提示 / 音量亮度提示 | 视觉反馈，页面顶部带实时预览 |
 | 设置 | 手势灵敏度 / 应用行为 | 识别参数、启动方式、全屏行为 |
@@ -171,7 +176,7 @@
 手势识别走的是系统全局低级鼠标钩子，和绘制层完全独立，所以「功能正常、画面不可见」是预期现象。看不到绘制通常有两种原因：
 
 - **独占全屏 / 独立翻转**：游戏直接接管显示输出，DWM 合成被旁路，任何分层窗口都无法叠加。这类情况属于系统限制，只能让游戏改用无边框全屏。
-- **TopMost 层级顺序**：覆盖层只在创建时置顶，且从不激活，因此在置顶层里不会自行上浮。v1.4.9 起会在每笔手势开始时重新把它插到最顶层，晚于覆盖层启动的置顶窗口不会再长期压住它。
+- **TopMost 层级顺序**：覆盖层只在创建时置顶，且从不激活，因此在置顶层里不会自行上浮。现在会在每笔手势开始时重新把它插到最顶层，晚于覆盖层启动的置顶窗口不会再长期压住它。
 
 </details>
 
@@ -185,7 +190,7 @@
 <details>
 <summary>更新完某个程序后立刻打开，它压住了手势轨迹</summary>
 
-这就是上面第二种情况，已在 v1.4.9 修复；升级后无需再重启 WuGesture。
+这就是上面第二种情况，已经修复；升级到最新版本后无需再重启 WuGesture。
 
 </details>
 
@@ -262,7 +267,7 @@ pnpm format:check
 ```powershell
 .\scripts\package-debug.ps1                                  # 调试包，不需要版本号
 .\scripts\publish-app.ps1                                    # 通用发布到 artifacts\publish
-.\scripts\package-release.ps1 -Version v1.10.0               # 发行包 + RELEASE_NOTES.md
+.\scripts\package-release.ps1 -Version vX.Y.Z                # 发行包 + RELEASE_NOTES.md
 ```
 
 打包脚本会关闭正在运行的 WuGesture、按版本发布，并调用 `scripts\verify-package.ps1` 校验必需文件、哈希资源与文件版本。
@@ -303,8 +308,8 @@ WuGesture/
 发行步骤：确认 `main` 通过 CI 后打标签并推送。
 
 ```powershell
-git tag -a v1.10.0 -m "WuGesture v1.10.0"
-git push origin v1.10.0
+git tag -a vX.Y.Z -m "WuGesture vX.Y.Z"
+git push origin vX.Y.Z
 ```
 
 发行说明由相邻标签之间的提交自动生成，ZIP 的 SHA256 会写进说明末尾；测试不通过时不会产生任何发行版。依赖更新由 `.github/dependabot.yml` 每周分组提交。
