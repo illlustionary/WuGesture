@@ -51,7 +51,8 @@ internal sealed class LevelOsdRenderer : IDisposable
 
         StopTimers();
         kind = request.Kind;
-        value = Math.Clamp(request.Value, 0, 100);
+        // 只保证非负；音量读数理论上可能超过 100%，此时仍按高音量图标显示并保留真实数值。
+        value = Math.Max(0, request.Value);
         muted = request.Muted;
         anchor = Cursor.Position;
         Opacity = 255;
@@ -195,7 +196,7 @@ internal sealed class LevelOsdRenderer : IDisposable
             100));
         graphics.FillPath(trackBrush, trackPath);
 
-        var fillWidth = muted ? 0 : (int)(track.Width * value / 100d);
+        var fillWidth = muted ? 0 : (int)(track.Width * Math.Clamp(value / 100d, 0d, 1d));
         if (fillWidth <= 0)
         {
             return;
@@ -247,7 +248,17 @@ internal sealed class LevelOsdRenderer : IDisposable
         {
             if (kind == LevelOsdKind.Volume)
             {
-                DrawVolumeIcon(graphics, bounds, scale, color);
+                // 优先使用嵌入的 SVG 图标；解析失败时回退到手绘喇叭，保证 OSD 不会空白。
+                if (OsdIconLibrary.TryDraw(
+                        graphics,
+                        bounds,
+                        color,
+                        OsdIconLibrary.GetVolumeIconName(value, muted)))
+                {
+                    return;
+                }
+
+                DrawFallbackVolumeIcon(graphics, bounds, scale, color);
             }
             else
             {
@@ -260,7 +271,7 @@ internal sealed class LevelOsdRenderer : IDisposable
         }
     }
 
-    private static void DrawVolumeIcon(Graphics graphics, Rectangle bounds, float scale, Color color)
+    private static void DrawFallbackVolumeIcon(Graphics graphics, Rectangle bounds, float scale, Color color)
     {
         using var brush = new SolidBrush(color);
         var speaker = new[]

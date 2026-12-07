@@ -139,7 +139,7 @@ src\WuGesture.App
 
 - `Resources\wu.svg`：应用品牌图标的矢量母版，同时供 Web 侧栏品牌标识直接加载。
 - `Resources\wu.ico`：由 `wu.svg` 生成的多尺寸 Windows 应用图标（16–256px），用于可执行文件、任务栏、窗口左上角和托盘；修改母版后运行 `scripts\generate-app-icon.ps1` 重新生成。
-- 音量和亮度 OSD 图标不再使用嵌入 PNG，改由 `LevelOsdRenderer` 用 GDI+ 矢量绘制。
+- `Resources\Osd\*.svg`：音量 OSD 的静音、低、中、高四态图标，作为 `EmbeddedResource` 编译进程序集，运行时由 `OsdIconLibrary` 解析成 `GraphicsPath` 并按 24×24 网格缩放；不再依赖外部 PNG 文件。亮度 OSD 图标暂时仍由 `LevelOsdRenderer` 用 GDI+ 手绘，后续可沿用同一目录扩展。
 
 ## 手势引擎
 
@@ -195,7 +195,8 @@ src\WuGesture.App\GestureEngine
 - `MouseTrailForm.cs`：全虚拟桌面的透明分层覆盖窗，负责窗口生命周期、鼠标穿透、DIB/HDC 缓冲和画面提交；启动后预热窗口句柄、DIB/HDC 缓冲和全透明分层位图，但空闲时保持隐藏，避免覆盖自动隐藏任务栏；重新显示时直接提交实际脏区域，不重新创建图形资源或清空整个虚拟桌面。新轨迹接管旧提示时会合并两者脏矩形后一次清除、重绘和提交，提示和 OSD 淡出帧也只重绘自身区域；命中手势结束时同样按旧轨迹与提示范围处理，避免重复更新整个虚拟桌面。首次 `UpdateLayeredWindow` 提交失败会记录 Win32 错误、窗口状态和缓存/当前虚拟屏幕信息，并通知主窗体异步重建整套覆盖层资源。即使轨迹线关闭，提示仍可单独使用此覆盖层显示。覆盖层只在创建时是 `TopMost`，又因为 `WS_EX_NOACTIVATE` 永不激活，所以在 topmost 层内不会自行上浮；因此每笔新手势开始绘制、提示或 OSD 首次显示时会用 `SetWindowPos(HWND_TOPMOST, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)` 把它重新插到 topmost 层顶部，避免晚于覆盖层创建、随后变成 topmost 的窗口（例如更新完立刻启动的程序）长期压在覆盖层之上；每次手势最多调用一次，不移动、不缩放、不激活、不触发重绘。覆盖层在构造时缓存虚拟屏矩形和对应尺寸的 DIB，因此显示缩放变化时必须重建整套资源：`MainForm.OnDpiChanged` 直接调度覆盖层恢复，覆盖层自身收到 `WM_DPICHANGED` 时也通过 `ScreenGeometryChanged` 通知主窗体（覆盖层横跨整个虚拟屏，只有它所在的那块显示器会收到该消息）。
 - `MouseTrailRenderer.cs`：管理手势路径、轨迹画笔和增量轨迹绘制。
 - `GestureHintRenderer.cs`：管理规则命中提示的样式、尺寸定位、显示/淡出计时和同层绘制；手势松键时预览提示立即按配置开始自动关闭，最终提示无缝接续预览并按同一配置重新计时，避免最终识别回调延后时提示停留。
-- `LevelOsdRenderer.cs`：管理音量/亮度 OSD 的图标、轨道、数值、位置、显示/淡出计时和同层绘制；喇叭和太阳图标按 24×24 逻辑网格用 GDI+ 矢量绘制，颜色跟随 OSD 文字色，不再依赖嵌入 PNG。
+- `OsdIconLibrary.cs`：从 `Resources\Osd\*.svg` 嵌入资源解析 OSD 图标并缓存 `GraphicsPath`；只支持 path（M/L/H/V/C/S/Q/T/A/Z）、line、polyline、polygon、rect、circle、ellipse 和 fill/stroke/stroke-width/stroke-linecap/stroke-linejoin 继承，不支持 CSS、渐变、transform 等。音量按 0 或静音、1–33、34–66、>66（含超过 100 的值）选择四态图标，`currentColor` 在绘制时替换为 OSD 文字色；资源缺失或解析失败时返回 false，由调用方回退到手绘图标并记录一次日志。
+- `LevelOsdRenderer.cs`：管理音量/亮度 OSD 的图标、轨道、数值、位置、显示/淡出计时和同层绘制；音量图标优先通过 `OsdIconLibrary` 绘制四态 SVG，失败时回退到手绘喇叭；亮度图标暂时仍按 24×24 逻辑网格用 GDI+ 手绘。图标颜色跟随 OSD 文字色，不再依赖嵌入 PNG。
 - `FadeOverlaySurface.cs`：把带淡出透明度的内容先绘制到预乘 alpha 的离屏位图，再合成到共享分层窗口缓冲区，使文字抗锯齿不受透明黑底影响。
 - 运行时窗体会从配置里的 `uiSettings` 读取并应用轨迹颜色、线宽、未激活/激活透明度、提示泡泡外观和显示/淡出时长，以及音量/亮度 OSD 的显示时长、尺寸、圆角和位置。三个渲染器独立维护内容和淡出 alpha，任一层结束都不会清空其他层。
 
@@ -379,6 +380,7 @@ tests\WuGesture.App.Tests
 - `ProcessIdentityQueryTests`：通过 `OpenProcess` + `QueryFullProcessImageNameW` 读取当前进程身份、无效 PID 返回失败，以及 `WindowProcessCache` 对空窗口返回失败。
 - `DesktopSurfaceWalker`：桌面外壳类识别、父窗口/属主窗口遍历、`root`/`rootOwner` 入口、循环链终止和 32 个关联窗口上限。
 - `ShellUiWindowHeuristics`：Shell 窗口类识别（任务视图、Alt+Tab 切换器、任务栏、开始菜单、搜索等）、Shell 宿主进程识别、explorer 文件夹窗口与对话框放行、未知 explorer 窗口按 Shell UI 拦截、可见/未遮蔽判定以及大小写不敏感匹配。
+- `OsdIconLibrary`：四个音量 SVG 嵌入资源的解析与绘制、0/1–33/34–66/>66 的图标分档（含负值和超过 100 的值）、`currentColor` 换色、未知图标回退，以及 path 的绝对/相对/H/V/Z 命令和椭圆弧近似。
 
 - 前端 `gestureEditorNormalizers`（Vitest）：枚举回退、数值收敛、作用域解析、排除项进程名归一化和去重、边缘操作合并、启动模式白名单和旧布尔字段迁移。
 - 前端 `gestureEditorPayloads`：规则/动作/程序/边缘操作/UI 设置到配置 payload 的映射、分类去重和 WebDAV 签名。

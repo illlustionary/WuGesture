@@ -54,6 +54,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Updater\apply-update.ps1" />
+    <EmbeddedResource Include="Resources\Osd\*.svg" />
   </ItemGroup>
 
   <!-- Resolve the Vite output directory first: it differs between a normal build and a publish run. -->
