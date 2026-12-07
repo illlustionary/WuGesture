@@ -125,6 +125,8 @@ const hint = computed(() => {
       </button>
     </div>
 
+    <p class="gesture-rule-gesture-field__notice">打开此弹窗期间，手势和边缘操作会暂停，关闭后自动恢复。</p>
+
     <div class="gesture-rule-gesture-field__options">
       <GestureRuleField label="滚轮修饰">
         <CustomSelect
@@ -265,6 +267,13 @@ const hint = computed(() => {
 .gesture-rule-gesture-field__record-icon {
   width: 16px;
   height: 16px;
+}
+
+.gesture-rule-gesture-field__notice {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line-height);
 }
 
 .gesture-rule-gesture-field__message {
