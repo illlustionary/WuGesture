@@ -46,6 +46,12 @@ public static class GestureConfigContract
         public const string Corner = "corner";
         public const string Friction = "friction";
         public const string Wheel = "wheel";
+
+        /// <summary>
+        /// A normal click (press and release without moving) inside the edge hot zone. The
+        /// binding also carries <see cref="EdgeActionConfig.MouseButton"/>.
+        /// </summary>
+        public const string Click = "click";
     }
 
     public static class EdgeLocations

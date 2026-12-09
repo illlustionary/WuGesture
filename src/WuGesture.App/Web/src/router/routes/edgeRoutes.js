@@ -23,6 +23,12 @@ export default {
       name: 'edge-wheel',
       component: edgeActionsPage,
       props: { section: 'wheel' }
+    },
+    {
+      path: 'click',
+      name: 'edge-click',
+      component: edgeActionsPage,
+      props: { section: 'click' }
     }
   ]
 }

@@ -13,7 +13,12 @@ internal static class EdgeActionConfigNormalizer
     private static EdgeActionConfig NormalizeAction(EdgeActionConfig action)
     {
         action.Action ??= new GestureActionConfig();
-        if (string.Equals(action.Action.Type, GestureConfigContract.ActionTypes.Program, StringComparison.OrdinalIgnoreCase))
+        var isClick = string.Equals(action.TriggerType, GestureConfigContract.EdgeTriggerTypes.Click, StringComparison.OrdinalIgnoreCase);
+
+        // Opening a file or program is only allowed for edge clicks. Corner, friction and wheel
+        // bindings fire while the pointer sweeps across the edge, so launching a program there is
+        // too dangerous; degrade those to an inert hotkey action.
+        if (!isClick && string.Equals(action.Action.Type, GestureConfigContract.ActionTypes.Program, StringComparison.OrdinalIgnoreCase))
         {
             action.Action.Type = GestureConfigContract.ActionTypes.Hotkey;
             action.Action.Keys = [];
@@ -21,7 +26,16 @@ internal static class EdgeActionConfigNormalizer
             action.Action.Arguments = [];
         }
 
-        if (string.Equals(action.TriggerType, GestureConfigContract.EdgeTriggerTypes.Friction, StringComparison.OrdinalIgnoreCase))
+        if (isClick)
+        {
+            action.MouseButton = NormalizeMouseButton(action.MouseButton);
+            action.WheelDirection = "";
+            if (!IsEdgeLocation(action.Location))
+            {
+                action.Location = GestureConfigContract.EdgeLocations.Left;
+            }
+        }
+        else if (string.Equals(action.TriggerType, GestureConfigContract.EdgeTriggerTypes.Friction, StringComparison.OrdinalIgnoreCase))
         {
             if (!IsEdgeLocation(action.Location))
             {
@@ -35,6 +49,17 @@ internal static class EdgeActionConfigNormalizer
         }
 
         return action;
+    }
+
+    private static string NormalizeMouseButton(string? value)
+    {
+        var normalized = (value ?? "").Trim().ToLowerInvariant();
+        return normalized is
+            GestureConfigContract.MouseButtons.Left or
+            GestureConfigContract.MouseButtons.Middle or
+            GestureConfigContract.MouseButtons.Right
+            ? normalized
+            : GestureConfigContract.MouseButtons.Left;
     }
 
     private static bool IsEdgeLocation(string location)

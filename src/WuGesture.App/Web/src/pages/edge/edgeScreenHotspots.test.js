@@ -29,6 +29,15 @@ describe('buildEdgeScreenHotspots', () => {
     expect(spots.filter(spot => spot.wheelLabel === '滚轮上')).toHaveLength(4)
     expect(new Set(spots.map(spot => spot.key)).size).toBe(8)
   })
+
+  it('边缘点击返回四条边 × 三个按键', () => {
+    const spots = buildEdgeScreenHotspots('click')
+
+    expect(spots).toHaveLength(12)
+    expect(spots.filter(spot => spot.mouseButton === 'left')).toHaveLength(4)
+    expect(spots.filter(spot => spot.mouseLabel === '中键')).toHaveLength(4)
+    expect(new Set(spots.map(spot => spot.key)).size).toBe(12)
+  })
 })
 
 describe('findEdgeScreenAction', () => {
@@ -50,5 +59,15 @@ describe('findEdgeScreenAction', () => {
     const spot = buildEdgeScreenHotspots('corner')[0]
 
     expect(findEdgeScreenAction(actions, spot)).toBe(actions[0])
+  })
+
+  it('边缘点击按鼠标键匹配动作', () => {
+    const actions = [
+      { triggerType: 'click', location: 'right', mouseButton: 'left', enabled: true },
+      { triggerType: 'click', location: 'right', mouseButton: 'right', enabled: true }
+    ]
+    const left = buildEdgeScreenHotspots('click').find(spot => spot.location === 'right' && spot.mouseButton === 'left')
+
+    expect(findEdgeScreenAction(actions, left)).toBe(actions[0])
   })
 })

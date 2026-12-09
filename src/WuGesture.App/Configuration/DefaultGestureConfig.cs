@@ -141,7 +141,19 @@ public static class DefaultGestureConfig
                 Operation = GestureConfigContract.Operations.Decrease
             }, enabled: true),
             CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Wheel, GestureConfigContract.EdgeLocations.Bottom, GestureConfigContract.WheelDirections.Up, new GestureActionConfig()),
-            CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Wheel, GestureConfigContract.EdgeLocations.Bottom, GestureConfigContract.WheelDirections.Down, new GestureActionConfig())
+            CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Wheel, GestureConfigContract.EdgeLocations.Bottom, GestureConfigContract.WheelDirections.Down, new GestureActionConfig()),
+            CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Click, GestureConfigContract.EdgeLocations.Left, "", new GestureActionConfig(), enabled: false, mouseButton: GestureConfigContract.MouseButtons.Left),
+            CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Click, GestureConfigContract.EdgeLocations.Left, "", new GestureActionConfig(), enabled: false, mouseButton: GestureConfigContract.MouseButtons.Middle),
+            CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Click, GestureConfigContract.EdgeLocations.Left, "", new GestureActionConfig(), enabled: false, mouseButton: GestureConfigContract.MouseButtons.Right),
+            CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Click, GestureConfigContract.EdgeLocations.Right, "", new GestureActionConfig(), enabled: false, mouseButton: GestureConfigContract.MouseButtons.Left),
+            CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Click, GestureConfigContract.EdgeLocations.Right, "", new GestureActionConfig(), enabled: false, mouseButton: GestureConfigContract.MouseButtons.Middle),
+            CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Click, GestureConfigContract.EdgeLocations.Right, "", new GestureActionConfig(), enabled: false, mouseButton: GestureConfigContract.MouseButtons.Right),
+            CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Click, GestureConfigContract.EdgeLocations.Top, "", new GestureActionConfig(), enabled: false, mouseButton: GestureConfigContract.MouseButtons.Left),
+            CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Click, GestureConfigContract.EdgeLocations.Top, "", new GestureActionConfig(), enabled: false, mouseButton: GestureConfigContract.MouseButtons.Middle),
+            CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Click, GestureConfigContract.EdgeLocations.Top, "", new GestureActionConfig(), enabled: false, mouseButton: GestureConfigContract.MouseButtons.Right),
+            CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Click, GestureConfigContract.EdgeLocations.Bottom, "", new GestureActionConfig(), enabled: false, mouseButton: GestureConfigContract.MouseButtons.Left),
+            CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Click, GestureConfigContract.EdgeLocations.Bottom, "", new GestureActionConfig(), enabled: false, mouseButton: GestureConfigContract.MouseButtons.Middle),
+            CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Click, GestureConfigContract.EdgeLocations.Bottom, "", new GestureActionConfig(), enabled: false, mouseButton: GestureConfigContract.MouseButtons.Right)
         ];
 
         return config;
@@ -152,13 +164,15 @@ public static class DefaultGestureConfig
         string location,
         string wheelDirection,
         GestureActionConfig action,
-        bool enabled = false)
+        bool enabled = false,
+        string mouseButton = GestureConfigContract.MouseButtons.Left)
     {
         return new EdgeActionConfig
         {
             Enabled = enabled,
             TriggerType = triggerType,
             Location = location,
+            MouseButton = mouseButton,
             WheelDirection = wheelDirection,
             FrictionCount = 4,
             Action = action

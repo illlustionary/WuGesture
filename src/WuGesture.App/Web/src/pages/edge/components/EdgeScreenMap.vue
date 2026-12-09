@@ -29,7 +29,7 @@ function actionFor(hotspot: EdgeScreenHotspot) {
 }
 
 function hotspotTooltip(hotspot: EdgeScreenHotspot) {
-  const head = [hotspot.label, hotspot.wheelLabel].filter(Boolean).join(' · ')
+  const head = [hotspot.label, hotspot.mouseLabel, hotspot.wheelLabel].filter(Boolean).join(' · ')
   const action = actionFor(hotspot)
   if (!action) {
     return `${head} · 未设置`
@@ -51,7 +51,10 @@ function hotspotClass(hotspot: EdgeScreenHotspot) {
     `edge-map__spot--${hotspot.side}`,
     {
       'is-wheel-up': hotspot.wheelDirection === 'up',
-      'is-wheel-down': hotspot.wheelDirection === 'down'
+      'is-wheel-down': hotspot.wheelDirection === 'down',
+      'is-click-left': hotspot.mouseButton === 'left',
+      'is-click-middle': hotspot.mouseButton === 'middle',
+      'is-click-right': hotspot.mouseButton === 'right'
     }
   ]
 }
@@ -155,11 +158,19 @@ function openHotspot(hotspot: EdgeScreenHotspot) {
               <span class="edge-map__friction-count">×{{ actionFor(hotspot)?.frictionCount ?? 4 }}</span>
             </template>
 
-            <template v-else>
+            <template v-else-if="hotspot.triggerType === 'wheel'">
               <span
                 class="edge-map__arrow"
                 aria-hidden="true"
                 >{{ hotspot.wheelDirection === 'down' ? '↓' : '↑' }}</span
+              >
+            </template>
+
+            <template v-else>
+              <span
+                class="edge-map__click-label"
+                aria-hidden="true"
+                >{{ hotspot.mouseLabel.charAt(0) }}</span
               >
             </template>
           </button>
@@ -318,6 +329,27 @@ function openHotspot(hotspot: EdgeScreenHotspot) {
   &--bottom.is-wheel-down {
     left: calc(50% + 21px);
   }
+
+  // 边缘点击的三个按键沿边排开，保持各自可点击且不重叠。
+  &--left.is-click-left,
+  &--right.is-click-left {
+    top: calc(43.93% - 30px);
+  }
+
+  &--left.is-click-right,
+  &--right.is-click-right {
+    top: calc(43.93% + 30px);
+  }
+
+  &--top.is-click-left,
+  &--bottom.is-click-left {
+    left: calc(50% - 32px);
+  }
+
+  &--top.is-click-right,
+  &--bottom.is-click-right {
+    left: calc(50% + 32px);
+  }
 }
 
 .edge-map__button {
@@ -377,6 +409,14 @@ function openHotspot(hotspot: EdgeScreenHotspot) {
     height: 36px;
     border-radius: var(--md-sys-shape-corner-full);
   }
+
+  &--click {
+    width: 28px;
+    height: 26px;
+    border-radius: var(--md-sys-shape-corner-small);
+    font-size: 12px;
+    font-weight: 600;
+  }
 }
 
 .edge-map__corner-label {
@@ -402,6 +442,12 @@ function openHotspot(hotspot: EdgeScreenHotspot) {
 
 .edge-map__arrow {
   font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.edge-map__click-label {
+  font-size: 12px;
   font-weight: 600;
   line-height: 1;
 }

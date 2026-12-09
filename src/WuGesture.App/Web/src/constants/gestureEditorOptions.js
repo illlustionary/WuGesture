@@ -59,8 +59,21 @@ export const OPERATIONS = {
 export const EDGE_TRIGGER_TYPES = {
   corner: 'corner',
   friction: 'friction',
-  wheel: 'wheel'
+  wheel: 'wheel',
+  click: 'click'
 }
+
+export const EDGE_CLICK_MOUSE_BUTTONS = {
+  left: MOUSE_BUTTONS.left,
+  middle: MOUSE_BUTTONS.middle,
+  right: MOUSE_BUTTONS.right
+}
+
+export const EDGE_CLICK_MOUSE_BUTTON_OPTIONS = [
+  { value: MOUSE_BUTTONS.left, label: '左键' },
+  { value: MOUSE_BUTTONS.middle, label: '中键' },
+  { value: MOUSE_BUTTONS.right, label: '右键' }
+]
 
 export const WHEEL_DIRECTIONS = {
   up: 'up',

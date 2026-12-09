@@ -216,6 +216,10 @@ internal static class GestureConfigNormalizer
         appBehavior.StartMode = NormalizeStartMode(appBehavior.StartMode);
         appBehavior.CloseButtonBehavior = NormalizeCloseButtonBehavior(appBehavior.CloseButtonBehavior);
         appBehavior.TargetWindowMode = NormalizeWindowTargetMode(appBehavior.TargetWindowMode);
+        appBehavior.EdgeClickThickness = ClampInteger(
+            appBehavior.EdgeClickThickness,
+            EdgeActionRuntimeDefaults.ClickEdgeMinThickness,
+            EdgeActionRuntimeDefaults.ClickEdgeMaxThickness);
         appBehavior.ExcludedApplications = NormalizeExcludedApplications(appBehavior.ExcludedApplications);
 
         var webDav = settings.WebDav;

@@ -168,6 +168,7 @@ describe('toPayloadEdgeAction', () => {
       triggerType: 'wheel',
       location: 'left',
       wheelDirection: 'down',
+      mouseButton: 'left',
       frictionCount: 4,
       action: { type: 'volume', operation: 'decrease', amount: 5 }
     })
@@ -181,6 +182,25 @@ describe('toPayloadEdgeAction', () => {
 
     expect(corner.wheelDirection).toBe('')
     expect(corner.action).toEqual({ type: 'hotkey', keys: [] })
+  })
+
+  it('边缘点击输出按键与程序动作', () => {
+    const click = toPayloadEdgeAction({
+      triggerType: 'click',
+      location: 'right',
+      mouseButton: 'middle',
+      action: { type: 'program', path: ' C:\\a.exe ', arguments: [' --flag ', ''] }
+    })
+
+    expect(click).toEqual({
+      enabled: false,
+      triggerType: 'click',
+      location: 'right',
+      wheelDirection: '',
+      mouseButton: 'middle',
+      frictionCount: 4,
+      action: { type: 'program', path: 'C:\\a.exe', arguments: ['--flag'] }
+    })
   })
 })
 

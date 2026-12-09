@@ -44,6 +44,7 @@ internal static class WebViewRulesPayloadFactory
                 enabled = action.Enabled,
                 triggerType = action.TriggerType,
                 location = action.Location,
+                mouseButton = string.IsNullOrWhiteSpace(action.MouseButton) ? GestureConfigContract.MouseButtons.Left : action.MouseButton,
                 wheelDirection = action.WheelDirection,
                 frictionCount = action.FrictionCount,
                 action = new
@@ -51,7 +52,12 @@ internal static class WebViewRulesPayloadFactory
                     type = string.IsNullOrWhiteSpace(action.Action.Type) ? GestureConfigContract.ActionTypes.Hotkey : action.Action.Type,
                     keys = action.Action.Keys,
                     operation = action.Action.Operation,
-                    amount = action.Action.Amount
+                    amount = action.Action.Amount,
+                    path = action.Action.Path,
+                    arguments = action.Action.Arguments,
+                    programName = Path.GetFileNameWithoutExtension(action.Action.Path),
+                    programIcon = ProgramIcon(action.Action.Path),
+                    programMissing = !string.IsNullOrWhiteSpace(action.Action.Path) && !ProgramPathExists(action.Action.Path)
                 }
             }).ToArray(),
             applications = loadedConfig.Config.Applications.Select(application => new
@@ -144,6 +150,7 @@ internal static class WebViewRulesPayloadFactory
                 disableGesturesInFullscreen = uiSettings.AppBehavior.DisableGesturesInFullscreen,
                 disableGesturesOnDesktop = uiSettings.AppBehavior.DisableGesturesOnDesktop,
                 disableEdgeActionsInFullscreen = uiSettings.AppBehavior.DisableEdgeActionsInFullscreen,
+                edgeClickThickness = uiSettings.AppBehavior.EdgeClickThickness,
                 excludedApplications = uiSettings.AppBehavior.ExcludedApplications.Select(application => new
                 {
                     name = application.Name,

@@ -63,7 +63,7 @@ src
 - `src\router\index.js`：创建 hash 路由实例。
 - `src\router\routes\index.js`：组合基础页面、作用域、边缘操作和设置路由模块；页面组件和嵌套路由承载组件均通过动态 `import()` 懒加载。
 - `src\router\routes\scopeRoutes.js`：分类和程序动态子路由。
-- `src\router\routes\edgeRoutes.js`：触发角、摩擦边和边缘滚动子路由。
+- `src\router\routes\edgeRoutes.js`：触发角、摩擦边、边缘滚动和边缘点击子路由。
 - `src\router\routes\settingsRoutes.js`：各设置项子路由。
 - `src\env.d.ts`：Vite 客户端类型引用与 `*.svg`、`*.svg?component` 模块声明；后续 TypeScript 文件可直接导入 SVG，无需重复声明。
 - `src\App.vue`：侧栏/页面工作区、路由切换过渡和全局弹窗挂载；窗口标题栏由桌面宿主在 WebView 上方自绘（不进入前端页面），分类/程序侧栏操作和主题状态由组合式函数协调。首次启动引导只在 `state.hostConfigLoaded` 为 true 且 `uiSettings.onboarding.welcomeCompleted` 为 false 时自动弹出，每个会话最多一次，浏览器预览不触发；帮助弹窗由侧栏底部「?」打开。全局弹窗不会随页面卸载，因此 `App.vue` 在路由路径变化时统一关闭应用选择器、手势规则编辑器、快速搜索、帮助弹窗和分类/程序新增重命名弹窗，避免切换页面后残留；欢迎引导和更新弹窗属于全局流程，不受路由切换影响；恢复默认设置的确认弹窗属于设置页，随页面卸载自动关闭。
@@ -111,7 +111,7 @@ SVG 按使用位置分目录：
 - `navigation\`：侧栏、搜索和应用状态图标。全部图标统一为 24dp 网格的线性风格（`viewBox="0 0 24 24"`、根节点 `fill="none"` + `stroke="currentColor"`、`stroke-width` 1.8、round cap/join），包括 `globe`、`ban`、`folder`、`app-window`、`frame`、`corner-down-right`、`move-horizontal`、`mouse`、`setting`、`database`、`spline`、`message-square`、`monitor`、`gauge`、`toggle-left`、`refresh-cw`、`cloud`、`info`、`sun`、`moon`、`panel-left`、`search`、`briefcase`、`circle-dashed` 和 `close-alt`。
 - `window\`：对话框关闭与标题栏关闭图标。
 
-这些 SVG 只由 `icons\appIcons.js` 通过 `vite-svg-loader` 作为 Vue 组件导入。图标文件名就是对外的图标名称，统一使用小写 kebab-case；路径颜色一律使用 `currentColor`。阶段 7 已把历史上 1024 实心图标全部改写为 24dp 线性图标，因此父容器只需控制 `width`/`height`/`color`，不要再给 `svg` 强制 `fill: currentColor`（会把描边路径填成色块）。`AppIcon` 默认 `size=20`，14px 等小尺寸由组件 CSS 覆盖，个别图标（如规则列表 14px 的方向箭头）可在自身类里加粗 `stroke-width` 保证可辨。侧栏每个入口使用语义独立的图标：全局 `globe`、排除项 `ban`、分类 `folder`、程序 `app-window`、边缘操作 `frame`（触发角 `corner-down-right`、摩擦边 `move-horizontal`、边缘滚动 `mouse`）、设置 `setting`（配置 `database`、轨迹线 `spline`、手势提示 `message-square`、音量/亮度提示 `monitor`、手势灵敏度 `gauge`、应用行为 `toggle-left`、更新 `refresh-cw`、WebDAV `cloud`）、关于&更新 `info`，页脚使用 `sun`/`moon`、`search` 和 `panel-left`。
+这些 SVG 只由 `icons\appIcons.js` 通过 `vite-svg-loader` 作为 Vue 组件导入。图标文件名就是对外的图标名称，统一使用小写 kebab-case；路径颜色一律使用 `currentColor`。阶段 7 已把历史上 1024 实心图标全部改写为 24dp 线性图标，因此父容器只需控制 `width`/`height`/`color`，不要再给 `svg` 强制 `fill: currentColor`（会把描边路径填成色块）。`AppIcon` 默认 `size=20`，14px 等小尺寸由组件 CSS 覆盖，个别图标（如规则列表 14px 的方向箭头）可在自身类里加粗 `stroke-width` 保证可辨。侧栏每个入口使用语义独立的图标：全局 `globe`、排除项 `ban`、分类 `folder`、程序 `app-window`、边缘操作 `frame`（触发角 `corner-down-right`、摩擦边 `move-horizontal`、边缘滚动 `mouse`、边缘点击 `crosshair`）、设置 `setting`（配置 `database`、轨迹线 `spline`、手势提示 `message-square`、音量/亮度提示 `monitor`、手势灵敏度 `gauge`、应用行为 `toggle-left`、更新 `refresh-cw`、WebDAV `cloud`）、关于&更新 `info`，页脚使用 `sun`/`moon`、`search` 和 `panel-left`。
 
 ## Components
 
@@ -160,7 +160,7 @@ src\gestureEditor
 - `gestureEditor\events\gestureEditorEventBus.js`：应用内跨层事件总线，当前定义通知和路由跳转意图；发送方不依赖 Toast 或 Vue Router。
 - `gestureEditor\stores\useGestureEditorLifecycleStore.js`：应用根组件使用的窄 store，只暴露初始化和运行状态栏字段。
 - `gestureEditor\stores\useGestureEditorOverlayStore.js`：应用根组件使用的窄 store，只暴露全局应用选择弹窗和规则编辑弹窗所需状态与动作。
-- `gestureEditor\stores\useGestureEdgeActionsStore.js`：边缘操作页使用的窄 store，只暴露边缘动作列表、边缘动作保存、快捷键录制和边缘操作选项。
+- `gestureEditor\stores\useGestureEdgeActionsStore.js`：边缘操作页使用的窄 store，只暴露边缘动作列表、边缘动作保存、边缘点击感应宽度、快捷键录制、程序选择入口和边缘操作选项。
 - `gestureEditor\stores\useGestureExclusionsStore.js`：排除项页使用的窄 store，只暴露排除项列表、应用图标匹配和排除项增删改入口。
 - `gestureEditor\stores\useGestureQuickSearchStore.js`：全局快速搜索使用的窄 store，从现有编辑器状态汇总规则、作用域、程序和排除项。
 - `gestureEditor\modules\useGestureEditorApplicationPicker.js`：无业务状态的应用选择器流程，只负责打开选择器、发起窗口/文件选择请求并返回宿主选中的程序信息；分类、排除项和运行程序草稿的回填由 context 分派。
@@ -182,7 +182,7 @@ src\gestureEditor
 src\constants
 ```
 
-- `gestureEditorOptions.js`：手势编辑器使用的契约常量和 UI 选项，包括 scope、触发键、修饰键、滚轮修饰（无/上/下）、触发方式（连续/单次）、动作类型、操作名、边缘触发、关闭行为、启动模式（`normal` / `admin` / `skip-uac`）、更新源、WebView 消息类型、方向符号和选项 label。
+- `gestureEditorOptions.js`：手势编辑器使用的契约常量和 UI 选项，包括 scope、触发键、修饰键、滚轮修饰（无/上/下）、触发方式（连续/单次）、动作类型、操作名、边缘触发（触发角/摩擦边/边缘滚动/边缘点击）、边缘点击鼠标键、关闭行为、启动模式（`normal` / `admin` / `skip-uac`）、更新源、WebView 消息类型、方向符号和选项 label。
 - `gestureEditorUiDefaults.js`：UI 设置和边缘操作的前端默认模板；不包含手势、分类或具体程序示例。
 - `gestureEditorBrowserPreviewData.js`：仅供未连接桌面宿主时的浏览器预览使用，提供示例全局/分类规则和程序。
 - `gestureEditorLimits.js`：手势编辑器输入限制常量，供表单控件和归一化逻辑共用。
@@ -195,8 +195,8 @@ src\constants
 src\utils
 ```
 
-- `gestureEditorNormalizers.js`：规则 scope、手势文本、快捷键、动作类型、边缘操作和 UI 设置的解析与归一化工具；同目录的 `gestureEditorNormalizers.test.js` 用 Vitest 覆盖这些纯函数。
-- `gestureEditorFormatters.js`：手势助记符（触发键 + 修饰键 + 方向路径 + 滚轮上/下修饰）、动作展示文案和边缘操作展示文案。
+- `gestureEditorNormalizers.js`：规则 scope、手势文本、快捷键、动作类型、边缘操作（含边缘点击鼠标键与程序路径/参数）和 UI 设置的解析与归一化工具；同目录的 `gestureEditorNormalizers.test.js` 用 Vitest 覆盖这些纯函数。
+- `gestureEditorFormatters.js`：手势助记符（触发键 + 修饰键 + 方向路径 + 滚轮上/下修饰）、动作展示文案和边缘操作展示文案（边缘点击包含左/中/右键）。
 - `gestureEditorPayloads.js`：把编辑器内存模型转换成 WebView 保存、WebDAV 测试/备份使用的配置 payload；规则同时输出 `pattern`、`wheelModifier` 和 `executeOnWheel`，`gestureEditorPayloads.test.js` 覆盖各段映射和配置组装。
 - `gestureEditorViewModels.js`：把宿主配置消息转换成编辑器视图模型（含 `patternText`/`wheelModifier`/`executeOnWheel`），并提供规则和手势草稿模板；`gestureEditorViewModels.test.js` 覆盖字段映射和默认值。
 - `gestureEditorCollections.js`：按规则和应用程序列表聚合分类/程序侧栏条目；`gestureEditorCollections.test.js` 覆盖计数合并、空名称过滤和排序。
@@ -218,14 +218,15 @@ src\pages
   - `category\composables\useCategoryPage.js`：分类页私有弹窗草稿、分类新增/重命名/删除编排和分类图标选择。
 - `app\index.vue`：程序规则子页，通过 `/app/:name` 显示当前程序信息、分类优先级和手势列表；程序列表由全局多级侧栏提供。
   - `app\composables\useAppPage.js`：程序页私有重命名弹窗、删除编排和程序图标 fallback 文本。
-- `edge\index.vue`：边缘操作子页，通过路由参数只展示触发角、摩擦边或边缘滚动其中一组配置；左侧为可点击的屏幕示意图，右侧保留动作列表，两处入口打开同一个编辑弹窗。
-  - `edge\components\EdgeScreenMap.vue`：极简显示器示意图，在屏幕四角/四边叠加真实 `<button>` 热区；按触发类型高亮对应热区，已启用项用 `primaryContainer` 填充，悬停提示显示动作摘要，键盘焦点和 `aria-label` 与卡片一致。
-  - `edge\edgeScreenHotspots.ts`：示意图热区的纯数据构造和动作匹配（触发角 4 个、摩擦边 4 个、边缘滚动 4 边 × 上下方向），同目录的 `edgeScreenHotspots.test.js` 覆盖数量和方向匹配。
+- `edge\index.vue`：边缘操作子页，通过路由参数只展示触发角、摩擦边、边缘滚动或边缘点击其中一组配置；左侧为可点击的屏幕示意图（边缘点击页额外在顶部提供感应宽度设置），右侧保留动作列表，两处入口打开同一个编辑弹窗。
+  - `edge\components\EdgeScreenMap.vue`：极简显示器示意图，在屏幕四角/四边叠加真实 `<button>` 热区；按触发类型高亮对应热区，边缘点击在每条边排开左/中/右三个按钮；已启用项用 `primaryContainer` 填充，悬停提示显示动作摘要，键盘焦点和 `aria-label` 与卡片一致。
+  - `edge\edgeScreenHotspots.ts`：示意图热区的纯数据构造和动作匹配（触发角 4 个、摩擦边 4 个、边缘滚动 4 边 × 上下方向、边缘点击 4 边 × 左中右键），同目录的 `edgeScreenHotspots.test.js` 覆盖数量和按键/方向匹配。
+  - `edge\components\EdgeClickSettings.vue`：边缘点击感应宽度输入（1–16 物理像素，默认 5），变更后立即保存。
   - `edge\components\EdgeActionSection.vue`：边缘操作大项区块。
   - `edge\components\EdgeActionCard.vue`：单个边缘操作卡片。
-  - `edge\components\EdgeActionDialog.vue`：边缘操作编辑弹窗。
+  - `edge\components\EdgeActionDialog.vue`：边缘操作编辑弹窗；边缘点击显示触发按键，并允许选择「打开文件/程序」动作。
   - `edge\components\EdgeActionCommandFields.vue`：快捷键、窗口、音量、亮度命令字段。
-  - `edge\composables\useEdgeActionDraft.js`：边缘操作编辑草稿、打开、关闭和保存逻辑。
+  - `edge\composables\useEdgeActionDraft.js`：边缘操作编辑草稿、打开、关闭和保存逻辑，包含程序路径/参数与鼠标键。
 - `exclusions\index.vue`：排除项页，用于维护不执行鼠标手势的程序列表，并可对单个排除项禁用边缘操作。
 - `settings\index.vue`：设置子页，通过路由参数只展示配置管理、轨迹线、手势提示、音量/亮度 OSD、灵敏度、应用行为、更新源或 WebDAV 中的一项；本地配置导入、导出和恢复默认统一放在「设置 > 配置」页。
   - `settings\components\SettingsSectionCard.vue`：设置页大项卡片，统一标题、内容、说明和底部操作区；测试、备份、恢复等页级动作放到底部，表单在上、动作在下。
@@ -256,7 +257,7 @@ src\pages
 - `global`
 - `category/:name`
 - `app/:name`
-- `edge/corner`、`edge/friction`、`edge/wheel`
+- `edge/corner`、`edge/friction`、`edge/wheel`、`edge/click`
 - `exclusions`
 - `about`（侧栏最外层的“关于&更新”独立页面）
 - `settings/config`、`settings/theme`、`settings/mouse-trail`、`settings/gesture-hint`、`settings/level-osd`、`settings/sensitivity`、`settings/app-behavior`、`settings/sidebar`、`settings/update`、`settings/webdav`
@@ -275,7 +276,7 @@ src\pages
 - `分类` 和 `程序` 使用全局多级侧栏管理动态作用域，页面主体只展示当前分类/程序内容，不再重复显示内部作用域列表。
 - `分类` 页右侧包含“应用程序”和“手势列表”两个区块；程序可同时加入多个分类，分类关联顺序决定相同手势的覆盖顺序，越靠前的分类优先级越高。
 - `程序` 页顶部展示共享程序项，随后展示关联分类排序和手势列表；关联分类越靠上优先级越高，可通过拖拽或上移、下移调整同手势冲突时的覆盖顺序，程序规则仍按 app 作用域单独维护。
-- `边缘操作` 的触发角、摩擦边、边缘滚动分别通过独立子路由展示配置；页面左侧是屏幕示意图，触发角的热区在四角，摩擦边和边缘滚动的热区在四边（滚动按上下方向拆成两个按钮），点击热区或右侧卡片都会打开同一个独立弹窗编辑启用状态、命令和参数，名称由触发类型、位置与滚轮方向自动生成，关闭弹窗后自动保存。示意图标注“对每一块显示器生效”，不按真实像素比例绘制触发范围。内容区宽度不足 1180px 时页面改为上下堆叠，示意图卡片按内容高度收缩，动作列表在下方继续滚动，不会互相覆盖。
+- `边缘操作` 的触发角、摩擦边、边缘滚动、边缘点击分别通过独立子路由展示配置；页面左侧是屏幕示意图，触发角的热区在四角，摩擦边和边缘滚动的热区在四边（滚动按上下方向拆成两个按钮），边缘点击在每条边列出左/中/右三个按钮，点击热区或右侧卡片都会打开同一个独立弹窗编辑启用状态、命令、鼠标键和参数，名称由触发类型、位置、鼠标键与滚轮方向自动生成，关闭弹窗后自动保存。边缘点击页顶部提供 1–16 物理像素的感应宽度设置。示意图标注“对每一块显示器生效”，不按真实像素比例绘制触发范围。内容区宽度不足 1180px 时页面改为上下堆叠，示意图卡片按内容高度收缩，动作列表在下方继续滚动，不会互相覆盖。
 - `排除项` 页维护不执行鼠标手势的程序列表；可通过拖动鼠标或浏览 exe 添加程序，也可为单个排除项勾选“同时禁用边缘操作”，列表会展示从 exe 路径动态提取的应用图标。
 - `全局`、`分类` 和 `程序` 规则页会显示共享的作用域优先级提示，明确 `程序 > 分类 > 全局` 以及未命中当前层级时的继承关系。
 - `设置` 的每个配置项通过独立子路由展示；本地导出、本地导入和恢复默认集中到「设置 > 配置」页，侧栏设置分组只保留导航入口。恢复默认会通过确认弹窗二次确认；本地导入在用户选好 JSON 文件后由桌面宿主再次确认覆盖，避免误选文件直接丢失配置。本地导入/导出只处理主配置 JSON，不包含窗口状态。页面中的调整会在输入变化时 debounce 自动保存，并在控件变更结束或离开页面时强制提交最后一次修改；普通自动保存成功不弹出 toast，保存失败仍会提示。本地编辑期间会避免宿主回传覆盖当前滑块值。设置页也包含开机自启动（默认关闭）、启动模式（普通 / 管理员 / 跳过 UAC）、关闭按钮行为，以及 WebDAV 地址、账号、密码和远程路径。开机自启动、全屏禁用等布尔项使用共享自定义复选控件，单选下拉（含启动模式）使用共享弹层式 `CustomSelect`。临时暂停只由侧栏状态标识和托盘菜单提供，不写入配置文件。轨迹线、音量/亮度 OSD 和底部提示窗预览分别内置在对应独立设置页顶部，音量/亮度 OSD 区块还提供实际桌面测试按钮；三个预览容器统一为 12 圆角、`outlineVariant` 描边和 `surfaceContainer` 底色，内部气泡/线条仍使用运行时动态变量；手势灵敏度使用 0–200% 连续滑块（默认 110），侧栏设置页可调唤醒距离。WebDAV 区域提供测试、恢复和保存按钮；当前 WebDAV 参数测试成功后，才允许把当前配置保存到远程或从远程恢复本地配置。三个操作互斥：任一操作进行中，其余按钮全部禁用，被点击的按钮显示“测试中…”“备份中…”或“恢复中…”，直到宿主回传 `webdav-result` 才恢复可用。密码输入框右侧有显示/隐藏按钮，切换时在 `password` 与 `text` 之间切换输入类型，并用 `eye`/`eye-off` 图标和 `aria-label` 同步状态；“更新”页的“启动时自动检查更新”复选卡片与“应用行为”页一致，最多占一行的一半宽度，窄屏下改为整行。
@@ -321,7 +322,7 @@ src\pages
 后端发送：
 
 - `{ type: "status", status: "running|paused|..." }`
-- `{ type: "rules", appVersion: "v...", rules: [{ scope, mouseButton, modifierButtons, pattern, wheelModifier, executeOnWheel, actionName, actionType, ... }], applications: [{ name, displayName, path, categories, icon }, ...], edgeActions: [...], uiSettings: { appearance: { theme, colorSource, seedColor, schemeVariant, systemAccent, ... }, sidebar: { collapsed }, update: { checkForUpdates, source }, onboarding: { welcomeCompleted }, ... }, ... }`；`modifierButtons` 为触发后按下的 `left` / `right` / `middle` 子集，缺省为 `[]`；`wheelModifier` 为 `up`/`down` 时表示方向手势叠加了滚轮修饰，`pattern` 可以为空表示按住直接滚动；`executeOnWheel` 决定每格连续执行还是松键执行一次。`appVersion` 来自程序集版本，仅用于配置界面展示，不写入配置文件；`uiSettings.sidebar.collapsed` 保存侧栏收起状态；`uiSettings.onboarding.welcomeCompleted` 决定是否自动弹出首次引导；`categories` 的顺序决定分类规则冲突时的覆盖顺序，越靠前优先级越高，其中 `uiSettings.appBehavior.excludedApplications` 的运行态消息项会额外带 `icon`，不写入配置文件。`uiSettings.appearance.systemAccent` 只出现在宿主下发的消息里，由宿主读取 Windows 强调色，不写入配置文件。
+- `{ type: "rules", appVersion: "v...", rules: [{ scope, mouseButton, modifierButtons, pattern, wheelModifier, executeOnWheel, actionName, actionType, ... }], applications: [{ name, displayName, path, categories, icon }, ...], edgeActions: [...], uiSettings: { appearance: { theme, colorSource, seedColor, schemeVariant, systemAccent, ... }, sidebar: { collapsed }, update: { checkForUpdates, source }, onboarding: { welcomeCompleted }, ... }, ... }`；`modifierButtons` 为触发后按下的 `left` / `right` / `middle` 子集，缺省为 `[]`；`wheelModifier` 为 `up`/`down` 时表示方向手势叠加了滚轮修饰，`pattern` 可以为空表示按住直接滚动；`executeOnWheel` 决定每格连续执行还是松键执行一次。`appVersion` 来自程序集版本，仅用于配置界面展示，不写入配置文件；`uiSettings.sidebar.collapsed` 保存侧栏收起状态；`uiSettings.onboarding.welcomeCompleted` 决定是否自动弹出首次引导；`categories` 的顺序决定分类规则冲突时的覆盖顺序，越靠前优先级越高，其中 `uiSettings.appBehavior.excludedApplications` 的运行态消息项会额外带 `icon`，不写入配置文件。`uiSettings.appearance.systemAccent` 只出现在宿主下发的消息里，由宿主读取 Windows 强调色，不写入配置文件。`edgeActions` 项包含 `enabled`、`triggerType`、`location`、`mouseButton`、`wheelDirection`、`frictionCount` 和 `action`；`action` 为 `program` 时还会带运行态的 `programName` / `programIcon` / `programMissing`。
 - `{ type: "application-selected", requestId: "...", name: "...", displayName: "...", path: "...", category: "...", icon: "..." }`：用户取消选择或窗口拾取被取消时也会回传同样的消息，`name` / `path` 为空，前端据此清理待处理请求。
 - `{ type: "gesture-recorded", requestId: "...", button: "right|middle", modifiers: ["left", ...], pattern: ["Down", "Right"] }`
 - `{ type: "hotkey-recorded", requestId: "...", keys: ["Control", "W"] }`
@@ -425,7 +426,7 @@ pnpm test
 pnpm typecheck
 ```
 
-Vitest 直接复用 `vite.config.js` 的路径别名，不需要额外的测试配置。测试文件与被测模块同目录，当前覆盖 `utils` 下的纯函数：`gestureEditorNormalizers`（枚举回退、数值收敛、作用域解析、排除项进程名归一化和去重、边缘操作合并、启动模式白名单与旧 `runAsAdministrator` 迁移）、`gestureEditorPayloads`（配置 payload 映射）、`gestureEditorViewModels`（宿主消息到编辑器模型）、`gestureEditorCollections`（侧栏条目聚合）、`gestureEditorRuntimeMessages`（动作失败文案与去重窗口）和 `theme/scheme`（颜色归一化、8 套预设、色板确定性、动态强调色回退、标题栏派生）；`gestureEditor\modules\useGestureRuleEditor` 覆盖重复手势判断，包括修饰键集合与触发键顺序。`*.test.js` / `*.test.ts` 不参与 `vite build`，也被桌面工程的增量前端构建排除。
+Vitest 直接复用 `vite.config.js` 的路径别名，不需要额外的测试配置。测试文件与被测模块同目录，当前覆盖 `utils` 下的纯函数：`gestureEditorNormalizers`（枚举回退、数值收敛、作用域解析、排除项进程名归一化和去重、边缘操作合并与边缘点击鼠标键、感应宽度收敛、启动模式白名单与旧 `runAsAdministrator` 迁移）、`gestureEditorPayloads`（配置 payload 映射，含边缘点击按键与程序参数）、`gestureEditorViewModels`（宿主消息到编辑器模型）、`gestureEditorCollections`（侧栏条目聚合）、`gestureEditorRuntimeMessages`（动作失败文案与去重窗口）和 `theme/scheme`（颜色归一化、8 套预设、色板确定性、动态强调色回退、标题栏派生）；`gestureEditor\modules\useGestureRuleEditor` 覆盖重复手势判断，包括修饰键集合与触发键顺序。`*.test.js` / `*.test.ts` 不参与 `vite build`，也被桌面工程的增量前端构建排除。
 
 ## 构建
 

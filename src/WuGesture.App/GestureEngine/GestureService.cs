@@ -17,6 +17,18 @@ public sealed class GestureService : IDisposable
         Middle
     }
 
+    /// <summary>
+    /// Left-button edge clicks are swallowed by the hook itself, so the state machine has to
+    /// remember that the matching button-up must stay invisible to the target application even
+    /// when the press was cancelled.
+    /// </summary>
+    private enum LeftEdgeClickState
+    {
+        None,
+        Tracking,
+        SwallowRelease
+    }
+
     private readonly MouseHook mouseHook = new();
     private readonly GestureRecognizer recognizer = new();
     private GestureMatcher matcher;
@@ -30,6 +42,7 @@ public sealed class GestureService : IDisposable
     private readonly ConcurrentQueue<PendingAction> pendingActions = new();
     private GestureProgressEventArgs? pendingTrackingProgress;
     private ApplicationExclusionMatcher captureExclusionMatcher = new();
+    private ApplicationExclusionMatcher captureEdgeExclusionMatcher = new();
     private int minimumGestureDistance = GestureRuntimeDefaults.MinimumGestureDistance;
     private int actionWorkerScheduled;
     private int trackingProgressPostScheduled;
@@ -41,6 +54,9 @@ public sealed class GestureService : IDisposable
     private bool isPaused;
     private bool disableGesturesInFullscreen;
     private bool disableGesturesOnDesktop;
+    private volatile bool capturePaused;
+    private volatile bool captureRecording;
+    private bool captureDisableEdgeActionsInFullscreen;
     private ActiveMouseButton activeMouseButton = ActiveMouseButton.None;
     private GestureModifierButtons activeModifiers = GestureModifierButtons.None;
     private GestureWheelDirection? wheelAccumulatorDirection;
@@ -49,6 +65,12 @@ public sealed class GestureService : IDisposable
     private GestureRule? wheelReleaseRule;
     private bool captureDisableGesturesInFullscreen;
     private bool captureDisableGesturesOnDesktop;
+    private IReadOnlyList<EdgeActionConfig> edgeClickActions = [];
+    private int edgeClickThickness = EdgeActionRuntimeDefaults.ClickEdgeThickness;
+    private long edgeClickSuppressUntilTimestamp;
+    private readonly object leftEdgeClickLock = new();
+    private LeftEdgeClickState leftEdgeClickState;
+    private Point leftEdgeClickStart;
     private long nextSessionId;
     private bool started;
     private volatile bool disposed;
@@ -86,6 +108,8 @@ public sealed class GestureService : IDisposable
     public event EventHandler<GestureProgressEventArgs>? GestureProgressChanged;
 
     public event EventHandler<GestureActionFailedEventArgs>? GestureActionFailed;
+
+    public event EventHandler<EdgeActionFailedEventArgs>? EdgeActionFailed;
 
     public GestureService(GestureMatcher matcher, IGestureScopeContextProvider? scopeContextProvider = null)
     {
@@ -126,6 +150,8 @@ public sealed class GestureService : IDisposable
     {
         var snapshot = (applications ?? []).ToArray();
         Volatile.Write(ref captureExclusionMatcher, new ApplicationExclusionMatcher(snapshot));
+        Volatile.Write(ref captureEdgeExclusionMatcher, new ApplicationExclusionMatcher(snapshot));
+        CancelLeftEdgeClick();
         EnqueueParserAction(service =>
         {
             service.exclusionMatcher.Update(snapshot);
@@ -134,6 +160,49 @@ public sealed class GestureService : IDisposable
                 service.CancelTracking();
             }
         });
+    }
+
+    /// <summary>
+    /// Publishes the edge-click bindings and hot-zone width. Only the click trigger type is kept:
+    /// corners, friction edges and edge scrolling stay on <see cref="EdgeActionService"/>.
+    /// </summary>
+    public void UpdateEdgeClickActions(IEnumerable<EdgeActionConfig>? actions)
+    {
+        var clickActions = EdgeActionConfigNormalizer.Normalize(actions)
+            .Where(action => string.Equals(
+                action.TriggerType,
+                GestureConfigContract.EdgeTriggerTypes.Click,
+                StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        Volatile.Write(ref edgeClickActions, clickActions);
+        CancelLeftEdgeClick();
+    }
+
+    public void UpdateEdgeClickThickness(int thickness)
+    {
+        Volatile.Write(
+            ref edgeClickThickness,
+            Math.Clamp(
+                thickness,
+                EdgeActionRuntimeDefaults.ClickEdgeMinThickness,
+                EdgeActionRuntimeDefaults.ClickEdgeMaxThickness));
+    }
+
+    public void UpdateEdgeFullscreenBehavior(bool disableEdgeActions)
+    {
+        Volatile.Write(ref captureDisableEdgeActionsInFullscreen, disableEdgeActions);
+        CancelLeftEdgeClick();
+    }
+
+    /// <summary>
+    /// Ignores edge clicks for a short while after a power resume or display change, matching the
+    /// edge polling service: the first cursor samples settle on (0, 0), which is a corner/edge.
+    /// </summary>
+    public void SuppressEdgeClicksFor(TimeSpan duration)
+    {
+        var until = Stopwatch.GetTimestamp() + (long)(duration.TotalSeconds * Stopwatch.Frequency);
+        Interlocked.Exchange(ref edgeClickSuppressUntilTimestamp, until);
+        CancelLeftEdgeClick();
     }
 
     public void UpdateFullscreenBehavior(bool disableGestures)
@@ -177,6 +246,12 @@ public sealed class GestureService : IDisposable
         }
 
         inputCapture.SetPaused(paused);
+        capturePaused = paused;
+        if (paused)
+        {
+            CancelLeftEdgeClick();
+        }
+
         if (!paused)
         {
             StopRecording();
@@ -206,6 +281,8 @@ public sealed class GestureService : IDisposable
         }
 
         inputCapture.SetRecordingRequest(trimmed);
+        captureRecording = true;
+        CancelLeftEdgeClick();
         EnqueueParserAction(service =>
         {
             if (service.recordingRequestId == trimmed)
@@ -222,6 +299,7 @@ public sealed class GestureService : IDisposable
     public void StopRecording()
     {
         inputCapture.SetRecordingRequest(null);
+        captureRecording = false;
         EnqueueParserAction(service =>
         {
             if (service.recordingRequestId is null)
@@ -318,16 +396,24 @@ public sealed class GestureService : IDisposable
 
     private void OnLeftButtonDown(object? sender, MouseHookEventArgs e)
     {
+        // A left press that acts as a modifier for a running gesture must be handled first,
+        // otherwise it would be mistaken for an edge click near the screen border.
         inputCapture.HandleButtonDown(e, GestureInputButton.Left);
+        if (!e.Handled)
+        {
+            TryBeginLeftEdgeClick(e);
+        }
     }
 
     private void OnRightButtonDown(object? sender, MouseHookEventArgs e)
     {
+        CancelLeftEdgeClick();
         inputCapture.HandleButtonDown(e, GestureInputButton.Right);
     }
 
     private void OnMiddleButtonDown(object? sender, MouseHookEventArgs e)
     {
+        CancelLeftEdgeClick();
         inputCapture.HandleButtonDown(e, GestureInputButton.Middle);
     }
 
@@ -338,6 +424,11 @@ public sealed class GestureService : IDisposable
 
     private void OnLeftButtonUp(object? sender, MouseHookEventArgs e)
     {
+        if (TryCompleteLeftEdgeClick(e))
+        {
+            return;
+        }
+
         inputCapture.HandleButtonUp(e, GestureInputButton.Left);
     }
 
@@ -850,10 +941,15 @@ public sealed class GestureService : IDisposable
         if (session.Points.Count < 2 || PathLength(session.Points) < minimumGestureDistance)
         {
             RaiseProgress(sessionId, path, [], false, ToPublicButton(button), force: true);
+            var startLocation = path.Count > 0 ? path[0] : location;
             CompleteSession(sessionId);
 
-            if (button == ActiveMouseButton.Right)
+            if (button is ActiveMouseButton.Right or ActiveMouseButton.Middle)
             {
+                var inputButton = button == ActiveMouseButton.Middle
+                    ? GestureInputButton.Middle
+                    : GestureInputButton.Right;
+                var edgeClick = ResolveEdgeClickAtRelease(inputButton, startLocation, location);
                 Post(() =>
                 {
                     if (disposed)
@@ -861,19 +957,20 @@ public sealed class GestureService : IDisposable
                         return;
                     }
 
-                    MouseInput.ReplayRightClick();
-                });
-            }
-            else if (button == ActiveMouseButton.Middle)
-            {
-                Post(() =>
-                {
-                    if (disposed)
+                    if (edgeClick is not null)
                     {
+                        ExecuteEdgeClickCore(edgeClick);
                         return;
                     }
 
-                    MouseInput.ReplayMiddleClick();
+                    if (inputButton == GestureInputButton.Middle)
+                    {
+                        MouseInput.ReplayMiddleClick();
+                    }
+                    else
+                    {
+                        MouseInput.ReplayRightClick();
+                    }
                 });
             }
 
@@ -1482,6 +1579,208 @@ public sealed class GestureService : IDisposable
         }
 
         return length;
+    }
+
+    /// <summary>
+    /// Left-button edge click entry point. Runs synchronously on the low-level hook thread and
+    /// swallows the press only when a matching enabled click binding exists for that edge.
+    /// </summary>
+    private void TryBeginLeftEdgeClick(MouseHookEventArgs e)
+    {
+        if (!IsEdgeClickGatingAllowed() ||
+            !TryResolveEdgeClickAction(GestureInputButton.Left, e.Location, out _))
+        {
+            return;
+        }
+
+        lock (leftEdgeClickLock)
+        {
+            if (leftEdgeClickState != LeftEdgeClickState.None)
+            {
+                return;
+            }
+
+            leftEdgeClickState = LeftEdgeClickState.Tracking;
+            leftEdgeClickStart = e.Location;
+        }
+
+        e.Handled = true;
+    }
+
+    private bool TryCompleteLeftEdgeClick(MouseHookEventArgs e)
+    {
+        Point start;
+        LeftEdgeClickState state;
+        lock (leftEdgeClickLock)
+        {
+            state = leftEdgeClickState;
+            if (state == LeftEdgeClickState.None)
+            {
+                return false;
+            }
+
+            start = leftEdgeClickStart;
+            leftEdgeClickState = LeftEdgeClickState.None;
+        }
+
+        // The press was swallowed by the hook, so the matching release must stay invisible too.
+        e.Handled = true;
+        if (state == LeftEdgeClickState.Tracking &&
+            IsEdgeClickGatingAllowed() &&
+            Distance(start, e.Location) <= EdgeActionRuntimeDefaults.ClickEdgeMaxMove &&
+            TryResolveEdgeClickAction(GestureInputButton.Left, start, out var config) &&
+            config is not null)
+        {
+            ExecuteEdgeClick(config);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Cancels a pending left edge click when another button or a configuration change arrives.
+    /// The release is still swallowed because the target never saw the press.
+    /// </summary>
+    private void CancelLeftEdgeClick()
+    {
+        lock (leftEdgeClickLock)
+        {
+            if (leftEdgeClickState == LeftEdgeClickState.Tracking)
+            {
+                leftEdgeClickState = LeftEdgeClickState.SwallowRelease;
+            }
+        }
+    }
+
+    private EdgeActionConfig? ResolveEdgeClickAtRelease(GestureInputButton button, Point start, Point release)
+    {
+        if (Distance(start, release) > EdgeActionRuntimeDefaults.ClickEdgeMaxMove)
+        {
+            return null;
+        }
+
+        if (!IsEdgeClickGatingAllowed())
+        {
+            return null;
+        }
+
+        return TryResolveEdgeClickAction(button, start, out var config) ? config : null;
+    }
+
+    private bool IsEdgeClickGatingAllowed()
+    {
+        if (disposed || capturePaused || captureRecording || IsEdgeClickSuppressed())
+        {
+            return false;
+        }
+
+        // Edge clicks honour the edge-action exclusion switch, not the gesture one: an
+        // application may disable gestures while keeping edge actions enabled.
+        if (Volatile.Read(ref captureEdgeExclusionMatcher).IsEdgeActionExcluded())
+        {
+            return false;
+        }
+
+        return !(Volatile.Read(ref captureDisableEdgeActionsInFullscreen) &&
+                 ForegroundWindowFullscreenDetector.IsFullscreenForegroundWindow());
+    }
+
+    private bool IsEdgeClickSuppressed()
+    {
+        var until = Volatile.Read(ref edgeClickSuppressUntilTimestamp);
+        return until != 0 && Stopwatch.GetTimestamp() < until;
+    }
+
+    private bool TryResolveEdgeClickAction(GestureInputButton button, Point location, out EdgeActionConfig? config)
+    {
+        config = null;
+        var actions = Volatile.Read(ref edgeClickActions);
+        if (actions.Count == 0)
+        {
+            return false;
+        }
+
+        var edge = EdgeHitTester.GetClickEdge(location, Volatile.Read(ref edgeClickThickness));
+        if (edge == EdgeLocation.None)
+        {
+            return false;
+        }
+
+        var locationName = EdgeActionLocationMapper.ToConfigLocation(edge);
+        var buttonName = ToConfigMouseButton(button);
+        foreach (var action in actions)
+        {
+            if (!action.Enabled ||
+                !string.Equals(action.MouseButton, buttonName, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(action.Location, locationName, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (GestureConfigMapper.ToAction(action.Action) is null)
+            {
+                continue;
+            }
+
+            config = action;
+            return true;
+        }
+
+        return false;
+    }
+
+    private void ExecuteEdgeClick(EdgeActionConfig config)
+    {
+        Post(() =>
+        {
+            if (!disposed)
+            {
+                ExecuteEdgeClickCore(config);
+            }
+        });
+    }
+
+    private void ExecuteEdgeClickCore(EdgeActionConfig config)
+    {
+        var action = GestureConfigMapper.ToAction(config.Action);
+        if (action is null)
+        {
+            return;
+        }
+
+        var actionName = EdgeActionNameFormatter.Format(config);
+        try
+        {
+            actionExecutor.Execute(
+                new GestureRule([], GestureConfigContract.Scopes.Global, actionName, action),
+                IntPtr.Zero,
+                useCurrentWindowWhenTargetMissing: true);
+        }
+        catch (Exception exception)
+        {
+            AppLogger.Error(
+                "GestureService",
+                "edge-click-action-failed",
+                $"Edge click action failed: {actionName}.",
+                exception);
+            Post(() =>
+            {
+                if (!disposed)
+                {
+                    EdgeActionFailed?.Invoke(this, new EdgeActionFailedEventArgs(actionName, exception));
+                }
+            });
+        }
+    }
+
+    private static string ToConfigMouseButton(GestureInputButton button)
+    {
+        return button switch
+        {
+            GestureInputButton.Left => GestureConfigContract.MouseButtons.Left,
+            GestureInputButton.Middle => GestureConfigContract.MouseButtons.Middle,
+            _ => GestureConfigContract.MouseButtons.Right
+        };
     }
 
     private static GestureMouseButton ToPublicButton(ActiveMouseButton button)

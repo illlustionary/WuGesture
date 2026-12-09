@@ -132,6 +132,7 @@ const {
 
 let scopeActions
 let applicationPickerContext = null
+let edgeProgramDraft = null
 
 const applicationActions = useGestureApplications({
   state,
@@ -302,6 +303,7 @@ export function useGestureEditorContext() {
     deleteSelectedScope,
     openApplicationPicker,
     openProgramPicker,
+    openEdgeProgramPicker,
     openApplicationFolder,
     closeApplicationPicker,
     openExcludedApplicationPicker,
@@ -504,12 +506,24 @@ function openExcludedApplicationPicker() {
 }
 
 function openProgramPicker() {
+  edgeProgramDraft = null
+  applicationPickerContext = { target: 'program' }
+  state.applicationPickerTarget = 'program'
+  applicationPicker.open()
+}
+
+/**
+ * 边缘点击的「打开文件/程序」动作复用同一个应用选择器，但结果写回边缘动作草稿。
+ */
+function openEdgeProgramPicker(draft) {
+  edgeProgramDraft = draft ?? null
   applicationPickerContext = { target: 'program' }
   state.applicationPickerTarget = 'program'
   applicationPicker.open()
 }
 
 function closeApplicationPicker() {
+  edgeProgramDraft = null
   applicationPickerContext = null
   applicationPicker.close()
 }
@@ -534,11 +548,21 @@ function addSelectedApplication(message) {
   const selection = applicationPickerContext
   applicationPickerContext = null
   if (!application || !selection) {
+    edgeProgramDraft = null
     return
   }
 
   if (selection.target === 'program') {
-    applySelectedProgram(application)
+    const targetDraft = edgeProgramDraft
+    edgeProgramDraft = null
+    if (targetDraft) {
+      targetDraft.programPath = application.path
+      targetDraft.programName = application.displayName
+      targetDraft.programIcon = application.icon
+      targetDraft.programMissing = false
+    } else {
+      applySelectedProgram(application)
+    }
     return
   }
 

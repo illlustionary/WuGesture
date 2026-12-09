@@ -20,6 +20,11 @@ internal static class EdgeHitTester
         return GetFrictionEdge(location, Screen.AllScreens.Select(static screen => screen.Bounds));
     }
 
+    public static EdgeLocation GetClickEdge(Point location, int thickness)
+    {
+        return GetClickEdge(location, thickness, Screen.AllScreens.Select(static screen => screen.Bounds));
+    }
+
     public static int GetFrictionDistanceToEdge(EdgeLocation edge, Point location)
     {
         return GetFrictionDistanceToEdge(edge, location, Screen.AllScreens.Select(static screen => screen.Bounds));
@@ -126,6 +131,43 @@ internal static class EdgeHitTester
             if (y >= area.Height - EdgeActionRuntimeDefaults.FrictionEdgeThickness &&
                 x > EdgeActionRuntimeDefaults.FrictionCornerExcludeSize &&
                 x < area.Width - EdgeActionRuntimeDefaults.FrictionCornerExcludeSize)
+            {
+                return EdgeLocation.Bottom;
+            }
+        }
+
+        return EdgeLocation.None;
+    }
+
+    internal static EdgeLocation GetClickEdge(Point location, int thickness, IEnumerable<Rectangle> screenAreas)
+    {
+        var width = Math.Clamp(thickness, EdgeActionRuntimeDefaults.ClickEdgeMinThickness, EdgeActionRuntimeDefaults.ClickEdgeMaxThickness);
+        var corner = EdgeActionRuntimeDefaults.CornerSize;
+        foreach (var area in screenAreas)
+        {
+            if (!ContainsInclusive(area, location))
+            {
+                continue;
+            }
+
+            var x = location.X - area.Left;
+            var y = location.Y - area.Top;
+            if (x <= width && y > corner && y < area.Height - corner)
+            {
+                return EdgeLocation.Left;
+            }
+
+            if (x >= area.Width - width && y > corner && y < area.Height - corner)
+            {
+                return EdgeLocation.Right;
+            }
+
+            if (y <= width && x > corner && x < area.Width - corner)
+            {
+                return EdgeLocation.Top;
+            }
+
+            if (y >= area.Height - width && x > corner && x < area.Width - corner)
             {
                 return EdgeLocation.Bottom;
             }

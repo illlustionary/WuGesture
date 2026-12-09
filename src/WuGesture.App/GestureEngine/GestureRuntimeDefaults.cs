@@ -85,6 +85,11 @@ internal static class GestureSensitivityProfiles
 internal static class EdgeActionRuntimeDefaults
 {
     public const int EdgeThickness = 3;
+    public const int ClickEdgeMinThickness = 1;
+    public const int ClickEdgeMaxThickness = 16;
+    public const int ClickEdgeThickness = 5;
+    // A click must stay in place: move more than this and the edge click is cancelled.
+    public const int ClickEdgeMaxMove = 6;
     public const int CornerSize = 18;
     public const int FrictionEdgeThickness = 16;
     public const int FrictionCornerExcludeSize = 100;

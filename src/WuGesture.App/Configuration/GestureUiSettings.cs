@@ -69,6 +69,12 @@ public sealed class AppBehaviorUiSettings
 
     public bool DisableEdgeActionsInFullscreen { get; set; }
 
+    /// <summary>
+    /// Width in physical pixels of the click edge hot zone. Only the click edge trigger uses
+    /// this value; corners, friction edges and edge scrolling keep their own fixed widths.
+    /// </summary>
+    public int EdgeClickThickness { get; set; } = 5;
+
     public List<ExcludedApplicationConfig> ExcludedApplications { get; set; } = [];
 }
 

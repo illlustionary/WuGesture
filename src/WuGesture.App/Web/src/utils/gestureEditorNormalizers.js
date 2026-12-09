@@ -289,6 +289,12 @@ export function normalizeAppBehaviorSettings(settings) {
     disableEdgeActionsInFullscreen: Boolean(
       settings?.disableEdgeActionsInFullscreen ?? DEFAULT_UI_SETTINGS.appBehavior.disableEdgeActionsInFullscreen
     ),
+    edgeClickThickness: clampInteger(
+      settings?.edgeClickThickness ?? DEFAULT_UI_SETTINGS.appBehavior.edgeClickThickness,
+      GESTURE_EDITOR_LIMITS.edgeClickThickness.min,
+      GESTURE_EDITOR_LIMITS.edgeClickThickness.max,
+      GESTURE_EDITOR_LIMITS.edgeClickThickness.fallback
+    ),
     closeButtonBehavior: normalizeCloseButtonBehavior(settings?.closeButtonBehavior),
     targetWindowMode: normalizeWindowTargetMode(settings?.targetWindowMode),
     excludedApplications: normalizeExcludedApplications(settings?.excludedApplications)
@@ -549,15 +555,24 @@ export function normalizeEdgeAction(action) {
     triggerType: normalizeEdgeTriggerType(action?.triggerType),
     location: '',
     wheelDirection: '',
+    mouseButton: normalizeEdgeMouseButton(action?.mouseButton),
     frictionCount: normalizeFrictionCount(action?.frictionCount),
     keysText: Array.isArray(action?.action?.keys)
       ? action.action.keys.join(' + ')
       : String(action?.keysText ?? '').trim(),
-    actionType: normalizeEdgeActionType(action?.action?.type ?? action?.actionType),
+    actionType: normalizeEdgeActionType(
+      action?.action?.type ?? action?.actionType,
+      normalizeEdgeTriggerType(action?.triggerType)
+    ),
     windowOperation: normalizeWindowOperation(action?.action?.operation ?? action?.windowOperation),
     volumeOperation: normalizeVolumeOperation(action?.action?.operation ?? action?.volumeOperation),
     brightnessOperation: normalizeBrightnessOperation(action?.action?.operation ?? action?.brightnessOperation),
-    amount: normalizeAmount(action?.action?.amount ?? action?.amount)
+    amount: normalizeAmount(action?.action?.amount ?? action?.amount),
+    programPath: String(action?.action?.path ?? action?.programPath ?? '').trim(),
+    programName: String(action?.action?.programName ?? action?.programName ?? '').trim(),
+    programIcon: String(action?.action?.programIcon ?? action?.programIcon ?? '').trim(),
+    programMissing: Boolean(action?.action?.programMissing ?? action?.programMissing ?? false),
+    programArguments: normalizeProgramArguments(action?.action?.arguments ?? action?.programArguments)
   }
   normalized.location = normalizeEdgeLocation(action?.location, normalized.triggerType)
   normalized.wheelDirection =
@@ -565,9 +580,25 @@ export function normalizeEdgeAction(action) {
   return normalized
 }
 
-function normalizeEdgeActionType(actionType) {
+function normalizeEdgeActionType(actionType, triggerType = EDGE_TRIGGER_TYPES.corner) {
   const normalized = normalizeActionType(actionType)
-  return normalized === ACTION_TYPES.program ? ACTION_TYPES.hotkey : normalized
+  // 打开文件/程序只对边缘点击开放；其它边缘操作沿用原有降级规则。
+  return normalized === ACTION_TYPES.program && triggerType !== EDGE_TRIGGER_TYPES.click
+    ? ACTION_TYPES.hotkey
+    : normalized
+}
+
+function normalizeProgramArguments(argumentsList) {
+  return (Array.isArray(argumentsList) ? argumentsList : [])
+    .map(argument => String(argument ?? '').trim())
+    .filter(Boolean)
+}
+
+export function normalizeEdgeMouseButton(button) {
+  const normalized = String(button ?? '')
+    .trim()
+    .toLowerCase()
+  return Object.values(MOUSE_BUTTONS).includes(normalized) ? normalized : MOUSE_BUTTONS.left
 }
 
 export function normalizeEdgeActionInPlace(action) {
@@ -590,7 +621,8 @@ export function normalizeWheelDirection(direction) {
 }
 
 export function getEdgeActionKey(action) {
-  return `${action.triggerType}:${action.location}:${action.wheelDirection || ''}`
+  const base = `${action.triggerType}:${action.location}:${action.wheelDirection || ''}`
+  return action.triggerType === EDGE_TRIGGER_TYPES.click ? `${base}:${action.mouseButton || ''}` : base
 }
 
 export function parseScope(scope) {

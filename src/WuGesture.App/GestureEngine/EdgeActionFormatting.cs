@@ -28,6 +28,7 @@ internal static class EdgeActionNameFormatter
             GestureConfigContract.EdgeTriggerTypes.Corner => "触发角",
             GestureConfigContract.EdgeTriggerTypes.Friction => "摩擦边",
             GestureConfigContract.EdgeTriggerTypes.Wheel => "边缘滚动",
+            GestureConfigContract.EdgeTriggerTypes.Click => "边缘点击",
             _ => "边缘操作"
         };
         var locationLabel = (config.Location ?? "").Trim().ToLowerInvariant() switch
@@ -47,7 +48,15 @@ internal static class EdgeActionNameFormatter
             : string.Equals(config.WheelDirection, GestureConfigContract.WheelDirections.Up, StringComparison.OrdinalIgnoreCase)
                 ? "滚轮上"
                 : "";
+        var buttonLabel = string.Equals(config.TriggerType, GestureConfigContract.EdgeTriggerTypes.Click, StringComparison.OrdinalIgnoreCase)
+            ? (config.MouseButton ?? "").Trim().ToLowerInvariant() switch
+            {
+                GestureConfigContract.MouseButtons.Middle => "中键",
+                GestureConfigContract.MouseButtons.Right => "右键",
+                _ => "左键"
+            }
+            : "";
 
-        return string.Join(' ', new[] { triggerLabel, locationLabel, wheelLabel }.Where(static part => part.Length > 0));
+        return string.Join(' ', new[] { triggerLabel, locationLabel, buttonLabel, wheelLabel }.Where(static part => part.Length > 0));
     }
 }

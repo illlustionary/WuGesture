@@ -179,6 +179,8 @@ public sealed partial class MainForm : Form
         gestureService.UpdateFullscreenBehavior(config.Config.UiSettings.AppBehavior.DisableGesturesInFullscreen);
         gestureService.UpdateDesktopBehavior(config.Config.UiSettings.AppBehavior.DisableGesturesOnDesktop);
         gestureService.UpdateTargetWindowMode(config.Config.UiSettings.AppBehavior.TargetWindowMode);
+        gestureService.UpdateEdgeClickActions(config.Config.EdgeActions);
+        gestureService.UpdateEdgeFullscreenBehavior(config.Config.UiSettings.AppBehavior.DisableEdgeActionsInFullscreen);
         edgeActionService = new EdgeActionService(config.Config.EdgeActions);
         edgeActionService.UpdateExcludedApplications(config.Config.UiSettings.AppBehavior.ExcludedApplications);
         edgeActionService.UpdateFullscreenBehavior(config.Config.UiSettings.AppBehavior.DisableEdgeActionsInFullscreen);
@@ -219,6 +221,7 @@ public sealed partial class MainForm : Form
             TryPostWebMessage,
             CanUseUi);
         edgeActionService.EdgeActionFailed += OnEdgeActionFailed;
+        gestureService.EdgeActionFailed += OnEdgeActionFailed;
         hotkeyRecorder.HotkeyRecorded += OnHotkeyRecorded;
         gestureService.Start();
         edgeActionService.Start();
@@ -898,6 +901,8 @@ public sealed partial class MainForm : Form
         gestureService?.UpdateFullscreenBehavior(loadedConfig.Config.UiSettings.AppBehavior.DisableGesturesInFullscreen);
         gestureService?.UpdateDesktopBehavior(loadedConfig.Config.UiSettings.AppBehavior.DisableGesturesOnDesktop);
         gestureService?.UpdateTargetWindowMode(loadedConfig.Config.UiSettings.AppBehavior.TargetWindowMode);
+        gestureService?.UpdateEdgeClickActions(loadedConfig.Config.EdgeActions);
+        gestureService?.UpdateEdgeFullscreenBehavior(loadedConfig.Config.UiSettings.AppBehavior.DisableEdgeActionsInFullscreen);
         edgeActionService?.UpdateActions(loadedConfig.Config.EdgeActions);
         edgeActionService?.UpdateExcludedApplications(loadedConfig.Config.UiSettings.AppBehavior.ExcludedApplications);
         edgeActionService?.UpdateFullscreenBehavior(loadedConfig.Config.UiSettings.AppBehavior.DisableEdgeActionsInFullscreen);
@@ -991,6 +996,7 @@ public sealed partial class MainForm : Form
         }
 
         gestureService?.ApplyGestureSensitivity(uiSettings.GestureSensitivity);
+        gestureService?.UpdateEdgeClickThickness(uiSettings.AppBehavior.EdgeClickThickness);
         var hasEnabledOverlay = HasEnabledOverlay(uiSettings);
         if (mouseTrailForm is not null || hasEnabledOverlay)
         {
@@ -1050,6 +1056,7 @@ public sealed partial class MainForm : Form
             // Right after a resume the cursor sample can be bogus: GetCursorPos fails and WinForms falls
             // back to (0, 0), which is the top-left corner, so ignore edge actions while settling.
             edgeActionService?.SuppressFor(TimeSpan.FromSeconds(2));
+            gestureService?.SuppressEdgeClicksFor(TimeSpan.FromSeconds(2));
             ScheduleOverlayRecovery("power-resume");
         }
     }

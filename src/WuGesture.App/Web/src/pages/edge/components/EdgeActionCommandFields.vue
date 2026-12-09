@@ -39,7 +39,7 @@ const emit = defineEmits(['record-hotkey', 'update-operation'])
     </label>
 
     <label
-      v-else
+      v-else-if="draft.actionType !== ACTION_TYPES.program"
       class="edge-field"
     >
       <span>操作</span>

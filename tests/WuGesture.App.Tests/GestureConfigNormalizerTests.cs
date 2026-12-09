@@ -206,6 +206,21 @@ public sealed class GestureConfigNormalizerTests
         Assert.Equal(expected, config.UiSettings.Sidebar.RevealDistance);
     }
 
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(5, 5)]
+    [InlineData(16, 16)]
+    [InlineData(40, 16)]
+    public void Normalize_ClampsEdgeClickThickness(int source, int expected)
+    {
+        var config = new GestureConfig();
+        config.UiSettings.AppBehavior.EdgeClickThickness = source;
+
+        GestureConfigNormalizer.Normalize(config);
+
+        Assert.Equal(expected, config.UiSettings.AppBehavior.EdgeClickThickness);
+    }
+
     [Fact]
     public void Normalize_FallsBackForUnknownContractValues()
     {

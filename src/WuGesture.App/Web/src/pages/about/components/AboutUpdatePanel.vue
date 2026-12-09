@@ -179,7 +179,6 @@ const canShowDetails = computed(() => props.status === 'available' && Boolean(pr
         {{ statusText }}
       </span>
     </div>
-    <p class="about-panel__hint">检查更新只比较版本号，不会自动下载；确认后才会下载并重启安装。</p>
   </section>
 </template>
 

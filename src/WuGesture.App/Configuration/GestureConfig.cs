@@ -81,6 +81,13 @@ public sealed class EdgeActionConfig
 
     public string Location { get; set; } = GestureConfigContract.EdgeLocations.TopLeft;
 
+    /// <summary>
+    /// Mouse button for the click edge trigger ("left", "middle" or "right"). Only used when
+    /// <see cref="TriggerType"/> is <see cref="GestureConfigContract.EdgeTriggerTypes.Click"/>.
+    /// Kept as a string so extra buttons can be added without changing the schema.
+    /// </summary>
+    public string MouseButton { get; set; } = GestureConfigContract.MouseButtons.Left;
+
     public string WheelDirection { get; set; } = "";
 
     public int FrictionCount { get; set; } = 4;

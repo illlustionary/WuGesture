@@ -2,8 +2,10 @@ import {
   ACTION_TYPES,
   APP_START_MODES,
   CLOSE_BUTTON_BEHAVIORS,
+  EDGE_CLICK_MOUSE_BUTTON_OPTIONS,
   EDGE_LOCATIONS,
   EDGE_TRIGGER_TYPES,
+  MOUSE_BUTTONS,
   OPERATIONS,
   UPDATE_SOURCES,
   WINDOW_TARGET_MODES,
@@ -78,6 +80,7 @@ export const DEFAULT_UI_SETTINGS = {
     disableGesturesInFullscreen: false,
     disableGesturesOnDesktop: false,
     disableEdgeActionsInFullscreen: false,
+    edgeClickThickness: 5,
     closeButtonBehavior: CLOSE_BUTTON_BEHAVIORS.minimizeToTray,
     targetWindowMode: WINDOW_TARGET_MODES.startWindow,
     excludedApplications: []
@@ -147,7 +150,14 @@ export const DEFAULT_EDGE_ACTIONS = [
       brightnessOperation: OPERATIONS.decrease,
       amount: edge.value === 'right' ? 2 : 5
     })
-  ])
+  ]),
+  ...EDGE_LOCATIONS.edge.flatMap(edge =>
+    EDGE_CLICK_MOUSE_BUTTON_OPTIONS.map(option =>
+      createDefaultEdgeAction(EDGE_TRIGGER_TYPES.click, edge.value, '', {
+        mouseButton: option.value
+      })
+    )
+  )
 ]
 
 export function createDefaultEdgeAction(triggerType, location, wheelDirection = '', overrides = {}) {
@@ -156,6 +166,7 @@ export function createDefaultEdgeAction(triggerType, location, wheelDirection = 
     triggerType,
     location,
     wheelDirection,
+    mouseButton: MOUSE_BUTTONS.left,
     frictionCount: 4,
     keysText: '',
     actionType: ACTION_TYPES.hotkey,
@@ -163,6 +174,11 @@ export function createDefaultEdgeAction(triggerType, location, wheelDirection = 
     volumeOperation: OPERATIONS.increase,
     brightnessOperation: OPERATIONS.increase,
     amount: 5,
+    programPath: '',
+    programName: '',
+    programIcon: '',
+    programMissing: false,
+    programArguments: [],
     ...overrides
   }
 }

@@ -92,6 +92,7 @@ export function toPayloadEdgeAction(action) {
     triggerType: normalized.triggerType,
     location: normalized.location,
     wheelDirection: normalized.wheelDirection,
+    mouseButton: normalized.mouseButton,
     frictionCount: normalizeFrictionCount(normalized.frictionCount),
     action: toPayloadAction(normalized)
   }

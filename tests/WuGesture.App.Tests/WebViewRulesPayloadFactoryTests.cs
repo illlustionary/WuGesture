@@ -375,4 +375,67 @@ public sealed class WebViewRulesPayloadFactoryTests
                 .GetProperty("disableGesturesOnDesktop")
                 .GetBoolean());
     }
+
+    [Fact]
+    public void Create_IncludesEdgeClickThickness()
+    {
+        var config = GestureConfigNormalizer.Normalize(new GestureConfig
+        {
+            UiSettings = new GestureUiSettings
+            {
+                AppBehavior = new AppBehaviorUiSettings { EdgeClickThickness = 9 }
+            }
+        });
+        var loadedConfig = new LoadedGestureConfig(
+            "test.json",
+            config,
+            GestureConfigMapper.ToRules(config));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(loadedConfig));
+
+        Assert.Equal(
+            9,
+            document.RootElement
+                .GetProperty("uiSettings")
+                .GetProperty("appBehavior")
+                .GetProperty("edgeClickThickness")
+                .GetInt32());
+    }
+
+    [Fact]
+    public void Create_IncludesClickEdgeActionsWithMouseButtonAndProgram()
+    {
+        var config = new GestureConfig
+        {
+            EdgeActions =
+            [
+                new EdgeActionConfig
+                {
+                    Enabled = true,
+                    TriggerType = GestureConfigContract.EdgeTriggerTypes.Click,
+                    Location = GestureConfigContract.EdgeLocations.Right,
+                    MouseButton = GestureConfigContract.MouseButtons.Middle,
+                    Action = new GestureActionConfig
+                    {
+                        Type = GestureConfigContract.ActionTypes.Program,
+                        Path = @"C:\Tools\a.exe",
+                        Arguments = ["--flag"]
+                    }
+                }
+            ]
+        };
+        var loadedConfig = new LoadedGestureConfig(
+            "test.json",
+            config,
+            GestureConfigMapper.ToRules(config));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(loadedConfig));
+
+        var action = document.RootElement.GetProperty("edgeActions")[0];
+        Assert.Equal(GestureConfigContract.MouseButtons.Middle, action.GetProperty("mouseButton").GetString());
+        Assert.Equal(@"C:\Tools\a.exe", action.GetProperty("action").GetProperty("path").GetString());
+        Assert.Equal(
+            ["--flag"],
+            action.GetProperty("action").GetProperty("arguments").EnumerateArray().Select(item => item.GetString()));
+    }
 }

@@ -5,6 +5,7 @@ import {
   EDGE_LOCATIONS,
   EDGE_TRIGGER_TYPES,
   MOUSE_BUTTON_SYMBOLS,
+  MOUSE_BUTTONS,
   OPERATIONS,
   VOLUME_OPERATIONS,
   WHEEL_DIRECTIONS,
@@ -15,6 +16,7 @@ import {
   normalizeAmount,
   normalizeBrightnessOperation,
   normalizeEdgeTriggerType,
+  normalizeEdgeMouseButton,
   normalizeModifierButtons,
   normalizeMouseButton,
   normalizeVolumeOperation,
@@ -73,10 +75,20 @@ export function getEdgeActionLabel(action) {
   const triggerLabel = {
     [EDGE_TRIGGER_TYPES.corner]: '触发角',
     [EDGE_TRIGGER_TYPES.friction]: '摩擦边',
-    [EDGE_TRIGGER_TYPES.wheel]: '边缘滚动'
+    [EDGE_TRIGGER_TYPES.wheel]: '边缘滚动',
+    [EDGE_TRIGGER_TYPES.click]: '边缘点击'
   }[normalizeEdgeTriggerType(action?.triggerType)]
   const allLocations = [...EDGE_LOCATIONS.corner, ...EDGE_LOCATIONS.edge]
   const location = allLocations.find(item => item.value === action?.location)?.label ?? ''
   const wheel = action?.wheelDirection ? (action.wheelDirection === WHEEL_DIRECTIONS.down ? '滚轮下' : '滚轮上') : ''
-  return [triggerLabel, location, wheel].filter(Boolean).join(' ')
+  const button = action?.triggerType === EDGE_TRIGGER_TYPES.click ? getEdgeMouseButtonLabel(action?.mouseButton) : ''
+  return [triggerLabel, location, button, wheel].filter(Boolean).join(' ')
+}
+
+export function getEdgeMouseButtonLabel(button) {
+  return {
+    [MOUSE_BUTTONS.left]: '左键',
+    [MOUSE_BUTTONS.middle]: '中键',
+    [MOUSE_BUTTONS.right]: '右键'
+  }[normalizeEdgeMouseButton(button)]
 }

@@ -8,7 +8,7 @@ defineProps({
   actions: { type: Array, required: true },
   triggerLabels: { type: Object, required: true },
   locationLabel: { type: Function, required: true },
-  wheelLabel: { type: Function, required: true },
+  detailLabel: { type: Function, required: true },
   actionSummary: { type: Function, required: true },
   getEdgeActionLabel: { type: Function, required: true }
 })
@@ -28,7 +28,7 @@ const emit = defineEmits(['open'])
         :key="actionKey(action)"
         :action="action"
         :title="locationLabel(action)"
-        :subtitle="wheelLabel(action) || triggerLabels[action.triggerType]"
+        :subtitle="detailLabel(action) || triggerLabels[action.triggerType]"
         :name="getEdgeActionLabel(action)"
         :summary="actionSummary(action)"
         @open="emit('open', $event)"

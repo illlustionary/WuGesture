@@ -11,8 +11,15 @@ import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorCo
 export function useGestureEdgeActionsStore() {
   const editor = useGestureEditorContext()
 
+  function saveEdgeClickThickness(value) {
+    const settings = editor.getUiSettingsSnapshot()
+    settings.appBehavior.edgeClickThickness = value
+    editor.saveUiSettings(settings)
+  }
+
   return proxyRefs({
     edgeActions: computed(() => editor.state.edgeActions),
+    edgeClickThickness: computed(() => editor.state.uiSettings.appBehavior.edgeClickThickness),
     edgeLocations: EDGE_LOCATIONS,
     windowOperations: WINDOW_OPERATIONS,
     volumeOperations: VOLUME_OPERATIONS,
@@ -20,6 +27,9 @@ export function useGestureEdgeActionsStore() {
     getEdgeActionLabel,
     isRecordingHotkey: editor.isRecordingHotkey,
     startRecording: editor.startRecording,
-    updateEdgeAction: editor.updateEdgeAction
+    updateEdgeAction: editor.updateEdgeAction,
+    saveEdgeClickThickness,
+    selectProgram: editor.openEdgeProgramPicker,
+    openApplicationFolder: editor.openApplicationFolder
   })
 }

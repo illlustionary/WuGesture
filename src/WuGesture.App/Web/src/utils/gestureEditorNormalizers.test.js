@@ -248,11 +248,37 @@ describe('边缘操作规范化', () => {
       { triggerType: 'corner', location: 'top-left', enabled: true, keysText: 'Alt + Tab' }
     ])
 
-    expect(defaults).toHaveLength(16)
-    expect(merged).toHaveLength(16)
+    expect(defaults).toHaveLength(28)
+    expect(merged).toHaveLength(28)
     expect(merged.find(action => action.triggerType === 'corner' && action.location === 'top-left').keysText).toBe(
       'Alt + Tab'
     )
+  })
+
+  it('边缘点击保留程序动作并区分左中右键', () => {
+    const program = normalizeEdgeAction({
+      triggerType: 'click',
+      location: 'right',
+      mouseButton: 'LEFT',
+      action: { type: 'program', path: 'C:\\a.exe', arguments: ['--flag'] }
+    })
+    const middle = normalizeEdgeAction({ triggerType: 'click', location: 'right', mouseButton: 'middle' })
+
+    expect(program).toMatchObject({
+      triggerType: 'click',
+      location: 'right',
+      mouseButton: 'left',
+      actionType: 'program',
+      programPath: 'C:\\a.exe',
+      programArguments: ['--flag']
+    })
+    expect(middle.mouseButton).toBe('middle')
+  })
+
+  it('边缘点击感应宽度收敛到 1–16', () => {
+    expect(normalizeAppBehaviorSettings({ edgeClickThickness: 0 }).edgeClickThickness).toBe(1)
+    expect(normalizeAppBehaviorSettings({ edgeClickThickness: 9 }).edgeClickThickness).toBe(9)
+    expect(normalizeAppBehaviorSettings({ edgeClickThickness: 40 }).edgeClickThickness).toBe(16)
   })
 })
 

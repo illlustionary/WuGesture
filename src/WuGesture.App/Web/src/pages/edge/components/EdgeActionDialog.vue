@@ -1,12 +1,15 @@
 <script setup>
+import { computed } from 'vue'
 import CustomSelect from '@/components/form/CustomSelect.vue'
 import BaseDialog from '@/components/dialog/BaseDialog.vue'
 import ToggleCheckbox from '@/components/form/ToggleCheckbox.vue'
+import GestureRuleProgramFields from '@/components/gesture/rule-dialog/fields/GestureRuleProgramFields.vue'
 import EdgeActionCommandFields from './EdgeActionCommandFields.vue'
-import { ACTION_TYPE_OPTIONS, EDGE_TRIGGER_TYPES } from '@/constants/gestureEditorOptions'
+import { ACTION_TYPES, ACTION_TYPE_OPTIONS, EDGE_TRIGGER_TYPES } from '@/constants/gestureEditorOptions'
+import { getEdgeMouseButtonLabel } from '@/utils/gestureEditorFormatters'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
 
-defineProps({
+const props = defineProps({
   open: { type: Boolean, required: true },
   draft: { type: Object, required: true },
   isRecordingHotkey: { type: Function, required: true },
@@ -15,9 +18,13 @@ defineProps({
   operationModel: { type: Function, required: true }
 })
 
-const emit = defineEmits(['close', 'record-hotkey', 'update-operation'])
+const emit = defineEmits(['close', 'record-hotkey', 'update-operation', 'select-program', 'open-application-folder'])
 
-const actionTypeOptions = ACTION_TYPE_OPTIONS
+const actionTypeOptions = computed(() =>
+  props.draft.triggerType === EDGE_TRIGGER_TYPES.click
+    ? ACTION_TYPE_OPTIONS
+    : ACTION_TYPE_OPTIONS.filter(option => option.value !== ACTION_TYPES.program)
+)
 </script>
 
 <template>
@@ -55,6 +62,14 @@ const actionTypeOptions = ACTION_TYPE_OPTIONS
         />
       </label>
 
+      <label
+        v-if="draft.triggerType === EDGE_TRIGGER_TYPES.click"
+        class="edge-field"
+      >
+        <span>触发按键</span>
+        <div class="scope-input edge-dialog__readonly">{{ getEdgeMouseButtonLabel(draft.mouseButton) }}</div>
+      </label>
+
       <label class="edge-field">
         <span>命令类型</span>
         <CustomSelect
@@ -72,6 +87,14 @@ const actionTypeOptions = ACTION_TYPE_OPTIONS
       :operation-model="operationModel"
       @record-hotkey="emit('record-hotkey')"
       @update-operation="emit('update-operation', $event)"
+    />
+
+    <GestureRuleProgramFields
+      v-if="draft.actionType === ACTION_TYPES.program"
+      :draft="draft"
+      class="edge-dialog__program"
+      @select-program="emit('select-program')"
+      @open-application-folder="emit('open-application-folder', $event)"
     />
   </BaseDialog>
 </template>
@@ -97,6 +120,17 @@ const actionTypeOptions = ACTION_TYPE_OPTIONS
 
 .edge-dialog__enabled {
   min-height: 42px;
+}
+
+.edge-dialog__readonly {
+  display: flex;
+  align-items: center;
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.edge-dialog__program {
+  margin-top: var(--md-sys-spacing-lg);
 }
 
 @media (max-width: 920px) {

@@ -1,5 +1,6 @@
 import { computed, reactive, ref } from 'vue'
-import { ACTION_TYPES, EDGE_TRIGGER_TYPES, OPERATIONS } from '@/constants/gestureEditorOptions'
+import { ACTION_TYPES, EDGE_TRIGGER_TYPES, MOUSE_BUTTONS, OPERATIONS } from '@/constants/gestureEditorOptions'
+import { getEdgeActionKey } from '@/utils/gestureEditorNormalizers'
 
 export function useEdgeActionDraft(edgeActionsStore) {
   const editingKey = ref('')
@@ -11,7 +12,10 @@ export function useEdgeActionDraft(edgeActionsStore) {
 
   function openEditor(action) {
     editingKey.value = actionKey(action)
-    Object.assign(draft, { ...action })
+    Object.assign(draft, {
+      ...action,
+      programArguments: [...(action.programArguments ?? [])]
+    })
   }
 
   function closeEditor() {
@@ -39,7 +43,7 @@ export function useEdgeActionDraft(edgeActionsStore) {
 }
 
 export function actionKey(action) {
-  return `${action.triggerType}:${action.location}:${action.wheelDirection || ''}`
+  return getEdgeActionKey(action)
 }
 
 function createEmptyDraft() {
@@ -48,25 +52,37 @@ function createEmptyDraft() {
     triggerType: EDGE_TRIGGER_TYPES.corner,
     location: 'top-left',
     wheelDirection: '',
+    mouseButton: MOUSE_BUTTONS.left,
     frictionCount: 4,
     keysText: '',
     actionType: ACTION_TYPES.hotkey,
     windowOperation: OPERATIONS.toggleMaximize,
     volumeOperation: OPERATIONS.increase,
     brightnessOperation: OPERATIONS.increase,
-    amount: 5
+    amount: 5,
+    programPath: '',
+    programName: '',
+    programIcon: '',
+    programMissing: false,
+    programArguments: []
   }
 }
 
 function toCommitPatch(action) {
   return {
     enabled: action.enabled,
+    mouseButton: action.mouseButton,
     frictionCount: action.frictionCount,
     actionType: action.actionType,
     keysText: action.keysText,
     windowOperation: action.windowOperation,
     volumeOperation: action.volumeOperation,
     brightnessOperation: action.brightnessOperation,
-    amount: action.amount
+    amount: action.amount,
+    programPath: action.programPath,
+    programName: action.programName,
+    programIcon: action.programIcon,
+    programMissing: action.programMissing,
+    programArguments: [...(action.programArguments ?? [])]
   }
 }

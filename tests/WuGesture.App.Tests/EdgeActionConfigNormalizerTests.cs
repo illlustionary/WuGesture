@@ -107,4 +107,65 @@ public sealed class EdgeActionConfigNormalizerTests
         Assert.Empty(EdgeActionConfigNormalizer.Normalize(null));
         Assert.Empty(EdgeActionConfigNormalizer.Normalize([]));
     }
+
+    [Fact]
+    public void Normalize_KeepsProgramActionsForClickBindings()
+    {
+        var action = new EdgeActionConfig
+        {
+            TriggerType = GestureConfigContract.EdgeTriggerTypes.Click,
+            Location = GestureConfigContract.EdgeLocations.Right,
+            MouseButton = GestureConfigContract.MouseButtons.Right,
+            Action = new GestureActionConfig
+            {
+                Type = GestureConfigContract.ActionTypes.Program,
+                Path = @"C:\Tools\a.exe",
+                Arguments = ["--flag"]
+            }
+        };
+
+        var result = Assert.Single(EdgeActionConfigNormalizer.Normalize([action]));
+
+        Assert.Equal(GestureConfigContract.ActionTypes.Program, result.Action.Type);
+        Assert.Equal(@"C:\Tools\a.exe", result.Action.Path);
+        Assert.Equal(["--flag"], result.Action.Arguments);
+    }
+
+    [Theory]
+    [InlineData("top-left")]
+    [InlineData("center")]
+    public void Normalize_ResetsInvalidClickLocationsToTheLeftEdge(string location)
+    {
+        var action = new EdgeActionConfig
+        {
+            TriggerType = GestureConfigContract.EdgeTriggerTypes.Click,
+            Location = location,
+            MouseButton = GestureConfigContract.MouseButtons.Middle
+        };
+
+        var result = Assert.Single(EdgeActionConfigNormalizer.Normalize([action]));
+
+        Assert.Equal(GestureConfigContract.EdgeLocations.Left, result.Location);
+        Assert.Equal(GestureConfigContract.MouseButtons.Middle, result.MouseButton);
+    }
+
+    [Theory]
+    [InlineData("LEFT", GestureConfigContract.MouseButtons.Left)]
+    [InlineData(" middle ", GestureConfigContract.MouseButtons.Middle)]
+    [InlineData("Right", GestureConfigContract.MouseButtons.Right)]
+    [InlineData("x1", GestureConfigContract.MouseButtons.Left)]
+    [InlineData("", GestureConfigContract.MouseButtons.Left)]
+    public void Normalize_NormalizesClickMouseButton(string source, string expected)
+    {
+        var action = new EdgeActionConfig
+        {
+            TriggerType = GestureConfigContract.EdgeTriggerTypes.Click,
+            Location = GestureConfigContract.EdgeLocations.Top,
+            MouseButton = source
+        };
+
+        var result = Assert.Single(EdgeActionConfigNormalizer.Normalize([action]));
+
+        Assert.Equal(expected, result.MouseButton);
+    }
 }

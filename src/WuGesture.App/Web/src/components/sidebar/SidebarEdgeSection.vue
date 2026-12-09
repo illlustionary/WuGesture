@@ -14,7 +14,8 @@ const isActive = computed(() => route.path.startsWith('/edge'))
 const items = [
   { to: '/edge/corner', label: '触发角', icon: 'corner-down-right' },
   { to: '/edge/friction', label: '摩擦边', icon: 'move-horizontal' },
-  { to: '/edge/wheel', label: '边缘滚动', icon: 'mouse' }
+  { to: '/edge/wheel', label: '边缘滚动', icon: 'mouse' },
+  { to: '/edge/click', label: '边缘点击', icon: 'crosshair' }
 ]
 
 function toggle() {
