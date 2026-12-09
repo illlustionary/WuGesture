@@ -260,6 +260,7 @@ describe('边缘操作规范化', () => {
       triggerType: 'click',
       location: 'right',
       mouseButton: 'LEFT',
+      actionName: ' 截图 ',
       action: { type: 'program', path: 'C:\\a.exe', arguments: ['--flag'] }
     })
     const middle = normalizeEdgeAction({ triggerType: 'click', location: 'right', mouseButton: 'middle' })
@@ -268,6 +269,7 @@ describe('边缘操作规范化', () => {
       triggerType: 'click',
       location: 'right',
       mouseButton: 'left',
+      actionName: '截图',
       actionType: 'program',
       programPath: 'C:\\a.exe',
       programArguments: ['--flag']

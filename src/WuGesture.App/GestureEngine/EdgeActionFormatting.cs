@@ -21,6 +21,16 @@ internal static class EdgeActionLocationMapper
 
 internal static class EdgeActionNameFormatter
 {
+    /// <summary>
+    /// Name shown in logs, failure notifications and, once the UI consumes it, the hint bubble.
+    /// A user-provided name always wins; otherwise the trigger description stays as fallback.
+    /// </summary>
+    public static string GetDisplayName(EdgeActionConfig config)
+    {
+        var name = (config.ActionName ?? "").Trim();
+        return name.Length > 0 ? name : Format(config);
+    }
+
     public static string Format(EdgeActionConfig config)
     {
         var triggerLabel = (config.TriggerType ?? "").Trim().ToLowerInvariant() switch

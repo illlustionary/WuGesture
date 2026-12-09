@@ -10,7 +10,7 @@ defineProps({
   locationLabel: { type: Function, required: true },
   detailLabel: { type: Function, required: true },
   actionSummary: { type: Function, required: true },
-  getEdgeActionLabel: { type: Function, required: true }
+  displayName: { type: Function, required: true }
 })
 
 const emit = defineEmits(['open'])
@@ -29,7 +29,7 @@ const emit = defineEmits(['open'])
         :action="action"
         :title="locationLabel(action)"
         :subtitle="detailLabel(action) || triggerLabels[action.triggerType]"
-        :name="getEdgeActionLabel(action)"
+        :name="displayName(action)"
         :summary="actionSummary(action)"
         @open="emit('open', $event)"
       />

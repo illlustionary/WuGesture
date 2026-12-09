@@ -14,6 +14,7 @@ const props = defineProps<{
   triggerType: EdgeScreenTriggerType
   actions: EdgeScreenActionLike[]
   actionSummary: (action: EdgeScreenActionLike) => string
+  displayName: (action: EdgeScreenActionLike) => string
 }>()
 
 const emit = defineEmits<{ open: [action: EdgeScreenActionLike] }>()
@@ -39,7 +40,12 @@ function hotspotTooltip(hotspot: EdgeScreenHotspot) {
     return `${head} · 未启用，点击设置`
   }
 
-  const parts = [head, props.actionSummary(action)]
+  const name = props.displayName(action)
+  const summary = props.actionSummary(action)
+  const parts = [head, name]
+  if (summary && summary !== name) {
+    parts.push(summary)
+  }
   if (action.triggerType === 'friction' && action.frictionCount) {
     parts.push(`摩擦 ${action.frictionCount} 次`)
   }

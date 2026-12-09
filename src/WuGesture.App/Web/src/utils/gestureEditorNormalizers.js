@@ -557,6 +557,7 @@ export function normalizeEdgeAction(action) {
     wheelDirection: '',
     mouseButton: normalizeEdgeMouseButton(action?.mouseButton),
     frictionCount: normalizeFrictionCount(action?.frictionCount),
+    actionName: String(action?.actionName ?? '').trim(),
     keysText: Array.isArray(action?.action?.keys)
       ? action.action.keys.join(' + ')
       : String(action?.keysText ?? '').trim(),

@@ -13,6 +13,7 @@ internal static class EdgeActionConfigNormalizer
     private static EdgeActionConfig NormalizeAction(EdgeActionConfig action)
     {
         action.Action ??= new GestureActionConfig();
+        action.ActionName = (action.ActionName ?? "").Trim();
         var isClick = string.Equals(action.TriggerType, GestureConfigContract.EdgeTriggerTypes.Click, StringComparison.OrdinalIgnoreCase);
 
         // Opening a file or program is only allowed for edge clicks. Corner, friction and wheel

@@ -170,6 +170,7 @@ describe('toPayloadEdgeAction', () => {
       wheelDirection: 'down',
       mouseButton: 'left',
       frictionCount: 4,
+      actionName: '',
       action: { type: 'volume', operation: 'decrease', amount: 5 }
     })
 
@@ -189,6 +190,7 @@ describe('toPayloadEdgeAction', () => {
       triggerType: 'click',
       location: 'right',
       mouseButton: 'middle',
+      actionName: ' 截图 ',
       action: { type: 'program', path: ' C:\\a.exe ', arguments: [' --flag ', ''] }
     })
 
@@ -199,6 +201,7 @@ describe('toPayloadEdgeAction', () => {
       wheelDirection: '',
       mouseButton: 'middle',
       frictionCount: 4,
+      actionName: '截图',
       action: { type: 'program', path: 'C:\\a.exe', arguments: ['--flag'] }
     })
   })

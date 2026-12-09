@@ -398,7 +398,7 @@ public sealed class EdgeActionService : IDisposable
                 return;
             }
 
-            var actionName = EdgeActionNameFormatter.Format(config);
+            var actionName = EdgeActionNameFormatter.GetDisplayName(config);
             actionExecutor.Execute(
                 new GestureRule([], GestureConfigContract.Scopes.Global, actionName, action),
                 IntPtr.Zero,
@@ -406,7 +406,7 @@ public sealed class EdgeActionService : IDisposable
         }
         catch (Exception exception)
         {
-            var actionName = EdgeActionNameFormatter.Format(config);
+            var actionName = EdgeActionNameFormatter.GetDisplayName(config);
             AppLogger.Error("EdgeActionService", "action-failed", $"Edge action failed: {actionName}.", exception);
             Post(() => EdgeActionFailed?.Invoke(this, new EdgeActionFailedEventArgs(actionName, exception)));
         }

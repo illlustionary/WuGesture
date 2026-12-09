@@ -415,6 +415,7 @@ public sealed class WebViewRulesPayloadFactoryTests
                     TriggerType = GestureConfigContract.EdgeTriggerTypes.Click,
                     Location = GestureConfigContract.EdgeLocations.Right,
                     MouseButton = GestureConfigContract.MouseButtons.Middle,
+                    ActionName = "任务视图",
                     Action = new GestureActionConfig
                     {
                         Type = GestureConfigContract.ActionTypes.Program,
@@ -432,6 +433,7 @@ public sealed class WebViewRulesPayloadFactoryTests
         using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(loadedConfig));
 
         var action = document.RootElement.GetProperty("edgeActions")[0];
+        Assert.Equal("任务视图", action.GetProperty("actionName").GetString());
         Assert.Equal(GestureConfigContract.MouseButtons.Middle, action.GetProperty("mouseButton").GetString());
         Assert.Equal(@"C:\Tools\a.exe", action.GetProperty("action").GetProperty("path").GetString());
         Assert.Equal(

@@ -59,6 +59,10 @@ function groupActions(type) {
   return edgeActionsStore.edgeActions.filter(action => action.triggerType === type)
 }
 
+function displayName(action) {
+  return action.actionName || actionSummary(action)
+}
+
 function locationLabel(action) {
   const locations =
     action.triggerType === EDGE_TRIGGER_TYPES.corner
@@ -164,6 +168,7 @@ function recordHotkey() {
           :trigger-type="activeGroup.type"
           :actions="groupActions(activeGroup.type)"
           :action-summary="actionSummary"
+          :display-name="displayName"
           @open="openEditor"
         />
       </div>
@@ -179,7 +184,7 @@ function recordHotkey() {
           :location-label="locationLabel"
           :detail-label="detailLabel"
           :action-summary="actionSummary"
-          :get-edge-action-label="edgeActionsStore.getEdgeActionLabel"
+          :display-name="displayName"
           @open="openEditor"
         />
       </div>

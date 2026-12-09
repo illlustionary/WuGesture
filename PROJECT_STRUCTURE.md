@@ -281,7 +281,7 @@ src\WuGesture.App\Configuration
 - `action.operation`：音量控制在 `action.type` 为 `volume` 时支持 `increase`、`decrease`、`mute`；亮度控制在 `action.type` 为 `brightness` 时支持 `increase`、`decrease`。
 - `action.amount`：音量/亮度的 `increase`、`decrease` 步进值，范围 1-100。
 - `action.path` 与 `action.arguments`：程序动作要打开的文件或程序路径和有序参数列表；`.exe`/`.com` 直接启动，其他文件交给 Shell 用默认关联程序打开；路径为空的规则会保留配置但不参与运行，参数仅去除空白和空值，不解析格式。
-- `edgeActions`：独立的全局边缘操作列表；每项包含 `enabled`、`triggerType`、`location`、`mouseButton`、`wheelDirection`、`frictionCount` 和 `action`。`triggerType` 支持 `corner`、`friction`、`wheel`、`click`；`corner` 的位置为四角，`friction/wheel/click` 的位置为四边，`wheel` 额外区分滚轮 `up/down`，`click` 额外用 `mouseButton` 区分 `left/middle/right`（默认全部关闭）。边缘操作名称不再保存，由 UI 和运行时根据触发类型、位置、鼠标键与滚轮方向生成。
+- `edgeActions`：独立的全局边缘操作列表；每项包含 `enabled`、`triggerType`、`location`、`mouseButton`、`wheelDirection`、`frictionCount`、`actionName` 和 `action`。`triggerType` 支持 `corner`、`friction`、`wheel`、`click`；`corner` 的位置为四角，`friction/wheel/click` 的位置为四边，`wheel` 额外区分滚轮 `up/down`，`click` 额外用 `mouseButton` 区分 `left/middle/right`（默认全部关闭）。`actionName` 是可选的动作名称，空字符串表示未命名；未命名时 UI 和运行时按命令摘要回退，仍为空时再使用触发类型、位置、鼠标键与滚轮方向生成的描述。名称不会在命令变化时自动改写。
 - `categories`：独立的分类名称列表，用于保留尚未配置手势或关联程序的空分类。
 - `applications`：应用程序归属列表，每项包含 `name`、`displayName`、`path`、`categories`；`categories` 是有序分类列表，运行时通过前台进程名匹配 `name`，分类同手势时越靠前优先级越高；`displayName` 只用于 UI 展示和编辑。
 - `uiSettings.mouseTrail`：轨迹窗设置，包含 `enabled`、`inactiveColor`、`activeColor`、`inactiveThickness`、`activeThickness`、`inactiveOpacity`、`activeOpacity`；`enabled` 关闭时不再绘制轨迹线。

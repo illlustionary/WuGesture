@@ -168,6 +168,7 @@ export function createDefaultEdgeAction(triggerType, location, wheelDirection = 
     wheelDirection,
     mouseButton: MOUSE_BUTTONS.left,
     frictionCount: 4,
+    actionName: '',
     keysText: '',
     actionType: ACTION_TYPES.hotkey,
     windowOperation: OPERATIONS.toggleMaximize,

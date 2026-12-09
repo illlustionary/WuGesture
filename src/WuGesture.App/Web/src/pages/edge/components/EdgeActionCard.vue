@@ -34,8 +34,8 @@ const emit = defineEmits(['open'])
     </header>
 
     <div class="edge-card__summary">
-      <span>{{ name }}</span>
-      <strong>{{ summary }}</strong>
+      <strong>{{ name }}</strong>
+      <span v-if="summary && summary !== name">{{ summary }}</span>
       <small v-if="action.triggerType === EDGE_TRIGGER_TYPES.friction"> 摩擦 {{ action.frictionCount }} 次 </small>
     </div>
   </article>

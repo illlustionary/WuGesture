@@ -40,6 +40,15 @@ const actionTypeOptions = computed(() =>
     @close="emit('close')"
   >
     <div class="edge-dialog__grid">
+      <label class="edge-field edge-dialog__name">
+        <span>动作名称</span>
+        <input
+          v-model.trim="draft.actionName"
+          class="scope-input"
+          placeholder="留空则显示命令摘要，例如：任务视图"
+        />
+      </label>
+
       <div class="edge-field edge-dialog__enabled">
         <span>是否启用</span>
         <ToggleCheckbox
@@ -116,6 +125,10 @@ const actionTypeOptions = computed(() =>
   color: var(--md-sys-color-on-surface-variant);
   font-size: var(--md-sys-typescale-label-large-size);
   line-height: var(--md-sys-typescale-label-large-line-height);
+}
+
+.edge-dialog__name {
+  grid-column: 1 / -1;
 }
 
 .edge-dialog__enabled {

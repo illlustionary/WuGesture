@@ -1748,7 +1748,7 @@ public sealed class GestureService : IDisposable
             return;
         }
 
-        var actionName = EdgeActionNameFormatter.Format(config);
+        var actionName = EdgeActionNameFormatter.GetDisplayName(config);
         try
         {
             actionExecutor.Execute(

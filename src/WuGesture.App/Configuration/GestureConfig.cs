@@ -92,6 +92,12 @@ public sealed class EdgeActionConfig
 
     public int FrictionCount { get; set; } = 4;
 
+    /// <summary>
+    /// Optional user-facing name for the action. Empty means "use the command summary"; the
+    /// value is not filled in automatically so a renamed command never keeps a stale name.
+    /// </summary>
+    public string ActionName { get; set; } = "";
+
     public GestureActionConfig Action { get; set; } = new();
 }
 

@@ -102,6 +102,19 @@ public sealed class EdgeActionConfigNormalizerTests
     }
 
     [Fact]
+    public void Normalize_TrimsActionName()
+    {
+        var action = Action(
+            GestureConfigContract.EdgeTriggerTypes.Friction,
+            GestureConfigContract.EdgeLocations.Left);
+        action.ActionName = "  任务视图  ";
+
+        var result = Assert.Single(EdgeActionConfigNormalizer.Normalize([action]));
+
+        Assert.Equal("任务视图", result.ActionName);
+    }
+
+    [Fact]
     public void Normalize_HandlesMissingSources()
     {
         Assert.Empty(EdgeActionConfigNormalizer.Normalize(null));

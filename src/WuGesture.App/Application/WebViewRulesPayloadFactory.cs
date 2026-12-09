@@ -47,6 +47,7 @@ internal static class WebViewRulesPayloadFactory
                 mouseButton = string.IsNullOrWhiteSpace(action.MouseButton) ? GestureConfigContract.MouseButtons.Left : action.MouseButton,
                 wheelDirection = action.WheelDirection,
                 frictionCount = action.FrictionCount,
+                actionName = action.ActionName,
                 action = new
                 {
                     type = string.IsNullOrWhiteSpace(action.Action.Type) ? GestureConfigContract.ActionTypes.Hotkey : action.Action.Type,
