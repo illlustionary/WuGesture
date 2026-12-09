@@ -48,6 +48,7 @@ internal static class WebViewRulesPayloadFactory
                 wheelDirection = action.WheelDirection,
                 frictionCount = action.FrictionCount,
                 actionName = action.ActionName,
+                hintEnabled = action.HintEnabled,
                 action = new
                 {
                     type = string.IsNullOrWhiteSpace(action.Action.Type) ? GestureConfigContract.ActionTypes.Hotkey : action.Action.Type,
@@ -152,6 +153,7 @@ internal static class WebViewRulesPayloadFactory
                 disableGesturesOnDesktop = uiSettings.AppBehavior.DisableGesturesOnDesktop,
                 disableEdgeActionsInFullscreen = uiSettings.AppBehavior.DisableEdgeActionsInFullscreen,
                 edgeClickThickness = uiSettings.AppBehavior.EdgeClickThickness,
+                edgeClickHintEnabled = uiSettings.AppBehavior.EdgeClickHintEnabled,
                 excludedApplications = uiSettings.AppBehavior.ExcludedApplications.Select(application => new
                 {
                     name = application.Name,

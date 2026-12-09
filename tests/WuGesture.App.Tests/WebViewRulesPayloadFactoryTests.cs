@@ -403,6 +403,53 @@ public sealed class WebViewRulesPayloadFactoryTests
     }
 
     [Fact]
+    public void Create_IncludesEdgeClickHintSettings()
+    {
+        var config = GestureConfigNormalizer.Normalize(new GestureConfig
+        {
+            UiSettings = new GestureUiSettings
+            {
+                AppBehavior = new AppBehaviorUiSettings { EdgeClickHintEnabled = false }
+            },
+            EdgeActions =
+            [
+                new EdgeActionConfig
+                {
+                    Enabled = true,
+                    TriggerType = GestureConfigContract.EdgeTriggerTypes.Click,
+                    Location = GestureConfigContract.EdgeLocations.Right,
+                    MouseButton = GestureConfigContract.MouseButtons.Right,
+                    HintEnabled = null
+                },
+                new EdgeActionConfig
+                {
+                    Enabled = true,
+                    TriggerType = GestureConfigContract.EdgeTriggerTypes.Click,
+                    Location = GestureConfigContract.EdgeLocations.Left,
+                    MouseButton = GestureConfigContract.MouseButtons.Left,
+                    HintEnabled = true
+                }
+            ]
+        });
+        var loadedConfig = new LoadedGestureConfig(
+            "test.json",
+            config,
+            GestureConfigMapper.ToRules(config));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(loadedConfig));
+
+        Assert.False(
+            document.RootElement
+                .GetProperty("uiSettings")
+                .GetProperty("appBehavior")
+                .GetProperty("edgeClickHintEnabled")
+                .GetBoolean());
+        var actions = document.RootElement.GetProperty("edgeActions");
+        Assert.Equal(JsonValueKind.Null, actions[0].GetProperty("hintEnabled").ValueKind);
+        Assert.True(actions[1].GetProperty("hintEnabled").GetBoolean());
+    }
+
+    [Fact]
     public void Create_IncludesClickEdgeActionsWithMouseButtonAndProgram()
     {
         var config = new GestureConfig

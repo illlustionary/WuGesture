@@ -31,6 +31,80 @@ internal static class EdgeActionNameFormatter
         return name.Length > 0 ? name : Format(config);
     }
 
+    /// <summary>
+    /// Name used by the press-time hint. Unlike <see cref="GetDisplayName(EdgeActionConfig)"/> it
+    /// falls back to the command summary before the trigger description, so the bubble says
+    /// "Win + Tab" instead of "边缘点击 右边 右键" when the user did not name the action.
+    /// </summary>
+    public static string GetHintName(EdgeActionConfig config)
+    {
+        var name = (config.ActionName ?? "").Trim();
+        if (name.Length > 0)
+        {
+            return name;
+        }
+
+        var actionName = FormatAction(config.Action);
+        return actionName.Length > 0 ? actionName : Format(config);
+    }
+
+    private static string FormatAction(GestureActionConfig? config)
+    {
+        if (config is null)
+        {
+            return "";
+        }
+
+        var actionType = (config.Type ?? "").Trim().ToLowerInvariant();
+        if (string.Equals(actionType, GestureConfigContract.ActionTypes.Hotkey, StringComparison.Ordinal))
+        {
+            return string.Join(
+                " + ",
+                (config.Keys ?? []).Where(static key => !string.IsNullOrWhiteSpace(key)).Select(static key => key.Trim()));
+        }
+
+        if (string.Equals(actionType, GestureConfigContract.ActionTypes.Program, StringComparison.Ordinal))
+        {
+            return Path.GetFileNameWithoutExtension((config.Path ?? "").Trim());
+        }
+
+        var operation = (config.Operation ?? "").Trim().ToLowerInvariant();
+        if (string.Equals(actionType, GestureConfigContract.ActionTypes.Window, StringComparison.Ordinal))
+        {
+            return operation switch
+            {
+                GestureConfigContract.Operations.ToggleTopMost => "置顶切换",
+                GestureConfigContract.Operations.ToggleMaximize => "最大化/还原",
+                GestureConfigContract.Operations.Minimize => "最小化",
+                GestureConfigContract.Operations.Close => "关闭",
+                _ => ""
+            };
+        }
+
+        if (string.Equals(actionType, GestureConfigContract.ActionTypes.Volume, StringComparison.Ordinal))
+        {
+            return operation switch
+            {
+                GestureConfigContract.Operations.Increase => $"音量 +{config.Amount}",
+                GestureConfigContract.Operations.Decrease => $"音量 -{config.Amount}",
+                GestureConfigContract.Operations.Mute => "静音",
+                _ => ""
+            };
+        }
+
+        if (string.Equals(actionType, GestureConfigContract.ActionTypes.Brightness, StringComparison.Ordinal))
+        {
+            return operation switch
+            {
+                GestureConfigContract.Operations.Increase => $"亮度 +{config.Amount}",
+                GestureConfigContract.Operations.Decrease => $"亮度 -{config.Amount}",
+                _ => ""
+            };
+        }
+
+        return "";
+    }
+
     public static string Format(EdgeActionConfig config)
     {
         var triggerLabel = (config.TriggerType ?? "").Trim().ToLowerInvariant() switch

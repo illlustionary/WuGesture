@@ -75,6 +75,12 @@ public sealed class AppBehaviorUiSettings
     /// </summary>
     public int EdgeClickThickness { get; set; } = 5;
 
+    /// <summary>
+    /// Global switch for the press-time edge click hint. Individual click bindings can still
+    /// opt out with <see cref="EdgeActionConfig.HintEnabled"/>.
+    /// </summary>
+    public bool EdgeClickHintEnabled { get; set; } = true;
+
     public List<ExcludedApplicationConfig> ExcludedApplications { get; set; } = [];
 }
 

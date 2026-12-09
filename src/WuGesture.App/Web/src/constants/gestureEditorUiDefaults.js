@@ -81,6 +81,7 @@ export const DEFAULT_UI_SETTINGS = {
     disableGesturesOnDesktop: false,
     disableEdgeActionsInFullscreen: false,
     edgeClickThickness: 5,
+    edgeClickHintEnabled: true,
     closeButtonBehavior: CLOSE_BUTTON_BEHAVIORS.minimizeToTray,
     targetWindowMode: WINDOW_TARGET_MODES.startWindow,
     excludedApplications: []
@@ -169,6 +170,7 @@ export function createDefaultEdgeAction(triggerType, location, wheelDirection = 
     mouseButton: MOUSE_BUTTONS.left,
     frictionCount: 4,
     actionName: '',
+    hintEnabled: null,
     keysText: '',
     actionType: ACTION_TYPES.hotkey,
     windowOperation: OPERATIONS.toggleMaximize,

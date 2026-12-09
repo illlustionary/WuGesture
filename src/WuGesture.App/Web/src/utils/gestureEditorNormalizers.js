@@ -227,6 +227,10 @@ export function normalizeLevelOsdSettings(settings) {
   }
 }
 
+function normalizeOptionalBoolean(value) {
+  return value === true || value === false ? value : null
+}
+
 function normalizeColor(value, fallback) {
   const normalized = String(value ?? '').trim()
   return normalized || fallback
@@ -294,6 +298,9 @@ export function normalizeAppBehaviorSettings(settings) {
       GESTURE_EDITOR_LIMITS.edgeClickThickness.min,
       GESTURE_EDITOR_LIMITS.edgeClickThickness.max,
       GESTURE_EDITOR_LIMITS.edgeClickThickness.fallback
+    ),
+    edgeClickHintEnabled: Boolean(
+      settings?.edgeClickHintEnabled ?? DEFAULT_UI_SETTINGS.appBehavior.edgeClickHintEnabled
     ),
     closeButtonBehavior: normalizeCloseButtonBehavior(settings?.closeButtonBehavior),
     targetWindowMode: normalizeWindowTargetMode(settings?.targetWindowMode),
@@ -558,6 +565,7 @@ export function normalizeEdgeAction(action) {
     mouseButton: normalizeEdgeMouseButton(action?.mouseButton),
     frictionCount: normalizeFrictionCount(action?.frictionCount),
     actionName: String(action?.actionName ?? '').trim(),
+    hintEnabled: normalizeOptionalBoolean(action?.hintEnabled),
     keysText: Array.isArray(action?.action?.keys)
       ? action.action.keys.join(' + ')
       : String(action?.keysText ?? '').trim(),

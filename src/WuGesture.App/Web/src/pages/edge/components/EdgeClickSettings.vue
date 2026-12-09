@@ -1,11 +1,13 @@
 <script setup>
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
+import ToggleCheckbox from '@/components/form/ToggleCheckbox.vue'
 
 defineProps({
-  modelValue: { type: Number, required: true }
+  modelValue: { type: Number, required: true },
+  hintEnabled: { type: Boolean, required: true }
 })
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'update:hintEnabled'])
 const range = GESTURE_EDITOR_LIMITS.edgeClickThickness
 
 function commit(event) {
@@ -34,6 +36,13 @@ function commit(event) {
     </div>
 
     <p class="edge-click-settings__note">宽度越大越容易误触；调整后立即生效，无需重启。</p>
+
+    <ToggleCheckbox
+      :model-value="hintEnabled"
+      label="按下提示"
+      note="在边缘按下时显示动作名称气泡，原地松开后按提示设置淡出。"
+      @update:model-value="emit('update:hintEnabled', $event)"
+    />
   </section>
 </template>
 

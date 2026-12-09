@@ -997,6 +997,7 @@ public sealed partial class MainForm : Form
 
         gestureService?.ApplyGestureSensitivity(uiSettings.GestureSensitivity);
         gestureService?.UpdateEdgeClickThickness(uiSettings.AppBehavior.EdgeClickThickness);
+        gestureService?.UpdateEdgeClickHintEnabled(uiSettings.AppBehavior.EdgeClickHintEnabled);
         var hasEnabledOverlay = HasEnabledOverlay(uiSettings);
         if (mouseTrailForm is not null || hasEnabledOverlay)
         {

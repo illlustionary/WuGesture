@@ -68,6 +68,10 @@ public sealed class GestureService : IDisposable
     private IReadOnlyList<EdgeActionConfig> edgeClickActions = [];
     private int edgeClickThickness = EdgeActionRuntimeDefaults.ClickEdgeThickness;
     private long edgeClickSuppressUntilTimestamp;
+    private int edgeClickHintEnabled = 1;
+    private readonly object edgeClickHintLock = new();
+    private bool edgeClickHintShown;
+    private long edgeClickHintVersion;
     private readonly object leftEdgeClickLock = new();
     private LeftEdgeClickState leftEdgeClickState;
     private Point leftEdgeClickStart;
@@ -110,6 +114,12 @@ public sealed class GestureService : IDisposable
     public event EventHandler<GestureActionFailedEventArgs>? GestureActionFailed;
 
     public event EventHandler<EdgeActionFailedEventArgs>? EdgeActionFailed;
+
+    public event EventHandler<EdgeClickHintEventArgs>? EdgeClickHintShown;
+
+    public event EventHandler<EdgeClickHintEventArgs>? EdgeClickHintCompleted;
+
+    public event EventHandler? EdgeClickHintCleared;
 
     public GestureService(GestureMatcher matcher, IGestureScopeContextProvider? scopeContextProvider = null)
     {
@@ -186,6 +196,15 @@ public sealed class GestureService : IDisposable
                 thickness,
                 EdgeActionRuntimeDefaults.ClickEdgeMinThickness,
                 EdgeActionRuntimeDefaults.ClickEdgeMaxThickness));
+    }
+
+    public void UpdateEdgeClickHintEnabled(bool enabled)
+    {
+        var previous = Interlocked.Exchange(ref edgeClickHintEnabled, enabled ? 1 : 0);
+        if (previous != 0 && !enabled)
+        {
+            ClearEdgeClickHint();
+        }
     }
 
     public void UpdateEdgeFullscreenBehavior(bool disableEdgeActions)
@@ -419,6 +438,7 @@ public sealed class GestureService : IDisposable
 
     private void OnMouseMove(object? sender, MouseHookEventArgs e)
     {
+        ClearLeftEdgeClickHintIfMoved(e.Location);
         inputCapture.HandleMove(e);
     }
 
@@ -584,6 +604,10 @@ public sealed class GestureService : IDisposable
         inputCapture.SetWheelCaptureAllowed(true);
         RaisePreviewCleared(session.Id);
         RaiseProgress(session.Id, session.Snapshot(), [], true, ToPublicButton(button), force: true);
+        if (recordingId is null)
+        {
+            TryShowSessionEdgeClickHint(item.Location, button);
+        }
     }
 
     private void ProcessMove(Point location, GestureModifierButtons modifiers, long timestamp)
@@ -606,6 +630,13 @@ public sealed class GestureService : IDisposable
         if (session.HasWheelActivity && wheelLockedPattern is not null)
         {
             return;
+        }
+
+        // The edge-click hint only survives while the pointer stays inside the click tolerance.
+        // Check before the sampling guard so a series of sub-sample moves still clears it.
+        if (Distance(session.Points[0], location) > EdgeActionRuntimeDefaults.ClickEdgeMaxMove)
+        {
+            ClearEdgeClickHint();
         }
 
         if (Distance(session.LastPoint, location) < GestureRuntimeDefaults.MinimumPointDistance)
@@ -696,6 +727,10 @@ public sealed class GestureService : IDisposable
         var sessionId = session.Id;
         var button = ToPublicButton(activeMouseButton);
         var gestureContext = activeGestureContext;
+
+        // Scrolling turns the press into a wheel gesture, so the click hint must go away before
+        // the wheel preview (if any) takes over the bubble.
+        ClearEdgeClickHint();
 
         // Any consumed notch suppresses the "tiny movement = replay a normal click" fallback,
         // even when no wheel-modifier rule matches.
@@ -859,6 +894,7 @@ public sealed class GestureService : IDisposable
         inputCapture.SetWheelCaptureAllowed(false);
         ResetWheelGestureState();
         ClearPreviewMatch(sessionId);
+        ClearEdgeClickHint();
         session.Cancel();
         RaiseProgress(sessionId, path, [], false, ToPublicButton(button), force: true);
     }
@@ -950,6 +986,15 @@ public sealed class GestureService : IDisposable
                     ? GestureInputButton.Middle
                     : GestureInputButton.Right;
                 var edgeClick = ResolveEdgeClickAtRelease(inputButton, startLocation, location);
+                if (edgeClick is not null)
+                {
+                    CompleteEdgeClickHint(EdgeActionNameFormatter.GetHintName(edgeClick), startLocation);
+                }
+                else
+                {
+                    ClearEdgeClickHint();
+                }
+
                 Post(() =>
                 {
                     if (disposed)
@@ -1588,7 +1633,8 @@ public sealed class GestureService : IDisposable
     private void TryBeginLeftEdgeClick(MouseHookEventArgs e)
     {
         if (!IsEdgeClickGatingAllowed() ||
-            !TryResolveEdgeClickAction(GestureInputButton.Left, e.Location, out _))
+            !TryResolveEdgeClickAction(GestureInputButton.Left, e.Location, out var config) ||
+            config is null)
         {
             return;
         }
@@ -1605,6 +1651,10 @@ public sealed class GestureService : IDisposable
         }
 
         e.Handled = true;
+        if (IsEdgeClickHintAllowed(config.HintEnabled))
+        {
+            ShowEdgeClickHint(EdgeActionNameFormatter.GetHintName(config), e.Location);
+        }
     }
 
     private bool TryCompleteLeftEdgeClick(MouseHookEventArgs e)
@@ -1632,6 +1682,11 @@ public sealed class GestureService : IDisposable
             config is not null)
         {
             ExecuteEdgeClick(config);
+            CompleteEdgeClickHint(EdgeActionNameFormatter.GetHintName(config), start);
+        }
+        else
+        {
+            ClearEdgeClickHint();
         }
 
         return true;
@@ -1649,6 +1704,112 @@ public sealed class GestureService : IDisposable
             {
                 leftEdgeClickState = LeftEdgeClickState.SwallowRelease;
             }
+        }
+
+        ClearEdgeClickHint();
+    }
+
+    private void TryShowSessionEdgeClickHint(Point location, ActiveMouseButton button)
+    {
+        if (button is not (ActiveMouseButton.Right or ActiveMouseButton.Middle) ||
+            !IsEdgeClickGatingAllowed())
+        {
+            return;
+        }
+
+        var inputButton = button == ActiveMouseButton.Middle
+            ? GestureInputButton.Middle
+            : GestureInputButton.Right;
+        if (TryResolveEdgeClickAction(inputButton, location, out var config) &&
+            config is not null &&
+            IsEdgeClickHintAllowed(config.HintEnabled))
+        {
+            ShowEdgeClickHint(EdgeActionNameFormatter.GetHintName(config), location);
+        }
+    }
+
+    private bool IsEdgeClickHintAllowed(bool? localHintEnabled)
+    {
+        // Null means "follow the global switch"; an explicit true/false overrides it.
+        return localHintEnabled ?? Volatile.Read(ref edgeClickHintEnabled) != 0;
+    }
+
+    private void ShowEdgeClickHint(string actionName, Point location)
+    {
+        long version;
+        lock (edgeClickHintLock)
+        {
+            edgeClickHintShown = true;
+            version = ++edgeClickHintVersion;
+        }
+
+        Post(() =>
+        {
+            if (!disposed && version == Volatile.Read(ref edgeClickHintVersion))
+            {
+                EdgeClickHintShown?.Invoke(this, new EdgeClickHintEventArgs(actionName, location));
+            }
+        });
+    }
+
+    private void CompleteEdgeClickHint(string actionName, Point location)
+    {
+        long version;
+        lock (edgeClickHintLock)
+        {
+            if (!edgeClickHintShown)
+            {
+                return;
+            }
+
+            edgeClickHintShown = false;
+            version = ++edgeClickHintVersion;
+        }
+
+        Post(() =>
+        {
+            if (!disposed && version == Volatile.Read(ref edgeClickHintVersion))
+            {
+                EdgeClickHintCompleted?.Invoke(this, new EdgeClickHintEventArgs(actionName, location));
+            }
+        });
+    }
+
+    private void ClearEdgeClickHint()
+    {
+        long version;
+        lock (edgeClickHintLock)
+        {
+            if (!edgeClickHintShown)
+            {
+                return;
+            }
+
+            edgeClickHintShown = false;
+            version = ++edgeClickHintVersion;
+        }
+
+        Post(() =>
+        {
+            if (!disposed && version == Volatile.Read(ref edgeClickHintVersion))
+            {
+                EdgeClickHintCleared?.Invoke(this, EventArgs.Empty);
+            }
+        });
+    }
+
+    private void ClearLeftEdgeClickHintIfMoved(Point location)
+    {
+        bool moved;
+        lock (leftEdgeClickLock)
+        {
+            moved = leftEdgeClickState == LeftEdgeClickState.Tracking &&
+                    Distance(leftEdgeClickStart, location) > EdgeActionRuntimeDefaults.ClickEdgeMaxMove;
+        }
+
+        if (moved)
+        {
+            ClearEdgeClickHint();
         }
     }
 
@@ -1817,4 +1978,17 @@ public sealed class GestureService : IDisposable
     private static extern int GetClassName(IntPtr hWnd, char[] lpClassName, int nMaxCount);
 
     private const uint GetAncestorRoot = 2;
+}
+
+public sealed class EdgeClickHintEventArgs : EventArgs
+{
+    public EdgeClickHintEventArgs(string actionName, Point location)
+    {
+        ActionName = actionName;
+        Location = location;
+    }
+
+    public string ActionName { get; }
+
+    public Point Location { get; }
 }

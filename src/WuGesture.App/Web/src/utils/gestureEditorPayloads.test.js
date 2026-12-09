@@ -171,6 +171,7 @@ describe('toPayloadEdgeAction', () => {
       mouseButton: 'left',
       frictionCount: 4,
       actionName: '',
+      hintEnabled: null,
       action: { type: 'volume', operation: 'decrease', amount: 5 }
     })
 
@@ -202,6 +203,7 @@ describe('toPayloadEdgeAction', () => {
       mouseButton: 'middle',
       frictionCount: 4,
       actionName: '截图',
+      hintEnabled: null,
       action: { type: 'program', path: 'C:\\a.exe', arguments: ['--flag'] }
     })
   })
@@ -250,6 +252,14 @@ describe('toPayloadUiSettings', () => {
       seedColor: '#009688',
       schemeVariant: 'vibrant'
     })
+  })
+})
+
+describe('toPayloadEdgeAction', () => {
+  it('保留边缘点击提示的三态值', () => {
+    expect(toPayloadEdgeAction({ triggerType: 'click', location: 'left', hintEnabled: true }).hintEnabled).toBe(true)
+    expect(toPayloadEdgeAction({ triggerType: 'click', location: 'left', hintEnabled: false }).hintEnabled).toBe(false)
+    expect(toPayloadEdgeAction({ triggerType: 'click', location: 'left' }).hintEnabled).toBeNull()
   })
 })
 

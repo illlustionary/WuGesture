@@ -115,6 +115,28 @@ public sealed class EdgeActionConfigNormalizerTests
     }
 
     [Fact]
+    public void Normalize_KeepsHintEnabledTriState()
+    {
+        var inherit = Action(
+            GestureConfigContract.EdgeTriggerTypes.Click,
+            GestureConfigContract.EdgeLocations.Left);
+        var always = Action(
+            GestureConfigContract.EdgeTriggerTypes.Click,
+            GestureConfigContract.EdgeLocations.Left);
+        always.HintEnabled = true;
+        var never = Action(
+            GestureConfigContract.EdgeTriggerTypes.Click,
+            GestureConfigContract.EdgeLocations.Left);
+        never.HintEnabled = false;
+
+        var result = EdgeActionConfigNormalizer.Normalize([inherit, always, never]);
+
+        Assert.Null(result[0].HintEnabled);
+        Assert.True(result[1].HintEnabled);
+        Assert.False(result[2].HintEnabled);
+    }
+
+    [Fact]
     public void Normalize_HandlesMissingSources()
     {
         Assert.Empty(EdgeActionConfigNormalizer.Normalize(null));

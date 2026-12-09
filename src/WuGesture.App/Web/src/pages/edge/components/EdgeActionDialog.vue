@@ -25,6 +25,25 @@ const actionTypeOptions = computed(() =>
     ? ACTION_TYPE_OPTIONS
     : ACTION_TYPE_OPTIONS.filter(option => option.value !== ACTION_TYPES.program)
 )
+
+const hintModeOptions = [
+  { value: 'inherit', label: '跟随全局' },
+  { value: 'always', label: '始终显示' },
+  { value: 'never', label: '不显示' }
+]
+
+const hintMode = computed({
+  get() {
+    if (props.draft.hintEnabled === true) {
+      return 'always'
+    }
+
+    return props.draft.hintEnabled === false ? 'never' : 'inherit'
+  },
+  set(value) {
+    props.draft.hintEnabled = value === 'always' ? true : value === 'never' ? false : null
+  }
+})
 </script>
 
 <template>
@@ -77,6 +96,18 @@ const actionTypeOptions = computed(() =>
       >
         <span>触发按键</span>
         <div class="scope-input edge-dialog__readonly">{{ getEdgeMouseButtonLabel(draft.mouseButton) }}</div>
+      </label>
+
+      <label
+        v-if="draft.triggerType === EDGE_TRIGGER_TYPES.click"
+        class="edge-field"
+      >
+        <span>按下提示</span>
+        <CustomSelect
+          v-model="hintMode"
+          :options="hintModeOptions"
+          placeholder="选择提示方式"
+        />
       </label>
 
       <label class="edge-field">

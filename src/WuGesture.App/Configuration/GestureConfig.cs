@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace WuGesture.App.GestureEngine;
 
 public sealed class GestureConfig
@@ -97,6 +99,14 @@ public sealed class EdgeActionConfig
     /// value is not filled in automatically so a renamed command never keeps a stale name.
     /// </summary>
     public string ActionName { get; set; } = "";
+
+    /// <summary>
+    /// Tri-state hint switch for this binding. Only the click trigger uses it. Null follows the
+    /// global switch in <see cref="AppBehaviorUiSettings.EdgeClickHintEnabled"/>, true always
+    /// shows the press-time bubble, false never shows it.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? HintEnabled { get; set; }
 
     public GestureActionConfig Action { get; set; } = new();
 }

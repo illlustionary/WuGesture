@@ -162,7 +162,9 @@ function recordHotkey() {
         <EdgeClickSettings
           v-if="activeGroup.type === EDGE_TRIGGER_TYPES.click"
           :model-value="edgeActionsStore.edgeClickThickness"
+          :hint-enabled="edgeActionsStore.edgeClickHintEnabled"
           @update:model-value="edgeActionsStore.saveEdgeClickThickness"
+          @update:hint-enabled="edgeActionsStore.saveEdgeClickHintEnabled"
         />
         <EdgeScreenMap
           :trigger-type="activeGroup.type"

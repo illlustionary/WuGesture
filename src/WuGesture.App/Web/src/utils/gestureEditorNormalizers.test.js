@@ -282,6 +282,18 @@ describe('边缘操作规范化', () => {
     expect(normalizeAppBehaviorSettings({ edgeClickThickness: 9 }).edgeClickThickness).toBe(9)
     expect(normalizeAppBehaviorSettings({ edgeClickThickness: 40 }).edgeClickThickness).toBe(16)
   })
+
+  it('边缘点击提示支持跟随全局、始终显示和不显示三态', () => {
+    expect(normalizeEdgeAction({ hintEnabled: null }).hintEnabled).toBeNull()
+    expect(normalizeEdgeAction({ hintEnabled: true }).hintEnabled).toBe(true)
+    expect(normalizeEdgeAction({ hintEnabled: false }).hintEnabled).toBe(false)
+    expect(normalizeEdgeAction({}).hintEnabled).toBeNull()
+  })
+
+  it('边缘点击全局提示开关默认开启', () => {
+    expect(normalizeAppBehaviorSettings({}).edgeClickHintEnabled).toBe(true)
+    expect(normalizeAppBehaviorSettings({ edgeClickHintEnabled: false }).edgeClickHintEnabled).toBe(false)
+  })
 })
 
 describe('wheel modifier normalizers', () => {

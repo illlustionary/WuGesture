@@ -30,4 +30,33 @@ public sealed class EdgeActionNameFormatterTests
             ActionName = actionName
         };
     }
+
+    [Fact]
+    public void GetHintName_PrefersUserProvidedName()
+    {
+        var config = CreateClickAction("  任务视图  ");
+
+        Assert.Equal("任务视图", EdgeActionNameFormatter.GetHintName(config));
+    }
+
+    [Fact]
+    public void GetHintName_FallsBackToHotkeySummary()
+    {
+        var config = CreateClickAction("");
+        config.Action = new GestureActionConfig
+        {
+            Type = GestureConfigContract.ActionTypes.Hotkey,
+            Keys = ["Win", "Tab"]
+        };
+
+        Assert.Equal("Win + Tab", EdgeActionNameFormatter.GetHintName(config));
+    }
+
+    [Fact]
+    public void GetHintName_FallsBackToTriggerDescriptionWhenActionIsEmpty()
+    {
+        var config = CreateClickAction("");
+
+        Assert.Equal("边缘点击 右边 右键", EdgeActionNameFormatter.GetHintName(config));
+    }
 }

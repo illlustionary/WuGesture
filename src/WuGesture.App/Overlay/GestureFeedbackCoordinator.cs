@@ -41,6 +41,9 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
         gestureService.GestureRecordingCompleted += OnRecordingCompleted;
         gestureService.GestureActionFailed += OnActionFailed;
         gestureService.GestureProgressChanged += OnProgressChanged;
+        gestureService.EdgeClickHintShown += OnEdgeClickHintShown;
+        gestureService.EdgeClickHintCompleted += OnEdgeClickHintCompleted;
+        gestureService.EdgeClickHintCleared += OnEdgeClickHintCleared;
     }
 
     public void Dispose()
@@ -57,6 +60,9 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
         gestureService.GestureRecordingCompleted -= OnRecordingCompleted;
         gestureService.GestureActionFailed -= OnActionFailed;
         gestureService.GestureProgressChanged -= OnProgressChanged;
+        gestureService.EdgeClickHintShown -= OnEdgeClickHintShown;
+        gestureService.EdgeClickHintCompleted -= OnEdgeClickHintCompleted;
+        gestureService.EdgeClickHintCleared -= OnEdgeClickHintCleared;
     }
 
     private void OnPreviewMatched(object? sender, GestureRecognizedEventArgs e)
@@ -209,6 +215,37 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
                 ensureMouseTrailForm().ShowGestureHint(hintName, e.Path[^1], autoHide: false);
             }
         });
+    }
+
+    private void OnEdgeClickHintShown(object? sender, EdgeClickHintEventArgs e)
+    {
+        RunOnUi(() =>
+        {
+            if (!IsEnabled(getUiSettings()?.GestureHint.Enabled))
+            {
+                return;
+            }
+
+            ensureMouseTrailForm().ShowGestureHint(e.ActionName, e.Location, autoHide: false);
+        });
+    }
+
+    private void OnEdgeClickHintCompleted(object? sender, EdgeClickHintEventArgs e)
+    {
+        RunOnUi(() =>
+        {
+            if (!IsEnabled(getUiSettings()?.GestureHint.Enabled))
+            {
+                return;
+            }
+
+            ensureMouseTrailForm().ShowGestureHint(e.ActionName, e.Location, autoHide: true);
+        });
+    }
+
+    private void OnEdgeClickHintCleared(object? sender, EventArgs e)
+    {
+        RunOnUi(() => getMouseTrailForm()?.ClearGestureHint());
     }
 
     private void RunOnUi(Action action)

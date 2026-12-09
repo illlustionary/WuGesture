@@ -95,6 +95,7 @@ export function toPayloadEdgeAction(action) {
     mouseButton: normalized.mouseButton,
     frictionCount: normalizeFrictionCount(normalized.frictionCount),
     actionName: normalized.actionName,
+    hintEnabled: normalized.hintEnabled,
     action: toPayloadAction(normalized)
   }
 }
