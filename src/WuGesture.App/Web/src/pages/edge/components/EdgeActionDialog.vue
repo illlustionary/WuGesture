@@ -99,10 +99,10 @@ const hintMode = computed({
       </label>
 
       <label
-        v-if="draft.triggerType === EDGE_TRIGGER_TYPES.click"
+        v-if="draft.triggerType === EDGE_TRIGGER_TYPES.click || draft.triggerType === EDGE_TRIGGER_TYPES.wheel"
         class="edge-field"
       >
-        <span>按下提示</span>
+        <span>{{ draft.triggerType === EDGE_TRIGGER_TYPES.wheel ? '滚动提示' : '按下提示' }}</span>
         <CustomSelect
           v-model="hintMode"
           :options="hintModeOptions"

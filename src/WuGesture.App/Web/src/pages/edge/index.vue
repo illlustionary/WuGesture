@@ -6,6 +6,7 @@ import EdgeActionDialog from '@/pages/edge/components/EdgeActionDialog.vue'
 import EdgeActionSection from '@/pages/edge/components/EdgeActionSection.vue'
 import EdgeClickSettings from '@/pages/edge/components/EdgeClickSettings.vue'
 import EdgeScreenMap from '@/pages/edge/components/EdgeScreenMap.vue'
+import EdgeScrollSettings from '@/pages/edge/components/EdgeScrollSettings.vue'
 import { useEdgeActionDraft } from '@/pages/edge/composables/useEdgeActionDraft'
 import { ACTION_TYPES, EDGE_TRIGGER_TYPES, OPERATIONS, WHEEL_DIRECTIONS } from '@/constants/gestureEditorOptions'
 import { getEdgeMouseButtonLabel } from '@/utils/gestureEditorFormatters'
@@ -165,6 +166,11 @@ function recordHotkey() {
           :hint-enabled="edgeActionsStore.edgeClickHintEnabled"
           @update:model-value="edgeActionsStore.saveEdgeClickThickness"
           @update:hint-enabled="edgeActionsStore.saveEdgeClickHintEnabled"
+        />
+        <EdgeScrollSettings
+          v-else-if="activeGroup.type === EDGE_TRIGGER_TYPES.wheel"
+          :hint-enabled="edgeActionsStore.edgeScrollHintEnabled"
+          @update:hint-enabled="edgeActionsStore.saveEdgeScrollHintEnabled"
         />
         <EdgeScreenMap
           :trigger-type="activeGroup.type"

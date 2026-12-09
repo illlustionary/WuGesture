@@ -165,6 +165,16 @@ public sealed class MouseTrailForm : Form
         RedrawOverlay(dirtyRect);
     }
 
+    public bool TryExtendGestureHint()
+    {
+        if (IsDisposed)
+        {
+            return false;
+        }
+
+        return hintRenderer.TryExtendAutoHide();
+    }
+
     internal OverlayRenderTiming CompletePathWithHint(string ruleName, Point anchor)
     {
         if (IsDisposed)

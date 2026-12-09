@@ -450,6 +450,53 @@ public sealed class WebViewRulesPayloadFactoryTests
     }
 
     [Fact]
+    public void Create_IncludesEdgeScrollHintSettings()
+    {
+        var config = GestureConfigNormalizer.Normalize(new GestureConfig
+        {
+            UiSettings = new GestureUiSettings
+            {
+                AppBehavior = new AppBehaviorUiSettings { EdgeScrollHintEnabled = false }
+            },
+            EdgeActions =
+            [
+                new EdgeActionConfig
+                {
+                    Enabled = true,
+                    TriggerType = GestureConfigContract.EdgeTriggerTypes.Wheel,
+                    Location = GestureConfigContract.EdgeLocations.Left,
+                    WheelDirection = GestureConfigContract.WheelDirections.Up,
+                    HintEnabled = null
+                },
+                new EdgeActionConfig
+                {
+                    Enabled = true,
+                    TriggerType = GestureConfigContract.EdgeTriggerTypes.Wheel,
+                    Location = GestureConfigContract.EdgeLocations.Left,
+                    WheelDirection = GestureConfigContract.WheelDirections.Down,
+                    HintEnabled = false
+                }
+            ]
+        });
+        var loadedConfig = new LoadedGestureConfig(
+            "test.json",
+            config,
+            GestureConfigMapper.ToRules(config));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(loadedConfig));
+
+        Assert.False(
+            document.RootElement
+                .GetProperty("uiSettings")
+                .GetProperty("appBehavior")
+                .GetProperty("edgeScrollHintEnabled")
+                .GetBoolean());
+        var actions = document.RootElement.GetProperty("edgeActions");
+        Assert.Equal(JsonValueKind.Null, actions[0].GetProperty("hintEnabled").ValueKind);
+        Assert.False(actions[1].GetProperty("hintEnabled").GetBoolean());
+    }
+
+    [Fact]
     public void Create_IncludesClickEdgeActionsWithMouseButtonAndProgram()
     {
         var config = new GestureConfig

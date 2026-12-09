@@ -75,6 +75,18 @@ internal sealed class GestureHintRenderer : IDisposable
         }
     }
 
+    public bool TryExtendAutoHide()
+    {
+        if (!HasHint || !displayTimer.Enabled || fadeTimer.Enabled)
+        {
+            return false;
+        }
+
+        displayTimer.Stop();
+        ScheduleAutoHide();
+        return true;
+    }
+
     public void ScheduleAutoHide()
     {
         if (!HasHint || IsTiming)

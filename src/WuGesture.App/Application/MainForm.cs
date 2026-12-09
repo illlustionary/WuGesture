@@ -215,6 +215,7 @@ public sealed partial class MainForm : Form
         gestureFeedbackCoordinator = new GestureFeedbackCoordinator(
             this,
             gestureService,
+            edgeActionService,
             () => loadedConfig?.Config.UiSettings,
             EnsureMouseTrailForm,
             () => mouseTrailForm,

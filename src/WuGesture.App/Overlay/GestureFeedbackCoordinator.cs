@@ -8,6 +8,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
 {
     private readonly Control uiControl;
     private readonly GestureService gestureService;
+    private readonly EdgeActionService edgeActionService;
     private readonly Func<GestureUiSettings?> getUiSettings;
     private readonly Func<MouseTrailForm> ensureMouseTrailForm;
     private readonly Func<MouseTrailForm?> getMouseTrailForm;
@@ -16,11 +17,15 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
     private long latestSessionId;
     private long latestFirstTrailFrameSessionId;
     private string? currentPreviewHintName;
+    private string? activeScrollHintName;
+    private Point activeScrollHintAnchor;
+    private bool scrollHintActive;
     private bool disposed;
 
     public GestureFeedbackCoordinator(
         Control uiControl,
         GestureService gestureService,
+        EdgeActionService edgeActionService,
         Func<GestureUiSettings?> getUiSettings,
         Func<MouseTrailForm> ensureMouseTrailForm,
         Func<MouseTrailForm?> getMouseTrailForm,
@@ -29,6 +34,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
     {
         this.uiControl = uiControl;
         this.gestureService = gestureService;
+        this.edgeActionService = edgeActionService;
         this.getUiSettings = getUiSettings;
         this.ensureMouseTrailForm = ensureMouseTrailForm;
         this.getMouseTrailForm = getMouseTrailForm;
@@ -44,6 +50,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
         gestureService.EdgeClickHintShown += OnEdgeClickHintShown;
         gestureService.EdgeClickHintCompleted += OnEdgeClickHintCompleted;
         gestureService.EdgeClickHintCleared += OnEdgeClickHintCleared;
+        edgeActionService.EdgeScrollHintRequested += OnEdgeScrollHintRequested;
     }
 
     public void Dispose()
@@ -63,6 +70,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
         gestureService.EdgeClickHintShown -= OnEdgeClickHintShown;
         gestureService.EdgeClickHintCompleted -= OnEdgeClickHintCompleted;
         gestureService.EdgeClickHintCleared -= OnEdgeClickHintCleared;
+        edgeActionService.EdgeScrollHintRequested -= OnEdgeScrollHintRequested;
     }
 
     private void OnPreviewMatched(object? sender, GestureRecognizedEventArgs e)
@@ -75,6 +83,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
             }
 
             currentPreviewHintName = e.ActionName;
+            scrollHintActive = false;
             var settings = getUiSettings();
             if (IsEnabled(settings?.MouseTrail.Enabled))
             {
@@ -98,6 +107,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
             }
 
             currentPreviewHintName = null;
+            scrollHintActive = false;
             var settings = getUiSettings();
             if (IsEnabled(settings?.MouseTrail.Enabled))
             {
@@ -120,6 +130,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
                 return;
             }
 
+            scrollHintActive = false;
             if (IsEnabled(getUiSettings()?.GestureHint.Enabled))
             {
                 var timing = ensureMouseTrailForm().CompletePathWithHint(e.ActionName, e.Path[^1]);
@@ -179,6 +190,13 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
             var settings = getUiSettings();
             var isTrailEnabled = IsEnabled(settings?.MouseTrail.Enabled);
             var isHintEnabled = IsEnabled(settings?.GestureHint.Enabled);
+            if (scrollHintActive)
+            {
+                // A real gesture just started; the scroll feedback must not linger under it.
+                scrollHintActive = false;
+                getMouseTrailForm()?.ClearGestureHint();
+            }
+
             if (!isTrailEnabled && !isHintEnabled)
             {
                 getMouseTrailForm()?.HideTrail();
@@ -221,6 +239,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
     {
         RunOnUi(() =>
         {
+            scrollHintActive = false;
             if (!IsEnabled(getUiSettings()?.GestureHint.Enabled))
             {
                 return;
@@ -234,6 +253,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
     {
         RunOnUi(() =>
         {
+            scrollHintActive = false;
             if (!IsEnabled(getUiSettings()?.GestureHint.Enabled))
             {
                 return;
@@ -245,7 +265,58 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
 
     private void OnEdgeClickHintCleared(object? sender, EventArgs e)
     {
-        RunOnUi(() => getMouseTrailForm()?.ClearGestureHint());
+        RunOnUi(() =>
+        {
+            scrollHintActive = false;
+            getMouseTrailForm()?.ClearGestureHint();
+        });
+    }
+
+    private void OnEdgeScrollHintRequested(object? sender, EdgeScrollHintEventArgs e)
+    {
+        RunOnUi(() =>
+        {
+            var settings = getUiSettings();
+            if (!IsEnabled(settings?.GestureHint.Enabled) || !IsEdgeScrollHintAllowed(settings, e))
+            {
+                scrollHintActive = false;
+                return;
+            }
+
+            // The bubble only needs a timer reset while the same action keeps firing; a full
+            // redraw is reserved for a name/anchor change or when the previous hint is fading.
+            if (scrollHintActive &&
+                string.Equals(activeScrollHintName, e.ActionName, StringComparison.Ordinal) &&
+                activeScrollHintAnchor == e.Location &&
+                getMouseTrailForm() is { } currentForm &&
+                currentForm.TryExtendGestureHint())
+            {
+                return;
+            }
+
+            activeScrollHintName = e.ActionName;
+            activeScrollHintAnchor = e.Location;
+            scrollHintActive = true;
+            ensureMouseTrailForm().ShowGestureHint(e.ActionName, e.Location, autoHide: true);
+        });
+    }
+
+    private static bool IsEdgeScrollHintAllowed(GestureUiSettings? settings, EdgeScrollHintEventArgs e)
+    {
+        if (e.HintEnabled == false)
+        {
+            return false;
+        }
+
+        if (e.HintEnabled is null && !(settings?.AppBehavior.EdgeScrollHintEnabled ?? true))
+        {
+            return false;
+        }
+
+        // Volume/brightness already draw a level OSD; a second bubble would overlap it.
+        var actionType = (e.ActionType ?? "").Trim().ToLowerInvariant();
+        return !(IsEnabled(settings?.LevelOsd.Enabled) &&
+                 actionType is GestureConfigContract.ActionTypes.Volume or GestureConfigContract.ActionTypes.Brightness);
     }
 
     private void RunOnUi(Action action)

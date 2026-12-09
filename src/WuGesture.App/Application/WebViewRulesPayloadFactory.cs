@@ -154,6 +154,7 @@ internal static class WebViewRulesPayloadFactory
                 disableEdgeActionsInFullscreen = uiSettings.AppBehavior.DisableEdgeActionsInFullscreen,
                 edgeClickThickness = uiSettings.AppBehavior.EdgeClickThickness,
                 edgeClickHintEnabled = uiSettings.AppBehavior.EdgeClickHintEnabled,
+                edgeScrollHintEnabled = uiSettings.AppBehavior.EdgeScrollHintEnabled,
                 excludedApplications = uiSettings.AppBehavior.ExcludedApplications.Select(application => new
                 {
                     name = application.Name,

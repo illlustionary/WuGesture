@@ -38,6 +38,8 @@ public sealed class EdgeActionService : IDisposable
 
     public event EventHandler<EdgeActionFailedEventArgs>? EdgeActionFailed;
 
+    public event EventHandler<EdgeScrollHintEventArgs>? EdgeScrollHintRequested;
+
     public void UpdateActions(IEnumerable<EdgeActionConfig> nextActions)
     {
         lock (stateLock)
@@ -355,7 +357,34 @@ public sealed class EdgeActionService : IDisposable
 
         // The hook must decide whether to swallow the native wheel event before returning.
         e.Handled = true;
+        RequestWheelHint(matched, e.Location);
         EnqueueWheelAction(matched);
+    }
+
+    private void RequestWheelHint(EdgeActionConfig config, Point location)
+    {
+        // A local "never" is final, so skip the UI work entirely. The global switch and the
+        // OSD overlap check stay in the feedback coordinator, where UI settings live.
+        if (config.HintEnabled == false)
+        {
+            return;
+        }
+
+        Post(() =>
+        {
+            if (disposed)
+            {
+                return;
+            }
+
+            EdgeScrollHintRequested?.Invoke(
+                this,
+                new EdgeScrollHintEventArgs(
+                    EdgeActionNameFormatter.GetHintName(config),
+                    location,
+                    config.Action?.Type ?? "",
+                    config.HintEnabled));
+        });
     }
 
     private void ExecuteFirst(string triggerType, EdgeLocation location)
@@ -571,4 +600,23 @@ public sealed class EdgeActionFailedEventArgs : EventArgs
     public string ActionName { get; }
 
     public Exception Exception { get; }
+}
+
+public sealed class EdgeScrollHintEventArgs : EventArgs
+{
+    public EdgeScrollHintEventArgs(string actionName, Point location, string actionType, bool? hintEnabled)
+    {
+        ActionName = actionName;
+        Location = location;
+        ActionType = actionType;
+        HintEnabled = hintEnabled;
+    }
+
+    public string ActionName { get; }
+
+    public Point Location { get; }
+
+    public string ActionType { get; }
+
+    public bool? HintEnabled { get; }
 }

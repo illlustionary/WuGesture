@@ -23,10 +23,17 @@ export function useGestureEdgeActionsStore() {
     editor.saveUiSettings(settings)
   }
 
+  function saveEdgeScrollHintEnabled(value) {
+    const settings = editor.getUiSettingsSnapshot()
+    settings.appBehavior.edgeScrollHintEnabled = Boolean(value)
+    editor.saveUiSettings(settings)
+  }
+
   return proxyRefs({
     edgeActions: computed(() => editor.state.edgeActions),
     edgeClickThickness: computed(() => editor.state.uiSettings.appBehavior.edgeClickThickness),
     edgeClickHintEnabled: computed(() => editor.state.uiSettings.appBehavior.edgeClickHintEnabled),
+    edgeScrollHintEnabled: computed(() => editor.state.uiSettings.appBehavior.edgeScrollHintEnabled),
     edgeLocations: EDGE_LOCATIONS,
     windowOperations: WINDOW_OPERATIONS,
     volumeOperations: VOLUME_OPERATIONS,
@@ -37,6 +44,7 @@ export function useGestureEdgeActionsStore() {
     updateEdgeAction: editor.updateEdgeAction,
     saveEdgeClickThickness,
     saveEdgeClickHintEnabled,
+    saveEdgeScrollHintEnabled,
     selectProgram: editor.openEdgeProgramPicker,
     openApplicationFolder: editor.openApplicationFolder
   })

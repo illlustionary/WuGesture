@@ -81,6 +81,12 @@ public sealed class AppBehaviorUiSettings
     /// </summary>
     public bool EdgeClickHintEnabled { get; set; } = true;
 
+    /// <summary>
+    /// Global switch for the edge-scroll feedback hint. Individual wheel bindings can still
+    /// opt out with <see cref="EdgeActionConfig.HintEnabled"/>.
+    /// </summary>
+    public bool EdgeScrollHintEnabled { get; set; } = true;
+
     public List<ExcludedApplicationConfig> ExcludedApplications { get; set; } = [];
 }
 

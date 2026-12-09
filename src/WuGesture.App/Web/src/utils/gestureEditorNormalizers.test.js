@@ -294,6 +294,11 @@ describe('边缘操作规范化', () => {
     expect(normalizeAppBehaviorSettings({}).edgeClickHintEnabled).toBe(true)
     expect(normalizeAppBehaviorSettings({ edgeClickHintEnabled: false }).edgeClickHintEnabled).toBe(false)
   })
+
+  it('边缘滚动全局提示开关默认开启', () => {
+    expect(normalizeAppBehaviorSettings({}).edgeScrollHintEnabled).toBe(true)
+    expect(normalizeAppBehaviorSettings({ edgeScrollHintEnabled: false }).edgeScrollHintEnabled).toBe(false)
+  })
 })
 
 describe('wheel modifier normalizers', () => {

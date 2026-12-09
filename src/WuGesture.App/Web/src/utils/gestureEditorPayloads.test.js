@@ -237,6 +237,13 @@ describe('toPayloadUiSettings', () => {
     })
   })
 
+  it('边缘提示全局开关默认为开启并透传关闭状态', () => {
+    expect(toPayloadUiSettings({}).appBehavior.edgeScrollHintEnabled).toBe(true)
+    expect(
+      toPayloadUiSettings({ appBehavior: { edgeScrollHintEnabled: false } }).appBehavior.edgeScrollHintEnabled
+    ).toBe(false)
+  })
+
   it('配色字段写回配置时保留并归一化', () => {
     const payload = toPayloadUiSettings({
       appearance: {

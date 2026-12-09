@@ -82,6 +82,7 @@ export const DEFAULT_UI_SETTINGS = {
     disableEdgeActionsInFullscreen: false,
     edgeClickThickness: 5,
     edgeClickHintEnabled: true,
+    edgeScrollHintEnabled: true,
     closeButtonBehavior: CLOSE_BUTTON_BEHAVIORS.minimizeToTray,
     targetWindowMode: WINDOW_TARGET_MODES.startWindow,
     excludedApplications: []

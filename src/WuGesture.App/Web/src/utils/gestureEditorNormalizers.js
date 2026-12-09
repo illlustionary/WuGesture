@@ -302,6 +302,9 @@ export function normalizeAppBehaviorSettings(settings) {
     edgeClickHintEnabled: Boolean(
       settings?.edgeClickHintEnabled ?? DEFAULT_UI_SETTINGS.appBehavior.edgeClickHintEnabled
     ),
+    edgeScrollHintEnabled: Boolean(
+      settings?.edgeScrollHintEnabled ?? DEFAULT_UI_SETTINGS.appBehavior.edgeScrollHintEnabled
+    ),
     closeButtonBehavior: normalizeCloseButtonBehavior(settings?.closeButtonBehavior),
     targetWindowMode: normalizeWindowTargetMode(settings?.targetWindowMode),
     excludedApplications: normalizeExcludedApplications(settings?.excludedApplications)
