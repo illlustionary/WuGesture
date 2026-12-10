@@ -12,6 +12,7 @@ const props = defineProps({
   message: { type: String, default: '' },
   isRecordingHotkey: { type: Function, default: null },
   isRecordingGesture: { type: Boolean, default: false },
+  keyDisplayNames: { type: Object, default: () => ({}) },
   windowOperations: { type: Array, default: () => [] },
   volumeOperations: { type: Array, default: () => [] },
   brightnessOperations: { type: Array, default: () => [] }
@@ -50,6 +51,7 @@ defineEmits(['close', 'persist', 'record', 'record-hotkey', 'select-program', 'o
       <GestureRuleCommandFields
         :draft="draft"
         :is-recording-hotkey="isRecordingHotkey?.(draft)"
+        :key-display-names="keyDisplayNames"
         :window-operations="windowOperations"
         :volume-operations="volumeOperations"
         :brightness-operations="brightnessOperations"

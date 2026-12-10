@@ -58,7 +58,8 @@ Stage 3 rebuilt the page shell, navigation drawer and list containers.
 
 - `src/components/layout/AppShell.vue`: page shell with a 56-high header (`title` / `description` props, `header` and `actions` slots), 24 side/bottom padding and a `min-height: 0` content grid. Pages pass `title` / `description` instead of rendering their own headings.
 - `src/components/sidebar/AppSidebar.vue`: MD3 Navigation Drawer on a 256-wide `surfaceContainerLow` rail; 48-high full-radius items, `secondaryContainer` active pill, 40-high child rows, no left accent bar.
-- `src/components/gesture/GestureRuleList.vue`: list with a 40-high 12/16 muted header and 56-high rows, hover state layer, always-visible delete icon button and `outlineVariant` dividers.
+- `src/components/gesture/GestureRuleList.vue`: list with a 40-high 12/16 muted header and 56-high rows, hover state layer, always-visible delete icon button and `outlineVariant` dividers; the command column renders readable keycaps through `HotkeyHint`.
+- `src/components/gesture/HotkeyHint.vue` and `src/utils/hotkeyFormatter.ts`: format stored virtual-key names (`Oem6`, `D1`) into readable text or keycaps using the host-provided `keyDisplayNames` map, and wrap the result in `HoverBubble`. Splitting happens before mapping so a mapped `+` (`OemPlus`) is never split again.
 - `src/components/dialog/BaseDialog.vue`: 28 radius, 24 padding, `surfaceContainerHigh` panel, 22/28 title and `AppButton` action row.
 - `src/styles/_components.scss`: `.section-card` / `.list-stack` are filled cards (12 radius, `surfaceContainerLow`, 1px outline, no shadow); `.page-stack` and sibling cards use a 16 gap instead of collapsed borders.
 
@@ -66,6 +67,7 @@ Stage 3 rebuilt the page shell, navigation drawer and list containers.
 
 - Routing is hash-based and exposes the `global`, `category`, `app` rule scopes, plus `edge/*`, `exclusions`, `settings/*` and `about`.
 - `src/App.vue` keys the `RouterView` transition frame by route name instead of `fullPath`, so same-name parameter/query changes (`/category/:name`, `/app/:name`, `/exclusions?selected=`) only update page state through the pages' own watchers, while cross-page navigation still remounts and plays the slide transition.
+- The host `rules` payload includes `keyDisplayNames`, a runtime-only map from stored key names to readable labels. The editor keeps it in `state.keyDisplayNames`; it is never written back to the config. Hovering any hotkey in the rule list, rule dialogs, edge cards or the screen map shows the readable combination.
 - `src/gestureEditor/context/gestureEditorContext.js` is the main coordination layer for:
   - loading and saving rules,
   - tracking selected scope and application/category state,

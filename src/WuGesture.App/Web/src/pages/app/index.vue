@@ -142,6 +142,7 @@ const orderedCategories = computed({
             :rules="editor.getRulesForScope(scopeKind)"
             :get-gesture-mnemonic="editor.getGestureMnemonic"
             :get-action-label="editor.getActionLabel"
+            :key-display-names="editor.keyDisplayNames"
             @remove="editor.removeRule"
             @edit="editor.openEditRule"
             @rename="editor.updateRuleActionName"

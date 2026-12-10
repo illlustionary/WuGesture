@@ -10,6 +10,7 @@ import { ACTION_TYPE_OPTIONS, ACTION_TYPES } from '@/constants/gestureEditorOpti
 defineProps({
   draft: { type: Object, required: true },
   isRecordingHotkey: { type: Boolean, default: false },
+  keyDisplayNames: { type: Object, default: () => ({}) },
   windowOperations: { type: Array, default: () => [] },
   volumeOperations: { type: Array, default: () => [] },
   brightnessOperations: { type: Array, default: () => [] }
@@ -62,6 +63,7 @@ const actionTypeOptions = ACTION_TYPE_OPTIONS
           v-else-if="draft.actionType === ACTION_TYPES.hotkey"
           :draft="draft"
           :is-recording="isRecordingHotkey"
+          :key-display-names="keyDisplayNames"
           @record="$emit('record-hotkey')"
         />
       </div>

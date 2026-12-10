@@ -1,12 +1,15 @@
 <script setup>
 import AppIcon from '@/components/ui/AppIcon.vue'
 import CustomSelect from '@/components/form/CustomSelect.vue'
+import HoverBubble from '@/components/ui/HoverBubble.vue'
 import { ACTION_TYPES, OPERATIONS } from '@/constants/gestureEditorOptions'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
+import { formatHotkeyKeysText } from '@/utils/hotkeyFormatter'
 
 defineProps({
   draft: { type: Object, required: true },
   isRecordingHotkey: { type: Function, required: true },
+  keyDisplayNames: { type: Object, default: () => ({}) },
   operationOptions: { type: Function, required: true },
   operationModel: { type: Function, required: true }
 })
@@ -21,21 +24,27 @@ const emit = defineEmits(['record-hotkey', 'update-operation'])
       class="edge-field"
     >
       <span>操作</span>
-      <button
-        type="button"
-        class="scope-input hotkey-record-button"
-        :class="{ 'is-recording': isRecordingHotkey(draft) }"
-        @click="emit('record-hotkey')"
+      <HoverBubble
+        style="display: block; width: 100%"
+        :text="formatHotkeyKeysText(draft.keysText, keyDisplayNames)"
+        :disabled="isRecordingHotkey(draft) || !draft.keysText"
       >
-        <AppIcon
-          name="keyboard"
-          class="hotkey-record-button__icon"
-          aria-hidden="true"
-        />
-        <span>
-          {{ isRecordingHotkey(draft) ? '录制中...' : draft.keysText || '点击录制快捷键' }}
-        </span>
-      </button>
+        <button
+          type="button"
+          class="scope-input hotkey-record-button"
+          :class="{ 'is-recording': isRecordingHotkey(draft) }"
+          @click="emit('record-hotkey')"
+        >
+          <AppIcon
+            name="keyboard"
+            class="hotkey-record-button__icon"
+            aria-hidden="true"
+          />
+          <span>
+            {{ isRecordingHotkey(draft) ? '录制中...' : draft.keysText || '点击录制快捷键' }}
+          </span>
+        </button>
+      </HoverBubble>
     </label>
 
     <label

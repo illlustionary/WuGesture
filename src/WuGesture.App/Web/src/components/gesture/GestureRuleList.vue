@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppIcon from '@/components/ui/AppIcon.vue'
 import IconActionButton from '@/components/ui/IconActionButton.vue'
+import HotkeyHint from '@/components/gesture/HotkeyHint.vue'
 import { ACTION_TYPES, WHEEL_DIRECTIONS } from '@/constants/gestureEditorOptions'
 
 interface RuleRow {
@@ -43,11 +44,17 @@ const BUTTON_LABELS: Record<string, string> = {
   middle: '中键'
 }
 
-defineProps<{
-  rules: RuleRow[]
-  getGestureMnemonic?: ((rule: RuleRow) => string) | null
-  getActionLabel?: ((rule: RuleRow) => string) | null
-}>()
+withDefaults(
+  defineProps<{
+    rules: RuleRow[]
+    getGestureMnemonic?: ((rule: RuleRow) => string) | null
+    getActionLabel?: ((rule: RuleRow) => string) | null
+    keyDisplayNames?: Record<string, string>
+  }>(),
+  {
+    keyDisplayNames: () => ({})
+  }
+)
 
 const emit = defineEmits<{
   remove: [id: string | number]
@@ -94,17 +101,6 @@ function modifierButtonLabels(rule: RuleRow): string[] {
     .map(button => String(button ?? '').toLowerCase())
     .filter((button, index, list) => button !== trigger && list.indexOf(button) === index)
     .map(button => BUTTON_LABELS[button])
-    .filter(Boolean)
-}
-
-function actionKeys(rule: RuleRow): string[] {
-  if (isWindowAction(rule)) {
-    return []
-  }
-
-  return String(rule?.keysText ?? '')
-    .split('+')
-    .map(part => part.trim())
     .filter(Boolean)
 }
 
@@ -210,21 +206,13 @@ function emitRename(rule: RuleRow, event: Event) {
             <template v-if="isWindowAction(rule)">
               <span class="keycap keycap--subtle">{{ getActionLabel?.(rule) || '窗口控制' }}</span>
             </template>
-            <template v-else-if="actionKeys(rule).length > 0">
-              <span
-                v-for="key in actionKeys(rule)"
-                :key="key"
-                class="keycap"
-              >
-                {{ key }}
-              </span>
-            </template>
-            <span
+            <HotkeyHint
               v-else
-              class="command-button__empty"
-            >
-              {{ getActionLabel?.(rule) || '点击设置' }}
-            </span>
+              mode="keycaps"
+              :keys-text="rule.keysText"
+              :key-display-names="keyDisplayNames"
+              :empty-text="getActionLabel?.(rule) || '点击设置'"
+            />
           </button>
           <IconActionButton
             icon="delete"
@@ -491,10 +479,6 @@ function emitRename(rule: RuleRow, event: Event) {
 
   &:hover {
     background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
-  }
-
-  &__empty {
-    color: var(--md-sys-color-on-surface-variant);
   }
 }
 </style>

@@ -13,6 +13,7 @@ import {
   toPatternText
 } from '@/utils/gestureEditorNormalizers'
 import { getActionLabel, getGestureMnemonic } from '@/utils/gestureEditorFormatters'
+import { formatHotkeyKeysText } from '@/utils/hotkeyFormatter'
 import { createEmptyGestureDraft } from '@/utils/gestureEditorViewModels'
 
 export function useGestureRuleEditor({
@@ -430,8 +431,8 @@ export function useGestureRuleEditor({
 
   function getDefaultActionName(source) {
     if (normalizeActionType(source?.actionType) === ACTION_TYPES.hotkey) {
-      const keys = parseKeys(source?.keysText)
-      return keys.length > 0 ? `快捷键：${keys.join(' + ')}` : '快捷键'
+      const keysText = formatHotkeyKeysText(source?.keysText, state.keyDisplayNames)
+      return keysText ? `快捷键：${keysText}` : '快捷键'
     }
 
     if (normalizeActionType(source?.actionType) === ACTION_TYPES.program) {

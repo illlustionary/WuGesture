@@ -13,6 +13,7 @@ const props = defineProps({
   open: { type: Boolean, required: true },
   draft: { type: Object, required: true },
   isRecordingHotkey: { type: Function, required: true },
+  keyDisplayNames: { type: Object, default: () => ({}) },
   title: { type: String, required: true },
   operationOptions: { type: Function, required: true },
   operationModel: { type: Function, required: true }
@@ -123,6 +124,7 @@ const hintMode = computed({
     <EdgeActionCommandFields
       :draft="draft"
       :is-recording-hotkey="isRecordingHotkey"
+      :key-display-names="keyDisplayNames"
       :operation-options="operationOptions"
       :operation-model="operationModel"
       @record-hotkey="emit('record-hotkey')"

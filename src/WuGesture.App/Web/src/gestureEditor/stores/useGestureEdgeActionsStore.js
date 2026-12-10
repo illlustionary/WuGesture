@@ -31,6 +31,7 @@ export function useGestureEdgeActionsStore() {
 
   return proxyRefs({
     edgeActions: computed(() => editor.state.edgeActions),
+    keyDisplayNames: computed(() => editor.state.keyDisplayNames),
     edgeClickThickness: computed(() => editor.state.uiSettings.appBehavior.edgeClickThickness),
     edgeClickHintEnabled: computed(() => editor.state.uiSettings.appBehavior.edgeClickHintEnabled),
     edgeScrollHintEnabled: computed(() => editor.state.uiSettings.appBehavior.edgeScrollHintEnabled),

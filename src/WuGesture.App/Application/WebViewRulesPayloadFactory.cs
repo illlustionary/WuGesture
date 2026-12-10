@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using WuGesture.App.Configuration;
 using WuGesture.App.GestureEngine;
 
 namespace WuGesture.App;
@@ -17,6 +18,7 @@ internal static class WebViewRulesPayloadFactory
             type = WebViewMessageTypes.Rules,
             appVersion = AppIdentity.GetDisplayVersion(),
             configPath = loadedConfig.FilePath,
+            keyDisplayNames = HotkeyDisplayFormatter.CreateDisplayNameMap(),
             uiSettings = CreateUiSettingsPayload(
                 loadedConfig.Config.UiSettings,
                 systemAccent ?? WindowsAccentColor.Read()),

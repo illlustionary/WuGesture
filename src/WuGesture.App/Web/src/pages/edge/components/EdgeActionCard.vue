@@ -1,5 +1,6 @@
 <script setup>
-import { EDGE_TRIGGER_TYPES } from '@/constants/gestureEditorOptions'
+import HoverBubble from '@/components/ui/HoverBubble.vue'
+import { ACTION_TYPES, EDGE_TRIGGER_TYPES } from '@/constants/gestureEditorOptions'
 
 defineProps({
   action: { type: Object, required: true },
@@ -35,7 +36,13 @@ const emit = defineEmits(['open'])
 
     <div class="edge-card__summary">
       <strong>{{ name }}</strong>
-      <span v-if="summary && summary !== name">{{ summary }}</span>
+      <HoverBubble
+        v-if="summary && summary !== name && action.actionType === ACTION_TYPES.hotkey"
+        :text="summary"
+      >
+        <span>{{ summary }}</span>
+      </HoverBubble>
+      <span v-else-if="summary && summary !== name">{{ summary }}</span>
       <small v-if="action.triggerType === EDGE_TRIGGER_TYPES.friction"> 摩擦 {{ action.frictionCount }} 次 </small>
     </div>
   </article>

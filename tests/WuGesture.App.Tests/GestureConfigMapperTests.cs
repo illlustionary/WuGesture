@@ -60,7 +60,7 @@ public sealed class GestureConfigMapperTests
 
         var rule = Assert.Single(GestureConfigMapper.ToRules(config));
 
-        Assert.Equal("Alt + Left", rule.ActionName);
+        Assert.Equal("Alt + ←", rule.ActionName);
         Assert.Equal(GestureConfigContract.Scopes.Global, rule.Scope);
         Assert.Equal(GestureMouseButton.Right, rule.MouseButton);
     }

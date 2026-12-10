@@ -53,6 +53,8 @@ const state = reactive({
   categories: [],
   edgeActions: [],
   uiSettings: createDefaultUiSettings(),
+  // 主机下发的键名 → 可读文本映射，仅用于展示，不参与保存。
+  keyDisplayNames: {},
   nextId: 1,
   selectedCategory: '',
   selectedApp: '',
@@ -263,6 +265,7 @@ export function useGestureEditorContext() {
 
   const selectedScopeName = computed(() => getSelectedName(activeScope.value))
   const visibleRules = computed(() => getVisibleRules(activeScope.value))
+  const keyDisplayNames = computed(() => state.keyDisplayNames)
 
   return proxyRefs({
     state,
@@ -274,6 +277,7 @@ export function useGestureEditorContext() {
     appItems,
     selectedScopeName,
     visibleRules,
+    keyDisplayNames,
     initialize,
     toggleUserPaused,
     setActiveScope,
@@ -321,7 +325,7 @@ export function useGestureEditorContext() {
     stopRecording,
     isRecordingHotkey,
     getGestureMnemonic,
-    getActionLabel,
+    getActionLabel: rule => getActionLabel(rule, state.keyDisplayNames),
     getEdgeActionLabel,
     getUiSettingsSnapshot,
     saveUiSettings,
@@ -389,6 +393,7 @@ function handleMessage(message) {
   if (message.type === WEBVIEW_MESSAGE_TYPES.rules) {
     state.appVersion = message.appVersion ?? 'v0.0.0'
     state.configPath = message.configPath
+    state.keyDisplayNames = message.keyDisplayNames ?? {}
     replaceConfig(
       message.rules ?? [],
       message.applications ?? [],

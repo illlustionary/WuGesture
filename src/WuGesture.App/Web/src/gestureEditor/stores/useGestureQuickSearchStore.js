@@ -1,6 +1,6 @@
 import { computed, proxyRefs } from 'vue'
 import { SCOPE_KINDS } from '@/constants/gestureEditorOptions'
-import { getActionLabel, getGestureMnemonic } from '@/utils/gestureEditorFormatters'
+import { getGestureMnemonic } from '@/utils/gestureEditorFormatters'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
 
 export function useGestureQuickSearchStore() {
@@ -11,15 +11,15 @@ export function useGestureQuickSearchStore() {
       id: `rule:${rule.id}`,
       type: 'rule',
       group: '手势规则',
-      title: rule.actionName || getActionLabel(rule),
-      detail: [getScopeLabel(rule.scopeKind, rule.scopeName), getGestureMnemonic(rule), getActionLabel(rule)]
+      title: rule.actionName || editor.getActionLabel(rule),
+      detail: [getScopeLabel(rule.scopeKind, rule.scopeName), getGestureMnemonic(rule), editor.getActionLabel(rule)]
         .filter(Boolean)
         .join(' · '),
       searchText: [
         rule.actionName,
         rule.patternText,
         getGestureMnemonic(rule),
-        getActionLabel(rule),
+        editor.getActionLabel(rule),
         rule.scopeName,
         getScopeLabel(rule.scopeKind, rule.scopeName)
       ].join(' '),

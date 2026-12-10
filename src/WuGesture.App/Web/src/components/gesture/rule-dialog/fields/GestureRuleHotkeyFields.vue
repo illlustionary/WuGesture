@@ -1,10 +1,13 @@
 <script setup>
 import AppIcon from '@/components/ui/AppIcon.vue'
+import HoverBubble from '@/components/ui/HoverBubble.vue'
 import GestureRuleField from './GestureRuleField.vue'
+import { formatHotkeyKeysText } from '@/utils/hotkeyFormatter'
 
 defineProps({
   draft: { type: Object, required: true },
-  isRecording: { type: Boolean, default: false }
+  isRecording: { type: Boolean, default: false },
+  keyDisplayNames: { type: Object, default: () => ({}) }
 })
 
 defineEmits(['record'])
@@ -12,21 +15,27 @@ defineEmits(['record'])
 
 <template>
   <GestureRuleField label="快捷键">
-    <button
-      type="button"
-      class="gesture-rule-hotkey-fields__record"
-      :class="{ 'is-recording': isRecording }"
-      @click="$emit('record')"
+    <HoverBubble
+      style="display: block; width: 100%"
+      :text="formatHotkeyKeysText(draft.keysText, keyDisplayNames)"
+      :disabled="isRecording || !draft.keysText"
     >
-      <AppIcon
-        name="keyboard"
-        class="gesture-rule-hotkey-fields__icon"
-        aria-hidden="true"
-      />
-      <span class="gesture-rule-hotkey-fields__text">
-        {{ isRecording ? '录制中...' : draft.keysText || '点击录制快捷键' }}
-      </span>
-    </button>
+      <button
+        type="button"
+        class="gesture-rule-hotkey-fields__record"
+        :class="{ 'is-recording': isRecording }"
+        @click="$emit('record')"
+      >
+        <AppIcon
+          name="keyboard"
+          class="gesture-rule-hotkey-fields__icon"
+          aria-hidden="true"
+        />
+        <span class="gesture-rule-hotkey-fields__text">
+          {{ isRecording ? '录制中...' : draft.keysText || '点击录制快捷键' }}
+        </span>
+      </button>
+    </HoverBubble>
   </GestureRuleField>
 </template>
 

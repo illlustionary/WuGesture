@@ -1,3 +1,5 @@
+using WuGesture.App.Configuration;
+
 namespace WuGesture.App.GestureEngine;
 
 internal static class EdgeActionLocationMapper
@@ -58,9 +60,7 @@ internal static class EdgeActionNameFormatter
         var actionType = (config.Type ?? "").Trim().ToLowerInvariant();
         if (string.Equals(actionType, GestureConfigContract.ActionTypes.Hotkey, StringComparison.Ordinal))
         {
-            return string.Join(
-                " + ",
-                (config.Keys ?? []).Where(static key => !string.IsNullOrWhiteSpace(key)).Select(static key => key.Trim()));
+            return HotkeyDisplayFormatter.Format(config.Keys);
         }
 
         if (string.Equals(actionType, GestureConfigContract.ActionTypes.Program, StringComparison.Ordinal))

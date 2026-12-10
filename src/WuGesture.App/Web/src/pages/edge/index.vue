@@ -10,6 +10,7 @@ import EdgeScrollSettings from '@/pages/edge/components/EdgeScrollSettings.vue'
 import { useEdgeActionDraft } from '@/pages/edge/composables/useEdgeActionDraft'
 import { ACTION_TYPES, EDGE_TRIGGER_TYPES, OPERATIONS, WHEEL_DIRECTIONS } from '@/constants/gestureEditorOptions'
 import { getEdgeMouseButtonLabel } from '@/utils/gestureEditorFormatters'
+import { formatHotkeyKeysText } from '@/utils/hotkeyFormatter'
 
 const props = defineProps({
   section: { type: String, default: 'corner' }
@@ -130,7 +131,7 @@ function actionSummary(action) {
     return action.programName || '打开文件或程序'
   }
 
-  return action.keysText || '未设置快捷键'
+  return formatHotkeyKeysText(action.keysText, edgeActionsStore.keyDisplayNames) || '未设置快捷键'
 }
 
 function updateDraftOperation(value) {
@@ -203,6 +204,7 @@ function recordHotkey() {
     :open="Boolean(editingAction)"
     :draft="draft"
     :is-recording-hotkey="edgeActionsStore.isRecordingHotkey"
+    :key-display-names="edgeActionsStore.keyDisplayNames"
     :title="dialogTitle"
     :operation-options="operationOptions"
     :operation-model="operationModel"

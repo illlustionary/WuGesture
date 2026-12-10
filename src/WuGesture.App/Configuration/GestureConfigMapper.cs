@@ -1,4 +1,5 @@
 using System.Windows.Forms;
+using WuGesture.App.Configuration;
 
 namespace WuGesture.App.GestureEngine;
 
@@ -184,7 +185,7 @@ public static class GestureConfigMapper
     {
         return action switch
         {
-            HotkeyAction => string.Join(" + ", config.Keys),
+            HotkeyAction => HotkeyDisplayFormatter.Format(config.Keys),
             WindowControlAction window => ToConfigOperationName(window.Operation),
             VolumeControlAction volume => $"{GestureConfigContract.ActionTypes.Volume}-{ToConfigOperationName(volume.Operation)}",
             BrightnessControlAction brightness => $"{GestureConfigContract.ActionTypes.Brightness}-{ToConfigOperationName(brightness.Operation)}",

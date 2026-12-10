@@ -36,6 +36,7 @@ rulesStore.setActiveScope(scopeKind)
             :rules="rulesStore.globalRules"
             :get-gesture-mnemonic="rulesStore.getGestureMnemonic"
             :get-action-label="rulesStore.getActionLabel"
+            :key-display-names="rulesStore.keyDisplayNames"
             @remove="rulesStore.removeRule"
             @edit="rulesStore.openEditRule"
             @rename="rulesStore.updateRuleActionName"

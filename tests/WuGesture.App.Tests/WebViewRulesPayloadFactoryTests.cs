@@ -69,6 +69,21 @@ public sealed class WebViewRulesPayloadFactoryTests
     }
 
     [Fact]
+    public void Create_IncludesKeyDisplayNames()
+    {
+        var config = DefaultGestureConfig.Create();
+        var loadedConfig = new LoadedGestureConfig(
+            "test.json",
+            config,
+            GestureConfigMapper.ToRules(config));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(loadedConfig));
+
+        var keyDisplayNames = document.RootElement.GetProperty("keyDisplayNames");
+        Assert.Equal("Ctrl", keyDisplayNames.GetProperty("Control").GetString());
+    }
+
+    [Fact]
     public void Create_IncludesApplicationVersion()
     {
         var config = DefaultGestureConfig.Create();

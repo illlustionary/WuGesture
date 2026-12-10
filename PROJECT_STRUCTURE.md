@@ -16,11 +16,12 @@
 - 规则当前支持 `global`、`category` 和 `app` 作用域；程序可按关联顺序归属多个分类，分类同手势时越靠前的关联优先级越高，`app` 规则仍高于分类和全局规则。
 - 边缘操作是独立的全局配置，支持触发角、摩擦边、边缘滚动和边缘点击；配置页用一张屏幕示意图把四角和四边的设置入口放到对应位置，右侧动作列表保留同样的入口。边缘点击可在按下时显示与手势相同的动作名称提示，边缘滚动在命中滚动动作时也显示同名提示；两者都支持全局开关和每条动作的“跟随全局 / 始终显示 / 不显示”三态。
 - UI 设置里的轨迹线、手势提示和音量/亮度 OSD 都支持单独关闭，运行时会按对应 `uiSettings` 节点的 `enabled` 决定是否显示；配置界面外观支持跟随系统、浅色和深色主题，以及 8 套预设、自定义取色和跟随 Windows 强调色三种配色来源，用户选择会随主配置同步。
+- 快捷键键名会按当前键盘布局转换成可读文本（`Oem6` → `]`、`D1` → `1`），所有出现快捷键的位置都支持悬停查看完整组合；配置里仍保存原始虚拟键名，运行时提示、边缘提示和失败通知复用同一份格式化结果。
 
 ## 根目录
 
 ```text
-D:\Desktop\WuGesture
+D:\Desktop\一些项目\WuGesture
 ├─ AGENTS.md
 ├─ .editorconfig
 ├─ .prettierrc.json
@@ -102,7 +103,7 @@ src\WuGesture.App
 - `WebViewHost.cs`：负责 WebView2 控件的创建、销毁、虚拟主机映射、导航和消息事件订阅；导航前使用宿主提供的默认底色和浅深主题标记，避免配置窗口重建时客户端区域按白色首帧绘制；入站消息仍同步交由 `MainForm` 的业务处理器执行，宿主不存在时出站消息直接丢弃。只有 `https://appassets.wugesture.invalid` 下的页面可以投递消息：入站消息会校验 `Source`（虚拟主机名固定落在 RFC 6761 保留的 `.invalid` 下，第三方永远无法注册同名站点；映射若意外缺失，导航只会失败而不会落到外部站点），离开该主机的导航一律取消并交给默认浏览器，新窗口请求也只做外部打开；控件同时关闭外部拖放，避免把文件或链接拖进窗口后导航到其他来源。WebView2 使用显式创建的 `CoreWebView2Environment`，profile 固定放在 `%LocalAppData%\WuGesture\WebView2`（不再放在 exe 旁边，安装目录可能只读、发布脚本也会清空输出目录）；`ready`/`disposed` 日志会记录浏览器进程号，释放后 3 秒内仍未退出的浏览器进程会被回收，保证关闭到托盘后不残留 Chromium 进程；Release 构建关闭 DevTools、默认右键菜单、浏览器快捷键和缩放，避免配置界面被误刷新或缩放。
 - `WebViewMessageDtos.cs`：集中 WebView 入站消息 DTO，并提供所有处理器共用的 `WebMessageJson.Options`（大小写不敏感），避免宿主和协调器各自维护一份序列化设置。
 - `WebViewMessageTypes.cs`：桌面宿主侧 WebView 入站/出站消息类型常量，前端对应常量见 Web 子项目的 `gestureEditorOptions.js`。
-- `WebViewRulesPayloadFactory.cs`：把已加载的手势配置转换为 WebView `rules` 消息 payload；其中 `appVersion` 提供程序集版本给配置界面，`uiSettings.appearance` 将明暗模式、配色来源、种子色、调色板变体和运行态 `systemAccent`（宿主读取的 Windows 强调色）传给前端，`uiSettings.onboarding` 下发首次引导完成标记，应用程序和排除项的运行态消息项会补充应用图标 PNG data URL。
+- `WebViewRulesPayloadFactory.cs`：把已加载的手势配置转换为 WebView `rules` 消息 payload；其中 `appVersion` 提供程序集版本给配置界面，`keyDisplayNames` 下发当前键盘布局的“配置键名 → 可读文本”映射（供快捷键悬停预览，不写入配置），`uiSettings.appearance` 将明暗模式、配色来源、种子色、调色板变体和运行态 `systemAccent`（宿主读取的 Windows 强调色）传给前端，`uiSettings.onboarding` 下发首次引导完成标记，应用程序和排除项的运行态消息项会补充应用图标 PNG data URL。
 - `ApplicationIconDataUrl.cs`：从可执行文件提取图标并转换为 WebView 可用的 PNG data URL；按可执行文件路径 + 文件长度 + 最后写入时间缓存结果（最多 128 项，溢出整体清空），避免每次 `rules` payload 都重新解码所有已配置程序和排除项的图标。
 - `WebMessageRouter.cs`：解析 WebView 入站消息并按 `type` 分发到 `MainForm` 提供的处理器字典；字符串消息交给状态查询回调，未知类型只记一条警告，JSON 解析失败或处理器抛异常时统一记录 `message-failed` 日志并回调失败处理，避免坏消息穿透到 WinForms 消息循环。
 - `TrayMenuController.cs`：持有通知区图标、右键菜单和暂停图标（用 `DestroyIcon` 释放临时 HICON），对外只暴露“打开配置 / 暂停 / 退出”三个动作、`SetPaused` 和 `ApplyAppearance`，`MainForm` 不再直接操作托盘资源。暂停图标由 `CreatePausedIcon` 在内存中生成：用 `ColorMatrix` 按亮度权重灰度化后整体压暗到 `PausedIconBrightness`（0.75），连白色圆环一起变灰，保证 16 px 托盘尺寸下也能明显看出已暂停；正常帧仍取 `Icon.ExtractAssociatedIcon` 的应用图标。右键菜单使用 `TrayMenuRenderer` 自绘、按主配置 `uiSettings.appearance`（含 `system` 解析）切换浅/深配色，并用 `seedColor` 作为强调色，在 `Opened`/`SizeChanged` 时用圆角 `Region` 裁剪窗外形；菜单字号、内边距和分隔线高度都按主屏 DPI 缩放，暂停项用强调色圆点代替默认勾选框。
@@ -155,6 +156,7 @@ src\WuGesture.App\GestureEngine
 
 - `MouseHook.cs`：低级全局鼠标钩子，处理左/右/中键的按下与抬起、鼠标移动、垂直滚轮和横向滚轮；在独立的高优先级后台消息线程中安装和接收回调，服务层再按需要把 UI 工作投递回 WinForms 线程，避免前台窗口/WebView 消息阻塞全局输入 hook 链；回调耗时超过 10ms 时按每秒最多一条记录 `slow-hook-callback` 警告，用于发现重新引入的阻塞调用。
 - `KeyboardShortcutRecorder.cs`：低级键盘 hook，用于配置界面录制快捷键并吞掉录制期间的原生键盘事件；录制完成、取消或释放时立即卸载 hook，下次开始录制才重新安装，避免录制过一次后全系统按键都要经过 UI 线程。
+- `HotkeyDisplayFormatter.cs`：把配置里保存的 Windows 虚拟键名（`Oem6`、`D1`、`NumPad3` 等）转换成界面和提示使用的可读键名；固定表覆盖修饰键、数字、小键盘、特殊键和方向键，OEM 键优先按当前键盘布局用 `GetKeyNameText` 解析、美式布局静态表兜底；运行时手势/边缘提示、动作失败通知和 WebView `keyDisplayNames` 映射共用这一份逻辑。
 - `GestureService.cs`：接入左/右/中键、移动和滚轮低级 hook，协调会话、识别器、匹配器和执行器，并向 UI 发送事件；先按下的右键/中键作为触发键，触发后按下的其他鼠标键作为粘滞修饰写入 `activeModifiers`，规则匹配、滚轮、录制和结束都携带该集合；手势捕获门控交给 `GestureCaptureGate` 的后台快照，hook 线程只在快照缺失、过期或窗口不匹配时回退到一次同步判定；跟踪中的轨迹进度只保留尚未处理的最新一帧，避免快速移动堆积 WinForms UI 队列，松键和最终识别事件仍按原顺序投递；命中手势会先完成提示，再将快捷键、窗口控制和运行程序动作顺序投递到后台队列，避免动作执行阻塞桌面反馈；`start-window` 的目标前置和快捷键注入在同一个后台任务中完成，音量/亮度继续在原线程执行；快捷键动作注入前会确认目标应用窗口已在前台，必要时尝试激活并等待约 150ms；如果当前前台本身已被最小化（例如 `SW_MINIMIZE` 后仍占据前台的 UWP `ApplicationFrameHost` 窗口）或属于 Shell UI，则不再空等；激活不成功时，单个无修饰键（Escape、Enter、方向键等）改用 `PostMessage(WM_KEYDOWN/WM_KEYUP)` 直接投递给目标窗口并记录 `hotkey-posted-to-target`，组合键仍记录 `hotkey-target-not-foreground` 并跳过，避免按键落入错误窗口；也支持录制会话，把识别结果（含触发键和修饰键）回传给前端。滚轮事件在按住手势键期间一律被吞掉（与 WGestures 一致，避免滚动目标应用），按 120 的物理刻度累计；每一格把滚轮上/下作为修饰符与当前方向路径和鼠标键修饰集合一起匹配，匹配后冻结方向路径，连续规则立即执行、单次规则在松键时执行，单次事件最多触发 5 格；滚动期间轨迹和提示保持显示，滚轮方向切换时提示立即更新并跟随最新路径末端。手势起始因排除项或全屏拦截而提前返回时会复位滚轮捕获，避免按住手势键滚动时输入被吞掉。边缘点击也由 `GestureService` 处理：左键在 hook 线程先交给 `GestureInputCapture` 判断是否作为手势修饰键，未命中时若按下点位于可配置宽度（1–16 物理像素、默认 5）的屏幕边缘热区则吞掉 down/up，松键位移不超过 6px 才执行对应边的左键动作；右/中键沿用已有手势会话，小位移松键分支在 6px 内改执行边缘点击，否则照常重放原生点击。边缘点击复用边缘操作的分组排除、全屏禁用、录制暂停和休眠恢复抑制门控，但使用 `disableEdgeActions` 排除开关。动作失败通过 `EdgeActionFailed` 事件上报。边缘点击按下提示也由该服务通过 `EdgeClickHintShown` / `EdgeClickHintCompleted` / `EdgeClickHintCleared` 事件驱动：左键在命中边缘点击并吞下按下后立即请求显示，右/中键在会话开始且仍在边缘热区时请求初始提示；位移超过 6px、滚轮、取消、录制或提示开关不允许时清除。提示名优先取动作名称，其次命令摘要，最后回退到触发描述。
 - `GestureStartDiagnostics.cs`：异步记录诊断启动标记、每次手势起始分段耗时、首条有效移动到轨迹首帧提交的分段耗时，以及命中规则后从松键到 UI 反馈和动作完成的分段耗时；日志位于 `%LocalAppData%\WuGesture\diagnostics\gesture-start-latency.log`，单文件达到 1MB 时保留上一份轮转日志，主日志写入失败时会把错误写入 `%TEMP%\WuGesture-gesture-diagnostics-error.log`。
 - `GestureSession.cs`：保存单次手势的 `Tracking -> Completing -> Idle` 生命周期、会话编号、轨迹和预览/进度缓存。松键后会先固化旧会话的 UI/动作快照并立即回到 `Idle`，因此下一笔不等待最终覆盖层收尾；旧会话的视觉回调会在已有更新会话时被丢弃。跟踪中按下触发键之外的鼠标键会作为粘滞修饰加入当前会话，不会取消旧会话；只有触发键抬起后重新按下才会开始下一笔，被替换旧按键迟到的抬起事件仍会被吞掉。只要会话消费过滚轮就把 `HasWheelActivity` 置位，松键时据此跳过一次“小位移重放点击”的回退。`PreviewActionName`/`PreviewSessionId` 记录当前可见提示，`TryBeginPreview` 只在规则名变化时返回 true，清空提示后同一规则可以重新显示，避免重复滚轮格或移动刷新时重复渲染相同提示。
@@ -259,7 +261,7 @@ src\WuGesture.App\Configuration
 - `ConfigStorageContract.cs`：配置文件名和窗口状态文件名常量。
 - `ConfigWriteScheduler.cs`：配置写盘的串行后台队列（单个后台线程 + `Monitor`）。尚未开始的写入会被新的写入直接替换，因此一次拖动只落一次盘；`Flush` 供重载/导入/导出/WebDAV 在读写文件前同步等待，`Dispose` 在退出前等待最后一次写入完成（最多 3 秒）。写盘结果通过 `MainForm.BeginInvokeSafe` 回到 UI 线程后再回执前端。
 - `GestureUiSettings.cs`：持久化的 UI 设置模型，包括配置界面外观、侧栏、轨迹窗、提示泡泡、音量/亮度 OSD、手势灵敏度和首次启动引导的完成状态。
-- `GestureConfigMapper.cs`：把配置 DTO 映射为运行时 `GestureRule`。
+- `GestureConfigMapper.cs`：把配置 DTO 映射为运行时 `GestureRule`；快捷键动作的默认名称改用 `HotkeyDisplayFormatter` 生成可读组合，不再直接拼接配置键名。
 - `DefaultGestureConfig.cs`：当前用户配置快照的安全默认值，包含全局规则、空分类/应用归属、UI/应用行为和边缘操作；WebDAV 凭据不写入默认配置。
 - `DefaultGestureRules.cs`：默认全局规则。
 - `WebDavConfigSyncService.cs`：WebDAV 配置备份/恢复服务，负责测试连接、上传本地完整配置、下载远端配置并按远程路径规则创建目录。远程路径只有以 `.json` 结尾时才按文件名处理，其余按目录追加 `gestures.json`，并拒绝包含 `..` 的路径；设置页对明文 `http://` 显示传输警告。
@@ -357,7 +359,7 @@ tests\WuGesture.App.Tests
 - `GestureMatcher`：`app > category > global` 作用域优先级、分类关联顺序、鼠标按键、完整方向模式、鼠标键修饰集合和滚轮修饰匹配。
 - `EdgeHitTester`：多屏坐标、边缘优先级、摩擦边角落排除和到边距离计算。
 - `AppLogWriter`：异步 JSONL 写入、轮转、保留和队列溢出标记。
-- `WebViewRulesPayloadFactory`：`rules` 消息的配置映射、应用图标和应用版本字段。
+- `WebViewRulesPayloadFactory`：`rules` 消息的配置映射、应用图标、应用版本和 `keyDisplayNames` 可读键名映射字段。
 - `WebViewHost`：入站消息来源只接受映射的配置主机（`https://appassets.wugesture.invalid`），拒绝其他主机、http、file/about 和空来源。
 - `UpdateCoordinator`：更新提示在窗口最小化或 WebView 未就绪时延迟并在恢复后只提示一次；重启命令行参数按 Windows 规则加引号，保留含空格和引号的参数。
 - `WebMessageRouter`：按类型分发、状态查询字符串、未知类型忽略、坏 JSON 与处理器异常被兜底且不影响后续消息。

@@ -24,6 +24,7 @@ import {
   normalizeWindowOperation,
   parsePattern
 } from './gestureEditorNormalizers'
+import { formatHotkeyKeysText } from './hotkeyFormatter'
 
 export function getGestureMnemonic(source) {
   const mouseButton = normalizeMouseButton(source?.mouseButton)
@@ -43,7 +44,7 @@ export function getGestureMnemonic(source) {
   return `${button}${modifiers ? `+${modifiers}` : ''}${directions}${wheel}`
 }
 
-export function getActionLabel(rule) {
+export function getActionLabel(rule, keyDisplayNames = {}) {
   const actionType = normalizeActionType(rule?.actionType)
   if (actionType === ACTION_TYPES.window) {
     const operation = WINDOW_OPERATIONS.find(item => item.value === normalizeWindowOperation(rule?.windowOperation))
@@ -68,7 +69,7 @@ export function getActionLabel(rule) {
     return rule?.programName || '打开文件或程序'
   }
 
-  return rule?.keysText || '点击设置'
+  return formatHotkeyKeysText(rule?.keysText, keyDisplayNames) || '点击设置'
 }
 
 export function getEdgeActionLabel(action) {
