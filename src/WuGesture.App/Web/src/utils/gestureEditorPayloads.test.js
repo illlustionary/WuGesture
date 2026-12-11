@@ -154,7 +154,7 @@ describe('toPayloadApplication', () => {
 })
 
 describe('toPayloadEdgeAction', () => {
-  it('滚轮操作保留方向，程序动作退化为快捷键', () => {
+  it('滚轮操作保留方向，所有边缘操作都保留程序动作', () => {
     const wheel = toPayloadEdgeAction({
       triggerType: 'wheel',
       location: 'left',
@@ -183,7 +183,7 @@ describe('toPayloadEdgeAction', () => {
     })
 
     expect(corner.wheelDirection).toBe('')
-    expect(corner.action).toEqual({ type: 'hotkey', keys: [] })
+    expect(corner.action).toEqual({ type: 'program', path: 'C:\\a.exe', arguments: [] })
   })
 
   it('边缘点击输出按键与程序动作', () => {

@@ -35,26 +35,31 @@ public sealed class EdgeActionConfigNormalizerTests
         Assert.Single(result);
     }
 
-    [Fact]
-    public void Normalize_DowngradesProgramActionsToAnEmptyHotkey()
+    [Theory]
+    [InlineData(GestureConfigContract.EdgeTriggerTypes.Corner, GestureConfigContract.EdgeLocations.TopLeft)]
+    [InlineData(GestureConfigContract.EdgeTriggerTypes.Friction, GestureConfigContract.EdgeLocations.Left)]
+    [InlineData(GestureConfigContract.EdgeTriggerTypes.Wheel, GestureConfigContract.EdgeLocations.Left)]
+    [InlineData(GestureConfigContract.EdgeTriggerTypes.Click, GestureConfigContract.EdgeLocations.Left)]
+    public void Normalize_KeepsProgramActionsForEveryEdgeTriggerType(string triggerType, string location)
     {
         var action = Action(
-            GestureConfigContract.EdgeTriggerTypes.Corner,
-            GestureConfigContract.EdgeLocations.TopLeft,
+            triggerType,
+            location,
             new GestureActionConfig
             {
-                Type = "PROGRAM",
+                Type = GestureConfigContract.ActionTypes.Program,
                 Path = @"C:\Tools\a.exe",
-                Arguments = ["--flag"],
-                Keys = ["Alt", "Tab"]
-            });
+                Arguments = ["--flag"]
+            },
+            wheelDirection: string.Equals(triggerType, GestureConfigContract.EdgeTriggerTypes.Wheel, StringComparison.OrdinalIgnoreCase)
+                ? GestureConfigContract.WheelDirections.Up
+                : "");
 
         var result = Assert.Single(EdgeActionConfigNormalizer.Normalize([action]));
 
-        Assert.Equal(GestureConfigContract.ActionTypes.Hotkey, result.Action.Type);
-        Assert.Empty(result.Action.Keys);
-        Assert.Equal("", result.Action.Path);
-        Assert.Empty(result.Action.Arguments);
+        Assert.Equal(GestureConfigContract.ActionTypes.Program, result.Action.Type);
+        Assert.Equal(@"C:\Tools\a.exe", result.Action.Path);
+        Assert.Equal(["--flag"], result.Action.Arguments);
     }
 
     [Fact]
@@ -141,29 +146,6 @@ public sealed class EdgeActionConfigNormalizerTests
     {
         Assert.Empty(EdgeActionConfigNormalizer.Normalize(null));
         Assert.Empty(EdgeActionConfigNormalizer.Normalize([]));
-    }
-
-    [Fact]
-    public void Normalize_KeepsProgramActionsForClickBindings()
-    {
-        var action = new EdgeActionConfig
-        {
-            TriggerType = GestureConfigContract.EdgeTriggerTypes.Click,
-            Location = GestureConfigContract.EdgeLocations.Right,
-            MouseButton = GestureConfigContract.MouseButtons.Right,
-            Action = new GestureActionConfig
-            {
-                Type = GestureConfigContract.ActionTypes.Program,
-                Path = @"C:\Tools\a.exe",
-                Arguments = ["--flag"]
-            }
-        };
-
-        var result = Assert.Single(EdgeActionConfigNormalizer.Normalize([action]));
-
-        Assert.Equal(GestureConfigContract.ActionTypes.Program, result.Action.Type);
-        Assert.Equal(@"C:\Tools\a.exe", result.Action.Path);
-        Assert.Equal(["--flag"], result.Action.Arguments);
     }
 
     [Theory]

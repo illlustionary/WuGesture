@@ -214,6 +214,10 @@ export const EDGE_LOCATIONS = {
   ]
 }
 
+/**
+ * 手势命令的完整选项集，只供手势规则编辑使用。
+ * 边缘操作不复用手势选项，而是继承下面独立的边缘基类。
+ */
 export const ACTION_TYPE_OPTIONS = [
   { value: ACTION_TYPES.hotkey, label: '快捷键' },
   { value: ACTION_TYPES.window, label: '窗口控制' },
@@ -221,6 +225,42 @@ export const ACTION_TYPE_OPTIONS = [
   { value: ACTION_TYPES.brightness, label: '亮度控制' },
   { value: ACTION_TYPES.program, label: '打开文件/程序' }
 ]
+
+/**
+ * 边缘操作动作选项的独立基类。触发角、摩擦边、边缘滚动和边缘点击都直接继承它，
+ * 因此四类边缘操作默认都支持快捷键、窗口、音量、亮度和打开文件/程序。
+ */
+export const EDGE_ACTION_TYPE_OPTIONS_BASE = [
+  { value: ACTION_TYPES.hotkey, label: '快捷键' },
+  { value: ACTION_TYPES.window, label: '窗口控制' },
+  { value: ACTION_TYPES.volume, label: '音量控制' },
+  { value: ACTION_TYPES.brightness, label: '亮度控制' },
+  { value: ACTION_TYPES.program, label: '打开文件/程序' }
+]
+
+/**
+ * 各类边缘操作目前都只继承基类，没有独有动作。后续新增某类专属动作时，
+ * 只扩展对应的列表，不会影响其它边缘触发方式。
+ */
+export const EDGE_CORNER_ACTION_TYPE_OPTIONS = [...EDGE_ACTION_TYPE_OPTIONS_BASE]
+export const EDGE_FRICTION_ACTION_TYPE_OPTIONS = [...EDGE_ACTION_TYPE_OPTIONS_BASE]
+export const EDGE_SCROLL_ACTION_TYPE_OPTIONS = [...EDGE_ACTION_TYPE_OPTIONS_BASE]
+export const EDGE_CLICK_ACTION_TYPE_OPTIONS = [...EDGE_ACTION_TYPE_OPTIONS_BASE]
+
+export function getEdgeActionTypeOptions(triggerType) {
+  switch (triggerType) {
+    case EDGE_TRIGGER_TYPES.corner:
+      return EDGE_CORNER_ACTION_TYPE_OPTIONS
+    case EDGE_TRIGGER_TYPES.friction:
+      return EDGE_FRICTION_ACTION_TYPE_OPTIONS
+    case EDGE_TRIGGER_TYPES.wheel:
+      return EDGE_SCROLL_ACTION_TYPE_OPTIONS
+    case EDGE_TRIGGER_TYPES.click:
+      return EDGE_CLICK_ACTION_TYPE_OPTIONS
+    default:
+      return EDGE_ACTION_TYPE_OPTIONS_BASE
+  }
+}
 
 export const CLOSE_BUTTON_BEHAVIOR_OPTIONS = [
   { value: CLOSE_BUTTON_BEHAVIORS.minimizeToTray, label: '最小化到托盘' },

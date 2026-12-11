@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import CustomSelect from '@/components/form/CustomSelect.vue'
 import HoverBubble from '@/components/ui/HoverBubble.vue'
@@ -6,7 +7,7 @@ import { ACTION_TYPES, OPERATIONS } from '@/constants/gestureEditorOptions'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
 import { formatHotkeyKeysText } from '@/utils/hotkeyFormatter'
 
-defineProps({
+const props = defineProps({
   draft: { type: Object, required: true },
   isRecordingHotkey: { type: Function, required: true },
   keyDisplayNames: { type: Object, default: () => ({}) },
@@ -15,6 +16,11 @@ defineProps({
 })
 
 const emit = defineEmits(['record-hotkey', 'update-operation'])
+
+// 只有窗口/音量/亮度才需要「操作」下拉；快捷键用录制按钮，程序用独立字段。
+// 这里按类型白名单渲染，避免程序或未知类型误显示成窗口控制选项。
+const operationActionTypes = [ACTION_TYPES.window, ACTION_TYPES.volume, ACTION_TYPES.brightness]
+const hasOperation = computed(() => operationActionTypes.includes(props.draft.actionType))
 </script>
 
 <template>
@@ -48,7 +54,7 @@ const emit = defineEmits(['record-hotkey', 'update-operation'])
     </label>
 
     <label
-      v-else-if="draft.actionType !== ACTION_TYPES.program"
+      v-else-if="hasOperation"
       class="edge-field"
     >
       <span>操作</span>

@@ -232,14 +232,38 @@ describe('边缘操作规范化', () => {
     })
   })
 
-  it('程序动作在边缘操作中退化为快捷键，非法位置回退到首个默认位置', () => {
-    const action = normalizeEdgeAction({
+  it('所有边缘操作都保留程序动作，非法位置回退到首个默认位置', () => {
+    const corner = normalizeEdgeAction({
       triggerType: 'corner',
       location: 'not-a-corner',
       action: { type: 'program', path: 'C:\\a.exe' }
     })
+    const friction = normalizeEdgeAction({
+      triggerType: 'friction',
+      location: 'left',
+      action: { type: 'program', path: 'C:\\b.exe' }
+    })
+    const wheel = normalizeEdgeAction({
+      triggerType: 'wheel',
+      location: 'right',
+      wheelDirection: 'down',
+      action: { type: 'program', path: 'C:\\c.exe' }
+    })
 
-    expect(action).toMatchObject({ actionType: 'hotkey', location: 'top-left' })
+    expect(corner).toMatchObject({
+      actionType: 'program',
+      location: 'top-left',
+      programPath: 'C:\\a.exe'
+    })
+    expect(friction).toMatchObject({
+      actionType: 'program',
+      programPath: 'C:\\b.exe'
+    })
+    expect(wheel).toMatchObject({
+      actionType: 'program',
+      wheelDirection: 'down',
+      programPath: 'C:\\c.exe'
+    })
   })
 
   it('合并默认边缘操作并覆盖相同触发位置的配置', () => {

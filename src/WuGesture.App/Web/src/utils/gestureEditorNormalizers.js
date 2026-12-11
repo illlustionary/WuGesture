@@ -572,10 +572,7 @@ export function normalizeEdgeAction(action) {
     keysText: Array.isArray(action?.action?.keys)
       ? action.action.keys.join(' + ')
       : String(action?.keysText ?? '').trim(),
-    actionType: normalizeEdgeActionType(
-      action?.action?.type ?? action?.actionType,
-      normalizeEdgeTriggerType(action?.triggerType)
-    ),
+    actionType: normalizeEdgeActionType(action?.action?.type ?? action?.actionType),
     windowOperation: normalizeWindowOperation(action?.action?.operation ?? action?.windowOperation),
     volumeOperation: normalizeVolumeOperation(action?.action?.operation ?? action?.volumeOperation),
     brightnessOperation: normalizeBrightnessOperation(action?.action?.operation ?? action?.brightnessOperation),
@@ -592,12 +589,9 @@ export function normalizeEdgeAction(action) {
   return normalized
 }
 
-function normalizeEdgeActionType(actionType, triggerType = EDGE_TRIGGER_TYPES.corner) {
-  const normalized = normalizeActionType(actionType)
-  // 打开文件/程序只对边缘点击开放；其它边缘操作沿用原有降级规则。
-  return normalized === ACTION_TYPES.program && triggerType !== EDGE_TRIGGER_TYPES.click
-    ? ACTION_TYPES.hotkey
-    : normalized
+function normalizeEdgeActionType(actionType) {
+  // 所有边缘操作都继承同一套动作类型，打开文件/程序不再按触发方式限制。
+  return normalizeActionType(actionType)
 }
 
 function normalizeProgramArguments(argumentsList) {

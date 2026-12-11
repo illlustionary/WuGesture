@@ -5,7 +5,7 @@ import BaseDialog from '@/components/dialog/BaseDialog.vue'
 import ToggleCheckbox from '@/components/form/ToggleCheckbox.vue'
 import GestureRuleProgramFields from '@/components/gesture/rule-dialog/fields/GestureRuleProgramFields.vue'
 import EdgeActionCommandFields from './EdgeActionCommandFields.vue'
-import { ACTION_TYPES, ACTION_TYPE_OPTIONS, EDGE_TRIGGER_TYPES } from '@/constants/gestureEditorOptions'
+import { ACTION_TYPES, EDGE_TRIGGER_TYPES, getEdgeActionTypeOptions } from '@/constants/gestureEditorOptions'
 import { getEdgeMouseButtonLabel } from '@/utils/gestureEditorFormatters'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
 
@@ -21,11 +21,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'record-hotkey', 'update-operation', 'select-program', 'open-application-folder'])
 
-const actionTypeOptions = computed(() =>
-  props.draft.triggerType === EDGE_TRIGGER_TYPES.click
-    ? ACTION_TYPE_OPTIONS
-    : ACTION_TYPE_OPTIONS.filter(option => option.value !== ACTION_TYPES.program)
-)
+const actionTypeOptions = computed(() => getEdgeActionTypeOptions(props.draft.triggerType))
 
 const hintModeOptions = [
   { value: 'inherit', label: '跟随全局' },

@@ -16,17 +16,6 @@ internal static class EdgeActionConfigNormalizer
         action.ActionName = (action.ActionName ?? "").Trim();
         var isClick = string.Equals(action.TriggerType, GestureConfigContract.EdgeTriggerTypes.Click, StringComparison.OrdinalIgnoreCase);
 
-        // Opening a file or program is only allowed for edge clicks. Corner, friction and wheel
-        // bindings fire while the pointer sweeps across the edge, so launching a program there is
-        // too dangerous; degrade those to an inert hotkey action.
-        if (!isClick && string.Equals(action.Action.Type, GestureConfigContract.ActionTypes.Program, StringComparison.OrdinalIgnoreCase))
-        {
-            action.Action.Type = GestureConfigContract.ActionTypes.Hotkey;
-            action.Action.Keys = [];
-            action.Action.Path = "";
-            action.Action.Arguments = [];
-        }
-
         if (isClick)
         {
             action.MouseButton = NormalizeMouseButton(action.MouseButton);
