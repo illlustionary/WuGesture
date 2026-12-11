@@ -126,7 +126,7 @@ src\components
 - `dialog\`：`BaseDialog.vue`、`ConfirmDialog.vue`、`QuickSearchDialog.vue`、`UpdateDialog.vue`、`WelcomeDialog.vue` 和 `HelpDialog.vue` 等共享对话框；`BaseDialog` 统一为 28 圆角、24 内边距、`surfaceContainerHigh` 面板，标题 22/28，默认操作区使用 `AppButton`，并保留遮罩关闭、可选右上关闭按钮和关闭动画；面板本身不滚动，正文区独立滚动并由底栏固定按钮，保证矮视口（150% DPI / 720p）下操作始终可达。打开时记录并接管焦点（首个可聚焦元素、Tab 循环、嵌套时只有最上层拦截），关闭后把焦点还给触发元素。`QuickSearchDialog` 支持方向键在结果间移动、Enter 选中，并用 combobox/listbox 语义播报当前项；自动保存或即时选择类弹层可复用外壳并关闭默认操作区；`UpdateDialog` 展示版本差异、发行说明、下载进度和失败后的重试/发布页入口，下载中禁止遮罩关闭；`WelcomeDialog` 是首次启动的四屏欢迎引导（手势、鼠标键修饰、作用域、反馈），`HelpDialog` 收拢快速上手、手势玩法、规则生效顺序、边缘操作和常见问题，并提供「重新观看引导」和文档外链。
 - `form\`：`BaseInput.vue`、`BaseRange.vue`、`CustomSelect.vue` 和 `ToggleCheckbox.vue` 等共享表单控件；`BaseInput` / `BaseRange` 统一原生输入控件的 `v-model` 事件、宽度约束和滑块进度填充，页面只保留各自的配置约束与保存时机。
 - `ui\`：`AppIcon.vue`、`HoverBubble.vue` 和 `IconActionButton.vue` 等基础 UI 控件。`AppIcon` 接受 `name`（图标注册表中的键）和 `size`（默认 20），统一输出 `width`/`height` 并默认 `aria-hidden="true"`，装饰性图标不再需要调用方手写属性；尺寸仍可由外层 CSS 覆盖。自定义交互控件保持键盘等价：`CustomSelect` 的焦点固定在触发按钮、选项移出 Tab 序列；`EdgeActionCard` 支持 Enter/Space；主题页与预设色板的 `role="radiogroup"` 使用 roving tabindex + 方向键/Home/End。
-- `gesture\`：`GestureRuleDialog.vue`、`GestureRuleList.vue` 以及 `gesture\rule-dialog\fields\` 下的规则字段组件；`GestureRuleList.vue` 按 MD3 List 排版（表头 40 高 / 12/16 500，行 56 高，hover 状态层，删除按钮常显），依次渲染触发键、`+ 修饰键`、方向箭头与「滚轮」上下修饰；内容区窄于 650px（侧栏展开 + 125%/150% DPI）时表格横向滚动，操作列不再被裁掉。`GestureRuleGestureField.vue` 负责方向手势录制，并在录制行内用只读键帽展示触发键与修饰键，另外提供滚轮修饰和触发方式控件。规则字段统一使用 `label-large` 标签、48 高控件容器、`surfaceContainer` 底、`outline` 描边和 `tertiaryContainer` 录制态。`HotkeyHint.vue` 负责把原始键名格式化成可读文本或键帽，并用 `HoverBubble` 提供悬停预览；`emptyText` 用于空状态，`disabled` 用于录制中不弹提示。
+- `gesture\`：`GestureRuleDialog.vue`、`GestureRuleList.vue` 以及 `gesture\rule-dialog\fields\` 下的规则字段组件；`GestureRuleList.vue` 按 MD3 List 排版（表头 40 高 / 12/16 500，行 56 高，hover 状态层，删除按钮常显），依次渲染触发键、`+ 修饰键`、方向箭头与「滚轮」上下修饰；方向箭头和滚轮片段的旋转角度统一取自 `utils\gestureDirectionSegments.ts`，避免列表与搜索入口再次出现左右颠倒；内容区窄于 650px（侧栏展开 + 125%/150% DPI）时表格横向滚动，操作列不再被裁掉。`GestureRuleGestureField.vue` 负责方向手势录制，并在录制行内用只读键帽展示触发键与修饰键，另外提供滚轮修饰和触发方式控件。规则字段统一使用 `label-large` 标签、48 高控件容器、`surfaceContainer` 底、`outline` 描边和 `tertiaryContainer` 录制态。`HotkeyHint.vue` 负责把原始键名格式化成可读文本或键帽，并用 `HoverBubble` 提供悬停预览；`emptyText` 用于空状态，`disabled` 用于录制中不弹提示。
 - `scope\`：`ScopeCreateDialog.vue`、`ScopePriorityNotice.vue` 和 `ApplicationListItem.vue` 等作用域配置共享组件；程序项仅路径文本可点击以打开所在文件夹，并以可选操作区支持分类页的移除按钮。
 - `rules\RulesSection.vue`：规则页右侧复用区块，统一标题、说明、操作区和内容面板。
 
@@ -168,7 +168,7 @@ src\gestureEditor
 - `gestureEditor\modules\useGestureApplications.js`：应用程序视图数据读取、创建、显示名和有序分类列表更新。
 - `gestureEditor\modules\useCategoryApplications.js`：分类与应用程序之间的多对多关联、重排和移除。
 - `gestureEditor\modules\useGestureRuleEditor.js`：规则新增/编辑弹窗、规则草稿提交、手势录制和快捷键录制流程；规则身份由触发键 + 修饰键集合 + 方向文本 + 滚轮修饰共同判定，参与同作用域去重校验，滚轮修饰可选择每格连续执行或松键执行一次。录制结果会同时把 `button` 和 `modifiers` 写入草稿。
-- `gestureEditor\modules\useGestureConfigPersistence.js`：规则保存节流、配置重载/重置、本地导入导出、WebDAV 备份恢复、UI 设置保存和边缘操作保存流程。
+- `gestureEditor\modules\useGestureConfigPersistence.js`：规则保存节流、配置重载/重置、本地导入导出、WebDAV 备份恢复、UI 设置保存和边缘操作保存流程。边缘操作在弹窗关闭时直接提交一次保存（不走 250ms 防抖，避免紧接着隐藏窗口、释放 WebView2 时丢掉修改）；保存成功后继续保持本地边缘动作，只有重载、重置、导入和 WebDAV 恢复才解除保护，防止迟到的 `rules` 快照把刚保存的边缘操作覆盖回默认值。
 - `gestureEditor\modules\useGestureEditorNotifications.js`：配置状态消息和通知事件的统一入口；普通自动保存成功只更新内部状态，失败和明确操作结果才发布通知事件。
 - `gestureEditor\modules\useGestureEditorNavigation.js`：路由名称和 scope/exclusion 跳转的统一入口，页面与组合式函数只发布路由意图而不直接执行 router 跳转。
 - `gestureEditor\modules\useGestureEditorWebViewBridge.js`：WebView 消息发送、静默发送、可用性判断和消息监听入口。
@@ -182,7 +182,7 @@ src\gestureEditor
 src\constants
 ```
 
-- `gestureEditorOptions.js`：手势编辑器使用的契约常量和 UI 选项，包括 scope、触发键、修饰键、滚轮修饰（无/上/下）、触发方式（连续/单次）、动作类型、操作名、边缘触发（触发角/摩擦边/边缘滚动/边缘点击）、边缘点击鼠标键、关闭行为、启动模式（`normal` / `admin` / `skip-uac`）、更新源、WebView 消息类型、方向符号和选项 label。
+- `gestureEditorOptions.js`：手势编辑器使用的契约常量和 UI 选项，包括 scope、触发键、修饰键、滚轮修饰（无/上/下）、触发方式（连续/单次）、动作类型、操作名、边缘触发（触发角/摩擦边/边缘滚动/边缘点击）、边缘点击鼠标键、关闭行为、启动模式（`normal` / `admin` / `skip-uac`）、更新源、WebView 消息类型、方向符号和选项 label。动作类型选项分层：`ACTION_TYPE_OPTIONS` 只供手势规则使用；边缘操作使用独立基类 `EDGE_ACTION_TYPE_OPTIONS_BASE`，触发角、摩擦边、边缘滚动和边缘点击分别通过 `EDGE_CORNER_ACTION_TYPE_OPTIONS`、`EDGE_FRICTION_ACTION_TYPE_OPTIONS`、`EDGE_SCROLL_ACTION_TYPE_OPTIONS`、`EDGE_CLICK_ACTION_TYPE_OPTIONS` 直接继承基类，因此四类边缘操作都支持快捷键、窗口、音量、亮度和打开文件/程序，后续可各自追加专属动作；弹窗统一通过 `getEdgeActionTypeOptions(triggerType)` 取选项。
 - `gestureEditorUiDefaults.js`：UI 设置和边缘操作的前端默认模板；不包含手势、分类或具体程序示例。
 - `gestureEditorBrowserPreviewData.js`：仅供未连接桌面宿主时的浏览器预览使用，提供示例全局/分类规则和程序。
 - `gestureEditorLimits.js`：手势编辑器输入限制常量，供表单控件和归一化逻辑共用。
@@ -198,6 +198,7 @@ src\utils
 - `gestureEditorNormalizers.js`：规则 scope、手势文本、快捷键、动作类型、边缘操作（含动作名称、提示三态、边缘点击鼠标键与程序路径/参数）和 UI 设置的解析与归一化工具；同目录的 `gestureEditorNormalizers.test.js` 用 Vitest 覆盖这些纯函数。
 - `gestureEditorFormatters.js`：手势助记符（触发键 + 修饰键 + 方向路径 + 滚轮上/下修饰）、动作展示文案和边缘操作展示文案（触发位置与边缘点击左/中/右键）；快捷键文案通过 `hotkeyFormatter` 的可读键名输出。
 - `hotkeyFormatter.ts`：把配置里的原始虚拟键名按宿主下发的 `keyDisplayNames` 转成可读文本；`splitHotkeyKeys` 先按 `+` 拆分再映射，避免 `OemPlus` 映射成 `+` 后再次被拆分；格式化和键帽列表共用 `getHotkeyKeyList` / `formatHotkeyKeysText`，`hotkeyFormatter.test.ts` 覆盖拆分、映射、空输入和未知键回退。
+- `gestureDirectionSegments.ts`：规则列表方向箭头和滚轮修饰片段的唯一来源；`GESTURE_DIRECTION_DETAILS` 以 `arrow.svg` 的向上为 0°，记录八个方向与滚轮上/下的旋转角度，`buildGestureSegments` 负责拆分手势文本并追加滚轮片段，`gestureDirectionSegments.test.ts` 覆盖八个方向和滚轮上下。
 - `gestureEditorPayloads.js`：把编辑器内存模型转换成 WebView 保存、WebDAV 测试/备份使用的配置 payload；规则同时输出 `pattern`、`wheelModifier` 和 `executeOnWheel`，`gestureEditorPayloads.test.js` 覆盖各段映射和配置组装。
 - `gestureEditorViewModels.js`：把宿主配置消息转换成编辑器视图模型（含 `patternText`/`wheelModifier`/`executeOnWheel`），并提供规则和手势草稿模板；`gestureEditorViewModels.test.js` 覆盖字段映射和默认值。
 - `gestureEditorCollections.js`：按规则和应用程序列表聚合分类/程序侧栏条目；`gestureEditorCollections.test.js` 覆盖计数合并、空名称过滤和排序。
@@ -226,8 +227,8 @@ src\pages
   - `edge\components\EdgeScrollSettings.vue`：边缘滚动提示全局开关，说明连续滚动只在名称变化时重绘、音量/亮度 OSD 开启时让位，变更后立即保存。
   - `edge\components\EdgeActionSection.vue`：边缘操作大项区块。
   - `edge\components\EdgeActionCard.vue`：单个边缘操作卡片。
-  - `edge\components\EdgeActionDialog.vue`：边缘操作编辑弹窗；可填写动作名称（留空显示命令摘要），边缘点击显示触发按键和「跟随全局 / 始终显示 / 不显示」三态按下提示，边缘滚动显示同名三态滚动提示，并允许边缘点击选择「打开文件/程序」动作。
-  - `edge\components\EdgeActionCommandFields.vue`：快捷键、窗口、音量、亮度命令字段。
+  - `edge\components\EdgeActionDialog.vue`：边缘操作编辑弹窗；可填写动作名称（留空显示命令摘要），边缘点击显示触发按键和「跟随全局 / 始终显示 / 不显示」三态按下提示，边缘滚动显示同名三态滚动提示；命令类型选项按触发类型取自 `getEdgeActionTypeOptions`，四类边缘操作都继承同一基类并支持「打开文件/程序」。
+  - `edge\components\EdgeActionCommandFields.vue`：快捷键、窗口、音量、亮度命令字段；「操作」下拉只对窗口/音量/亮度渲染，快捷键使用录制按钮，打开文件/程序使用独立程序字段，三者互斥。
   - `edge\composables\useEdgeActionDraft.js`：边缘操作编辑草稿、打开、关闭和保存逻辑，包含程序路径/参数与鼠标键。
 - `exclusions\index.vue`：排除项页，用于维护不执行鼠标手势的程序列表，并可对单个排除项禁用边缘操作。
 - `settings\index.vue`：设置子页，通过路由参数只展示配置管理、轨迹线、手势提示、音量/亮度 OSD、灵敏度、应用行为、更新源或 WebDAV 中的一项；本地配置导入、导出和恢复默认统一放在「设置 > 配置」页。
@@ -428,7 +429,7 @@ pnpm test
 pnpm typecheck
 ```
 
-Vitest 直接复用 `vite.config.js` 的路径别名，不需要额外的测试配置。测试文件与被测模块同目录，当前覆盖 `utils` 下的纯函数：`gestureEditorNormalizers`（枚举回退、数值收敛、作用域解析、排除项进程名归一化和去重、边缘操作合并、动作名称去空白与边缘点击鼠标键、边缘点击提示三态与全局开关、边缘滚动提示全局开关、感应宽度收敛、启动模式白名单与旧 `runAsAdministrator` 迁移）、`gestureEditorPayloads`（配置 payload 映射，含边缘操作名称、边缘点击按键、程序参数与提示三态）、`gestureEditorViewModels`（宿主消息到编辑器模型）、`gestureEditorCollections`（侧栏条目聚合）、`gestureEditorRuntimeMessages`（动作失败文案与去重窗口）、`hotkeyFormatter`（键名先拆后映射、空输入与未知键回退）和 `theme/scheme`（颜色归一化、8 套预设、色板确定性、动态强调色回退、标题栏派生）；`gestureEditor\modules\useGestureRuleEditor` 覆盖重复手势判断，包括修饰键集合与触发键顺序。`*.test.js` / `*.test.ts` 不参与 `vite build`，也被桌面工程的增量前端构建排除。
+Vitest 直接复用 `vite.config.js` 的路径别名，不需要额外的测试配置。测试文件与被测模块同目录，当前覆盖 `utils` 下的纯函数：`gestureEditorNormalizers`（枚举回退、数值收敛、作用域解析、排除项进程名归一化和去重、边缘操作合并、动作名称去空白与边缘点击鼠标键、边缘点击提示三态与全局开关、边缘滚动提示全局开关、感应宽度收敛、启动模式白名单与旧 `runAsAdministrator` 迁移）、`gestureEditorPayloads`（配置 payload 映射，含边缘操作名称、边缘点击按键、程序参数与提示三态）、`gestureEditorViewModels`（宿主消息到编辑器模型）、`gestureEditorCollections`（侧栏条目聚合）、`gestureEditorRuntimeMessages`（动作失败文案与去重窗口）、`gestureDirectionSegments`（八个方向箭头旋转、未知片段和滚轮上下）、`hotkeyFormatter`（键名先拆后映射、空输入与未知键回退）和 `theme/scheme`（颜色归一化、8 套预设、色板确定性、动态强调色回退、标题栏派生）；`constants\gestureEditorOptions` 覆盖边缘动作类型选项分层（四类边缘操作都继承独立基类并包含打开文件/程序，且各触发方式有独立扩展列表），`gestureEditor\modules\useGestureRuleEditor` 覆盖重复手势判断（含修饰键集合与触发键顺序），`gestureEditor\modules\useGestureConfigPersistence` 覆盖边缘操作立即保存与本地保护解除时机。`*.test.js` / `*.test.ts` 不参与 `vite build`，也被桌面工程的增量前端构建排除。
 
 ## 构建
 

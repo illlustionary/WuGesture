@@ -164,7 +164,7 @@ src\WuGesture.App\GestureEngine
 - `EdgeActionService.cs`：在独立后台线程按约 16ms 轮询真实光标位置，并监听滚轮，负责暂停/排除/全屏门控、触发顺序和动作筛选；轮询线程会刷新滚轮专用的门控状态快照，因此低级滚轮 hook 回调只做快照读取、边缘规则命中和同步吞键，命中的动作由独立串行工作队列执行，避免前台进程/全屏查询、WinForms UI 队列或安全软件介入拖住全局滚轮链。轮询已完全移出 UI 线程，命中的动作仍通过 `Post` 回到 UI 线程执行；任意鼠标键按住时会立即跳过排除和全屏判断并同时禁用边缘滚轮动作，避免与手势起始竞争、也避免一次滚动同时触发手势滚轮和边缘滚轮；摩擦边会排除角落区域，按沿边方向的反向位移计数并在触发后防重复，滚轮边命中时会吞掉原始滚轮事件，并投递 `EdgeScrollHintRequested` 供覆盖层显示动作名称；局部设为“不显示”时直接跳过该事件。光标位置改用带返回值检查的 `GetCursorPos`：锁屏、UAC 或唤醒过渡期间该调用会失败，而 `Cursor.Position` 会静默返回 `(0, 0)`（正好是左上角），曾经因此每次唤醒都误触发左上角动作；休眠恢复后还会额外忽略 2 秒光标采样，等输入桌面稳定。
 - `EdgeHitTester.cs`：集中四角、普通边缘、摩擦边和边缘点击的屏幕几何命中计算，并提供到边距离计算；边缘点击按配置厚度夹取 1–16px 并排除 18px 角落，保留屏幕遍历和边界优先级。
 - `FrictionTracker.cs`：维护单次摩擦边的位移方向、计数、触发后冷却和超时重置状态。
-- `EdgeActionConfigNormalizer.cs`：将当前版本的边缘动作配置规范为运行时所需形态；边缘点击归一化鼠标键并清空滚轮方向，`program` 动作仅对边缘点击保留，其它边缘操作降级为空快捷键。
+- `EdgeActionConfigNormalizer.cs`：将当前版本的边缘动作配置规范为运行时所需形态；边缘点击归一化鼠标键并清空滚轮方向，四类边缘操作都保留 `program` 动作。
 - `EdgeActionFormatting.cs` 和 `EdgeLocation.cs`：分别提供边缘动作失败名称格式化及运行时边缘位置模型/配置位置映射；`EdgeActionNameFormatter` 还提供按下提示用的 `GetHintName`，未命名时优先回退到快捷键/窗口/音量等命令摘要。
 - `ForegroundWindowFullscreenDetector.cs`：判断当前前台窗口是否处于无边框全屏，供手势和边缘操作的全屏禁用设置共用；Win32 查询部分只做窗口句柄取数和委托，几何/样式判断在 `FullscreenWindowHeuristics.cs` 中。
 - `FullscreenWindowHeuristics.cs`：全屏判定的纯函数部分——窗口是否覆盖显示器（含 2px 容差、负坐标副屏）、标题栏样式位和带边框最大化窗口识别，便于单元测试。
@@ -374,7 +374,7 @@ tests\WuGesture.App.Tests
 - `ProgramActionTests`：程序动作的路径/参数归一化、空路径忽略、`.exe` 非 Shell 启动参数构造，以及文档/脚本走 Shell 打开时的参数补引号。
 - `UpdateService`：发行标签解析与版本比较、Windows x64 更新包筛选（排除 debug/预发行包）、从发行说明解析 ZIP 的 SHA256、ZIP 路径穿越防护和更新源归一化。
 - `ApplicationExclusionMatcher`：排除项路径优先/进程名回退匹配、忽略大小写、空规则、去目录去扩展名的身份归一化。
-- `EdgeActionConfigNormalizer`：缺 trigger/location 的项丢弃、非边缘点击的 `program` 降级为空快捷键、边缘点击归一化鼠标键并清空滚轮方向、摩擦边/滚轮/边缘点击非法位置回退、四角操作保持原样、`hintEnabled` 三态原样保留。
+- `EdgeActionConfigNormalizer`：缺 trigger/location 的项丢弃、四类边缘操作都保留 `program` 动作、边缘点击归一化鼠标键并清空滚轮方向、摩擦边/滚轮/边缘点击非法位置回退、四角操作保持原样、`hintEnabled` 三态原样保留。
 - `ConfiguredScopeContextProvider`：应用名到分类的映射、忽略大小写、分类裁剪去重、未知应用保持原上下文、重复配置后写覆盖前写。
 - `FullscreenWindowHeuristics`：窗口覆盖显示器的边界容差、负坐标副屏、标题栏样式和带边框最大化窗口判定。
 - `ActionExecutorHotkeyTests`：常见按键的扫描码补全、方向键和右 Ctrl/Alt 的扩展键标志，以及不同字母不被映射到同一扫描码。
@@ -389,6 +389,7 @@ tests\WuGesture.App.Tests
 - 前端 `gestureEditorViewModels`：宿主规则与程序到编辑器模型的字段映射、默认值与分类去重。
 - 前端 `gestureEditorCollections`：分类/程序侧栏条目的计数合并、空名称过滤和名称排序。
 - 前端 `gestureEditorRuntimeMessages`：动作失败文案拼接、空值回退和 5 秒去重窗口。
+- 前端 `gestureDirectionSegments` / `gestureEditorOptions` / `useGestureConfigPersistence`：方向箭头与滚轮片段旋转、边缘动作类型选项分层（四类边缘操作都继承独立基类并支持打开文件/程序）、边缘操作关闭弹窗时立即保存和本地保护解除时机。
 
 测试工程引用 `coverlet.collector`，可以用 `dotnet test --collect:"XPlat Code Coverage"` 生成 cobertura 覆盖率报告；CI 会把报告作为构建产物上传，并用 `scripts\check-coverage.ps1` 校验行/分支覆盖率不低于当前下限（行 23%、分支 21%），防止覆盖率悄悄回退。补测试后应同步上调该脚本里的下限。当前覆盖率集中在纯逻辑模块，钩子和动作执行仍然没有自动化覆盖；前端纯逻辑由 Web 子项目的 Vitest 测试覆盖，详见 `src\WuGesture.App\Web\PROJECT_STRUCTURE.md`。
 
