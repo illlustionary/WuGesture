@@ -208,6 +208,7 @@ export function useGestureConfigPersistence({
     }
 
     state.webDavOperation = 'restore'
+    preserveLocalEdgeActions = false
     webView.post({
       type: WEBVIEW_MESSAGE_TYPES.webDavRestore,
       ...payload
@@ -219,20 +220,23 @@ export function useGestureConfigPersistence({
       return
     }
 
+    // 边缘动作只在弹窗关闭时提交一次，属于离散操作。这里直接保存，避免用户紧接着
+    // 隐藏窗口（会释放 WebView2）时，250ms 防抖还没触发就丢掉这次修改。
     preserveLocalEdgeActions = true
     Object.assign(action, patch)
     normalizeEdgeActionInPlace(action)
-    scheduleSaveRules(options)
+
+    if (!webView.isAvailable()) {
+      return
+    }
+
+    saveRules(options)
   }
 
   function handleConfigResult(message) {
-    if (message.success) {
-      window.setTimeout(() => {
-        preserveLocalEdgeActions = false
-      }, 500)
-    } else {
-      preserveLocalEdgeActions = false
-    }
+    // 保存成功后不再用计时器解除本地边缘动作保护：宿主可能在稍后才把启动时的
+    // rules 快照送到前端，如果此时已经解除保护，旧快照会把刚保存的边缘动作覆盖回
+    // 默认值。只有 reload/reset/import/WebDAV 恢复这些明确替换配置的入口才会解除。
     setConfigResultMessage(message.message, message.success, message.operation !== 'save')
   }
 
