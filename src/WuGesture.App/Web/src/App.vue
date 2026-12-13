@@ -421,6 +421,8 @@ watch(
   min-width: 0;
   flex: 1 1 auto;
   min-height: 0;
+  /* 页面切换过渡的 translateX 会短暂让内容比视口宽 16px，禁用横向滚动避免滚动条闪现。 */
+  overflow-x: hidden;
   overflow-y: auto;
   /* 预留滚动条槽位，滚动条出现/消失时内容不横向跳动。 */
   scrollbar-gutter: stable;
@@ -436,6 +438,9 @@ watch(
 .app-route-view {
   display: flex;
   flex: 1 1 auto;
+  /* 不拉伸页面高度：内容超出视口时让 .page-shell 按内容增高，
+     页面自己的底部内边距才会出现在滚动到底的位置，否则边缘操作等长页面会紧贴窗口底部。 */
+  align-items: flex-start;
   width: 100%;
   min-height: 100%;
 }
