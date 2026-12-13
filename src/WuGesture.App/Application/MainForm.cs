@@ -885,21 +885,33 @@ public sealed partial class MainForm : Form
     private static async Task WaitForWebUiReadyAsync(TaskCompletionSource completion)
     {
         var startedAt = Environment.TickCount64;
-        var winner = await Task.WhenAny(completion.Task, Task.Delay(WebUiReadyTimeout));
-        var elapsed = Environment.TickCount64 - startedAt;
-        if (ReferenceEquals(winner, completion.Task) && !completion.Task.IsCanceled)
+        try
         {
-            AppLogger.Information(
+            // WaitAsync 会在等待方完成时取消内部计时器，避免 WhenAny + Task.Delay 留下多余计时器。
+            await completion.Task.WaitAsync(WebUiReadyTimeout);
+        }
+        catch (TimeoutException)
+        {
+            AppLogger.Warning(
                 "MainForm",
-                "ui-ready",
-                $"The configuration UI reported that it is ready after {elapsed} ms.");
+                "ui-ready-timeout",
+                $"The configuration UI did not report readiness within {WebUiReadyTimeout.TotalSeconds:0} s; finishing the startup animation anyway.");
+            return;
+        }
+        catch (OperationCanceledException)
+        {
+            AppLogger.Warning(
+                "MainForm",
+                "ui-ready-canceled",
+                "The wait for the configuration UI readiness was canceled; finishing the startup animation anyway.");
             return;
         }
 
-        AppLogger.Warning(
+        var elapsed = Environment.TickCount64 - startedAt;
+        AppLogger.Information(
             "MainForm",
-            "ui-ready-timeout",
-            $"The configuration UI did not report readiness within {WebUiReadyTimeout.TotalSeconds:0} s; finishing the startup animation anyway.");
+            "ui-ready",
+            $"The configuration UI reported that it is ready after {elapsed} ms.");
     }
 
     private BootSplashForm? ShowBootSplash()
