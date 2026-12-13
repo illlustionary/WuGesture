@@ -274,7 +274,7 @@ function handleKeydown(event: KeyboardEvent) {
   z-index: 40;
   place-items: start center;
   padding: min(12vh, 96px) var(--md-sys-spacing-xl) var(--md-sys-spacing-xl);
-  background: var(--md-sys-color-scrim);
+  background: var(--scrim-subtle);
 }
 
 :deep(.program-picker-dialog) {

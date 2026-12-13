@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildActionKey,
   copyActionCommand,
+  createActionDraft,
   createActionFromCommand,
   isActionCommandEmpty
 } from './gestureActionLibrary'
@@ -95,5 +96,20 @@ describe('createActionFromCommand', () => {
       actionType: 'hotkey',
       keysText: 'Alt + Left'
     })
+  })
+})
+
+describe('createActionDraft', () => {
+  it('返回可直接编辑的空白动作草稿', () => {
+    const draft = createActionDraft()
+
+    expect(draft).toMatchObject({
+      id: '',
+      name: '',
+      actionType: 'hotkey',
+      keysText: '',
+      programArguments: []
+    })
+    expect(isActionCommandEmpty(draft)).toBe(true)
   })
 })

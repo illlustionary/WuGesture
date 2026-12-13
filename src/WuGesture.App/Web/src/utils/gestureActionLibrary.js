@@ -1,4 +1,4 @@
-import { ACTION_TYPES } from '@/constants/gestureEditorOptions'
+import { ACTION_TYPES, OPERATIONS } from '@/constants/gestureEditorOptions'
 import {
   normalizeActionType,
   normalizeAmount,
@@ -112,4 +112,26 @@ export function createActionFromCommand(binding, name, id) {
   const action = { id: id ?? createActionId(), name: String(name ?? '').trim() }
   copyActionCommand(binding, action)
   return action
+}
+
+/**
+ * Empty draft used by the action-library dialog and by the inline “new action” dialog opened from
+ * a gesture or edge binding.
+ */
+export function createActionDraft() {
+  return {
+    id: '',
+    name: '',
+    actionType: ACTION_TYPES.hotkey,
+    keysText: '',
+    windowOperation: OPERATIONS.toggleMaximize,
+    volumeOperation: OPERATIONS.increase,
+    brightnessOperation: OPERATIONS.increase,
+    amount: 5,
+    programPath: '',
+    programArguments: [],
+    programName: '',
+    programIcon: '',
+    programMissing: false
+  }
 }

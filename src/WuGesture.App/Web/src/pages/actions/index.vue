@@ -3,22 +3,22 @@ import { computed, nextTick, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppShell from '@/components/layout/AppShell.vue'
 import ActionCommandLabel from '@/components/gesture/ActionCommandLabel.vue'
+import ActionDialog from '@/components/gesture/ActionDialog.vue'
 import IconActionButton from '@/components/ui/IconActionButton.vue'
 import RulesSection from '@/components/rules/RulesSection.vue'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
 import { useGestureEditorNavigation } from '@/gestureEditor/modules/useGestureEditorNavigation'
-import { ACTION_TYPES, EDGE_TRIGGER_TYPES, OPERATIONS, SCOPE_KINDS } from '@/constants/gestureEditorOptions'
+import { EDGE_TRIGGER_TYPES, SCOPE_KINDS } from '@/constants/gestureEditorOptions'
 import { getEdgeActionKey } from '@/utils/gestureEditorNormalizers'
 import { getEdgeActionLabel } from '@/utils/gestureEditorFormatters'
-import { isActionCommandEmpty } from '@/utils/gestureActionLibrary'
-import ActionDialog from './components/ActionDialog.vue'
+import { isActionCommandEmpty, createActionDraft } from '@/utils/gestureActionLibrary'
 import ActionUsageDialog from './components/ActionUsageDialog.vue'
 
 const editor = useGestureEditorContext()
 const navigation = useGestureEditorNavigation()
 const router = useRouter()
 const dialogOpen = ref(false)
-const draft = reactive(createDraft())
+const draft = reactive(createActionDraft())
 const usageDialogOpen = ref(false)
 const usageAction = ref(null)
 
@@ -46,31 +46,13 @@ const usageItems = computed(() => {
   ]
 })
 
-function createDraft() {
-  return {
-    id: '',
-    name: '',
-    actionType: ACTION_TYPES.hotkey,
-    keysText: '',
-    windowOperation: OPERATIONS.toggleMaximize,
-    volumeOperation: OPERATIONS.increase,
-    brightnessOperation: OPERATIONS.increase,
-    amount: 5,
-    programPath: '',
-    programArguments: [],
-    programName: '',
-    programIcon: '',
-    programMissing: false
-  }
-}
-
 function openCreate() {
-  Object.assign(draft, createDraft())
+  Object.assign(draft, createActionDraft())
   dialogOpen.value = true
 }
 
 function openEdit(action) {
-  Object.assign(draft, createDraft(), action, {
+  Object.assign(draft, createActionDraft(), action, {
     programArguments: [...(action.programArguments ?? [])]
   })
   dialogOpen.value = true

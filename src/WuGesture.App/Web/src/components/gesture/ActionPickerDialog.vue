@@ -38,7 +38,8 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   close: []
-  select: [action: ActionPickerAction | null]
+  select: [action: ActionPickerAction]
+  create: []
 }>()
 
 const RECENT_STORAGE_KEY = 'wugesture.action-picker.recent'
@@ -79,7 +80,7 @@ const groups = computed<PickerGroup[]>(() => {
     key: '__new__',
     action: null,
     title: '＋ 新建动作',
-    detail: '修改名称或命令后保存，会作为新动作加入动作库',
+    detail: '打开新增动作弹窗，保存后自动选中',
     searchText: '新建动作 新动作'
   }
 
@@ -198,7 +199,7 @@ function choose(item: PickerItem) {
   }
 
   if (!item.action) {
-    emit('select', null)
+    emit('create')
     return
   }
 
@@ -383,7 +384,7 @@ function writeRecentIds(ids: string[]) {
 :deep(.action-picker-backdrop) {
   place-items: start center;
   padding: min(12vh, 96px) var(--md-sys-spacing-xl) var(--md-sys-spacing-xl);
-  background: var(--md-sys-color-scrim);
+  background: var(--scrim-subtle);
 }
 
 :deep(.action-picker-dialog) {

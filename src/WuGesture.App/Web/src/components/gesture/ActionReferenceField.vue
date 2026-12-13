@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import GestureRuleField from './rule-dialog/fields/GestureRuleField.vue'
+import ActionCreateDialog from './ActionCreateDialog.vue'
 import ActionPickerDialog from './ActionPickerDialog.vue'
 import { copyActionCommand } from '@/utils/gestureActionLibrary'
 import { getActionLabel } from '@/utils/gestureEditorFormatters'
@@ -36,6 +37,7 @@ const props = withDefaults(
 )
 
 const pickerOpen = ref(false)
+const createOpen = ref(false)
 
 const selectedAction = computed(
   () => props.actions.find(action => action.id === String(props.draft.actionId ?? '')) ?? null
@@ -63,14 +65,17 @@ function closePicker() {
   pickerOpen.value = false
 }
 
-function selectAction(action: ActionLibraryEntry | null) {
+function openCreateDialog() {
   pickerOpen.value = false
+  createOpen.value = true
+}
 
-  if (!action) {
-    props.draft.actionId = ''
-    props.draft.actionDetached = true
-    return
-  }
+function closeCreateDialog() {
+  createOpen.value = false
+}
+
+function selectAction(action: ActionLibraryEntry) {
+  pickerOpen.value = false
 
   props.draft.actionId = action.id
   props.draft.actionDetached = false
@@ -122,7 +127,7 @@ function selectAction(action: ActionLibraryEntry | null) {
       <span
         v-else
         class="action-reference__hint"
-        >选择已有动作可直接复用；保存时会按名称和命令自动加入动作库。</span
+        >选择已有动作可直接复用；点「＋ 新建动作」会打开新增动作弹窗，保存后自动选中。</span
       >
     </GestureRuleField>
 
@@ -133,6 +138,13 @@ function selectAction(action: ActionLibraryEntry | null) {
       :selected-id="String(draft.actionId ?? '')"
       @close="closePicker"
       @select="selectAction"
+      @create="openCreateDialog"
+    />
+
+    <ActionCreateDialog
+      :open="createOpen"
+      :draft="draft"
+      @close="closeCreateDialog"
     />
   </div>
 </template>
