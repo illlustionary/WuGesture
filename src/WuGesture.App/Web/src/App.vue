@@ -3,11 +3,13 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter, RouterView } from 'vue-router'
 import AppSidebar from '@/components/sidebar/AppSidebar.vue'
 import BaseDialog from '@/components/dialog/BaseDialog.vue'
+import ConfirmDialog from '@/components/dialog/ConfirmDialog.vue'
 import HelpDialog from '@/components/dialog/HelpDialog.vue'
 import QuickSearchDialog from '@/components/dialog/QuickSearchDialog.vue'
 import UpdateDialog from '@/components/dialog/UpdateDialog.vue'
 import WelcomeDialog from '@/components/dialog/WelcomeDialog.vue'
 import GestureRuleDialog from '@/components/gesture/GestureRuleDialog.vue'
+import ProgramPickerDialog from '@/components/scope/ProgramPickerDialog.vue'
 import ScopeCreateDialog from '@/components/scope/ScopeCreateDialog.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useAppearanceTheme } from '@/composables/useAppearanceTheme'
@@ -31,9 +33,34 @@ const transitionDirection = ref('right')
 const helpOpen = ref(false)
 const welcomeOpen = ref(false)
 const welcomePrompted = ref(false)
+const existingProgramPickerOpen = ref(false)
 const routeTransitionName = computed(() =>
   transitionDirection.value === 'right' ? 'route-slide-right' : 'route-slide-left'
 )
+
+const existingPrograms = computed(() => editor.state.applications)
+const existingProgramDisabledNames = computed(() =>
+  overlay.applicationPickerTarget === 'program'
+    ? editor.state.applications
+        .filter(application => !String(application.path ?? '').trim())
+        .map(application => application.name)
+    : []
+)
+const hasSelectableExistingPrograms = computed(() =>
+  editor.state.applications.some(
+    application =>
+      application.name && (overlay.applicationPickerTarget !== 'program' || String(application.path ?? '').trim())
+  )
+)
+const pendingActionRemovalMessage = computed(() => {
+  const pending = overlay.pendingActionRemoval
+
+  if (!pending) {
+    return ''
+  }
+
+  return `手势已删除，动作「${pending.actionName || '该动作'}」已没有其它引用，是否一并从动作库删除？`
+})
 
 const {
   categoryDraft,
@@ -90,9 +117,30 @@ function replayWelcome() {
   welcomeOpen.value = true
 }
 
+function closeApplicationPicker() {
+  existingProgramPickerOpen.value = false
+  overlay.closeApplicationPicker()
+}
+
+function openExistingProgramPicker() {
+  existingProgramPickerOpen.value = true
+}
+
+function closeExistingProgramPicker() {
+  existingProgramPickerOpen.value = false
+}
+
+function selectExistingProgram(program) {
+  existingProgramPickerOpen.value = false
+  overlay.selectExistingApplication(program)
+}
+
 // 全局弹窗挂在 App 上，路由切换时不会随页面卸载；侧栏层级高于弹窗遮罩，用户可以在弹窗打开时
 // 切换页面，因此这里在路径变化时统一关闭这些弹窗。更新弹窗属于全局更新流程，不在此处关闭。
 function closeRouteDialogs() {
+  existingProgramPickerOpen.value = false
+  overlay.dismissPendingActionRemoval()
+
   if (overlay.applicationPickerOpen) {
     overlay.closeApplicationPicker()
   }
@@ -184,7 +232,7 @@ watch(
       :show-close="true"
       :show-actions="false"
       backdrop-class="application-picker-backdrop"
-      @close="overlay.closeApplicationPicker()"
+      @close="closeApplicationPicker"
     >
       <div class="picker-options">
         <button
@@ -219,8 +267,50 @@ watch(
             <span>使用文件资源管理器选择</span>
           </span>
         </button>
+
+        <button
+          v-if="hasSelectableExistingPrograms"
+          type="button"
+          class="picker-option picker-option--nav"
+          @click="openExistingProgramPicker"
+        >
+          <AppIcon
+            name="app-window"
+            class="picker-option__icon"
+            aria-hidden="true"
+          />
+          <span class="picker-option__text">
+            <strong>选择已有程序</strong>
+            <span>从已添加的程序中快速选择</span>
+          </span>
+          <AppIcon
+            name="chevron-right"
+            class="picker-option__chevron"
+            aria-hidden="true"
+          />
+        </button>
       </div>
     </BaseDialog>
+
+    <ProgramPickerDialog
+      :open="existingProgramPickerOpen"
+      :programs="existingPrograms"
+      :disabled-names="existingProgramDisabledNames"
+      :disabled-label="overlay.applicationPickerTarget === 'program' ? '缺少路径' : '已添加'"
+      @close="closeExistingProgramPicker"
+      @select="selectExistingProgram"
+    />
+
+    <ConfirmDialog
+      :open="Boolean(overlay.pendingActionRemoval)"
+      title="从动作库删除动作？"
+      :message="pendingActionRemovalMessage"
+      confirm-text="删除动作"
+      cancel-text="保留"
+      tone="danger"
+      @close="overlay.dismissPendingActionRemoval"
+      @confirm="overlay.confirmPendingActionRemoval"
+    />
 
     <WelcomeDialog
       :open="welcomeOpen"
@@ -435,6 +525,14 @@ watch(
     color: var(--md-sys-color-on-surface-variant);
     font-size: var(--md-sys-typescale-body-medium-size);
     line-height: var(--md-sys-typescale-body-medium-line-height);
+  }
+
+  &__chevron {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    margin-left: auto;
+    color: var(--md-sys-color-on-surface-variant);
   }
 }
 

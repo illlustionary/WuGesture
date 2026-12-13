@@ -192,10 +192,26 @@ export function useGestureRuleEditor({
       return
     }
 
+    const removedRule = state.rules.find(rule => rule.id === id)
     state.rules = state.rules.filter(rule => rule.id !== id)
     ensureSelection(SCOPE_KINDS.category)
     ensureSelection(SCOPE_KINDS.app)
     scheduleSaveRules()
+
+    // 删掉最后一条引用后，动作库里的条目就成了孤立项，交给用户确认是否一并清理。
+    state.pendingActionRemoval = null
+    const actionId = String(removedRule?.actionId ?? '').trim()
+    if (!actionId || actionLibrary.getUsageCount(actionId) > 0) {
+      return
+    }
+
+    const action = actionLibrary.getAction(actionId)
+    if (action) {
+      state.pendingActionRemoval = {
+        actionId,
+        actionName: String(action.name ?? '').trim() || getActionLabel(action, state.keyDisplayNames ?? {})
+      }
+    }
   }
 
   function updateRuleActionName(rule, actionName) {

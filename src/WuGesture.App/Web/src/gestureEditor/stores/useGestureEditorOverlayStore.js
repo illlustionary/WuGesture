@@ -14,11 +14,14 @@ export function useGestureEditorOverlayStore() {
     gestureEditorOpen: computed(() => editor.state.gestureEditorOpen),
     gestureRecognitionMessage: computed(() => editor.state.gestureRecognitionMessage),
     gestureRecordingActive: computed(() => editor.state.gestureRecordingActive),
+    pendingActionRemoval: computed(() => editor.state.pendingActionRemoval),
     brightnessOperations: BRIGHTNESS_OPERATIONS,
     volumeOperations: VOLUME_OPERATIONS,
     windowOperations: WINDOW_OPERATIONS,
     closeApplicationPicker: editor.closeApplicationPicker,
     closeGestureEditor: editor.closeGestureEditor,
+    confirmPendingActionRemoval: editor.confirmPendingActionRemoval,
+    dismissPendingActionRemoval: editor.dismissPendingActionRemoval,
     getGestureMnemonic,
     isRecordingHotkey: editor.isRecordingHotkey,
     openApplicationFolder: editor.openApplicationFolder,
@@ -26,6 +29,7 @@ export function useGestureEditorOverlayStore() {
     persistGestureEditor: editor.persistGestureEditor,
     pickApplicationWindow: editor.pickApplicationWindow,
     selectApplication: editor.selectApplication,
+    selectExistingApplication: editor.selectExistingApplication,
     startGestureRecording: editor.startGestureRecording,
     startRecording: editor.startRecording
   })

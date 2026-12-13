@@ -65,6 +65,7 @@ const state = reactive({
   applicationPickerCategory: '',
   applicationPickerScopeKind: '',
   applicationPickerTarget: 'scope',
+  pendingActionRemoval: null,
   recordingHotkeyTarget: null,
   recordingHotkeyRequestId: '',
   gestureEditorOpen: false,
@@ -335,7 +336,11 @@ export function useGestureEditorContext() {
     closeApplicationPicker,
     openExcludedApplicationPicker,
     selectApplication,
+    selectExistingApplication,
     pickApplicationWindow,
+    pendingActionRemoval: computed(() => state.pendingActionRemoval),
+    confirmPendingActionRemoval,
+    dismissPendingActionRemoval,
     saveRules,
     reloadRules,
     resetRules,
@@ -589,14 +594,34 @@ function addSelectedApplication(message) {
   const application = applicationPicker.takeSelectedApplication(message)
   const selection = applicationPickerContext
   applicationPickerContext = null
+  const targetDraft = edgeProgramDraft
+  edgeProgramDraft = null
+  commitSelectedApplication(application, selection, targetDraft)
+}
+
+/**
+ * 复用应用选择弹窗的第三个入口：直接选择动作库/侧栏里已经添加过的程序，不再经过宿主文件选择器。
+ */
+function selectExistingApplication(application) {
+  const selection = applicationPickerContext
+  applicationPickerContext = null
+  const targetDraft = edgeProgramDraft
+  edgeProgramDraft = null
+
   if (!application || !selection) {
-    edgeProgramDraft = null
+    return
+  }
+
+  commitSelectedApplication(application, selection, targetDraft)
+  applicationPicker.close()
+}
+
+function commitSelectedApplication(application, selection, targetDraft = null) {
+  if (!application || !selection) {
     return
   }
 
   if (selection.target === 'program') {
-    const targetDraft = edgeProgramDraft
-    edgeProgramDraft = null
     if (targetDraft) {
       targetDraft.programPath = application.path
       targetDraft.programName = application.displayName
@@ -636,6 +661,26 @@ function addSelectedApplication(message) {
 
   notifications.show('已添加文件或程序。', 'success')
   scheduleSaveRules()
+}
+
+function confirmPendingActionRemoval() {
+  const pending = state.pendingActionRemoval
+  state.pendingActionRemoval = null
+
+  if (!pending) {
+    return
+  }
+
+  if (removeAction(pending.actionId)) {
+    setMessage('已从动作库删除动作。', 'success')
+    return
+  }
+
+  setMessage('动作仍被其它位置引用，已保留。', 'error')
+}
+
+function dismissPendingActionRemoval() {
+  state.pendingActionRemoval = null
 }
 
 function addExcludedApplication(message) {

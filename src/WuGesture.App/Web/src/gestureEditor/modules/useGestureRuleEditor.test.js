@@ -2,9 +2,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { createEmptyGestureDraft } from '@/utils/gestureEditorViewModels'
 import { useGestureRuleEditor } from './useGestureRuleEditor'
 
-function createHarness({ rules = [], draft = {} } = {}) {
+function createHarness({ rules = [], draft = {}, actions = [], usageCount = 0 } = {}) {
   const state = {
     rules,
+    pendingActionRemoval: null,
     gestureEditorMode: 'add',
     gestureEditorRuleId: null,
     gestureEditorScopeKind: 'global',
@@ -29,7 +30,9 @@ function createHarness({ rules = [], draft = {} } = {}) {
 
   const editor = useGestureRuleEditor({
     actionLibrary: {
-      resolveActionForBinding: vi.fn(() => '')
+      resolveActionForBinding: vi.fn(() => ''),
+      getAction: vi.fn(actionId => actions.find(action => action.id === actionId) ?? null),
+      getUsageCount: vi.fn(() => usageCount)
     },
     state,
     activeScope: { value: 'global' },
@@ -106,5 +109,46 @@ describe('useGestureRuleEditor 重复手势判断', () => {
     })
 
     expect(editor.saveGestureEditor()).toBe(false)
+  })
+})
+
+describe('useGestureRuleEditor 删除规则后的动作清理', () => {
+  const action = { id: 'action-1', name: '复制', actionType: 'hotkey', keysText: 'Control + C' }
+
+  it('删除最后一条引用时提示清理动作库条目', () => {
+    const { state, editor } = createHarness({
+      rules: [rule({ id: 'first', actionId: 'action-1' }), rule({ id: 'second', patternText: 'Down' })],
+      actions: [action],
+      usageCount: 0
+    })
+
+    editor.removeRule('first')
+
+    expect(state.rules).toHaveLength(1)
+    expect(state.pendingActionRemoval).toEqual({ actionId: 'action-1', actionName: '复制' })
+  })
+
+  it('动作仍被其它位置引用时不提示', () => {
+    const { state, editor } = createHarness({
+      rules: [rule({ id: 'first', actionId: 'action-1' }), rule({ id: 'second', patternText: 'Down' })],
+      actions: [action],
+      usageCount: 1
+    })
+
+    editor.removeRule('first')
+
+    expect(state.pendingActionRemoval).toBeNull()
+  })
+
+  it('规则没有引用动作时不提示', () => {
+    const { state, editor } = createHarness({
+      rules: [rule({ id: 'first' }), rule({ id: 'second', patternText: 'Down' })],
+      actions: [action],
+      usageCount: 0
+    })
+
+    editor.removeRule('first')
+
+    expect(state.pendingActionRemoval).toBeNull()
   })
 })
