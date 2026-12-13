@@ -9,6 +9,7 @@ import {
   OPERATIONS,
   UPDATE_SOURCES,
   WINDOW_TARGET_MODES,
+  WEB_VIEW_RELEASE_MODES,
   WHEEL_DIRECTIONS
 } from './gestureEditorOptions'
 
@@ -85,6 +86,8 @@ export const DEFAULT_UI_SETTINGS = {
     edgeScrollHintEnabled: true,
     closeButtonBehavior: CLOSE_BUTTON_BEHAVIORS.minimizeToTray,
     targetWindowMode: WINDOW_TARGET_MODES.startWindow,
+    webViewRelease: WEB_VIEW_RELEASE_MODES.immediate,
+    webViewReleaseMinutes: 5,
     excludedApplications: []
   },
   webDav: {

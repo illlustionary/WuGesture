@@ -89,7 +89,7 @@ function emitRename(rule: RuleRow, event: Event) {
         >
           <input
             :value="rule.actionName"
-            class="gesture-table__cell gesture-table__cell--name"
+            class="gesture-table__cell--name inline-name-field"
             placeholder="名称"
             spellcheck="false"
             @blur="emitRename(rule, $event)"
@@ -274,26 +274,7 @@ function emitRename(rule: RuleRow, event: Event) {
   }
 
   &__cell--name {
-    padding-inline: var(--md-sys-spacing-md);
-    border: 1px solid transparent;
-    color: var(--md-sys-color-on-surface);
-    text-align: left;
-    font-weight: var(--md-sys-typescale-label-large-weight);
-    transition:
-      border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-      box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-      background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
-
-    &:hover {
-      background: var(--md-sys-color-surface-container-highest);
-    }
-
-    &:focus {
-      outline: none;
-      border-color: transparent;
-      background: var(--md-sys-color-surface-container-highest);
-      box-shadow: inset 0 -2px 0 0 var(--md-sys-color-primary);
-    }
+    width: 100%;
   }
 
   :deep(.gesture-table__remove) {

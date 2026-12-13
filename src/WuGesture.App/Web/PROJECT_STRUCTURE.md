@@ -24,7 +24,7 @@ src\WuGesture.App\Web
 
 根目录重要文件：
 
-- `index.html`：Vite 入口 HTML，页面标题为 `WuGesture`。
+- `index.html`：Vite 入口 HTML，页面标题为 `WuGesture`。`#app` 内内联首屏骨架屏（侧栏、标题和列表占位，呼吸动画并遵循 `prefers-reduced-motion`），因为 WebView2 重建时真正的白屏发生在 HTML 已解析、`main.js` 尚未执行完的阶段；Vue 挂载会整体替换 `#app`，骨架随之消失。
 - `package.json`：前端工程依赖与脚本；`format` 和 `format:check` 使用本地 Prettier 按仓库根目录的 `.prettierrc.json` 格式化或校验前端源码，`test` 使用 Vitest 运行前端单元测试，`typecheck` 先用 `vue-tsc --noEmit` 检查 `.ts` / `.d.ts` / `.vue`，再用 `vue-tsc -p tsconfig.checkjs.json --noEmit` 检查 `src\constants` 与 `src\utils` 的 `.js`。
 - `pnpm-lock.yaml`：锁定依赖树。
 - `pnpm-workspace.yaml`：工作区配置，并放行 `@parcel/watcher` 的本地构建脚本，避免非交互环境下依赖安装中断。
@@ -64,12 +64,12 @@ src
 - `src\router\routes\edgeRoutes.js`：触发角、摩擦边、边缘滚动和边缘点击子路由。
 - `src\router\routes\settingsRoutes.js`：各设置项子路由。
 - `src\env.d.ts`：Vite 客户端类型引用与 `*.svg`、`*.svg?component` 模块声明；后续 TypeScript 文件可直接导入 SVG，无需重复声明。
-- `src\App.vue`：侧栏/页面工作区、路由切换过渡和全局弹窗挂载；窗口标题栏由桌面宿主在 WebView 上方自绘（不进入前端页面），分类/程序侧栏操作和主题状态由组合式函数协调。首次启动引导只在 `state.hostConfigLoaded` 为 true 且 `uiSettings.onboarding.welcomeCompleted` 为 false 时自动弹出，每个会话最多一次，浏览器预览不触发；帮助弹窗由侧栏底部「?」打开。全局弹窗不会随页面卸载，因此 `App.vue` 在路由路径变化时统一关闭应用选择器（含嵌套的已有程序选择器）、手势规则编辑器、快速搜索、帮助弹窗和分类/程序新增重命名弹窗，避免切换页面后残留；删除手势后触发的“是否从动作库删除”确认框也会随路由切换关闭；欢迎引导和更新弹窗属于全局流程，不受路由切换影响；恢复默认设置的确认弹窗属于设置页，随页面卸载自动关闭。
+- `src\App.vue`：侧栏/页面工作区、路由切换过渡和全局弹窗挂载；窗口标题栏由桌面宿主在 WebView 上方自绘（不进入前端页面），分类/程序侧栏操作和主题状态由组合式函数协调。首次启动引导只在 `state.hostConfigLoaded` 为 true 且 `uiSettings.onboarding.welcomeCompleted` 为 false 时自动弹出，每个会话最多一次，浏览器预览不触发；帮助弹窗由侧栏底部「?」打开。全局弹窗不会随页面卸载，因此 `App.vue` 在路由路径变化时统一关闭应用选择器（含嵌套的已有程序选择器）、手势规则编辑器、快速搜索、帮助弹窗和分类/程序新增弹窗，避免切换页面后残留；分类/程序的重命名弹窗不随路由变化关闭（双击侧栏条目本身可能顺带触发一次导航，关闭会让刚打开的弹窗一闪而过），只由弹窗自己的取消/确认关闭；删除手势后触发的“是否从动作库删除”确认框也会随路由切换关闭；欢迎引导和更新弹窗属于全局流程，不受路由切换影响；恢复默认设置的确认弹窗属于设置页，随页面卸载自动关闭。
 - `src\icons\appIcons.js`：本地 SVG 图标的唯一显式注册表；使用文件名作为图标名称，供 `AppIcon` 和业务组件按名称查找。
 - `src\styles.scss`：全局样式入口，只负责按顺序 `@use` 令牌层、基础样式、共用组件类和 Toast 覆盖；新增样式不要直接追加到这个文件。
 - `src\styles\tokens\`：MD3 设计令牌层，按 `_color`、`_typescale`、`_shape`、`_spacing`、`_elevation`、`_motion`、`_state`、`_aliases` 拆分。`_color` 的浅色/深色角色值由 `@material/material-color-utilities` 0.4.0 以 seed `#529EF1` / Tonal Spot 生成，作为首屏兜底；运行时由 `<style id="md-scheme">` 覆盖。`_motion` 提供 standard / emphasized 两族缓动和 short / medium / long 三档时长，并在 `prefers-reduced-motion: reduce` 下把三档时长归零，因此组件过渡必须引用令牌而不是写死毫秒。`_aliases.scss` 把 `--bg`、`--panel`、`--accent` 等旧变量映射到新令牌，保证存量组件零改动。
 - `src\styles\_base.scss`：reset、`:focus-visible` 焦点环、6px 细滚动条、原生输入框/滑块/取色器样式；原生文本/颜色输入使用 `outline` 描边而不是低对比的 `outlineVariant`。
-- `src\styles\_components.scss`：存量页面共用的容器与按钮类。`.section-card` / `.list-stack` 为 Filled Card（12 圆角、`surfaceContainerLow`、1px 描边、无阴影），`.page-stack` 与相邻卡片改用 16 间距；`.section-title` / `.section-actions` 统一分组标题与操作区；`.primary-button` / `.secondary-button` / `.ghost-button` / `.danger-button` / `.keycap` / `.icon-button` / 弹窗外壳和空状态样式均已映射到 MD3。
+- `src\styles\_components.scss`：存量页面共用的容器与按钮类。`.section-card` / `.list-stack` 为 Filled Card（12 圆角、`surfaceContainerLow`、1px 描边、无阴影），`.page-stack` 与相邻卡片改用 16 间距；`.section-title` / `.section-actions` 统一分组标题与操作区；`.primary-button` / `.secondary-button` / `.ghost-button` / `.danger-button` / `.keycap` / `.icon-button` / 弹窗外壳和空状态样式均已映射到 MD3。`.inline-name-field` 是列表内可编辑名称输入框的统一视觉（透明底、悬停填充 `surfaceContainerHighest`、聚焦时底部 2px 主色下划线），手势规则表和动作库共用，组件只保留列宽差异。
 - `src\styles\_toast.scss`：把 `vue-toastification` 统一成 MD3 Snackbar：`inverseSurface` 背景、4 圆角、48 最小高度，各类型只给图标着色。图标使用 `success-container` / `warning-container` / `error-container` 而不是 `success` / `warning` / `error` 本体色，因为 Snackbar 背景是 `inverseSurface`（浅色主题为深底、深色主题为浅底），本体色在两种模式下只有约 1.3–2.0:1，容器色可稳定保持 7:1 以上。
 - `src\theme\tokens.ts`：颜色角色、Typescale、形状、间距和动效的类型契约，以及 `colorVar()` 等引用工具；新增令牌时必须与 SCSS 同步。
 - `src\theme\palettes.ts`：8 套预设 seed 色板（蓝/青/绿/紫/粉/橙/红/灰）与默认色 `#529EF1`；保存色值而非索引。
@@ -119,12 +119,12 @@ SVG 按使用位置分目录：
 src\components
 ```
 
-- `sidebar\`：MD3 Navigation Drawer 壳和固定导航、分类、程序、边缘操作、设置、关于&更新及底部区域组件；一级项 48 高、full 圆角，激活态为 `secondaryContainer` 胶囊，子项 40 高。
+- `sidebar\`：MD3 Navigation Drawer 壳和固定导航、分类、程序、边缘操作、设置、关于&更新及底部区域组件；一级项 48 高、full 圆角，激活态为 `secondaryContainer` 胶囊，子项 40 高。分类和程序子项支持双击打开重命名弹窗，名称链接带 `title="双击重命名"` 提示；双击不再调用 `selectScope` 额外切换作用域，重命名弹窗也不会被链接点击引起的路由变化关掉，因此点到未选中的条目也能直接改名。
 - `layout\`：`AppShell.vue` 页面布局壳（56 高页面头 + 标题/描述 + `actions` 插槽 + 24 内边距内容网格）和 `NestedRouteView.vue` 嵌套路由承载组件；页面通过 `title` / `description` 传入页面头内容，不再自己渲染标题。
-- `dialog\`：`BaseDialog.vue`、`ConfirmDialog.vue`、`QuickSearchDialog.vue`、`UpdateDialog.vue`、`WelcomeDialog.vue` 和 `HelpDialog.vue` 等共享对话框；`BaseDialog` 统一为 28 圆角、24 内边距、`surfaceContainerHigh` 面板，标题 22/28，默认操作区使用 `AppButton`，并保留遮罩关闭、可选右上关闭按钮和关闭动画；面板本身不滚动，正文区独立滚动并由底栏固定按钮，保证矮视口（150% DPI / 720p）下操作始终可达。打开时记录并接管焦点（首个可聚焦元素、Tab 循环、嵌套时只有最上层拦截），关闭后把焦点还给触发元素。嵌套弹窗（动作选择器、新建动作弹窗、已有程序选择器）的遮罩统一使用 `--scrim-subtle`，叠在父弹窗遮罩上逐层加深，不再整页全黑；顶层 `QuickSearchDialog` 保留自己的纯黑遮罩。`QuickSearchDialog` 支持方向键在结果间移动、Enter 选中，并用 combobox/listbox 语义播报当前项；自动保存或即时选择类弹层可复用外壳并关闭默认操作区；`UpdateDialog` 展示版本差异、发行说明、下载进度和失败后的重试/发布页入口，下载中禁止遮罩关闭；`WelcomeDialog` 是首次启动的四屏欢迎引导（手势、鼠标键修饰、作用域、反馈），`HelpDialog` 收拢快速上手、手势玩法、规则生效顺序、边缘操作和常见问题，并提供「重新观看引导」和文档外链。
+- `dialog\`：`BaseDialog.vue`、`ConfirmDialog.vue`、`QuickSearchDialog.vue`、`UpdateDialog.vue`、`WelcomeDialog.vue` 和 `HelpDialog.vue` 等共享对话框；`BaseDialog` 统一为 28 圆角、24 内边距、`surfaceContainerHigh` 面板，标题 22/28，默认操作区使用 `AppButton`，并保留遮罩关闭、可选右上关闭按钮和关闭动画；面板本身不滚动，正文区独立滚动并由底栏固定按钮，保证矮视口（150% DPI / 720p）下操作始终可达。打开时记录并接管焦点（首个可聚焦元素、Tab 循环、嵌套时只有最上层拦截），关闭后把焦点还给触发元素。嵌套弹窗（动作选择器、新建动作弹窗、已有程序选择器）的遮罩统一使用 `--scrim-subtle`，叠在父弹窗遮罩上逐层加深，不再整页全黑；顶层 `QuickSearchDialog` 保留自己的纯黑遮罩。`QuickSearchDialog` 支持方向键在结果间移动、Enter 选中，并用 combobox/listbox 语义播报当前项；自动保存或即时选择类弹层可复用外壳并关闭默认操作区；`UpdateDialog` 展示版本差异、发行说明、下载进度和失败后的重试/发布页入口，下载中禁止遮罩关闭；`WelcomeDialog` 是首次启动的四屏欢迎引导（手势、鼠标键修饰、作用域、反馈），`HelpDialog` 收拢快速上手、手势玩法、规则生效顺序、边缘操作和常见问题（含“侧栏分类和程序条目支持双击改名”的说明），并提供「重新观看引导」和文档外链。
 - `form\`：`BaseInput.vue`、`BaseRange.vue`、`CustomSelect.vue`、`SearchField.vue` 和 `ToggleCheckbox.vue` 等共享表单控件；`BaseInput` / `BaseRange` 统一原生输入控件的 `v-model` 事件、宽度约束和滑块进度填充，页面只保留各自的配置约束与保存时机。`SearchField` 是列表标题旁的搜索入口：默认只显示搜索图标，悬浮、聚焦或已有内容时展开为 40 高胶囊输入框，带清空按钮并支持 `v-model`、Esc 清空失焦。
 - `ui\`：`AppIcon.vue`、`HoverBubble.vue` 和 `IconActionButton.vue` 等基础 UI 控件。`AppIcon` 接受 `name`（图标注册表中的键）和 `size`（默认 20），统一输出 `width`/`height` 并默认 `aria-hidden="true"`，装饰性图标不再需要调用方手写属性；尺寸仍可由外层 CSS 覆盖。自定义交互控件保持键盘等价：`CustomSelect` 的焦点固定在触发按钮、选项移出 Tab 序列；`EdgeActionCard` 支持 Enter/Space；主题页与预设色板的 `role="radiogroup"` 使用 roving tabindex + 方向键/Home/End。
-- `gesture\`：`GestureRuleDialog.vue`、`GestureRuleList.vue` 以及 `gesture\rule-dialog\fields\` 下的规则字段组件；`GestureRuleDialog.vue` 只负责名称、手势录制和「执行动作」引用，不再内嵌命令类型/快捷键/窗口/音量/亮度/程序参数编辑区，命令统一在动作库页或内嵌新增动作弹窗中编辑；`GestureRuleList.vue` 按 MD3 List 排版（表头 40 高 / 12/16 500，行 56 高，hover 状态层，删除按钮常显），依次渲染触发键、`+ 修饰键`、方向箭头与「滚轮」上下修饰；方向箭头和滚轮片段的旋转角度统一取自 `utils\gestureDirectionSegments.ts`，避免列表与搜索入口再次出现左右颠倒；内容区窄于 650px（侧栏展开 + 125%/150% DPI）时表格横向滚动，操作列不再被裁掉。`GestureRuleGestureField.vue` 负责方向手势录制，整行是一个和快捷键字段一致的文本式录制控件（左侧图标 + 「点击录制手势 / 录制中... / 右键 ↑ ←」纯文本），另外提供滚轮修饰和触发方式控件。规则字段统一使用 `label-large` 标签、48 高控件容器、`surfaceContainer` 底、`outline` 描边和 `tertiaryContainer` 录制态。`ActionCommandLabel.vue` 是规则列表与动作库共用的命令列渲染（窗口动作使用键帽，快捷键使用 `HotkeyHint` 键帽，音量/亮度/程序显示命令摘要）。`ActionReferenceField.vue` 是手势和边缘弹窗的「执行动作」入口：显示当前引用或“添加动作”，点击打开 `ActionPickerDialog.vue` 命令面板（搜索聚焦、首项固定“＋ 新建动作”、最近使用/全部动作分组，选择后复制动作命令）；选择“＋ 新建动作”不再解除引用，而是打开 `ActionCreateDialog.vue` 内嵌 `ActionDialog.vue` 完成新增，保存后自动写回当前手势/边缘草稿并选中新动作，取消则原样返回，不需要跳转动作库页。`ActionDialog.vue` 同时供动作库页和这个内嵌入口复用。`ActionPickerDialog.vue` 的最近使用记录保存在浏览器 `localStorage`，只影响展示。`HotkeyHint.vue` 负责把原始键名格式化成可读文本或键帽，并用 `HoverBubble` 提供悬停预览；`emptyText` 用于空状态，`disabled` 用于录制中不弹提示。
+- `gesture\`：`GestureRuleDialog.vue`、`GestureRuleList.vue` 以及 `gesture\rule-dialog\fields\` 下的规则字段组件；`GestureRuleDialog.vue` 只负责名称、手势录制和「执行动作」引用，不再内嵌命令类型/快捷键/窗口/音量/亮度/程序参数编辑区，命令统一在动作库页或内嵌新增动作弹窗中编辑；`GestureRuleList.vue` 按 MD3 List 排版（表头 40 高 / 12/16 500，行 56 高，hover 状态层，删除按钮常显），名称列复用全局 `.inline-name-field`，依次渲染触发键、`+ 修饰键`、方向箭头与「滚轮」上下修饰；方向箭头和滚轮片段的旋转角度统一取自 `utils\gestureDirectionSegments.ts`，避免列表与搜索入口再次出现左右颠倒；内容区窄于 650px（侧栏展开 + 125%/150% DPI）时表格横向滚动，操作列不再被裁掉。`GestureRuleGestureField.vue` 负责方向手势录制，整行是一个和快捷键字段一致的文本式录制控件（左侧图标 + 「点击录制手势 / 录制中... / 右键 ↑ ←」纯文本），另外提供滚轮修饰和触发方式控件。规则字段统一使用 `label-large` 标签、48 高控件容器、`surfaceContainer` 底、`outline` 描边和 `tertiaryContainer` 录制态。`ActionCommandLabel.vue` 是规则列表与动作库共用的命令列渲染（窗口动作使用键帽，快捷键使用 `HotkeyHint` 键帽，音量/亮度/程序显示命令摘要）。`ActionReferenceField.vue` 是手势和边缘弹窗的「执行动作」入口：显示当前引用或“添加动作”，点击打开 `ActionPickerDialog.vue` 命令面板（搜索聚焦、首项固定“＋ 新建动作”、最近使用/全部动作分组，选择后复制动作命令）；选择“＋ 新建动作”不再解除引用，而是打开 `ActionCreateDialog.vue` 内嵌 `ActionDialog.vue` 完成新增，保存后自动写回当前手势/边缘草稿并选中新动作，取消则原样返回，不需要跳转动作库页。`ActionDialog.vue` 同时供动作库页和这个内嵌入口复用。`ActionPickerDialog.vue` 的最近使用记录保存在浏览器 `localStorage`，只影响展示。`HotkeyHint.vue` 负责把原始键名格式化成可读文本或键帽，并用 `HoverBubble` 提供悬停预览；`emptyText` 用于空状态，`disabled` 用于录制中不弹提示。
 - `scope\`：`ScopeCreateDialog.vue`、`ScopePriorityNotice.vue`、`ProgramPickerDialog.vue` 和 `ApplicationListItem.vue` 等作用域配置共享组件；`ProgramPickerDialog.vue` 是应用选择弹窗的二级面板，搜索并复用配置里已添加的程序（展示图标、显示名和路径，选择程序动作时缺少路径的条目会禁用），样式与动作选择器一致；程序项仅路径文本可点击以打开所在文件夹，并以可选操作区支持分类页的移除按钮。
 - `rules\RulesSection.vue`：规则页右侧复用区块，统一标题、说明、操作区和内容面板。
 
@@ -180,7 +180,7 @@ src\gestureEditor
 src\constants
 ```
 
-- `gestureEditorOptions.js`：手势编辑器使用的契约常量和 UI 选项，包括 scope、触发键、修饰键、滚轮修饰（无/上/下）、触发方式（连续/单次）、动作类型、操作名、边缘触发（触发角/摩擦边/边缘滚动/边缘点击）、边缘点击鼠标键、关闭行为、启动模式（`normal` / `admin` / `skip-uac`）、更新源、WebView 消息类型、方向符号和选项 label。动作类型选项分层：`ACTION_TYPE_OPTIONS` 只供手势规则使用；边缘操作使用独立基类 `EDGE_ACTION_TYPE_OPTIONS_BASE`，触发角、摩擦边、边缘滚动和边缘点击分别通过 `EDGE_CORNER_ACTION_TYPE_OPTIONS`、`EDGE_FRICTION_ACTION_TYPE_OPTIONS`、`EDGE_SCROLL_ACTION_TYPE_OPTIONS`、`EDGE_CLICK_ACTION_TYPE_OPTIONS` 直接继承基类，因此四类边缘操作都支持快捷键、窗口、音量、亮度和打开文件/程序，后续可各自追加专属动作；弹窗统一通过 `getEdgeActionTypeOptions(triggerType)` 取选项。
+- `gestureEditorOptions.js`：手势编辑器使用的契约常量和 UI 选项，包括 scope、触发键、修饰键、滚轮修饰（无/上/下）、触发方式（连续/单次）、动作类型、操作名、边缘触发（触发角/摩擦边/边缘滚动/边缘点击）、边缘点击鼠标键、关闭行为、启动模式（`normal` / `admin` / `skip-uac`）、托盘隐藏后的配置界面释放策略（`immediate` / `5m` / `10m` / `30m` / `custom` / `never` 及对应选项）、更新源、WebView 消息类型、方向符号和选项 label。动作类型选项分层：`ACTION_TYPE_OPTIONS` 只供手势规则使用；边缘操作使用独立基类 `EDGE_ACTION_TYPE_OPTIONS_BASE`，触发角、摩擦边、边缘滚动和边缘点击分别通过 `EDGE_CORNER_ACTION_TYPE_OPTIONS`、`EDGE_FRICTION_ACTION_TYPE_OPTIONS`、`EDGE_SCROLL_ACTION_TYPE_OPTIONS`、`EDGE_CLICK_ACTION_TYPE_OPTIONS` 直接继承基类，因此四类边缘操作都支持快捷键、窗口、音量、亮度和打开文件/程序，后续可各自追加专属动作；弹窗统一通过 `getEdgeActionTypeOptions(triggerType)` 取选项。
 - `gestureEditorUiDefaults.js`：UI 设置和边缘操作的前端默认模板；不包含手势、分类或具体程序示例。
 - `gestureEditorBrowserPreviewData.js`：仅供未连接桌面宿主时的浏览器预览使用，提供示例全局/分类规则和程序。
 - `gestureEditorLimits.js`：手势编辑器输入限制常量，供表单控件和归一化逻辑共用。
@@ -193,7 +193,7 @@ src\constants
 src\utils
 ```
 
-- `gestureEditorNormalizers.js`：规则 scope、手势文本、快捷键、动作类型、边缘操作（含动作名称、提示三态、边缘点击鼠标键与程序路径/参数）和 UI 设置的解析与归一化工具；同目录的 `gestureEditorNormalizers.test.js` 用 Vitest 覆盖这些纯函数。
+- `gestureEditorNormalizers.js`：规则 scope、手势文本、快捷键、动作类型、边缘操作（含动作名称、提示三态、边缘点击鼠标键与程序路径/参数）和 UI 设置的解析与归一化工具，其中应用行为的释放策略未知值回退 `immediate`、自定义分钟数夹到 1–1440；同目录的 `gestureEditorNormalizers.test.js` 用 Vitest 覆盖这些纯函数。
 - `gestureEditorFormatters.js`：手势助记符（触发键 + 修饰键 + 方向路径 + 滚轮上/下修饰）、动作展示文案和边缘操作展示文案（触发位置与边缘点击左/中/右键）；快捷键文案通过 `hotkeyFormatter` 的可读键名输出。
 - `hotkeyFormatter.ts`：把配置里的原始虚拟键名按宿主下发的 `keyDisplayNames` 转成可读文本；`splitHotkeyKeys` 先按 `+` 拆分再映射，避免 `OemPlus` 映射成 `+` 后再次被拆分；格式化和键帽列表共用 `getHotkeyKeyList` / `formatHotkeyKeysText`，`hotkeyFormatter.test.ts` 覆盖拆分、映射、空输入和未知键回退。
 - `gestureDirectionSegments.ts`：规则列表方向箭头和滚轮修饰片段的唯一来源；`GESTURE_DIRECTION_DETAILS` 以 `arrow.svg` 的向上为 0°，记录八个方向与滚轮上/下的旋转角度，`buildGestureSegments` 负责拆分手势文本并追加滚轮片段，`gestureDirectionSegments.test.ts` 覆盖八个方向和滚轮上下。
@@ -215,10 +215,10 @@ src\pages
 
 - `global\index.vue`：全局规则页，单列表布局直接编辑全局规则表。
 - `category\index.vue`：分类规则子页，通过 `/category/:name` 显示当前分类关联的应用程序和手势列表；分类列表由全局多级侧栏提供。
-  - `category\composables\useCategoryPage.js`：分类页私有弹窗草稿、分类新增/重命名/删除编排和分类图标选择。
+  - `category\composables\useCategoryPage.js`：分类页私有弹窗草稿、分类新增/重命名/删除编排和分类图标选择。双击侧栏分类只打开重命名弹窗（不调用 `selectScope`），确认时用 `renameSelectedScope(kind, nextName, sourceName)` 按记录的源名称改名，因此未选中的分类也能安全重命名。
 - `app\index.vue`：程序规则子页，通过 `/app/:name` 显示当前程序信息、分类优先级和手势列表；程序列表由全局多级侧栏提供。
-  - `app\composables\useAppPage.js`：程序页私有重命名弹窗、删除编排和程序图标 fallback 文本。
-- `actions\index.vue`：动作库页，列出全部可复用动作，命令列复用规则列表的键帽渲染，引用数可点击查看；支持行内改名、通过共享的 `components\gesture\ActionDialog.vue` 新增/编辑和删除（仍被引用时阻止删除）。
+  - `app\composables\useAppPage.js`：程序页私有重命名弹窗、删除编排和程序图标 fallback 文本；双击侧栏程序同样只打开重命名弹窗，确认时按名称重命名而不切换作用域。
+- `actions\index.vue`：动作库页，列出全部可复用动作，命令列复用规则列表的键帽渲染，引用数可点击查看；名称列复用全局 `.inline-name-field`（只保留 220px 列宽上限，与手势列表视觉一致），支持行内改名、通过共享的 `components\gesture\ActionDialog.vue` 新增/编辑和删除（仍被引用时阻止删除）。
   - `actions\components\ActionUsageDialog.vue`：引用位置列表，按手势规则和边缘操作展示引用项；点击规则会跳转到对应作用域并打开规则弹窗，点击边缘操作会跳到对应边缘页并通过 `?open=<动作键>` 打开编辑弹窗。
 - `edge\index.vue`：边缘操作子页，通过路由参数只展示触发角、摩擦边、边缘滚动或边缘点击其中一组配置；左侧为可点击的屏幕示意图（边缘点击页额外在顶部提供感应宽度和按下提示全局开关，边缘滚动页提供滚动提示全局开关），右侧保留动作列表，两处入口打开同一个编辑弹窗。
   - `edge\components\EdgeScreenMap.vue`：极简显示器示意图，在屏幕四角/四边叠加真实 `<button>` 热区；按触发类型高亮对应热区，边缘点击在每条边排开左/中/右三个按钮；已启用项用 `primaryContainer` 填充，悬停提示显示动作名称和命令摘要，键盘焦点和 `aria-label` 与卡片一致。
@@ -239,7 +239,7 @@ src\pages
   - `settings\components\SettingsToggleRow.vue`：设置页开关行容器，复用 `ToggleCheckbox` 自带的 56 高行与 8 圆角状态。
   - `settings\components\MouseTrailSettings.vue`：轨迹线配置，顶部内置轨迹线实时预览。
   - `settings\components\LevelOsdSettings.vue`：音量/亮度 OSD 配置，顶部内置位置、尺寸和圆角实时预览。
-  - `settings\components\AppBehaviorSettings.vue`：应用行为配置，包括开机启动、启动模式（普通 / 管理员 / 跳过 UAC，含提权风险提示）、目标窗口模式、全屏禁用开关和关闭按钮行为。
+  - `settings\components\AppBehaviorSettings.vue`：应用行为配置，包括开机启动、启动模式（普通 / 管理员 / 跳过 UAC，含提权风险提示）、目标窗口模式、托盘隐藏后的配置界面释放策略（立即释放 / 5 / 10 / 30 分钟 / 自定义时长 / 永不释放，自定义时显示 1–1440 分钟输入框）、全屏禁用开关和关闭按钮行为。
   - `settings\components\WebDavSettings.vue`：WebDAV 配置、测试、恢复和保存操作。
   - `settings\components\UpdateSettings.vue`：更新源下拉框和启动时自动检查开关，是更新相关设置的唯一编辑入口。
   - `settings\components\GestureHintSettings.vue`：底部提示窗配置，顶部内置提示窗实时预览。
@@ -433,7 +433,7 @@ pnpm test
 pnpm typecheck
 ```
 
-Vitest 直接复用 `vite.config.js` 的路径别名，不需要额外的测试配置。测试文件与被测模块同目录，当前覆盖 `utils` 下的纯函数：`gestureEditorNormalizers`（枚举回退、数值收敛、作用域解析、排除项进程名归一化和去重、边缘操作合并、动作名称去空白与边缘点击鼠标键、边缘点击提示三态与全局开关、边缘滚动提示全局开关、感应宽度收敛、启动模式白名单与旧 `runAsAdministrator` 迁移）、`gestureEditorPayloads`（配置 payload 映射，含边缘操作名称、边缘点击按键、程序参数与提示三态）、`gestureEditorViewModels`（宿主消息到编辑器模型）、`gestureEditorCollections`（侧栏条目聚合）、`gestureEditorRuntimeMessages`（动作失败文案与去重窗口）、`gestureDirectionSegments`（八个方向箭头旋转、未知片段和滚轮上下）、`hotkeyFormatter`（键名先拆后映射、空输入与未知键回退）和 `theme/scheme`（颜色归一化、8 套预设、色板确定性、动态强调色回退、标题栏派生）；`constants\gestureEditorOptions` 覆盖边缘动作类型选项分层（四类边缘操作都继承独立基类并包含打开文件/程序，且各触发方式有独立扩展列表），`gestureEditor\modules\useGestureRuleEditor` 覆盖重复手势判断（含修饰键集合与触发键顺序），`gestureEditor\modules\useGestureConfigPersistence` 覆盖边缘操作立即保存与本地保护解除时机。`*.test.js` / `*.test.ts` 不参与 `vite build`，也被桌面工程的增量前端构建排除。
+Vitest 直接复用 `vite.config.js` 的路径别名，不需要额外的测试配置。测试文件与被测模块同目录，当前覆盖 `utils` 下的纯函数：`gestureEditorNormalizers`（枚举回退、数值收敛、作用域解析、排除项进程名归一化和去重、边缘操作合并、动作名称去空白与边缘点击鼠标键、边缘点击提示三态与全局开关、边缘滚动提示全局开关、感应宽度收敛、启动模式白名单与旧 `runAsAdministrator` 迁移、托盘隐藏后的配置界面释放策略与自定义分钟数收敛）、`gestureEditorPayloads`（配置 payload 映射，含边缘操作名称、边缘点击按键、程序参数与提示三态）、`gestureEditorViewModels`（宿主消息到编辑器模型）、`gestureEditorCollections`（侧栏条目聚合）、`gestureEditorRuntimeMessages`（动作失败文案与去重窗口）、`gestureDirectionSegments`（八个方向箭头旋转、未知片段和滚轮上下）、`hotkeyFormatter`（键名先拆后映射、空输入与未知键回退）和 `theme/scheme`（颜色归一化、8 套预设、色板确定性、动态强调色回退、标题栏派生）；`constants\gestureEditorOptions` 覆盖边缘动作类型选项分层（四类边缘操作都继承独立基类并包含打开文件/程序，且各触发方式有独立扩展列表），`gestureEditor\modules\useGestureRuleEditor` 覆盖重复手势判断（含修饰键集合与触发键顺序），`gestureEditor\modules\useGestureConfigPersistence` 覆盖边缘操作立即保存与本地保护解除时机。`*.test.js` / `*.test.ts` 不参与 `vite build`，也被桌面工程的增量前端构建排除。
 
 ## 构建
 

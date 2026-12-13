@@ -1,4 +1,6 @@
 <script setup>
+import { computed } from 'vue'
+import BaseInput from '@/components/form/BaseInput.vue'
 import CustomSelect from '@/components/form/CustomSelect.vue'
 import ToggleCheckbox from '@/components/form/ToggleCheckbox.vue'
 import SettingsField from './SettingsField.vue'
@@ -7,10 +9,12 @@ import SettingsSectionCard from './SettingsSectionCard.vue'
 import {
   APP_START_MODE_OPTIONS,
   CLOSE_BUTTON_BEHAVIOR_OPTIONS,
+  WEB_VIEW_RELEASE_MODES,
+  WEB_VIEW_RELEASE_OPTIONS,
   WINDOW_TARGET_MODE_OPTIONS
 } from '@/constants/gestureEditorOptions'
 
-defineProps({
+const props = defineProps({
   draft: { type: Object, required: true }
 })
 
@@ -19,6 +23,8 @@ const emit = defineEmits(['queue-persist', 'flush-persist'])
 const closeButtonOptions = CLOSE_BUTTON_BEHAVIOR_OPTIONS
 const targetWindowModeOptions = WINDOW_TARGET_MODE_OPTIONS
 const startModeOptions = APP_START_MODE_OPTIONS
+const webViewReleaseOptions = WEB_VIEW_RELEASE_OPTIONS
+const isCustomRelease = computed(() => props.draft.appBehavior.webViewRelease === WEB_VIEW_RELEASE_MODES.custom)
 
 function commit() {
   emit('queue-persist')
@@ -87,6 +93,33 @@ function commit() {
           @change="commit"
         />
       </SettingsField>
+      <SettingsField
+        label="托盘隐藏后的配置界面"
+        note="隐藏到托盘后保留配置界面，再次打开时无需重新加载。"
+      >
+        <CustomSelect
+          v-model="draft.appBehavior.webViewRelease"
+          :options="webViewReleaseOptions"
+          placeholder="选择释放策略"
+          @change="commit"
+        />
+        <div
+          v-if="isCustomRelease"
+          class="app-behavior-settings__custom"
+        >
+          <BaseInput
+            v-model.number="draft.appBehavior.webViewReleaseMinutes"
+            type="number"
+            min="1"
+            max="1440"
+            @change="commit"
+          />
+          <span class="app-behavior-settings__suffix">分钟</span>
+        </div>
+        <p class="app-behavior-settings__hint">
+          “立即释放”最省内存，但每次从托盘打开都要重新加载界面；“永不释放”打开最快，会常驻一部分内存。
+        </p>
+      </SettingsField>
     </SettingsFormGrid>
   </SettingsSectionCard>
 </template>
@@ -104,6 +137,19 @@ function commit() {
   color: var(--md-sys-color-on-surface-variant);
   font-size: var(--md-sys-typescale-body-small-size);
   line-height: var(--md-sys-typescale-body-small-line-height);
+}
+
+.app-behavior-settings__custom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.app-behavior-settings__suffix {
+  flex: 0 0 auto;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
 }
 
 @media (max-width: 720px) {

@@ -167,13 +167,8 @@ function closeRouteDialogs() {
     closeCategoryDialog()
   }
 
-  if (categoryRenameDialogOpen.value) {
-    closeCategoryRenameDialog()
-  }
-
-  if (appRenameDialogOpen.value) {
-    closeAppRenameDialog()
-  }
+  // 重命名弹窗与路由无关：双击侧栏项打开它时，双击本身可能顺带触发一次导航，
+  // 这里若关闭会把刚出现的弹窗立刻收掉（表现为一闪而过）。
 }
 
 watch(

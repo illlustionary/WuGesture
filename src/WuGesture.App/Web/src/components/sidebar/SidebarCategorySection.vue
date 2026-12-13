@@ -100,6 +100,7 @@ watch(
               :to="{ name: 'category-scope', params: { name: item.name } }"
               class="sidebar-child__link"
               exact-active-class="is-active"
+              title="双击重命名"
             >
               <AppIcon
                 :name="getCategoryIcon(item.name)"

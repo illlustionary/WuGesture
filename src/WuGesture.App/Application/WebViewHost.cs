@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
+using System.Reflection;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -9,8 +10,18 @@ namespace WuGesture.App;
 internal sealed class WebViewHost : IDisposable
 {
     private const string BrowserProcessName = "msedgewebview2";
+    private const int MaxSuspendedMessages = 16;
     private static readonly TimeSpan BrowserShutdownTimeout = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan BrowserShutdownPollInterval = TimeSpan.FromMilliseconds(250);
+    /// <summary>
+    /// The WinForms wrapper keeps its controller private, and only updates <c>IsVisible</c> when the control
+    /// itself changes visibility - hiding the parent form does not reach it. Suspending requires
+    /// <c>IsVisible == false</c>, so the controller has to be reached through this field. When it is missing
+    /// the host simply stays alive while hidden instead of failing the hide path.
+    /// </summary>
+    private static readonly FieldInfo? ControllerField = typeof(WebView2).GetField(
+        "_coreWebView2Controller",
+        BindingFlags.Instance | BindingFlags.NonPublic);
 
     private readonly Control owner;
     private readonly Control contentHost;
@@ -22,7 +33,14 @@ internal sealed class WebViewHost : IDisposable
     private Color defaultBackgroundColor = SystemColors.Window;
     private string initialTheme = "light";
     private bool isInitializing;
+    private bool isSuspended;
     private TaskCompletionSource? navigationCompletion;
+    /// <summary>
+    /// Payloads produced while the browser was suspended. A suspended page cannot receive messages, and
+    /// dropping them would leave the restored UI with stale state (for example a paused indicator or an
+    /// updated rule set), so they are replayed on resume.
+    /// </summary>
+    private readonly Queue<string> suspendedMessages = new();
 
     public WebViewHost(Control owner, Control contentHost, Func<bool> canUseUi, Action<string> onMessageReceived)
     {
@@ -35,7 +53,14 @@ internal sealed class WebViewHost : IDisposable
 
     public async Task EnsureAsync()
     {
-        if (webView is { IsDisposed: false, CoreWebView2: not null } || isInitializing)
+        if (webView is { IsDisposed: false, CoreWebView2: not null })
+        {
+            // 挂起状态下控制器仍然存活，恢复时先唤醒，避免显示冻结的画面。
+            Resume();
+            return;
+        }
+
+        if (isInitializing)
         {
             return;
         }
@@ -143,7 +168,138 @@ internal sealed class WebViewHost : IDisposable
 
     public bool IsReady => webView is { IsDisposed: false, CoreWebView2: not null };
 
+    /// <summary>
+    /// Suspends the live browser so a tray-hidden window stops consuming CPU and most of its memory,
+    /// while keeping the DOM and every controller so the next restore does not rebuild the UI.
+    /// Must run after the window is hidden: WebView2 refuses to suspend a visible view.
+    /// </summary>
+    public async Task SuspendAsync()
+    {
+        if (isSuspended || webView is not { IsDisposed: false, CoreWebView2: { } coreWebView })
+        {
+            return;
+        }
+
+        var controller = TryGetController();
+        if (controller is null)
+        {
+            AppLogger.Information(
+                "WebViewHost",
+                "suspend-unsupported",
+                "The WebView2 controller is not reachable, so the host stays active while the window is hidden.");
+            return;
+        }
+
+        try
+        {
+            // WebView2 throws ERROR_INVALID_STATE unless the controller is invisible, and hiding the parent
+            // form does not clear that flag. Hide the web content first so the suspend request is accepted.
+            controller.IsVisible = false;
+            if (!await coreWebView.TrySuspendAsync())
+            {
+                controller.IsVisible = true;
+                AppLogger.Information(
+                    "WebViewHost",
+                    "suspend-skipped",
+                    "The WebView2 configuration host declined to suspend; it stays active while hidden.");
+                return;
+            }
+
+            isSuspended = true;
+            AppLogger.Information(
+                "WebViewHost",
+                "suspended",
+                "Suspended the WebView2 configuration host while the window is hidden.");
+        }
+        catch (Exception exception)
+        {
+            controller.IsVisible = true;
+            AppLogger.Warning("WebViewHost", "suspend-failed", "Unable to suspend the WebView2 configuration host.", exception);
+        }
+    }
+
+    /// <summary>
+    /// Wakes a suspended browser. Idempotent so callers can invoke it on every restore path.
+    /// </summary>
+    public void Resume()
+    {
+        if (!isSuspended || webView is not { IsDisposed: false, CoreWebView2: { } coreWebView })
+        {
+            return;
+        }
+
+        try
+        {
+            // Showing the content resumes the browser implicitly; the explicit call covers hosts that keep
+            // the page invisible for one more frame.
+            if (TryGetController() is { } controller)
+            {
+                controller.IsVisible = true;
+            }
+
+            coreWebView.Resume();
+            isSuspended = false;
+            AppLogger.Information("WebViewHost", "resumed", "Resumed the WebView2 configuration host for the restored window.");
+            FlushSuspendedMessages();
+        }
+        catch (Exception exception)
+        {
+            AppLogger.Warning("WebViewHost", "resume-failed", "Unable to resume the WebView2 configuration host.", exception);
+        }
+    }
+
+    private CoreWebView2Controller? TryGetController()
+    {
+        if (webView is not { IsDisposed: false } || ControllerField is null)
+        {
+            return null;
+        }
+
+        return ControllerField.GetValue(webView) as CoreWebView2Controller;
+    }
+
     public void TryPostJson(string payload)
+    {
+        if (webView is not { IsDisposed: false, CoreWebView2: not null })
+        {
+            return;
+        }
+
+        if (isSuspended)
+        {
+            // Keep only the newest payloads: the queue exists to prevent a stale restore, not to buffer a log.
+            if (suspendedMessages.Count >= MaxSuspendedMessages)
+            {
+                suspendedMessages.Dequeue();
+            }
+
+            suspendedMessages.Enqueue(payload);
+            return;
+        }
+
+        PostJsonNow(payload);
+    }
+
+    private void FlushSuspendedMessages()
+    {
+        if (suspendedMessages.Count == 0)
+        {
+            return;
+        }
+
+        var replayed = suspendedMessages.Count;
+        while (suspendedMessages.Count > 0 && webView is { IsDisposed: false, CoreWebView2: not null })
+        {
+            PostJsonNow(suspendedMessages.Dequeue());
+        }
+
+        AppLogger.Information(
+            "WebViewHost",
+            "suspended-messages-replayed",
+            $"Replayed {replayed} message(s) that arrived while the WebView2 configuration host was suspended.");
+    }
+
+    private void PostJsonNow(string payload)
     {
         if (webView is not { IsDisposed: false, CoreWebView2: not null })
         {
@@ -196,6 +352,8 @@ internal sealed class WebViewHost : IDisposable
 
         webView = null;
         environment = null;
+        isSuspended = false;
+        suspendedMessages.Clear();
         AppLogger.Information(
             "WebViewHost",
             "disposed",

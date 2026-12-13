@@ -10,6 +10,7 @@ import {
   SCOPE_KINDS,
   UPDATE_SOURCES,
   VOLUME_OPERATIONS,
+  WEB_VIEW_RELEASE_MODES,
   WINDOW_TARGET_MODES,
   WHEEL_DIRECTIONS,
   WINDOW_OPERATIONS
@@ -307,6 +308,13 @@ export function normalizeAppBehaviorSettings(settings) {
     ),
     closeButtonBehavior: normalizeCloseButtonBehavior(settings?.closeButtonBehavior),
     targetWindowMode: normalizeWindowTargetMode(settings?.targetWindowMode),
+    webViewRelease: normalizeWebViewReleaseMode(settings?.webViewRelease),
+    webViewReleaseMinutes: clampInteger(
+      settings?.webViewReleaseMinutes ?? DEFAULT_UI_SETTINGS.appBehavior.webViewReleaseMinutes,
+      GESTURE_EDITOR_LIMITS.webViewReleaseMinutes.min,
+      GESTURE_EDITOR_LIMITS.webViewReleaseMinutes.max,
+      GESTURE_EDITOR_LIMITS.webViewReleaseMinutes.fallback
+    ),
     excludedApplications: normalizeExcludedApplications(settings?.excludedApplications)
   }
 }
@@ -432,6 +440,13 @@ export function normalizeWindowTargetMode(value) {
   return Object.values(WINDOW_TARGET_MODES).includes(normalized)
     ? normalized
     : DEFAULT_UI_SETTINGS.appBehavior.targetWindowMode
+}
+
+export function normalizeWebViewReleaseMode(value) {
+  const normalized = String(value ?? '').trim()
+  return Object.values(WEB_VIEW_RELEASE_MODES).includes(normalized)
+    ? normalized
+    : DEFAULT_UI_SETTINGS.appBehavior.webViewRelease
 }
 
 export function normalizeObjectKeys(source) {

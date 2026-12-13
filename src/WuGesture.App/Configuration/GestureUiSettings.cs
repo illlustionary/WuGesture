@@ -70,6 +70,18 @@ public sealed class AppBehaviorUiSettings
     public bool DisableEdgeActionsInFullscreen { get; set; }
 
     /// <summary>
+    /// Tray-hide retention policy for the WebView2 configuration UI. <c>immediate</c> releases the
+    /// host right away (lowest memory), timed modes suspend it and release it after the idle period,
+    /// and <c>never</c> keeps it suspended until the app exits.
+    /// </summary>
+    public string WebViewRelease { get; set; } = GestureConfigContract.WebViewReleaseModes.Immediate;
+
+    /// <summary>
+    /// Idle minutes used when <see cref="WebViewRelease"/> is <c>custom</c>.
+    /// </summary>
+    public int WebViewReleaseMinutes { get; set; } = 5;
+
+    /// <summary>
     /// Width in physical pixels of the click edge hot zone. Only the click edge trigger uses
     /// this value; corners, friction edges and edge scrolling keep their own fixed widths.
     /// </summary>

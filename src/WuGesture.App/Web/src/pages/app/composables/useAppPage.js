@@ -31,7 +31,8 @@ export function useAppPage(editor, options = {}) {
       return
     }
 
-    editor.selectScope(scopeKind, name)
+    // 双击只负责打开重命名弹窗：不切换选中作用域，也不触发任何路由跳转，
+    // 否则路由变化会把刚打开的弹窗当成"页面切换"关掉，表现为一闪而过。
     appRenameSource.value = name
     appRenameDraft.value = name
     appRenameDialogOpen.value = true

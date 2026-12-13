@@ -40,6 +40,7 @@ public sealed partial class MainForm : Form
     private bool hasPostedUpdateCompleted;
     private string? configWarning;
     private int overlayRecoveryScheduled;
+    private System.Windows.Forms.Timer? webViewIdleReleaseTimer;
 
     public MainForm(bool startHiddenToTray = false, bool isUpdateRestart = false, bool isScheduledLaunch = false)
     {
@@ -115,6 +116,7 @@ public sealed partial class MainForm : Form
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             SystemEvents.PowerModeChanged -= OnPowerModeChanged;
             trayMenuController.Dispose();
+            CancelWebViewIdleRelease();
             DisposeTitleBarFonts();
             DisposeWebView();
             // Flush the background config writer before the process can exit, otherwise the last edit that
@@ -400,8 +402,94 @@ public sealed partial class MainForm : Form
 
         isHiddenToTray = true;
         ForceHideWindow();
-        AppLogger.Information("MainForm", "hidden-to-tray", "The configuration window was hidden; releasing the WebView2 host.");
+
+        var releaseAfter = GetWebViewReleaseDelay();
+        if (releaseAfter == TimeSpan.Zero)
+        {
+            AppLogger.Information("MainForm", "hidden-to-tray", "The configuration window was hidden; releasing the WebView2 host.");
+            CancelWebViewIdleRelease();
+            DisposeWebView();
+            return;
+        }
+
+        AppLogger.Information(
+            "MainForm",
+            "hidden-to-tray",
+            releaseAfter is { } configuredDelay
+                ? $"The configuration window was hidden; keeping a suspended WebView2 host for {configuredDelay.TotalMinutes:0} minute(s)."
+                : "The configuration window was hidden; keeping a suspended WebView2 host until exit.");
+
+        // Suspend only after the window is hidden: WebView2 refuses to suspend a visible view.
+        _ = webViewHost.SuspendAsync();
+        if (releaseAfter is { } idleDelay)
+        {
+            StartWebViewIdleRelease(idleDelay);
+        }
+        else
+        {
+            CancelWebViewIdleRelease();
+        }
+    }
+
+    /// <summary>
+    /// Resolves how long the configuration host survives in the tray. <see cref="TimeSpan.Zero"/> releases it
+    /// immediately, a positive value suspends it and releases it after that idle period, and <c>null</c> keeps
+    /// it suspended until the app exits.
+    /// </summary>
+    private TimeSpan? GetWebViewReleaseDelay()
+    {
+        var behavior = loadedConfig?.Config.UiSettings.AppBehavior;
+        return behavior?.WebViewRelease switch
+        {
+            GestureConfigContract.WebViewReleaseModes.Never => null,
+            GestureConfigContract.WebViewReleaseModes.FiveMinutes => TimeSpan.FromMinutes(5),
+            GestureConfigContract.WebViewReleaseModes.TenMinutes => TimeSpan.FromMinutes(10),
+            GestureConfigContract.WebViewReleaseModes.ThirtyMinutes => TimeSpan.FromMinutes(30),
+            GestureConfigContract.WebViewReleaseModes.Custom => TimeSpan.FromMinutes(
+                Math.Clamp(behavior?.WebViewReleaseMinutes ?? 5, 1, 1440)),
+            _ => TimeSpan.Zero
+        };
+    }
+
+    private void StartWebViewIdleRelease(TimeSpan delay)
+    {
+        CancelWebViewIdleRelease();
+
+        var timer = new System.Windows.Forms.Timer
+        {
+            Interval = (int)Math.Clamp(delay.TotalMilliseconds, 1000, int.MaxValue)
+        };
+        timer.Tick += OnWebViewIdleReleaseTick;
+        webViewIdleReleaseTimer = timer;
+        timer.Start();
+    }
+
+    private void OnWebViewIdleReleaseTick(object? sender, EventArgs e)
+    {
+        CancelWebViewIdleRelease();
+        if (!isHiddenToTray || isClosing || IsDisposed || Disposing)
+        {
+            return;
+        }
+
+        AppLogger.Information(
+            "MainForm",
+            "webview-idle-released",
+            "Released the suspended WebView2 host after the configured tray idle period.");
         DisposeWebView();
+    }
+
+    private void CancelWebViewIdleRelease()
+    {
+        if (webViewIdleReleaseTimer is null)
+        {
+            return;
+        }
+
+        webViewIdleReleaseTimer.Stop();
+        webViewIdleReleaseTimer.Tick -= OnWebViewIdleReleaseTick;
+        webViewIdleReleaseTimer.Dispose();
+        webViewIdleReleaseTimer = null;
     }
 
     private bool HandleConfiguredUserClose()
@@ -467,11 +555,13 @@ public sealed partial class MainForm : Form
         // From here on the window is intentionally visible; external-show protection must not fight the
         // tray restore while the WebView2 host is being rebuilt.
         isHiddenToTray = false;
+        CancelWebViewIdleRelease();
 
         // The window is already on screen (possibly minimized to the taskbar or restored from it) and still
         // owns a live WebView: activate it in place without touching window styles.
         if (Visible && webViewHost.IsReady)
         {
+            webViewHost.Resume();
             BeginInvokeSafe(() =>
             {
                 BringWindowToFront();
@@ -483,12 +573,15 @@ public sealed partial class MainForm : Form
         isRestoringConfiguration = true;
         try
         {
+            // A suspended host keeps the whole UI in memory, so wake it before the window becomes visible;
+            // otherwise the first frames would paint the frozen page and then jump.
+            webViewHost.Resume();
             ApplyWindowTheme(loadedConfig?.Config.UiSettings.Appearance ?? new AppearanceUiSettings());
 
-            // Restore the taskbar button while the window is still hidden and the WebView2 host is released.
-            // The WinForms setter recreates the window handle, which must never happen once a WebView2
-            // controller is parented to it.
-            if (!ShowInTaskbar)
+            // Restore the taskbar button while the window is still hidden. The WinForms setter recreates the
+            // window handle, which must never happen while a retained WebView2 controller is parented to it,
+            // so this only runs when the host was actually released.
+            if (!ShowInTaskbar && !webViewHost.IsReady)
             {
                 ShowInTaskbar = true;
             }

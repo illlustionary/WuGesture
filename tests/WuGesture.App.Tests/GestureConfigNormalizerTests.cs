@@ -228,6 +228,8 @@ public sealed class GestureConfigNormalizerTests
         config.UiSettings.AppBehavior.CloseButtonBehavior = "unknown";
         config.UiSettings.AppBehavior.StartMode = "sometimes";
         config.UiSettings.AppBehavior.TargetWindowMode = "somewhere";
+        config.UiSettings.AppBehavior.WebViewRelease = "someday";
+        config.UiSettings.AppBehavior.WebViewReleaseMinutes = 5000;
         config.UiSettings.Appearance.Theme = "neon";
         config.UiSettings.Update.Source = "GitHub";
 
@@ -242,8 +244,30 @@ public sealed class GestureConfigNormalizerTests
         Assert.Equal(
             GestureConfigContract.WindowTargetModes.StartWindow,
             config.UiSettings.AppBehavior.TargetWindowMode);
+        Assert.Equal(
+            GestureConfigContract.WebViewReleaseModes.Immediate,
+            config.UiSettings.AppBehavior.WebViewRelease);
+        Assert.Equal(1440, config.UiSettings.AppBehavior.WebViewReleaseMinutes);
         Assert.Equal(GestureConfigContract.AppearanceThemes.System, config.UiSettings.Appearance.Theme);
         Assert.Equal(GestureConfigContract.UpdateSources.GitHub, config.UiSettings.Update.Source);
+    }
+
+    [Theory]
+    [InlineData(GestureConfigContract.WebViewReleaseModes.FiveMinutes, 5)]
+    [InlineData(GestureConfigContract.WebViewReleaseModes.TenMinutes, 10)]
+    [InlineData(GestureConfigContract.WebViewReleaseModes.ThirtyMinutes, 30)]
+    [InlineData(GestureConfigContract.WebViewReleaseModes.Custom, 90)]
+    [InlineData(GestureConfigContract.WebViewReleaseModes.Never, 1)]
+    public void Normalize_KeepsKnownWebViewReleaseModes(string mode, int minutes)
+    {
+        var config = new GestureConfig();
+        config.UiSettings.AppBehavior.WebViewRelease = mode;
+        config.UiSettings.AppBehavior.WebViewReleaseMinutes = minutes;
+
+        GestureConfigNormalizer.Normalize(config);
+
+        Assert.Equal(mode, config.UiSettings.AppBehavior.WebViewRelease);
+        Assert.Equal(minutes, config.UiSettings.AppBehavior.WebViewReleaseMinutes);
     }
 
     [Fact]

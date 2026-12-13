@@ -66,6 +66,8 @@ public static class DefaultGestureConfig
                 StartMode = GestureConfigContract.AppStartModes.Normal,
                 CloseButtonBehavior = GestureConfigContract.CloseButtonBehaviors.MinimizeToTray,
                 TargetWindowMode = GestureConfigContract.WindowTargetModes.StartWindow,
+                WebViewRelease = GestureConfigContract.WebViewReleaseModes.Immediate,
+                WebViewReleaseMinutes = 5,
                 DisableGesturesInFullscreen = false,
                 DisableGesturesOnDesktop = false,
                 DisableEdgeActionsInFullscreen = false,

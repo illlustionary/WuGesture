@@ -279,6 +279,24 @@ export const APP_START_MODE_OPTIONS = [
   { value: APP_START_MODES.skipUac, label: '跳过 UAC 管理员启动' }
 ]
 
+export const WEB_VIEW_RELEASE_MODES = {
+  immediate: 'immediate',
+  fiveMinutes: '5m',
+  tenMinutes: '10m',
+  thirtyMinutes: '30m',
+  custom: 'custom',
+  never: 'never'
+}
+
+export const WEB_VIEW_RELEASE_OPTIONS = [
+  { value: WEB_VIEW_RELEASE_MODES.immediate, label: '立即释放' },
+  { value: WEB_VIEW_RELEASE_MODES.fiveMinutes, label: '5 分钟后释放' },
+  { value: WEB_VIEW_RELEASE_MODES.tenMinutes, label: '10 分钟后释放' },
+  { value: WEB_VIEW_RELEASE_MODES.thirtyMinutes, label: '30 分钟后释放' },
+  { value: WEB_VIEW_RELEASE_MODES.custom, label: '自定义时长' },
+  { value: WEB_VIEW_RELEASE_MODES.never, label: '永不释放' }
+]
+
 export const UPDATE_SOURCE_OPTIONS = [
   { value: UPDATE_SOURCES.gitee, label: 'Gitee（推荐）' },
   { value: UPDATE_SOURCES.github, label: 'GitHub' }

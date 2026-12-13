@@ -219,6 +219,8 @@ internal static class GestureConfigNormalizer
         appBehavior.StartMode = NormalizeStartMode(appBehavior.StartMode);
         appBehavior.CloseButtonBehavior = NormalizeCloseButtonBehavior(appBehavior.CloseButtonBehavior);
         appBehavior.TargetWindowMode = NormalizeWindowTargetMode(appBehavior.TargetWindowMode);
+        appBehavior.WebViewRelease = NormalizeWebViewReleaseMode(appBehavior.WebViewRelease);
+        appBehavior.WebViewReleaseMinutes = ClampInteger(appBehavior.WebViewReleaseMinutes, 1, 1440);
         appBehavior.EdgeClickThickness = ClampInteger(
             appBehavior.EdgeClickThickness,
             EdgeActionRuntimeDefaults.ClickEdgeMinThickness,
@@ -267,6 +269,18 @@ internal static class GestureConfigNormalizer
         return value is GestureConfigContract.WindowTargetModes.CurrentWindow
             ? value
             : GestureConfigContract.WindowTargetModes.StartWindow;
+    }
+
+    private static string NormalizeWebViewReleaseMode(string? value)
+    {
+        return value is
+            GestureConfigContract.WebViewReleaseModes.FiveMinutes or
+            GestureConfigContract.WebViewReleaseModes.TenMinutes or
+            GestureConfigContract.WebViewReleaseModes.ThirtyMinutes or
+            GestureConfigContract.WebViewReleaseModes.Custom or
+            GestureConfigContract.WebViewReleaseModes.Never
+            ? value
+            : GestureConfigContract.WebViewReleaseModes.Immediate;
     }
 
     private static string NormalizeAppearanceTheme(string? value)

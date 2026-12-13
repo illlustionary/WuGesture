@@ -167,6 +167,8 @@ internal static class WebViewRulesPayloadFactory
                 startMode = uiSettings.AppBehavior.StartMode,
                 closeButtonBehavior = uiSettings.AppBehavior.CloseButtonBehavior,
                 targetWindowMode = uiSettings.AppBehavior.TargetWindowMode,
+                webViewRelease = uiSettings.AppBehavior.WebViewRelease,
+                webViewReleaseMinutes = uiSettings.AppBehavior.WebViewReleaseMinutes,
                 disableGesturesInFullscreen = uiSettings.AppBehavior.DisableGesturesInFullscreen,
                 disableGesturesOnDesktop = uiSettings.AppBehavior.DisableGesturesOnDesktop,
                 disableEdgeActionsInFullscreen = uiSettings.AppBehavior.DisableEdgeActionsInFullscreen,

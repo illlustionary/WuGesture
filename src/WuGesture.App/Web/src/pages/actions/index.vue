@@ -224,7 +224,7 @@ function scopeLabel(rule) {
                 >
                   <input
                     :value="action.name"
-                    class="action-table__cell action-table__cell--name"
+                    class="action-table__cell--name inline-name-field"
                     placeholder="名称"
                     spellcheck="false"
                     @blur="rename(action, $event)"
@@ -381,24 +381,6 @@ function scopeLabel(rule) {
   &__cell--name {
     justify-self: start;
     width: min(100%, 220px);
-    padding: 4px 8px;
-    border: 1px solid transparent;
-    border-radius: var(--md-sys-shape-corner-extra-small);
-    background: transparent;
-    color: var(--md-sys-color-on-surface);
-    font-size: var(--md-sys-typescale-body-medium-size);
-    line-height: var(--md-sys-typescale-body-medium-line-height);
-    font-weight: var(--md-sys-typescale-body-medium-weight);
-
-    &:hover {
-      border-color: var(--md-sys-color-outline-variant);
-    }
-
-    &:focus {
-      outline: none;
-      border-color: var(--md-sys-color-primary);
-      background: var(--md-sys-color-surface-container-lowest);
-    }
   }
 
   &__usage {

@@ -107,6 +107,7 @@ watch(
               :to="{ name: 'app-scope', params: { name: item.name } }"
               class="sidebar-child__link"
               exact-active-class="is-active"
+              title="双击重命名"
             >
               <img
                 v-if="item.icon"

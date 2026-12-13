@@ -86,6 +86,20 @@ public static class GestureConfigContract
     }
 
     /// <summary>
+    /// Tray-hide retention policy for the WebView2 configuration host. Timed modes suspend the host
+    /// so the next restore is instant, then release it once the idle period expires.
+    /// </summary>
+    public static class WebViewReleaseModes
+    {
+        public const string Immediate = "immediate";
+        public const string FiveMinutes = "5m";
+        public const string TenMinutes = "10m";
+        public const string ThirtyMinutes = "30m";
+        public const string Custom = "custom";
+        public const string Never = "never";
+    }
+
+    /// <summary>
     /// How the app obtains administrator rights at startup. <see cref="SkipUac"/> relies on a
     /// "highest privileges" scheduled task, so it only prompts for UAC when the task is registered.
     /// </summary>

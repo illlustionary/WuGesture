@@ -18,5 +18,6 @@ export const GESTURE_EDITOR_LIMITS = {
   hintHeightPercent: { min: 5, max: 40 },
   hintCornerRadius: { min: 0, max: 80 },
   hintBottomOffsetPercent: { min: 0, max: 100 },
-  sidebarRevealDistance: { min: 4, max: 80, fallback: 24 }
+  sidebarRevealDistance: { min: 4, max: 80, fallback: 24 },
+  webViewReleaseMinutes: { min: 1, max: 1440, fallback: 5 }
 }

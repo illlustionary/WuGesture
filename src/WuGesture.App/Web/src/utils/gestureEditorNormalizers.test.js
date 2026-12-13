@@ -182,6 +182,17 @@ describe('界面设置规范化', () => {
     expect(normalizeAppBehaviorSettings({ runAsAdministrator: true }).startMode).toBe('admin')
   })
 
+  it('托盘隐藏后的配置界面释放策略只接受白名单并收敛自定义分钟数', () => {
+    expect(normalizeAppBehaviorSettings({}).webViewRelease).toBe('immediate')
+    expect(normalizeAppBehaviorSettings({ webViewRelease: 'never' }).webViewRelease).toBe('never')
+    expect(normalizeAppBehaviorSettings({ webViewRelease: 'custom' }).webViewRelease).toBe('custom')
+    expect(normalizeAppBehaviorSettings({ webViewRelease: 'tomorrow' }).webViewRelease).toBe('immediate')
+    expect(normalizeAppBehaviorSettings({}).webViewReleaseMinutes).toBe(5)
+    expect(normalizeAppBehaviorSettings({ webViewReleaseMinutes: 0 }).webViewReleaseMinutes).toBe(1)
+    expect(normalizeAppBehaviorSettings({ webViewReleaseMinutes: 120 }).webViewReleaseMinutes).toBe(120)
+    expect(normalizeAppBehaviorSettings({ webViewReleaseMinutes: 9999 }).webViewReleaseMinutes).toBe(1440)
+  })
+
   it('排除项去除空白、忽略空项并按路径去重', () => {
     const result = normalizeExcludedApplications([
       { name: 'code.exe', path: ' C:\\Code\\Code.exe ' },
