@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import AppShell from '@/components/layout/AppShell.vue'
 import ActionCommandLabel from '@/components/gesture/ActionCommandLabel.vue'
 import ActionDialog from '@/components/gesture/ActionDialog.vue'
+import SearchField from '@/components/form/SearchField.vue'
 import IconActionButton from '@/components/ui/IconActionButton.vue'
 import RulesSection from '@/components/rules/RulesSection.vue'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
@@ -12,6 +13,7 @@ import { EDGE_TRIGGER_TYPES, SCOPE_KINDS } from '@/constants/gestureEditorOption
 import { getEdgeActionKey } from '@/utils/gestureEditorNormalizers'
 import { getEdgeActionLabel } from '@/utils/gestureEditorFormatters'
 import { isActionCommandEmpty, createActionDraft } from '@/utils/gestureActionLibrary'
+import { matchesSearchQuery, normalizeSearchQuery } from '@/utils/listSearch'
 import ActionUsageDialog from './components/ActionUsageDialog.vue'
 
 const editor = useGestureEditorContext()
@@ -21,6 +23,18 @@ const dialogOpen = ref(false)
 const draft = reactive(createActionDraft())
 const usageDialogOpen = ref(false)
 const usageAction = ref(null)
+const searchValue = ref('')
+const searchQuery = computed(() => normalizeSearchQuery(searchValue.value))
+const isFiltering = computed(() => searchQuery.value.length > 0)
+const filteredActions = computed(() => {
+  if (!isFiltering.value) {
+    return editor.state.actions
+  }
+
+  return editor.state.actions.filter(action =>
+    matchesSearchQuery([action.name, editor.getActionLabel(action)], searchQuery.value)
+  )
+})
 
 const usageItems = computed(() => {
   if (!usageAction.value) {
@@ -181,6 +195,14 @@ function scopeLabel(rule) {
           title="动作列表"
           flex
         >
+          <template #actions>
+            <SearchField
+              v-model="searchValue"
+              aria-label="搜索动作"
+              placeholder="搜索动作或命令"
+            />
+          </template>
+
           <div class="action-table">
             <header class="action-table__head">
               <span class="action-table__head-name">名称</span>
@@ -191,11 +213,11 @@ function scopeLabel(rule) {
 
             <div class="action-table__body">
               <div
-                v-if="editor.state.actions.length > 0"
+                v-if="filteredActions.length > 0"
                 class="action-table__rows"
               >
                 <div
-                  v-for="action in editor.state.actions"
+                  v-for="action in filteredActions"
                   :key="action.id"
                   class="action-table__row"
                   @dblclick="openEdit(action)"
@@ -235,6 +257,14 @@ function scopeLabel(rule) {
                     />
                   </div>
                 </div>
+              </div>
+
+              <div
+                v-else-if="isFiltering"
+                class="action-table__empty empty-state empty-state--compact"
+              >
+                <strong>没有匹配的动作</strong>
+                <span>换个名称或命令关键词试试。</span>
               </div>
 
               <div

@@ -28,9 +28,13 @@ withDefaults(
     getGestureMnemonic?: ((rule: RuleRow) => string) | null
     getActionLabel?: ((rule: RuleRow) => string) | null
     keyDisplayNames?: Record<string, string>
+    emptyTitle?: string
+    emptyText?: string
   }>(),
   {
-    keyDisplayNames: () => ({})
+    keyDisplayNames: () => ({}),
+    emptyTitle: '还没有手势规则',
+    emptyText: '点击右上角的添加按钮创建第一条规则，支持方向手势、方向 + 滚轮修饰、快捷键和窗口控制。'
   }
 )
 
@@ -173,8 +177,8 @@ function emitRename(rule: RuleRow, event: Event) {
         v-else
         class="gesture-table__empty empty-state empty-state--compact"
       >
-        <strong>还没有手势规则</strong>
-        <span>点击右上角的添加按钮创建第一条规则，支持方向手势、方向 + 滚轮修饰、快捷键和窗口控制。</span>
+        <strong>{{ emptyTitle }}</strong>
+        <span>{{ emptyText }}</span>
       </div>
     </div>
   </div>

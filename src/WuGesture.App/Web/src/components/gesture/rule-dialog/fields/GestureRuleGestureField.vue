@@ -56,6 +56,18 @@ const wheelTrigger = computed({
   }
 })
 
+const recordText = computed(() => {
+  if (props.isRecording) {
+    return '录制中...'
+  }
+
+  if (!directionLabel.value) {
+    return hasWheelModifier.value ? '点击录制方向手势' : '点击录制手势'
+  }
+
+  return [triggerLabel.value, directionLabel.value].filter(Boolean).join(' ')
+})
+
 const hint = computed(() => {
   if (!hasWheelModifier.value) {
     return `按住${triggerLabel.value}划动，松开触发键时执行；划得太短会当作普通点击。`
@@ -71,45 +83,8 @@ const hint = computed(() => {
 </script>
 
 <template>
-  <section
-    class="gesture-rule-gesture-field"
-    aria-labelledby="gesture-dialog-gesture-label"
-  >
-    <div class="gesture-rule-gesture-field__header">
-      <span
-        id="gesture-dialog-gesture-label"
-        class="gesture-rule-gesture-field__label"
-        >手势</span
-      >
-    </div>
-
-    <div class="gesture-rule-gesture-field__control">
-      <div class="gesture-rule-gesture-field__value">
-        <span
-          v-if="directionLabel"
-          class="gesture-rule-gesture-field__keys"
-        >
-          <span class="keycap keycap--subtle">{{ primaryButtonLabel }}</span>
-          <span
-            v-for="(symbol, index) in directionSymbols"
-            :key="`direction-${index}`"
-            class="keycap keycap--subtle gesture-rule-gesture-field__direction"
-            >{{ symbol }}</span
-          >
-          <span
-            v-for="label in modifierButtonLabels"
-            :key="`modifier-${label}`"
-            class="keycap keycap--subtle"
-            >{{ label }}</span
-          >
-        </span>
-        <strong
-          v-if="!directionLabel"
-          class="is-empty"
-        >
-          {{ hasWheelModifier ? '未录制方向手势' : '尚未录制' }}
-        </strong>
-      </div>
+  <section class="gesture-rule-gesture-field">
+    <GestureRuleField label="手势">
       <button
         type="button"
         class="gesture-rule-gesture-field__record"
@@ -117,13 +92,13 @@ const hint = computed(() => {
         @click="$emit('record')"
       >
         <AppIcon
-          name="record"
+          name="mouse"
           class="gesture-rule-gesture-field__record-icon"
           aria-hidden="true"
         />
-        <span>{{ isRecording ? '停止录制' : directionLabel ? '重新录制' : '录制手势' }}</span>
+        <span class="gesture-rule-gesture-field__record-text">{{ recordText }}</span>
       </button>
-    </div>
+    </GestureRuleField>
 
     <p class="gesture-rule-gesture-field__notice">打开此弹窗期间，手势和边缘操作会暂停，关闭后自动恢复。</p>
 
@@ -170,20 +145,6 @@ const hint = computed(() => {
   gap: var(--md-sys-spacing-sm);
 }
 
-.gesture-rule-gesture-field__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--md-sys-spacing-md);
-}
-
-.gesture-rule-gesture-field__label {
-  color: var(--md-sys-color-on-surface-variant);
-  font-size: var(--md-sys-typescale-label-large-size);
-  line-height: var(--md-sys-typescale-label-large-line-height);
-  font-weight: var(--md-sys-typescale-label-large-weight);
-}
-
 .gesture-rule-gesture-field__options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -191,82 +152,64 @@ const hint = computed(() => {
   margin-top: var(--md-sys-spacing-sm);
 }
 
-.gesture-rule-gesture-field__control {
-  display: flex;
-  align-items: center;
-  min-height: var(--md-sys-size-field-height);
-  overflow: hidden;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-surface-container);
-}
-
-.gesture-rule-gesture-field__value {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: var(--md-sys-spacing-sm);
-  min-width: 0;
-  padding: 0 var(--md-sys-spacing-lg);
-  overflow: hidden;
-
-  strong {
-    min-width: 0;
-    overflow: hidden;
-    color: var(--md-sys-color-on-surface);
-    font-size: var(--md-sys-typescale-body-medium-size);
-    line-height: var(--md-sys-typescale-body-medium-line-height);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-
-    &.is-empty {
-      color: var(--md-sys-color-on-surface-variant);
-      font-weight: 500;
-    }
-  }
-}
-
-.gesture-rule-gesture-field__keys {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 6px;
-}
-
-.gesture-rule-gesture-field__direction {
-  font-size: 14px;
-}
-
 .gesture-rule-gesture-field__record {
-  display: flex;
-  align-self: stretch;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  justify-content: center;
-  gap: var(--md-sys-spacing-sm);
-  min-width: 128px;
+  gap: var(--md-sys-spacing-md);
+  width: 100%;
+  min-height: var(--md-sys-size-field-height);
   padding: 0 var(--md-sys-spacing-lg);
+  overflow: hidden;
   border: 0;
-  border-left: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 60%, transparent);
-  background: transparent;
-  color: var(--md-sys-color-primary);
+  border-bottom: 1px solid var(--md-sys-color-on-surface-variant);
+  border-radius: var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-extra-small) 0 0;
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface-container-highest);
+  font-size: var(--md-sys-typescale-body-large-size);
+  line-height: var(--md-sys-typescale-body-large-line-height);
+  font-weight: var(--md-sys-typescale-body-large-weight);
+  text-align: left;
   cursor: pointer;
   transition:
     background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
     color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
   &:hover {
-    background: color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent);
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, var(--md-sys-color-surface-container-highest));
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-bottom-color: var(--md-sys-color-primary);
+    box-shadow: inset 0 -2px 0 0 var(--md-sys-color-primary);
   }
 
   &.is-recording {
-    background: var(--md-sys-color-tertiary-container);
+    border-bottom-color: transparent;
     color: var(--md-sys-color-on-tertiary-container);
+    background: var(--md-sys-color-tertiary-container);
   }
 }
 
+.gesture-rule-gesture-field__record-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .gesture-rule-gesture-field__record-icon {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  color: var(--md-sys-color-primary);
+}
+
+.gesture-rule-gesture-field__record.is-recording .gesture-rule-gesture-field__record-icon {
+  color: var(--md-sys-color-on-tertiary-container);
 }
 
 .gesture-rule-gesture-field__notice {
@@ -290,23 +233,5 @@ const hint = computed(() => {
   color: var(--md-sys-color-on-surface-variant);
   font-size: var(--md-sys-typescale-body-small-size);
   line-height: var(--md-sys-typescale-body-small-line-height);
-}
-
-@media (max-width: 720px) {
-  .gesture-rule-gesture-field__control {
-    flex-direction: column;
-
-    .gesture-rule-gesture-field__value {
-      width: 100%;
-      min-height: 40px;
-    }
-
-    .gesture-rule-gesture-field__record {
-      width: 100%;
-      min-height: 40px;
-      border-top: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 60%, transparent);
-      border-left: 0;
-    }
-  }
 }
 </style>

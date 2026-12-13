@@ -1,20 +1,38 @@
 <script setup>
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppShell from '@/components/layout/AppShell.vue'
 import GestureRuleList from '@/components/gesture/GestureRuleList.vue'
+import SearchField from '@/components/form/SearchField.vue'
 import IconActionButton from '@/components/ui/IconActionButton.vue'
 import ApplicationListItem from '@/components/scope/ApplicationListItem.vue'
 import RulesSection from '@/components/rules/RulesSection.vue'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
 import { useGestureEditorNavigation } from '@/gestureEditor/modules/useGestureEditorNavigation'
 import { SCOPE_KINDS } from '@/constants/gestureEditorOptions'
+import { matchesSearchQuery, normalizeSearchQuery } from '@/utils/listSearch'
 
 const editor = useGestureEditorContext()
 const route = useRoute()
 const navigation = useGestureEditorNavigation()
 const scopeKind = SCOPE_KINDS.category
 const selectedName = computed(() => editor.getSelectedName(scopeKind))
+const searchValue = ref('')
+const searchQuery = computed(() => normalizeSearchQuery(searchValue.value))
+const isFiltering = computed(() => searchQuery.value.length > 0)
+const scopeRules = computed(() => editor.getRulesForScope(scopeKind))
+const filteredRules = computed(() => {
+  if (!isFiltering.value) {
+    return scopeRules.value
+  }
+
+  return scopeRules.value.filter(rule =>
+    matchesSearchQuery(
+      [rule.actionName, editor.getGestureMnemonic(rule), editor.getActionLabel(rule)],
+      searchQuery.value
+    )
+  )
+})
 
 editor.setActiveScope(scopeKind)
 
@@ -94,6 +112,11 @@ function addApplication() {
           flex
         >
           <template #actions>
+            <SearchField
+              v-model="searchValue"
+              aria-label="搜索分类手势"
+              placeholder="搜索手势或动作"
+            />
             <IconActionButton
               icon="add"
               label="添加手势"
@@ -103,10 +126,16 @@ function addApplication() {
           </template>
 
           <GestureRuleList
-            :rules="editor.getRulesForScope(scopeKind)"
+            :rules="filteredRules"
             :get-gesture-mnemonic="editor.getGestureMnemonic"
             :get-action-label="editor.getActionLabel"
             :key-display-names="editor.keyDisplayNames"
+            :empty-title="isFiltering ? '没有匹配的手势' : '还没有手势规则'"
+            :empty-text="
+              isFiltering
+                ? '换个名称、手势或动作关键词试试。'
+                : '点击右上角的添加按钮创建第一条规则，支持方向手势、方向 + 滚轮修饰、快捷键和窗口控制。'
+            "
             @remove="editor.removeRule"
             @edit="editor.openEditRule"
             @rename="editor.updateRuleActionName"
