@@ -525,12 +525,14 @@ function replaceConfig(
 }
 
 function openApplicationPicker(categoryName = '', scopeKind = SCOPE_KINDS.category) {
+  const normalizedScopeKind = scopeKind === SCOPE_KINDS.app ? SCOPE_KINDS.app : SCOPE_KINDS.category
   applicationPickerContext = {
     target: 'scope',
     category: String(categoryName ?? '').trim(),
-    scopeKind: scopeKind === SCOPE_KINDS.app ? SCOPE_KINDS.app : SCOPE_KINDS.category
+    scopeKind: normalizedScopeKind
   }
   state.applicationPickerTarget = 'scope'
+  state.applicationPickerScopeKind = normalizedScopeKind
   applicationPicker.open()
 }
 
@@ -549,6 +551,7 @@ function openApplicationFolder(path) {
 function openExcludedApplicationPicker() {
   applicationPickerContext = { target: 'exclusion' }
   state.applicationPickerTarget = 'exclusion'
+  state.applicationPickerScopeKind = ''
   applicationPicker.open()
 }
 
@@ -556,6 +559,7 @@ function openProgramPicker() {
   edgeProgramDraft = null
   applicationPickerContext = { target: 'program' }
   state.applicationPickerTarget = 'program'
+  state.applicationPickerScopeKind = ''
   applicationPicker.open()
 }
 
@@ -566,6 +570,7 @@ function openEdgeProgramPicker(draft) {
   edgeProgramDraft = draft ?? null
   applicationPickerContext = { target: 'program' }
   state.applicationPickerTarget = 'program'
+  state.applicationPickerScopeKind = ''
   applicationPicker.open()
 }
 

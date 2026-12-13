@@ -19,6 +19,7 @@ import { useSidebarScopeActions } from '@/composables/useSidebarScopeActions'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
 import { useGestureEditorNavigation } from '@/gestureEditor/modules/useGestureEditorNavigation'
 import { useGestureEditorOverlayStore } from '@/gestureEditor/stores/useGestureEditorOverlayStore'
+import { SCOPE_KINDS } from '@/constants/gestureEditorOptions'
 
 const overlay = useGestureEditorOverlayStore()
 const route = useRoute()
@@ -51,6 +52,13 @@ const hasSelectableExistingPrograms = computed(() =>
     application =>
       application.name && (overlay.applicationPickerTarget !== 'program' || String(application.path ?? '').trim())
   )
+)
+// 从侧栏「程序」分组新增程序时是给配置添加新程序，不再提供“选择已有程序”，
+// 避免把已经添加过的程序当成可新增项。分类页把程序加入分类仍保留该入口。
+const showExistingProgramOption = computed(
+  () =>
+    hasSelectableExistingPrograms.value &&
+    !(overlay.applicationPickerTarget === 'scope' && overlay.applicationPickerScopeKind === SCOPE_KINDS.app)
 )
 const pendingActionRemovalMessage = computed(() => {
   const pending = overlay.pendingActionRemoval
@@ -269,7 +277,7 @@ watch(
         </button>
 
         <button
-          v-if="hasSelectableExistingPrograms"
+          v-if="showExistingProgramOption"
           type="button"
           class="picker-option picker-option--nav"
           @click="openExistingProgramPicker"
