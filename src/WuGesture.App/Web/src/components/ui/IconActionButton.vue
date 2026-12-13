@@ -84,16 +84,19 @@ withDefaults(
     color: var(--md-sys-color-primary);
   }
 
-  &.delete {
-    color: var(--md-sys-color-error);
+  /* 删除类按钮默认与普通图标按钮同色，悬停/聚焦时才变红并显示淡红状态层。 */
+  &.delete,
+  &[data-tone='danger'] {
+    color: var(--md-sys-color-on-surface-variant);
+
+    &:hover,
+    &:focus-visible {
+      color: var(--md-sys-color-error);
+    }
   }
 
   &.close {
     color: var(--md-sys-color-on-surface);
-  }
-
-  &[data-tone='danger'] {
-    color: var(--md-sys-color-error);
   }
 
   &[data-tone='muted'] {

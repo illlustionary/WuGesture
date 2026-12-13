@@ -167,7 +167,7 @@ function emitRename(rule: RuleRow, event: Event) {
             icon="delete"
             label="删除规则"
             tone="danger"
-            class="gesture-table__remove icon-button icon-button--danger"
+            class="gesture-table__remove"
             @click="emit('remove', rule.id)"
           />
         </div>
@@ -280,14 +280,8 @@ function emitRename(rule: RuleRow, event: Event) {
   :deep(.gesture-table__remove) {
     flex-shrink: 0;
     justify-self: end;
-    color: var(--md-sys-color-on-surface-variant);
     opacity: 1;
     pointer-events: auto;
-
-    &:hover,
-    &:focus-visible {
-      color: var(--md-sys-color-error);
-    }
 
     svg {
       width: 18px;

@@ -169,7 +169,12 @@
 }
 
 .icon-button--danger {
-  color: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-surface-variant);
+
+  &:hover,
+  &:focus-visible {
+    color: var(--md-sys-color-error);
+  }
 }
 
 .modal-backdrop {

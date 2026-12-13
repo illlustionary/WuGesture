@@ -410,7 +410,6 @@ const {
   min-width: 28px;
   min-height: 28px;
   margin-right: 4px;
-  color: var(--md-sys-color-error);
   opacity: 0;
   transition: opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
