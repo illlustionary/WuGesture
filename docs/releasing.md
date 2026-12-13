@@ -90,14 +90,26 @@ git push origin :refs/tags/vX.Y.Z
 
 两个 secret 都已配置时，工作流会镜像 `main` 和发行标签到 Gitee，并发布相同的 ZIP 附件和更新说明（含 SHA256 校验行）。未配置时，Gitee 同步会被跳过，GitHub Release 不受影响。
 
-当前仓库的 GitHub 远程为 `origin`。如需同时维护 Gitee 远程，可另行添加（示例远程名为 `gitee`，按你的配置替换）：
+### 本地同步提交
+
+在本地打包发行包时，`scripts\package-release.ps1` 会在打包、校验和更新说明全部生成成功后，自动调用 `scripts\sync-gitee.ps1`，把 `main` 分支和本地所有 `v*` 标签推送到 Gitee。推送前会先执行 `git fetch origin main`，要求本地 `main` 与 `origin/main` 完全一致；不一致时直接报错并提示先推送 GitHub，避免把尚未推送到 GitHub 的提交带到 Gitee。在 GitHub Actions 中运行时该步骤会自动跳过，仍由 `release.yml` 的镜像步骤负责；本地不想同步时可以给打包命令加 `-SkipGiteeSync`。
+
+也可以单独手动执行：
 
 ```pwsh
-git remote add gitee git@gitee.com:<your-gitee-name>/WuGesture.git
+.\scripts\sync-gitee.ps1
+```
+
+脚本默认远程名为 `gitee-origin`、分支 `main`、上游远程 `origin`，可用 `-Remote`、`-Branch`、`-Upstream` 覆盖；`-SkipTags` 只同步提交、不推送标签。推送使用普通 `push`，Gitee 与 GitHub 分叉时会报错而不会覆盖 Gitee 历史。
+
+当前仓库的 GitHub 远程为 `origin`。如需同时维护 Gitee 远程，可另行添加（示例远程名为 `gitee-origin`，按你的配置替换）：
+
+```pwsh
+git remote add gitee-origin git@gitee.com:<your-gitee-name>/WuGesture.git
 git push -u origin main
 git push origin --tags
-git push gitee main
-git push gitee --tags
+git push gitee-origin main
+git push gitee-origin --tags
 ```
 
 更多构建与发行脚本说明见 [项目结构](../PROJECT_STRUCTURE.md)。

@@ -2,7 +2,8 @@
     [Parameter(Mandatory = $true)]
     [ValidatePattern("^v\d+(\.\d+){1,3}(-[0-9A-Za-z.-]+)?$")]
     [string]$Version,
-    [string]$OutputPath = ""
+    [string]$OutputPath = "",
+    [switch]$SkipGiteeSync
 )
 
 $ErrorActionPreference = "Stop"
@@ -65,3 +66,14 @@ Write-Host "Release package complete:"
 Write-Host "Archive: $archivePath"
 Write-Host "Notes: $notesPath"
 Write-Host "SHA256 ($archiveName): $archiveHash"
+
+if ($SkipGiteeSync) {
+    Write-Host "Skipping Gitee sync (-SkipGiteeSync)."
+} elseif ($env:GITHUB_ACTIONS -eq "true") {
+    Write-Host "Skipping Gitee sync in GitHub Actions; release.yml mirrors code and tags itself."
+} else {
+    Write-Host ""
+    Write-Host "Syncing commits and tags to Gitee"
+    & (Join-Path $scriptDir "sync-gitee.ps1")
+}
+

@@ -284,7 +284,7 @@ pnpm format:check
 .\scripts\package-release.ps1 -Version vX.Y.Z                # 发行包 + RELEASE_NOTES.md
 ```
 
-打包脚本会关闭正在运行的 WuGesture、按版本发布，并调用 `scripts\verify-package.ps1` 校验必需文件、哈希资源与文件版本。
+打包脚本会关闭正在运行的 WuGesture、按版本发布，并调用 `scripts\verify-package.ps1` 校验必需文件、哈希资源与文件版本。`package-release.ps1` 在本地打包和校验全部成功后还会自动调用 `scripts\sync-gitee.ps1`，把 `main` 和所有 `v*` 标签同步到 Gitee（GitHub Actions 中自动跳过，可用 `-SkipGiteeSync` 关闭）。
 
 ## 项目结构
 
