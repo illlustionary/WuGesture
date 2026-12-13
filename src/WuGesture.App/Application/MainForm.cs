@@ -9,6 +9,15 @@ namespace WuGesture.App;
 public sealed partial class MainForm : Form
 {
     private const string StartupRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+
+    /// <summary>界面迟迟不上报就绪时别让启动动画一直挂着。</summary>
+    private static readonly TimeSpan WebUiReadyTimeout = TimeSpan.FromSeconds(8);
+
+    /// <summary>
+    /// 主窗口在动画下面显示出来后，给 WebView2 一点时间画出第一帧再开始淡出，
+    /// 否则动画消失的瞬间可能露出还没画好的内容区。
+    /// </summary>
+    private static readonly TimeSpan BootSplashRevealSettleDelay = TimeSpan.FromMilliseconds(220);
     private readonly KeyboardShortcutRecorder hotkeyRecorder = new();
     private readonly WindowStateStore windowStateStore = new();
     private readonly bool startHiddenToTray;
@@ -41,6 +50,13 @@ public sealed partial class MainForm : Form
     private string? configWarning;
     private int overlayRecoveryScheduled;
     private System.Windows.Forms.Timer? webViewIdleReleaseTimer;
+    private BootSplashForm? bootSplashForm;
+
+    /// <summary>
+    /// 页面在配置和初始路由都就绪、并且真的画出一帧之后会发来 <c>ui-ready</c>。
+    /// 启动动画要等这个信号才收起，否则会先露出还没画好的界面。
+    /// </summary>
+    private TaskCompletionSource? webUiReadyCompletion;
 
     public MainForm(bool startHiddenToTray = false, bool isUpdateRestart = false, bool isScheduledLaunch = false)
     {
@@ -190,16 +206,22 @@ public sealed partial class MainForm : Form
 
         if (!hideConfigWindowOnLaunch)
         {
-            // The window is already on screen with the theme-coloured content host as placeholder; attach the
-            // WebView2 host in place. Nothing here may change opacity or taskbar presence: both recreate the
-            // window handle, and a WebView2 controller must not be re-parented under a fresh one.
-            await EnsureWebViewAsync();
+            // 重建 WebView2 时窗口先藏起来，只在屏幕上保留启动动画；等页面画好再把窗口露出来，
+            // 这样不会先闪一下空白的主题色窗口。动画没起来时保持旧行为，窗口照常显示。
+            var splash = webViewHost.IsReady ? null : ShowBootSplash();
+            if (splash is not null)
+            {
+                HideWindowBehindStartupAnimation();
+            }
+
+            var pendingSplash = await EnsureWebViewAsync(splash);
             if (!CanUseUi())
             {
                 return;
             }
 
-            BringWindowToFront();
+            RevealConfigurationWindow();
+            FinishBootSplashInBackground(pendingSplash);
         }
 
         if (!CanUseUi())
@@ -401,6 +423,7 @@ public sealed partial class MainForm : Form
         }
 
         isHiddenToTray = true;
+        CloseBootSplashImmediately();
         ForceHideWindow();
 
         var releaseAfter = GetWebViewReleaseDelay();
@@ -571,6 +594,7 @@ public sealed partial class MainForm : Form
         }
 
         isRestoringConfiguration = true;
+        BootSplashForm? splash = null;
         try
         {
             // A suspended host keeps the whole UI in memory, so wake it before the window becomes visible;
@@ -586,39 +610,40 @@ public sealed partial class MainForm : Form
                 ShowInTaskbar = true;
             }
 
-            // Show a plain, non-layered window with the theme-coloured content host as placeholder and attach
-            // the WebView2 host afterwards. The old Opacity fade made the window layered (WS_EX_LAYERED);
-            // hosting WebView2 in a layered window is unsupported and, especially after a display-scale
-            // change, forced DWM to recompose the whole desktop (flicker, ghost windows, stale overlay).
-            if (!Visible)
-            {
-                Show();
-            }
-
-            if (WindowState == FormWindowState.Minimized)
-            {
-                RestoreAndActivateWindow();
-            }
-
-            await EnsureWebViewAsync();
+            // The window stays hidden while the WebView2 host is rebuilt: the startup animation is the only
+            // thing on screen, and the window is revealed (plain, non-layered) once the page has painted.
+            // The old Opacity fade made the window layered (WS_EX_LAYERED); hosting WebView2 in a layered
+            // window is unsupported and, especially after a display-scale change, forced DWM to recompose the
+            // whole desktop (flicker, ghost windows, stale overlay).
+            splash = await EnsureWebViewAsync();
             if (!CanUseUi())
             {
                 return;
             }
 
-            // Run after the tray menu or single-instance callback has returned so it cannot reclaim focus, and
-            // flush the cached update prompt only once the window is actually restored: while it is still
-            // minimized the coordinator defers the prompt, so flushing before this would drop it.
-            BeginInvokeSafe(() =>
-            {
-                BringWindowToFront();
-                updateCoordinator.PostPendingPrompt();
-            });
+            RevealConfigurationWindow();
         }
         finally
         {
             isRestoringConfiguration = false;
         }
+
+        // The animation finishes on top of the now visible window; flush the deferred update prompt only
+        // after it has faded out so the prompt is not covered by the animation.
+        await FinishBootSplashAsync(splash);
+        if (!CanUseUi() || isHiddenToTray || !Visible)
+        {
+            return;
+        }
+
+        // Run after the tray menu or single-instance callback has returned so it cannot reclaim focus, and
+        // flush the cached update prompt only once the window is actually restored: while it is still
+        // minimized the coordinator defers the prompt, so flushing before this would drop it.
+        BeginInvokeSafe(() =>
+        {
+            BringWindowToFront();
+            updateCoordinator.PostPendingPrompt();
+        });
     }
 
     private void HideStartupWindow()
@@ -731,14 +756,207 @@ public sealed partial class MainForm : Form
         }
     }
 
-    private async Task EnsureWebViewAsync()
+    /// <summary>
+    /// 确保 WebView2 就绪。需要重建时窗口保持隐藏，屏幕上只有启动动画；返回值是还在播放的动画窗口，
+    /// 调用方显示主窗口之后用它收尾。挂起的宿主恢复是毫秒级的，直接返回 <c>null</c>。
+    /// </summary>
+    private async Task<BootSplashForm?> EnsureWebViewAsync(BootSplashForm? splash = null)
     {
-        await webViewHost.EnsureAsync();
+        if (webViewHost.IsReady)
+        {
+            await webViewHost.EnsureAsync();
+            return null;
+        }
+
+        // 重建 WebView2 的这段时间窗口里什么都没有：窗口先不显示，用启动动画代替。
+        splash ??= ShowBootSplash();
+        var readyCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        webUiReadyCompletion = readyCompletion;
+        try
+        {
+            await webViewHost.EnsureAsync();
+            if (webViewHost.IsReady && CanUseUi())
+            {
+                await WaitForWebUiReadyAsync(readyCompletion);
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(webUiReadyCompletion, readyCompletion))
+            {
+                webUiReadyCompletion = null;
+            }
+        }
+
+        return splash;
+    }
+
+    /// <summary>把主窗口显示出来（动画窗口此时仍盖在上面），任务是恢复最小化的窗口并激活到前台。</summary>
+    private void RevealConfigurationWindow()
+    {
+        if (!CanUseUi())
+        {
+            return;
+        }
+
+        if (!Visible)
+        {
+            Show();
+        }
+
+        if (WindowState == FormWindowState.Minimized || IsIconic(Handle))
+        {
+            RestoreAndActivateWindow();
+        }
+
+        // Show()/还原只是让窗口可见，DWM 可能在第一次 WM_PAINT 之前就合成一帧还没画好的表面，
+        // 标题栏会先白闪一下。这里在窗口真正可见后立刻同步画一次，让第一帧就是主题色。
+        InvalidateTitleBar();
+        Update();
+        BringWindowToFront();
+    }
+
+    /// <summary>启动动画播完入场后淡出；调用方在显示窗口之后再等它，界面就已经画在动画下面了。</summary>
+    private static async Task FinishBootSplashAsync(BootSplashForm? splash)
+    {
+        if (splash is null || splash.IsDisposed)
+        {
+            return;
+        }
+
+        await splash.IntroCompleted;
+        if (splash.IsDisposed)
+        {
+            return;
+        }
+
+        // 窗口刚显示时内容区可能还要一帧才画出来，留一点余量再淡出。
+        await Task.Delay(BootSplashRevealSettleDelay);
+        if (splash.IsDisposed)
+        {
+            return;
+        }
+
+        splash.BeginDismiss();
+        await splash.ClosedCompleted;
+    }
+
+    /// <summary>不关心动画何时收尾的路径（冷启动）用这个，避免阻塞后面启动手势服务。</summary>
+    private void FinishBootSplashInBackground(BootSplashForm? splash)
+    {
+        if (splash is null)
+        {
+            return;
+        }
+
+        _ = FinishBootSplashAsync(splash).ContinueWith(
+            task =>
+            {
+                if (task.Exception is { } exception)
+                {
+                    AppLogger.Warning(
+                        "MainForm",
+                        "boot-splash-dismiss-failed",
+                        "Unable to finish the startup animation.",
+                        exception.GetBaseException());
+                }
+            },
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted,
+            TaskScheduler.Default);
+    }
+
+    /// <summary>在 Application.Run 首次显示窗口之前把它藏起来，连一帧空白的主题色窗口都不要画出来。</summary>
+    private void HideWindowBehindStartupAnimation()
+    {
+        ForceHideWindow();
+        // Application.Run 会在 Load 返回后才完成 Show；消息队列里的这步会在第一帧绘制之前再藏一次，
+        // 即使运行时的 ShowWindow 覆盖了上面那次 Hide 也来得及。
+        BeginInvokeSafe(() =>
+        {
+            if (CanUseUi())
+            {
+                ForceHideWindow();
+            }
+        });
+    }
+
+    /// <summary>等页面自己上报 <c>ui-ready</c>，超时后无论结果如何都让启动动画正常收尾。</summary>
+    private static async Task WaitForWebUiReadyAsync(TaskCompletionSource completion)
+    {
+        var startedAt = Environment.TickCount64;
+        var winner = await Task.WhenAny(completion.Task, Task.Delay(WebUiReadyTimeout));
+        var elapsed = Environment.TickCount64 - startedAt;
+        if (ReferenceEquals(winner, completion.Task) && !completion.Task.IsCanceled)
+        {
+            AppLogger.Information(
+                "MainForm",
+                "ui-ready",
+                $"The configuration UI reported that it is ready after {elapsed} ms.");
+            return;
+        }
+
+        AppLogger.Warning(
+            "MainForm",
+            "ui-ready-timeout",
+            $"The configuration UI did not report readiness within {WebUiReadyTimeout.TotalSeconds:0} s; finishing the startup animation anyway.");
+    }
+
+    private BootSplashForm? ShowBootSplash()
+    {
+        if (bootSplashForm is { IsDisposed: false } || isClosing || !CanUseUi())
+        {
+            return bootSplashForm is { IsDisposed: false } ? bootSplashForm : null;
+        }
+
+        try
+        {
+            var splash = new BootSplashForm(this);
+            try
+            {
+                // 不挂 Owner：动画期间主窗口是隐藏的，挂上去会跟着一起看不见。
+                splash.Show();
+            }
+            catch
+            {
+                splash.Dispose();
+                throw;
+            }
+
+            splash.FormClosed += (_, _) =>
+            {
+                if (ReferenceEquals(bootSplashForm, splash))
+                {
+                    bootSplashForm = null;
+                }
+            };
+            bootSplashForm = splash;
+            AppLogger.Information(
+                "MainForm",
+                "boot-splash-shown",
+                "Showing the startup animation while the WebView2 configuration host is rebuilt.");
+            return splash;
+        }
+        catch (Exception exception)
+        {
+            bootSplashForm = null;
+            AppLogger.Warning("MainForm", "boot-splash-failed", "Unable to show the startup animation.", exception);
+            return null;
+        }
+    }
+
+    private void CloseBootSplashImmediately()
+    {
+        var splash = bootSplashForm;
+        bootSplashForm = null;
+        splash?.CloseImmediately();
     }
 
     private void DisposeWebView()
     {
         hasWebUiLoaded = false;
+        webUiReadyCompletion?.TrySetCanceled();
+        CloseBootSplashImmediately();
         webViewHost.Dispose();
     }
 
@@ -830,6 +1048,17 @@ public sealed partial class MainForm : Form
         webMessageRouter.Route(json);
     }
 
+    private void HandleUiReady(string json)
+    {
+        if (webUiReadyCompletion is null)
+        {
+            // 用户手动刷新页面时也会收到，没有等待方就直接忽略。
+            return;
+        }
+
+        webUiReadyCompletion.TrySetResult();
+    }
+
     private void HandleStatusRequest(string? messageType)
     {
         if (!string.Equals(messageType, WebViewMessageTypes.GetStatus, StringComparison.Ordinal))
@@ -891,6 +1120,7 @@ public sealed partial class MainForm : Form
             [WebViewMessageTypes.ReloadRules] = _ => configurationCoordinator.Reload(),
             [WebViewMessageTypes.ResetRules] = _ => configurationCoordinator.Reset(),
             [WebViewMessageTypes.PreviewLevelOsd] = PreviewLevelOsd,
+            [WebViewMessageTypes.UiReady] = HandleUiReady,
             [WebViewMessageTypes.CheckUpdate] = _ => updateCoordinator.CheckForUpdate(manual: true),
             [WebViewMessageTypes.StartUpdate] = _ => updateCoordinator.StartUpdate(),
             [WebViewMessageTypes.CancelUpdate] = _ => updateCoordinator.Cancel(),

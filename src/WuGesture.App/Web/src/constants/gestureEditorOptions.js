@@ -130,6 +130,7 @@ export const LEVEL_OSD_POSITIONS = [
 
 export const WEBVIEW_MESSAGE_TYPES = {
   getStatus: 'get-status',
+  uiReady: 'ui-ready',
   openApplicationFolder: 'open-application-folder',
   selectApplication: 'select-application',
   pickApplicationWindow: 'pick-application-window',

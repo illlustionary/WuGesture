@@ -3,6 +3,7 @@ namespace WuGesture.App;
 internal static class WebViewMessageTypes
 {
     public const string GetStatus = "get-status";
+    public const string UiReady = "ui-ready";
     public const string SelectApplication = "select-application";
     public const string PickApplicationWindow = "pick-application-window";
     public const string OpenApplicationFolder = "open-application-folder";

@@ -373,6 +373,7 @@ export function useGestureEditorContext() {
     exportConfigToLocal,
     importConfigFromLocal,
     setMessage,
+    notifyUiReady,
     getWebDavSignature,
     isWebDavTested,
     checkForUpdate,
@@ -740,6 +741,13 @@ function setConfigResultMessage(message, success, notify) {
 
 function postWebMessageSilently(message) {
   webView.postSilent(message)
+}
+
+/**
+ * 界面已经画好第一帧，通知宿主的启动动画可以收尾。
+ */
+function notifyUiReady() {
+  webView.postSilent({ type: WEBVIEW_MESSAGE_TYPES.uiReady })
 }
 
 function toggleUserPaused() {

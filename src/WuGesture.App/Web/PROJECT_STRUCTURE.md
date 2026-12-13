@@ -24,7 +24,7 @@ src\WuGesture.App\Web
 
 根目录重要文件：
 
-- `index.html`：Vite 入口 HTML，页面标题为 `WuGesture`。`#app` 内内联首屏骨架屏（侧栏、标题和列表占位，呼吸动画并遵循 `prefers-reduced-motion`），因为 WebView2 重建时真正的白屏发生在 HTML 已解析、`main.js` 尚未执行完的阶段；Vue 挂载会整体替换 `#app`，骨架随之消失。
+- `index.html`：Vite 入口 HTML，页面标题为 `WuGesture`，只保留铺满窗口的 `#app` 和主题背景色。Vue 挂载前的空窗期改由宿主的透明启动动画窗口负责（`Application\BootSplashForm.cs`）；动画期间主窗口是隐藏的，所以页面是在后台加载和绘制，等 `ui-ready` 到来后宿主才显示窗口并淡出动画，页面内不再有骨架或旋转弧，因此不会出现“动画停在半路”的问题。
 - `package.json`：前端工程依赖与脚本；`format` 和 `format:check` 使用本地 Prettier 按仓库根目录的 `.prettierrc.json` 格式化或校验前端源码，`test` 使用 Vitest 运行前端单元测试，`typecheck` 先用 `vue-tsc --noEmit` 检查 `.ts` / `.d.ts` / `.vue`，再用 `vue-tsc -p tsconfig.checkjs.json --noEmit` 检查 `src\constants` 与 `src\utils` 的 `.js`。
 - `pnpm-lock.yaml`：锁定依赖树。
 - `pnpm-workspace.yaml`：工作区配置，并放行 `@parcel/watcher` 的本地构建脚本，避免非交互环境下依赖安装中断。
@@ -64,7 +64,7 @@ src
 - `src\router\routes\edgeRoutes.js`：触发角、摩擦边、边缘滚动和边缘点击子路由。
 - `src\router\routes\settingsRoutes.js`：各设置项子路由。
 - `src\env.d.ts`：Vite 客户端类型引用与 `*.svg`、`*.svg?component` 模块声明；后续 TypeScript 文件可直接导入 SVG，无需重复声明。
-- `src\App.vue`：侧栏/页面工作区、路由切换过渡和全局弹窗挂载；窗口标题栏由桌面宿主在 WebView 上方自绘（不进入前端页面），分类/程序侧栏操作和主题状态由组合式函数协调。首次启动引导只在 `state.hostConfigLoaded` 为 true 且 `uiSettings.onboarding.welcomeCompleted` 为 false 时自动弹出，每个会话最多一次，浏览器预览不触发；帮助弹窗由侧栏底部「?」打开。全局弹窗不会随页面卸载，因此 `App.vue` 在路由路径变化时统一关闭应用选择器（含嵌套的已有程序选择器）、手势规则编辑器、快速搜索、帮助弹窗和分类/程序新增弹窗，避免切换页面后残留；分类/程序的重命名弹窗不随路由变化关闭（双击侧栏条目本身可能顺带触发一次导航，关闭会让刚打开的弹窗一闪而过），只由弹窗自己的取消/确认关闭；删除手势后触发的“是否从动作库删除”确认框也会随路由切换关闭；欢迎引导和更新弹窗属于全局流程，不受路由切换影响；恢复默认设置的确认弹窗属于设置页，随页面卸载自动关闭。
+- `src\App.vue`：侧栏/页面工作区、路由切换过渡和全局弹窗挂载；窗口标题栏由桌面宿主在 WebView 上方自绘（不进入前端页面），分类/程序侧栏操作和主题状态由组合式函数协调。首次启动引导只在 `state.hostConfigLoaded` 为 true 且 `uiSettings.onboarding.welcomeCompleted` 为 false 时自动弹出，每个会话最多一次，浏览器预览不触发；帮助弹窗由侧栏底部「?」打开。全局弹窗不会随页面卸载，因此 `App.vue` 在路由路径变化时统一关闭应用选择器（含嵌套的已有程序选择器）、手势规则编辑器、快速搜索、帮助弹窗和分类/程序新增弹窗，避免切换页面后残留；分类/程序的重命名弹窗不随路由变化关闭（双击侧栏条目本身可能顺带触发一次导航，关闭会让刚打开的弹窗一闪而过），只由弹窗自己的取消/确认关闭；删除手势后触发的“是否从动作库删除”确认框也会随路由切换关闭；欢迎引导和更新弹窗属于全局流程，不受路由切换影响；恢复默认设置的确认弹窗属于设置页，随页面卸载自动关闭。`App.vue` 在配置和初始路由都就绪后调用 `editor.notifyUiReady()` 向宿主发送 `ui-ready`：正常情况下等浏览器真的画出两帧再发，宿主重建 WebView2 时窗口藏在启动动画下面、动画帧可能被节流，所以另有 200 ms 兜底定时器保证一定会发出去。
 - `src\icons\appIcons.js`：本地 SVG 图标的唯一显式注册表；使用文件名作为图标名称，供 `AppIcon` 和业务组件按名称查找。
 - `src\styles.scss`：全局样式入口，只负责按顺序 `@use` 令牌层、基础样式、共用组件类和 Toast 覆盖；新增样式不要直接追加到这个文件。
 - `src\styles\tokens\`：MD3 设计令牌层，按 `_color`、`_typescale`、`_shape`、`_spacing`、`_elevation`、`_motion`、`_state`、`_aliases` 拆分。`_color` 的浅色/深色角色值由 `@material/material-color-utilities` 0.4.0 以 seed `#529EF1` / Tonal Spot 生成，作为首屏兜底；运行时由 `<style id="md-scheme">` 覆盖。`_motion` 提供 standard / emphasized 两族缓动和 short / medium / long 三档时长，并在 `prefers-reduced-motion: reduce` 下把三档时长归零，因此组件过渡必须引用令牌而不是写死毫秒。`_aliases.scss` 把 `--bg`、`--panel`、`--accent` 等旧变量映射到新令牌，保证存量组件零改动。
@@ -303,6 +303,7 @@ src\pages
 前端发送：
 
 - `"get-status"`
+- `{ type: "ui-ready" }`：配置和初始路由都就绪后发送一次（正常情况下等浏览器画出首帧，窗口被启动动画遮住时由 200 ms 兜底定时器发出），宿主据此显示主窗口并结束启动动画（重复或手动刷新后的消息会被忽略）。
 - `{ type: "select-application", requestId: "...", category: "..." }`
 - `{ type: "pick-application-window", requestId: "...", category: "..." }`
 - `{ type: "open-application-folder", path: "C:\\...\\app.exe" }`：在资源管理器中打开程序所在目录（程序存在时选中文件）。
@@ -433,7 +434,7 @@ pnpm test
 pnpm typecheck
 ```
 
-Vitest 直接复用 `vite.config.js` 的路径别名，不需要额外的测试配置。测试文件与被测模块同目录，当前覆盖 `utils` 下的纯函数：`gestureEditorNormalizers`（枚举回退、数值收敛、作用域解析、排除项进程名归一化和去重、边缘操作合并、动作名称去空白与边缘点击鼠标键、边缘点击提示三态与全局开关、边缘滚动提示全局开关、感应宽度收敛、启动模式白名单与旧 `runAsAdministrator` 迁移、托盘隐藏后的配置界面释放策略与自定义分钟数收敛）、`gestureEditorPayloads`（配置 payload 映射，含边缘操作名称、边缘点击按键、程序参数与提示三态）、`gestureEditorViewModels`（宿主消息到编辑器模型）、`gestureEditorCollections`（侧栏条目聚合）、`gestureEditorRuntimeMessages`（动作失败文案与去重窗口）、`gestureDirectionSegments`（八个方向箭头旋转、未知片段和滚轮上下）、`hotkeyFormatter`（键名先拆后映射、空输入与未知键回退）和 `theme/scheme`（颜色归一化、8 套预设、色板确定性、动态强调色回退、标题栏派生）；`constants\gestureEditorOptions` 覆盖边缘动作类型选项分层（四类边缘操作都继承独立基类并包含打开文件/程序，且各触发方式有独立扩展列表），`gestureEditor\modules\useGestureRuleEditor` 覆盖重复手势判断（含修饰键集合与触发键顺序），`gestureEditor\modules\useGestureConfigPersistence` 覆盖边缘操作立即保存与本地保护解除时机。`*.test.js` / `*.test.ts` 不参与 `vite build`，也被桌面工程的增量前端构建排除。
+Vitest 直接复用 `vite.config.js` 的路径别名，不需要额外的测试配置。测试文件与被测模块同目录，当前覆盖 `utils` 下的纯函数：`gestureEditorNormalizers`（枚举回退、数值收敛、作用域解析、排除项进程名归一化和去重、边缘操作合并、动作名称去空白与边缘点击鼠标键、边缘点击提示三态与全局开关、边缘滚动提示全局开关、感应宽度收敛、启动模式白名单与旧 `runAsAdministrator` 迁移、托盘隐藏后的配置界面释放策略与自定义分钟数收敛）、`gestureEditorPayloads`（配置 payload 映射，含边缘操作名称、边缘点击按键、程序参数与提示三态）、`gestureEditorViewModels`（宿主消息到编辑器模型）、`gestureEditorCollections`（侧栏条目聚合）、`gestureEditorRuntimeMessages`（动作失败文案与去重窗口）、`gestureDirectionSegments`（八个方向箭头旋转、未知片段和滚轮上下）、`hotkeyFormatter`（键名先拆后映射、空输入与未知键回退）、`theme/scheme`（颜色归一化、8 套预设、色板确定性、动态强调色回退、标题栏派生）；`constants\gestureEditorOptions` 覆盖边缘动作类型选项分层（四类边缘操作都继承独立基类并包含打开文件/程序，且各触发方式有独立扩展列表），`gestureEditor\modules\useGestureRuleEditor` 覆盖重复手势判断（含修饰键集合与触发键顺序），`gestureEditor\modules\useGestureConfigPersistence` 覆盖边缘操作立即保存与本地保护解除时机。`*.test.js` / `*.test.ts` 不参与 `vite build`，也被桌面工程的增量前端构建排除。
 
 ## 构建
 
