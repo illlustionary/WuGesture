@@ -4,7 +4,7 @@
 
 ## 本地发布
 
-```powershell
+```pwsh
 .\scripts\publish-app.ps1
 ```
 
@@ -14,7 +14,7 @@
 
 直接执行：
 
-```powershell
+```pwsh
 .\scripts\package-debug.ps1
 ```
 
@@ -22,31 +22,31 @@
 
 ## 自动发行
 
-将 `v*` 标签上传到 GitHub 后，GitHub Actions 会自动发行：
+将 `v*` 标签上传到 GitHub 后，GitHub Actions 会自动发行（示例中的版本号以当前版本为准）：
 
-```powershell
-git push github v1.10.0
+```pwsh
+git push origin vX.Y.Z
 ```
 
-GitHub Actions 的 `.github/workflows/release.yml` 在收到标签后生成 framework-dependent `win-x64` 发行包、ZIP 文件和基于相邻标签提交整理的更新说明，并创建 GitHub Release。ZIP 内的根目录固定为 `WuGesture`，而 ZIP 文件名保留版本号，例如 `WuGesture-v1.10.0-windows-x64.zip`。更新说明末尾会以 `SHA256 (WuGesture-v1.10.0-windows-x64.zip): <哈希>` 的格式记录 ZIP 的 SHA256，应用内更新下载完成后直接读取发行说明（Release 描述）里的这行校验，不再附加或下载单独的校验文件；重新运行工作流覆盖 ZIP 时也会同步刷新更新说明。仅需在本地生成待检查发行包时，先创建对应标签，再执行：
+GitHub Actions 的 `.github/workflows/release.yml` 在收到标签后生成 framework-dependent `win-x64` 发行包、ZIP 文件和基于相邻标签提交整理的更新说明，并创建 GitHub Release。ZIP 内的根目录固定为 `WuGesture`，而 ZIP 文件名保留版本号，例如 `WuGesture-vX.Y.Z-windows-x64.zip`。更新说明末尾会以 `SHA256 (WuGesture-vX.Y.Z-windows-x64.zip): <哈希>` 的格式记录 ZIP 的 SHA256，应用内更新下载完成后直接读取发行说明（Release 描述）里的这行校验，不再附加或下载单独的校验文件；重新运行工作流覆盖 ZIP 时也会同步刷新更新说明。仅需在本地生成待检查发行包时，先创建对应标签，再执行：
 
-```powershell
-.\scripts\package-release.ps1 -Version v1.10.0
+```pwsh
+.\scripts\package-release.ps1 -Version vX.Y.Z
 ```
 
 该命令使用 `artifacts\release\` 作为唯一输出根目录，其中包含 `WuGesture\`、版本化 ZIP 和 `RELEASE_NOTES.md`；SHA256 也会打印到控制台，方便手工核对。通用发布命令单独使用 `artifacts\publish\WuGesture\`。
 
 打包完成后，`package-release.ps1` 会自动调用 `scripts\verify-package.ps1` 校验发行包：必需文件（`WuGesture.exe`、`WuGesture.dll`、`Web\index.html`、`WebView2Loader.dll`、WebView2 程序集等）齐全，`Web\index.html` 引用的哈希资源都存在，没有混入 `node_modules` 或 `*.test.*` / `*.spec.*`，并且 `WuGesture.exe` 的文件版本与标签版本一致。任一检查失败都不会继续生成更新说明或发布；需要单独复查已有 ZIP 时，可手动执行：
 
-```powershell
-.\scripts\verify-package.ps1 -ArchivePath artifacts\release\WuGesture-v1.10.0-windows-x64.zip -Version v1.10.0
+```pwsh
+.\scripts\verify-package.ps1 -ArchivePath artifacts\release\WuGesture-vX.Y.Z-windows-x64.zip -Version vX.Y.Z
 ```
 
 ### 发行门禁
 
 `release.yml` 会先运行共享测试流程 `test.yml`（前端 Prettier 格式检查、前端类型检查、前端 Vitest 测试、`dotnet build -warnaserror`、`dotnet format --verify-no-changes`、带覆盖率的单元测试，以及 `scripts\check-coverage.ps1` 的覆盖率下限校验），只有全部通过才会打包和发布。本地提交前可用同样的命令自查：
 
-```powershell
+```pwsh
 # 在 src\WuGesture.App\Web 下执行（本机执行策略禁止 pnpm.ps1，统一用 cmd 调用）
 cmd /c "pnpm format:check"
 cmd /c "pnpm typecheck"
@@ -59,11 +59,13 @@ dotnet test WuGesture.slnx --no-build --collect:"XPlat Code Coverage" --results-
 .\scripts\check-coverage.ps1
 ```
 
-覆盖率下限写在 `scripts\check-coverage.ps1` 里（行 23%、分支 21%），脚本只比较最新一批报告（10 分钟窗口）并要求同批次每份报告都达标，补测试后应同步上调，避免门禁随代码增长而失效。标签指向的提交如果编译失败或测试不通过，GitHub 和 Gitee 都不会产生新的发行版；此时需要修复代码后删除并重建标签（远程名按你的配置替换，本仓库的 GitHub 远程是 `origin`）：
+开发与门禁命令默认使用 PowerShell 7（`pwsh`），不要再用 Windows PowerShell 5.1（`powershell.exe`）：5.1 会按 GBK 解析 UTF-8 脚本，含中文路径时容易乱码并静默跑错目录。例外是应用运行时的更新器（updater），它仍固定调用系统自带的 `powershell.exe` 5.1，以兼容未安装 PowerShell 7 的用户，不要改成 `pwsh`。pnpm 命令则始终用 `cmd /c "..."` 调用。
 
-```powershell
-git tag -d v1.10.0
-git push origin :refs/tags/v1.10.0
+覆盖率下限由 `scripts\check-coverage.ps1` 的默认值（行 23%、分支 21%）与 `.github/workflows/test.yml` 的显式参数（同样是 23% / 21%）共同确定；脚本只比较最新一批报告（10 分钟窗口）并要求同批次每份报告都达标，补测试后应同步上调，避免门禁随代码增长而失效。标签指向的提交如果编译失败或测试不通过，GitHub 和 Gitee 都不会产生新的发行版；此时需要修复代码后删除并重建标签（本仓库的 GitHub 远程为 `origin`，其他远程名按你的配置替换）：
+
+```pwsh
+git tag -d vX.Y.Z
+git push origin :refs/tags/vX.Y.Z
 ```
 
 日常提交由 `ci.yml` 在推送 `main` 和提交 PR 时运行同一套流程，因此正常情况下标签流水线的测试不会失败；它主要用于拦住“给历史提交打标签”这类操作。
@@ -88,13 +90,14 @@ git push origin :refs/tags/v1.10.0
 
 两个 secret 都已配置时，工作流会镜像 `main` 和发行标签到 Gitee，并发布相同的 ZIP 附件和更新说明（含 SHA256 校验行）。未配置时，Gitee 同步会被跳过，GitHub Release 不受影响。
 
-首次使用双远程时，可保留 Gitee 为 `origin`，并添加 GitHub 远程：
+当前仓库的 GitHub 远程为 `origin`。如需同时维护 Gitee 远程，可另行添加（示例远程名为 `gitee`，按你的配置替换）：
 
-```powershell
-git remote set-url origin git@gitee.com:<your-gitee-name>/WuGesture.git
-git remote add github git@github.com:<your-github-name>/WuGesture.git
-git push -u github main
-git push github --tags
+```pwsh
+git remote add gitee git@gitee.com:<your-gitee-name>/WuGesture.git
+git push -u origin main
+git push origin --tags
+git push gitee main
+git push gitee --tags
 ```
 
 更多构建与发行脚本说明见 [项目结构](../PROJECT_STRUCTURE.md)。

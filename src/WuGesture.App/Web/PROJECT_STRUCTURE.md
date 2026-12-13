@@ -10,7 +10,6 @@
 
 ```text
 src\WuGesture.App\Web
-├─ agents.md
 ├─ index.html
 ├─ package.json
 ├─ pnpm-lock.yaml
@@ -25,7 +24,6 @@ src\WuGesture.App\Web
 
 根目录重要文件：
 
-- `agents.md`：Web 子项目的代理指令。
 - `index.html`：Vite 入口 HTML，页面标题为 `WuGesture`。
 - `package.json`：前端工程依赖与脚本；`format` 和 `format:check` 使用本地 Prettier 按仓库根目录的 `.prettierrc.json` 格式化或校验前端源码，`test` 使用 Vitest 运行前端单元测试，`typecheck` 先用 `vue-tsc --noEmit` 检查 `.ts` / `.d.ts` / `.vue`，再用 `vue-tsc -p tsconfig.checkjs.json --noEmit` 检查 `src\constants` 与 `src\utils` 的 `.js`。
 - `pnpm-lock.yaml`：锁定依赖树。
@@ -458,3 +456,8 @@ Vitest 直接复用 `vite.config.js` 的路径别名，不需要额外的测试�
 - 规则编辑器、边缘操作或设置页的核心职责
 - 设计令牌、颜色角色、Typescale、形状/间距/动效令牌或主题类型
 - 图标资产和共享 UI 组件职责
+
+编码约定：
+
+- 新增页面、布局或复用组件时，同步核对本文件的目录树、职责描述和页面列表，保持与实际源码树一致。
+- 新模块和新组件使用 TypeScript；不要主动迁移存量 `.js` 文件，除非正在重写该模块（历史依据见 `docs\design\md3-redesign-plan.md` 附录 D）。

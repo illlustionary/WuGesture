@@ -1,9 +1,11 @@
 # 全项目审查问题清单
 
+> 历史审查归档：本清单记录 2026-11-17 全项目审查的 29 个问题。截至 2026-12-13，R-13 仍在推进，R-26 主体已修复（仅可选的前端 fixture 暂缓），R-29 已决定暂不实现，R-27 已排除，其余条目均已修复。保留此文档作为历史记录与决策依据，不再随每次代码变动逐条改写。
+
 - 审查日期：2026-11-17
 - 范围：`src\WuGesture.App`（宿主 / 手势引擎 / 配置 / 覆盖层 / 更新器）、`src\WuGesture.App\Web`（Vue3 + Vite）、`tests`、`scripts`、`.github`
 - 审查时基线（2026-11-17，历史快照）：`dotnet build` 0 警告 0 错误；后端 304 个测试通过；前端 `typecheck` / Prettier / 502 个测试通过；依赖无已知漏洞
-- 说明：本文件是修复跟踪表。每项修复后更新“状态”，并同步 `PROJECT_STRUCTURE.md` 中受影响的行为描述。顶部“基线”和下方“当前验证”只在更新时刷新，旧数字不代表当前测试规模。
+- 说明：本文件原是修复跟踪表，现作为历史审查归档。已修复条目保留当时的技术结论与处理方案，仅维护状态、日期和与当前不符的数字；后续变更以 `PROJECT_STRUCTURE.md` 和代码为准。
 
 状态取值：
 
@@ -11,6 +13,7 @@
 - `进行中`：正在修复
 - `已修复`：代码与测试已更新，并通过 Debug 构建
 - `需决策`：方案涉及产品行为，需要用户确认
+- `已决定`：已有明确结论，不再作为待办跟踪
 - `需实测`：依赖具体机器/环境，先验证再决定
 - `已排除`：复核后不成立
 
@@ -120,13 +123,14 @@
 
 ### R-13 前端 `typecheck` 不覆盖多数 `.js` 模块
 
-- 状态：`进行中`（阶段一已完成）
+- 状态：`进行中`（阶段一已落地，覆盖范围仍有限）
 - 位置：`Web\tsconfig.json:8-9,23`、`Web\tsconfig.checkjs.json`、`Web\package.json:11`
 - 问题：`allowJs: true` + `checkJs: false`，`include` 只含 `.ts/.vue`；`gestureEditor`、`utils`、`constants` 下大量 `.js` 不受类型检查。
 - 处理（分阶段开启）：
   - 新增 `tsconfig.checkjs.json`，继承主配置并开启 `checkJs`；第一阶段只包含 `src\constants` 与 `src\utils` 的 `.js`，为保证存量代码可落地先关闭 `noImplicitAny`。
   - `pnpm typecheck` 依次运行两份配置，CI 无需改动。
   - 已修掉阶段一暴露的唯一真实类型问题（导出配置时剥掉排除项 `icon` 的赋值）。
+  - 现状（截至 2026-12-13）：`tsconfig.checkjs.json` 的 `include` 仍只有 `src\env.d.ts`、`src\constants\**\*.js`、`src\utils\**\*.js`；`src\gestureEditor`、`src\composables` 等目录尚未纳入。
   - 后续阶段把 `src\gestureEditor`、`src\composables` 等目录加入 `include` 并逐步补类型。
 
 ### R-14 覆盖率下限偏低、只校验最后一份报告
@@ -218,28 +222,28 @@
 
 ### R-26 测试夹具与真实前端 payload 脱节
 
-- 状态：`进行中`（强调色注入已完成）
+- 状态：`已修复`（仅“前端生成 fixture”暂缓，可选）
 - 位置：`tests\WuGesture.App.Tests\WebViewRulesPayloadFactoryTests.cs`
-- 问题：手写 JSON，字段改名不会触发失败；`WebViewRulesPayloadFactoryTests.cs:194` 直接断言本机 Windows 强调色，结果随机器变化。
-- 处理：`WebViewRulesPayloadFactory.Create` 增加可选的 `systemAccent` 参数，测试注入固定值，不再依赖本机强调色。由前端生成 payload fixture 的工作量较大（需要新增脚本与 CI 步骤），暂缓。
+- 问题（历史）：手写 JSON，字段改名不会触发失败；`WebViewRulesPayloadFactoryTests.cs:194` 直接断言本机 Windows 强调色，结果随机器变化。
+- 处理：测试已改为使用类型化的 `GestureConfig` / `LoadedGestureConfig` 构造数据，字段改名会在编译期暴露；`WebViewRulesPayloadFactory.Create` 增加可选的 `systemAccent` 参数，强调色改为参数注入固定值，不再依赖本机设置。仅“由前端生成 payload fixture（需要新增脚本与 CI 步骤）”尚未实现，属可选增强，暂缓。
 
 ### R-27 本地开发版本号与最新标签漂移
 
 - 状态：`已排除`（按用户决定暂不处理）
 - 位置：`src\WuGesture.App\WuGesture.App.csproj:18`
-- 现状：`1.1.11`，最新标签 `v1.10.0`。发布脚本会覆盖版本，但本地 Debug 构建的“检查更新”会持续提示更新的发行版。
+- 现状：`1.1.11`，最新标签 `v1.11.0`。发布脚本会覆盖版本，但本地 Debug 构建的“检查更新”会持续提示更新的发行版。
 - 决定：保持现状，发布版本仍由发布脚本覆盖；如后续希望在本地消除提示，可改用标签推导版本。
 
 ### R-28 文档与实现的小偏差
 
 - 状态：`已修复`
-- 位置：`src\WuGesture.App\Web\PROJECT_STRUCTURE.md`、`src\WuGesture.App\Web\agents.md`
+- 位置：`src\WuGesture.App\Web\PROJECT_STRUCTURE.md`（Web 子项目代理规则已并入 `PROJECT_STRUCTURE.md`）
 - 问题：Web 消息清单缺 `open-application-folder`；`typecheck` 覆盖范围描述偏乐观。
 - 处理：补齐 `open-application-folder` 与取消回执说明；明确 `typecheck` 由两份配置组成（`.ts`/`.vue` 与 `constants`/`utils` 的 `.js`）。
 
 ### R-29 是否需要便携模式
 
-- 状态：`需决策`（按用户决定暂不实现）
+- 状态：`已决定：暂不实现`
 - 现状：主配置和窗口状态在 `%AppData%\WuGesture`，日志、诊断、WebView2 profile、更新包和待启动标记在 `%LocalAppData%\WuGesture`；开机自启动写 HKCU，`skip-uac` 使用计划任务，应用内更新会替换整个安装目录。
 - 论点：导出/导入和 WebDAV 只解决“配置迁移”，不等同于便携模式。真正需要便携的用户通常在意整个程序连同数据随目录走（U 盘、免安装、少留痕、多套配置并行），而这些场景目前都不支持。
 - 可选方案：
@@ -270,8 +274,9 @@
 - 2026-11-17（第一批）：R-01、R-02、R-03、R-04、R-12 已修复。
 - 2026-11-17（第二批）：R-05、R-06、R-07、R-08、R-09、R-10、R-11 已修复。
 - 2026-11-17（第三批）：R-15、R-16、R-17、R-18、R-19、R-20、R-21、R-22、R-23、R-24、R-25、R-28 已修复；R-14 已修复；R-13 阶段一完成；R-26 完成强调色注入；R-27 按决定不处理。
-- 当前验证（2026-12-03）：Debug 构建 0 警告；后端 357 个测试通过；前端 `typecheck`（含 JS 检查）/ Prettier；前端 Vitest 519 个通过、8 个跳过（共 527 个）；覆盖率下限以 `scripts\check-coverage.ps1` 当前配置（23% / 21%）为准。
-- 决策记录：R-02 采用“按原因区分”；R-04 采用“直接失败”；R-12 采用“强提示 + 导出剥离口令”；R-13 采用“分阶段开启 checkJs”；R-14 上调到 23% / 21%；R-27 暂不处理；R-29 暂不实现便携模式，先记录待决策。
+- 当前验证（截至 2026-12-13）：Debug 构建 0 警告；后端 464 个测试通过；前端 `typecheck`（含 JS 检查）/ Prettier 通过；前端 Vitest 579 个通过、8 个跳过（共 587 个）；覆盖率实测行 28.24%、分支 27.77%，下限仍以 `scripts\check-coverage.ps1` 当前配置（23% / 21%）为准。
+- 进度汇总：除 R-13 仍在推进、R-26 的可选前端 fixture 暂缓、R-29 已决定暂不实现、R-27 已排除外，其余 R 项均已修复。
+- 决策记录：R-02 采用“按原因区分”；R-04 采用“直接失败”；R-12 采用“强提示 + 导出剥离口令”；R-13 采用“分阶段开启 checkJs”；R-14 上调到 23% / 21%；R-27 暂不处理；R-29 决定暂不实现便携模式。
 - 待人工确认：浅色主题下的首帧是否仍有闪烁（R-11）。
 - 后续可选：R-13 下一阶段（`gestureEditor` / `composables` 的 `.js`）；R-26 的前端生成 fixture；R-29 的折中版便携数据目录（仅在出现明确需求时）。
 
@@ -281,4 +286,4 @@
 2. R-02、R-04、R-12（已完成）
 3. R-05、R-06、R-07、R-08、R-09、R-10、R-11（已完成）
 4. R-15、R-13（阶段一）、R-14（已完成）
-5. R-16 ~ R-28（R-26 部分完成、R-27 不处理）
+5. R-16 ~ R-28（R-26 已修复、前端 fixture 可选暂缓；R-27 不处理）
