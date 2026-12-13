@@ -8,13 +8,13 @@ import {
   normalizeVolumeOperation,
   normalizeWheelModifier,
   normalizeWindowOperation,
-  parseKeys,
   parsePattern,
   toPatternText
 } from '@/utils/gestureEditorNormalizers'
 import { getActionLabel, getGestureMnemonic } from '@/utils/gestureEditorFormatters'
 import { formatHotkeyKeysText } from '@/utils/hotkeyFormatter'
 import { createEmptyGestureDraft } from '@/utils/gestureEditorViewModels'
+import { isActionCommandEmpty } from '@/utils/gestureActionLibrary'
 
 export function useGestureRuleEditor({
   actionLibrary,
@@ -102,8 +102,8 @@ export function useGestureRuleEditor({
       return false
     }
 
-    if (actionType === ACTION_TYPES.hotkey && parseKeys(draft.keysText).length === 0 && !allowIncomplete) {
-      state.gestureRecognitionMessage = '请先录入快捷键。'
+    if (isActionCommandEmpty(draft) && !allowIncomplete) {
+      state.gestureRecognitionMessage = '请先选择或新建执行动作。'
       return false
     }
 

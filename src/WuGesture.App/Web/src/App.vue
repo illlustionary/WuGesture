@@ -327,20 +327,13 @@ watch(
       :open="overlay.gestureEditorOpen"
       :draft="overlay.gestureDraft"
       :message="overlay.gestureRecognitionMessage"
-      :is-recording-hotkey="overlay.isRecordingHotkey"
       :is-recording-gesture="overlay.gestureRecordingActive"
       :key-display-names="editor.keyDisplayNames"
       :actions="editor.state.actions"
       :action-usage-count="editor.getActionUsageCount(overlay.gestureDraft.actionId)"
-      :window-operations="overlay.windowOperations"
-      :volume-operations="overlay.volumeOperations"
-      :brightness-operations="overlay.brightnessOperations"
       @close="overlay.closeGestureEditor"
       @persist="overlay.persistGestureEditor"
       @record="overlay.startGestureRecording"
-      @record-hotkey="overlay.startRecording"
-      @select-program="overlay.openProgramPicker"
-      @open-application-folder="overlay.openApplicationFolder"
     />
 
     <QuickSearchDialog

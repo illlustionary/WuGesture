@@ -112,6 +112,18 @@ describe('useGestureRuleEditor 重复手势判断', () => {
   })
 })
 
+describe('useGestureRuleEditor 动作必填校验', () => {
+  it('没有选择或新建动作时拒绝保存并提示', () => {
+    const { state, editor, createRule } = createHarness({
+      draft: { actionType: 'hotkey', keysText: '' }
+    })
+
+    expect(editor.saveGestureEditor()).toBe(false)
+    expect(createRule).not.toHaveBeenCalled()
+    expect(state.gestureRecognitionMessage).toContain('请先选择或新建执行动作')
+  })
+})
+
 describe('useGestureRuleEditor 删除规则后的动作清理', () => {
   const action = { id: 'action-1', name: '复制', actionType: 'hotkey', keysText: 'Control + C' }
 
