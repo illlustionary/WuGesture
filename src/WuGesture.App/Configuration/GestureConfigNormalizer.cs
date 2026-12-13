@@ -8,6 +8,7 @@ internal static class GestureConfigNormalizer
     {
         config ??= new GestureConfig();
         config.Rules ??= [];
+        config.Actions ??= [];
         config.Applications ??= [];
         config.Categories ??= [];
         config.EdgeActions ??= [];
@@ -24,8 +25,10 @@ internal static class GestureConfigNormalizer
         config.UiSettings.Onboarding ??= new OnboardingUiSettings();
         NormalizeApplications(config.Applications);
         NormalizeRules(config.Rules);
+        config.EdgeActions = EdgeActionConfigNormalizer.Normalize(config.EdgeActions).ToList();
         config.Categories = NormalizeCategories(config.Categories);
         NormalizeUiSettings(config.UiSettings);
+        GestureActionLibrary.Normalize(config);
         return config;
     }
 

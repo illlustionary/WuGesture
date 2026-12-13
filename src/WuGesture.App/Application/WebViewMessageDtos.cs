@@ -21,6 +21,8 @@ internal sealed class RulesWebMessage
 
     public List<GestureRuleConfig> Rules { get; set; } = [];
 
+    public List<GestureActionDefinition> Actions { get; set; } = [];
+
     public List<GestureApplicationConfig> Applications { get; set; } = [];
 
     public List<string> Categories { get; set; } = [];

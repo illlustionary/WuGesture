@@ -17,6 +17,7 @@ import { formatHotkeyKeysText } from '@/utils/hotkeyFormatter'
 import { createEmptyGestureDraft } from '@/utils/gestureEditorViewModels'
 
 export function useGestureRuleEditor({
+  actionLibrary,
   state,
   activeScope,
   createRequestId,
@@ -128,6 +129,7 @@ export function useGestureRuleEditor({
 
     const actionName = getActionName(draft)
     draft.actionName = actionName
+    const actionId = actionLibrary.resolveActionForBinding(draft, actionName)
 
     let rule = null
     if (state.gestureEditorMode === 'edit') {
@@ -137,6 +139,7 @@ export function useGestureRuleEditor({
       }
     } else {
       rule = createRule(state.gestureEditorScopeKind, state.gestureEditorScopeName, {
+        actionId,
         actionName,
         patternText: toPatternText(pattern),
         wheelModifier,
@@ -161,6 +164,7 @@ export function useGestureRuleEditor({
     }
 
     rule.actionName = actionName
+    rule.actionId = actionId
     rule.patternText = toPatternText(pattern)
     rule.wheelModifier = wheelModifier
     rule.executeOnWheel = executeOnWheel
@@ -293,6 +297,7 @@ export function useGestureRuleEditor({
     state.gestureRecordingActive = false
     state.gestureRecordingRequestId = ''
     state.gestureDraft = {
+      actionId: String(rule?.actionId ?? '').trim(),
       actionName: rule?.actionName ?? '',
       patternText: rule?.patternText ?? '',
       wheelModifier: normalizeWheelModifier(rule?.wheelModifier),

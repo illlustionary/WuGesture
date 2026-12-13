@@ -28,6 +28,9 @@ function createHarness({ rules = [], draft = {} } = {}) {
   const setGesturePaused = vi.fn()
 
   const editor = useGestureRuleEditor({
+    actionLibrary: {
+      resolveActionForBinding: vi.fn(() => '')
+    },
     state,
     activeScope: { value: 'global' },
     createRequestId: () => 'request-1',

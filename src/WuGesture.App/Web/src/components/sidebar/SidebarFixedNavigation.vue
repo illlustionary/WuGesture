@@ -10,6 +10,7 @@ defineProps({
 
 const items = [
   { to: '/global', label: '全局', icon: 'globe' },
+  { to: '/actions', label: '动作库', icon: 'database' },
   { to: '/exclusions', label: '排除项', icon: 'ban' }
 ]
 </script>

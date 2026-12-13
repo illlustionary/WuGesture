@@ -21,6 +21,11 @@
     <ApplicationIcon>Resources\wu.ico</ApplicationIcon>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <!--
+      pnpm 的 node_modules 由大量符号链接组成，默认通配符（**/*.cs、**/*.resx）会递归扫描它并在
+      部分环境中退化成字面量路径。前端源码由 WebFrontendSource 单独收集，不需要进入 .NET 默认项。
+    -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Web\node_modules\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Debug'">

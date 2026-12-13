@@ -3,6 +3,7 @@ import {
   buildConfigPayload,
   getWebDavSignature,
   toPayloadAction,
+  toPayloadActionDefinition,
   toPayloadApplication,
   toPayloadEdgeAction,
   toPayloadRule,
@@ -10,6 +11,20 @@ import {
 } from './gestureEditorPayloads'
 
 describe('toPayloadRule', () => {
+  it('保留动作库引用', () => {
+    const payload = toPayloadRule({
+      scopeKind: 'global',
+      patternText: 'Left',
+      mouseButton: 'right',
+      actionType: 'hotkey',
+      keysText: 'Alt + Left',
+      actionId: ' act_1 '
+    })
+
+    expect(payload.actionId).toBe('act_1')
+    expect(payload.action).toEqual({ type: 'hotkey', keys: ['Alt', 'Left'] })
+  })
+
   it('拼装 scope、鼠标键和手势方向', () => {
     const payload = toPayloadRule({
       scopeKind: 'category',
@@ -170,6 +185,7 @@ describe('toPayloadEdgeAction', () => {
       wheelDirection: 'down',
       mouseButton: 'left',
       frictionCount: 4,
+      actionId: '',
       actionName: '',
       hintEnabled: null,
       action: { type: 'volume', operation: 'decrease', amount: 5 }
@@ -202,6 +218,7 @@ describe('toPayloadEdgeAction', () => {
       wheelDirection: '',
       mouseButton: 'middle',
       frictionCount: 4,
+      actionId: '',
       actionName: '截图',
       hintEnabled: null,
       action: { type: 'program', path: 'C:\\a.exe', arguments: ['--flag'] }
@@ -268,6 +285,35 @@ describe('toPayloadEdgeAction', () => {
     expect(toPayloadEdgeAction({ triggerType: 'click', location: 'left', hintEnabled: false }).hintEnabled).toBe(false)
     expect(toPayloadEdgeAction({ triggerType: 'click', location: 'left' }).hintEnabled).toBeNull()
   })
+
+  it('保留动作库引用', () => {
+    const payload = toPayloadEdgeAction({
+      triggerType: 'corner',
+      location: 'top-left',
+      actionId: ' act_1 ',
+      action: { type: 'hotkey', keys: ['Win'] }
+    })
+
+    expect(payload.actionId).toBe('act_1')
+  })
+})
+
+describe('toPayloadActionDefinition', () => {
+  it('输出动作库的 id、名称和命令字段', () => {
+    expect(
+      toPayloadActionDefinition({
+        id: ' act_1 ',
+        name: ' 任务视图 ',
+        actionType: 'hotkey',
+        keysText: 'Win + Tab'
+      })
+    ).toEqual({
+      id: 'act_1',
+      name: '任务视图',
+      type: 'hotkey',
+      keys: ['Win', 'Tab']
+    })
+  })
 })
 
 describe('buildConfigPayload', () => {
@@ -277,10 +323,12 @@ describe('buildConfigPayload', () => {
       applications: [{ name: ' code ', displayName: '', path: '', categories: [] }],
       categories: [' 工具 ', '', '工具'],
       edgeActions: [{ triggerType: 'corner', location: 'top-left', action: { type: 'hotkey', keys: ['Win'] } }],
+      actions: [{ id: 'act_1', name: '任务视图', actionType: 'hotkey', keysText: 'Win + Tab' }],
       uiSettings: {}
     })
 
     expect(payload.rules).toHaveLength(1)
+    expect(payload.actions).toEqual([{ id: 'act_1', name: '任务视图', type: 'hotkey', keys: ['Win', 'Tab'] }])
     expect(payload.applications[0]).toMatchObject({ name: 'code', displayName: 'code' })
     expect(payload.categories).toEqual(['工具'])
     expect(payload.edgeActions[0]).toMatchObject({ triggerType: 'corner', location: 'top-left' })

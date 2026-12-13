@@ -384,6 +384,7 @@ internal sealed class ConfigurationCoordinator : IDisposable
         {
             SchemaVersion = GestureConfigContract.Schema.CurrentVersion,
             Rules = message?.Rules ?? [],
+            Actions = message?.Actions ?? [],
             Applications = message?.Applications ?? [],
             Categories = message?.Categories ?? [],
             EdgeActions = message?.EdgeActions ?? [],

@@ -26,6 +26,7 @@ export function toViewRule(rule, id) {
     executeOnWheel: wheelModifier !== '' && Boolean(rule.executeOnWheel),
     mouseButton,
     modifierButtons: normalizeModifierButtons(rule.modifierButtons, mouseButton),
+    actionId: String(rule.actionId ?? '').trim(),
     actionName: rule.actionName ?? '',
     keysText: Array.isArray(rule.keys) ? rule.keys.join(' + ') : '',
     actionType: normalizeActionType(rule.actionType),
@@ -75,6 +76,7 @@ export function createRuleModel(scopeKind, scopeName, values = {}, id) {
         : wheelModifier !== '' && Boolean(values.executeOnWheel),
     mouseButton,
     modifierButtons: normalizeModifierButtons(values.modifierButtons, mouseButton),
+    actionId: String(values.actionId ?? '').trim(),
     actionName:
       values.actionName ??
       getGestureMnemonic({
@@ -99,6 +101,7 @@ export function createRuleModel(scopeKind, scopeName, values = {}, id) {
 
 export function createEmptyGestureDraft() {
   return {
+    actionId: '',
     actionName: '',
     patternText: '',
     wheelModifier: '',

@@ -31,6 +31,7 @@ export function useGestureEdgeActionsStore() {
 
   return proxyRefs({
     edgeActions: computed(() => editor.state.edgeActions),
+    actions: computed(() => editor.state.actions),
     keyDisplayNames: computed(() => editor.state.keyDisplayNames),
     edgeClickThickness: computed(() => editor.state.uiSettings.appBehavior.edgeClickThickness),
     edgeClickHintEnabled: computed(() => editor.state.uiSettings.appBehavior.edgeClickHintEnabled),
@@ -40,6 +41,10 @@ export function useGestureEdgeActionsStore() {
     volumeOperations: VOLUME_OPERATIONS,
     brightnessOperations: BRIGHTNESS_OPERATIONS,
     getEdgeActionLabel,
+    getActionUsageCount: editor.getActionUsageCount,
+    applyActionToBinding: editor.applyActionToBinding,
+    detachActionBinding: editor.detachActionBinding,
+    resolveActionForBinding: (binding, name = '') => editor.resolveActionForBinding(binding, name),
     isRecordingHotkey: editor.isRecordingHotkey,
     startRecording: editor.startRecording,
     updateEdgeAction: editor.updateEdgeAction,

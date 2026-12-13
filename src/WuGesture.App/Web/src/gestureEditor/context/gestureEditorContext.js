@@ -14,6 +14,7 @@ import {
   isSameApplicationIdentity,
   normalizeExcludedApplication,
   normalizeExcludedApplications,
+  normalizeActions,
   normalizeEdgeActions,
   normalizeUiSettings
 } from '@/utils/gestureEditorNormalizers'
@@ -30,6 +31,7 @@ import {
   toViewRule as toViewRuleModel
 } from '@/utils/gestureEditorViewModels'
 import { useGestureEditorApplicationPicker } from '@/gestureEditor/modules/useGestureEditorApplicationPicker'
+import { useGestureActionLibrary } from '@/gestureEditor/modules/useGestureActionLibrary'
 import { useCategoryApplications } from '@/gestureEditor/modules/useCategoryApplications'
 import { useGestureApplications } from '@/gestureEditor/modules/useGestureApplications'
 import { useGestureConfigPersistence } from '@/gestureEditor/modules/useGestureConfigPersistence'
@@ -49,6 +51,7 @@ const state = reactive({
   // 主机配置到达前 state 里只是默认值，首次引导必须等这个标记为 true 再判断，否则会先弹一次。
   hostConfigLoaded: false,
   rules: [],
+  actions: [],
   applications: [],
   categories: [],
   edgeActions: [],
@@ -136,6 +139,24 @@ let scopeActions
 let applicationPickerContext = null
 let edgeProgramDraft = null
 
+const actionLibrary = useGestureActionLibrary({
+  state,
+  scheduleSaveRules
+})
+
+const {
+  applyActionToBinding,
+  detachBinding: detachActionBinding,
+  getAction: getActionById,
+  getBindingReferences: getActionReferences,
+  getUsageCount: getActionUsageCount,
+  removeAction,
+  resolveActionForBinding,
+  saveAction
+} = actionLibrary
+
+const actions = computed(() => state.actions)
+
 const applicationActions = useGestureApplications({
   state,
   getSelectedName: kind => scopeActions.getSelectedName(kind),
@@ -200,6 +221,7 @@ const collectCategoryItems = () => getScopeItems(SCOPE_KINDS.category)
 const collectAppItems = () => getScopeItems(SCOPE_KINDS.app)
 
 const ruleEditorActions = useGestureRuleEditor({
+  actionLibrary,
   activeScope,
   createRequestId,
   createRule,
@@ -278,6 +300,7 @@ export function useGestureEditorContext() {
     selectedScopeName,
     visibleRules,
     keyDisplayNames,
+    actions,
     initialize,
     toggleUserPaused,
     setActiveScope,
@@ -327,6 +350,14 @@ export function useGestureEditorContext() {
     getGestureMnemonic,
     getActionLabel: rule => getActionLabel(rule, state.keyDisplayNames),
     getEdgeActionLabel,
+    getActionById,
+    getActionReferences,
+    getActionUsageCount,
+    applyActionToBinding,
+    detachActionBinding,
+    resolveActionForBinding,
+    saveAction,
+    removeAction,
     getUiSettingsSnapshot,
     saveUiSettings,
     resetUiSettings,
@@ -336,6 +367,7 @@ export function useGestureEditorContext() {
     restoreConfigFromWebDav,
     exportConfigToLocal,
     importConfigFromLocal,
+    setMessage,
     getWebDavSignature,
     isWebDavTested,
     checkForUpdate,
@@ -363,7 +395,7 @@ function initialize() {
     state.statusText = '浏览器预览'
     state.statusState = 'idle'
     state.configPath = '内置默认规则'
-    replaceConfig(PREVIEW_RULES, PREVIEW_APPLICATIONS, [], DEFAULT_UI_SETTINGS)
+    replaceConfig(PREVIEW_RULES, PREVIEW_APPLICATIONS, [], DEFAULT_UI_SETTINGS, [], [])
     // 浏览器预览没有宿主，预览数据就是最终配置；标记为已加载，主题/引导等依赖它的逻辑才有机会执行。
     state.hostConfigLoaded = true
     return
@@ -400,6 +432,7 @@ function handleMessage(message) {
       message.categories ?? [],
       message.uiSettings ?? DEFAULT_UI_SETTINGS,
       message.edgeActions ?? [],
+      message.actions ?? [],
       { preserveEdgeActions: shouldPreserveLocalEdgeActions() }
     )
     state.hostConfigLoaded = true
@@ -461,6 +494,7 @@ function replaceConfig(
   categories = [],
   uiSettings = DEFAULT_UI_SETTINGS,
   edgeActions = [],
+  actions = [],
   options = {}
 ) {
   const currentRuleIds = new Map(state.rules.map(rule => [getRuleIdentity(rule), rule.id]))
@@ -476,6 +510,9 @@ function replaceConfig(
   state.categories = [...new Set(categories.map(category => String(category ?? '').trim()).filter(Boolean))]
   if (!options.preserveEdgeActions) {
     state.edgeActions = normalizeEdgeActions(edgeActions)
+    // The host `rules` snapshot can lag behind an in-flight save that created a library entry;
+    // keeping the local library in that window prevents dangling `actionId` references.
+    state.actions = normalizeActions(actions)
   }
   state.uiSettings = normalizeUiSettings(uiSettings)
   ensureSelection(SCOPE_KINDS.category)

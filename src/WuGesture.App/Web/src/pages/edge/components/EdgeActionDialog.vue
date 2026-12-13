@@ -4,6 +4,7 @@ import CustomSelect from '@/components/form/CustomSelect.vue'
 import BaseDialog from '@/components/dialog/BaseDialog.vue'
 import ToggleCheckbox from '@/components/form/ToggleCheckbox.vue'
 import GestureRuleProgramFields from '@/components/gesture/rule-dialog/fields/GestureRuleProgramFields.vue'
+import ActionReferenceField from '@/components/gesture/ActionReferenceField.vue'
 import EdgeActionCommandFields from './EdgeActionCommandFields.vue'
 import { ACTION_TYPES, EDGE_TRIGGER_TYPES, getEdgeActionTypeOptions } from '@/constants/gestureEditorOptions'
 import { getEdgeMouseButtonLabel } from '@/utils/gestureEditorFormatters'
@@ -14,6 +15,8 @@ const props = defineProps({
   draft: { type: Object, required: true },
   isRecordingHotkey: { type: Function, required: true },
   keyDisplayNames: { type: Object, default: () => ({}) },
+  actions: { type: Array, default: () => [] },
+  actionUsageCount: { type: Number, default: 0 },
   title: { type: String, required: true },
   operationOptions: { type: Function, required: true },
   operationModel: { type: Function, required: true }
@@ -117,6 +120,14 @@ const hintMode = computed({
       </label>
     </div>
 
+    <ActionReferenceField
+      :draft="draft"
+      :actions="actions"
+      :usage-count="actionUsageCount"
+      :key-display-names="keyDisplayNames"
+      class="edge-dialog__reference"
+    />
+
     <EdgeActionCommandFields
       :draft="draft"
       :is-recording-hotkey="isRecordingHotkey"
@@ -172,6 +183,10 @@ const hintMode = computed({
 }
 
 .edge-dialog__program {
+  margin-top: var(--md-sys-spacing-lg);
+}
+
+.edge-dialog__reference {
   margin-top: var(--md-sys-spacing-lg);
 }
 

@@ -27,6 +27,7 @@ export function toPayloadRule(rule) {
     pattern: parsePattern(rule.patternText),
     wheelModifier,
     executeOnWheel: wheelModifier !== '' && Boolean(rule.executeOnWheel),
+    actionId: String(rule.actionId ?? '').trim(),
     actionName: String(rule.actionName ?? '').trim() || getGestureMnemonic(rule),
     action: toPayloadAction(rule)
   }
@@ -94,6 +95,7 @@ export function toPayloadEdgeAction(action) {
     wheelDirection: normalized.wheelDirection,
     mouseButton: normalized.mouseButton,
     frictionCount: normalizeFrictionCount(normalized.frictionCount),
+    actionId: normalized.actionId,
     actionName: normalized.actionName,
     hintEnabled: normalized.hintEnabled,
     action: toPayloadAction(normalized)
@@ -116,9 +118,32 @@ export function toPayloadUiSettings(settings) {
   return payload
 }
 
-export function buildConfigPayload({ rules, applications, categories, edgeActions, uiSettings }) {
+/**
+ * Serialises one reusable action. `id` and `name` are the library fields; the rest is the shared
+ * command shape used by rules and edge bindings.
+ */
+export function toPayloadActionDefinition(action) {
+  return {
+    id: String(action?.id ?? '').trim(),
+    name: String(action?.name ?? '').trim(),
+    ...toPayloadAction(action)
+  }
+}
+
+/**
+ * @param {{
+ *   rules: any[],
+ *   applications: any[],
+ *   categories?: string[],
+ *   edgeActions: any[],
+ *   actions?: any[],
+ *   uiSettings: any
+ * }} config
+ */
+export function buildConfigPayload({ rules, applications, categories, edgeActions, actions = [], uiSettings }) {
   return {
     rules: rules.map(toPayloadRule),
+    actions: actions.map(toPayloadActionDefinition),
     applications: applications.map(toPayloadApplication),
     categories: [...new Set((categories ?? []).map(category => String(category ?? '').trim()).filter(Boolean))],
     edgeActions: edgeActions.map(toPayloadEdgeAction),

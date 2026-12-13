@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import AppIcon from '@/components/ui/AppIcon.vue'
 import IconActionButton from '@/components/ui/IconActionButton.vue'
-import HotkeyHint from '@/components/gesture/HotkeyHint.vue'
-import { ACTION_TYPES } from '@/constants/gestureEditorOptions'
+import ActionCommandLabel from '@/components/gesture/ActionCommandLabel.vue'
 import { buildGestureSegments } from '@/utils/gestureDirectionSegments'
 
 interface RuleRow {
@@ -57,10 +56,6 @@ function modifierButtonLabels(rule: RuleRow): string[] {
     .filter((button, index, list) => button !== trigger && list.indexOf(button) === index)
     .map(button => BUTTON_LABELS[button])
     .filter(Boolean)
-}
-
-function isWindowAction(rule: RuleRow): boolean {
-  return String(rule?.actionType ?? '').toLowerCase() === ACTION_TYPES.window
 }
 
 function emitRename(rule: RuleRow, event: Event) {
@@ -158,13 +153,8 @@ function emitRename(rule: RuleRow, event: Event) {
             class="gesture-table__cell command-button"
             @click.stop="emit('edit', rule.id)"
           >
-            <template v-if="isWindowAction(rule)">
-              <span class="keycap keycap--subtle">{{ getActionLabel?.(rule) || '窗口控制' }}</span>
-            </template>
-            <HotkeyHint
-              v-else
-              mode="keycaps"
-              :keys-text="rule.keysText"
+            <ActionCommandLabel
+              :source="rule"
               :key-display-names="keyDisplayNames"
               :empty-text="getActionLabel?.(rule) || '点击设置'"
             />

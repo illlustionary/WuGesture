@@ -337,6 +337,10 @@ public sealed class GestureConfigStore
         var source = JsonNode.Parse(json) as JsonObject
             ?? throw new JsonException("配置根节点不是对象。");
         MigrateLegacyAppBehavior(source);
+        // Old configurations have no action library. Seed an empty array so the merge does not
+        // inject the first-run default actions; inline actions are promoted afterwards by
+        // GestureActionLibrary.Normalize.
+        source["actions"] ??= new JsonArray();
         var defaults = JsonSerializer.SerializeToNode(DefaultGestureConfig.Create(), JsonOptions)
             ?? throw new InvalidOperationException("无法创建默认配置。");
         var merged = MergeWithDefaults(defaults, source);

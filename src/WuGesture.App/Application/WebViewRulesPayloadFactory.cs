@@ -22,6 +22,20 @@ internal static class WebViewRulesPayloadFactory
             uiSettings = CreateUiSettingsPayload(
                 loadedConfig.Config.UiSettings,
                 systemAccent ?? WindowsAccentColor.Read()),
+            actions = loadedConfig.Config.Actions.Select(action => new
+            {
+                id = action.Id,
+                name = action.Name,
+                type = string.IsNullOrWhiteSpace(action.Type) ? GestureConfigContract.ActionTypes.Hotkey : action.Type,
+                keys = action.Keys,
+                operation = action.Operation,
+                amount = action.Amount,
+                path = action.Path,
+                arguments = action.Arguments,
+                programName = Path.GetFileNameWithoutExtension(action.Path),
+                programIcon = ProgramIcon(action.Path),
+                programMissing = !string.IsNullOrWhiteSpace(action.Path) && !ProgramPathExists(action.Path)
+            }).ToArray(),
             rules = loadedConfig.Config.Rules.Select(rule => new
             {
                 scope = rule.Scope,
@@ -30,6 +44,7 @@ internal static class WebViewRulesPayloadFactory
                 pattern = rule.Pattern,
                 wheelModifier = rule.WheelModifier,
                 executeOnWheel = rule.ExecuteOnWheel,
+                actionId = rule.ActionId,
                 actionName = rule.ActionName,
                 actionType = string.IsNullOrWhiteSpace(rule.Action.Type) ? GestureConfigContract.ActionTypes.Hotkey : rule.Action.Type,
                 keys = rule.Action.Keys,
@@ -49,6 +64,7 @@ internal static class WebViewRulesPayloadFactory
                 mouseButton = string.IsNullOrWhiteSpace(action.MouseButton) ? GestureConfigContract.MouseButtons.Left : action.MouseButton,
                 wheelDirection = action.WheelDirection,
                 frictionCount = action.FrictionCount,
+                actionId = action.ActionId,
                 actionName = action.ActionName,
                 hintEnabled = action.HintEnabled,
                 action = new

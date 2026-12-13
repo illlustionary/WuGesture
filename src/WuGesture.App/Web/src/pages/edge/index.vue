@@ -1,5 +1,6 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import AppShell from '@/components/layout/AppShell.vue'
 import { useGestureEdgeActionsStore } from '@/gestureEditor/stores/useGestureEdgeActionsStore'
 import EdgeActionDialog from '@/pages/edge/components/EdgeActionDialog.vue'
@@ -7,7 +8,7 @@ import EdgeActionSection from '@/pages/edge/components/EdgeActionSection.vue'
 import EdgeClickSettings from '@/pages/edge/components/EdgeClickSettings.vue'
 import EdgeScreenMap from '@/pages/edge/components/EdgeScreenMap.vue'
 import EdgeScrollSettings from '@/pages/edge/components/EdgeScrollSettings.vue'
-import { useEdgeActionDraft } from '@/pages/edge/composables/useEdgeActionDraft'
+import { actionKey, useEdgeActionDraft } from '@/pages/edge/composables/useEdgeActionDraft'
 import { ACTION_TYPES, EDGE_TRIGGER_TYPES, OPERATIONS, WHEEL_DIRECTIONS } from '@/constants/gestureEditorOptions'
 import { getEdgeMouseButtonLabel } from '@/utils/gestureEditorFormatters'
 import { formatHotkeyKeysText } from '@/utils/hotkeyFormatter'
@@ -16,8 +17,32 @@ const props = defineProps({
   section: { type: String, default: 'corner' }
 })
 
+const route = useRoute()
+const router = useRouter()
 const edgeActionsStore = useGestureEdgeActionsStore()
 const { draft, editingAction, openEditor, closeEditor } = useEdgeActionDraft(edgeActionsStore)
+
+// 动作库的“引用位置”可以直接跳到对应的边缘动作并打开编辑弹窗。
+watch(
+  () => route.query.open,
+  rawKey => {
+    const openKey = String(Array.isArray(rawKey) ? rawKey[0] : (rawKey ?? '')).trim()
+    if (!openKey) {
+      return
+    }
+
+    const action = edgeActionsStore.edgeActions.find(item => actionKey(item) === openKey)
+    if (!action) {
+      return
+    }
+
+    openEditor(action)
+    const query = { ...route.query }
+    delete query.open
+    router.replace({ path: route.path, query })
+  },
+  { immediate: true }
+)
 
 const groups = [
   {
@@ -205,6 +230,8 @@ function recordHotkey() {
     :draft="draft"
     :is-recording-hotkey="edgeActionsStore.isRecordingHotkey"
     :key-display-names="edgeActionsStore.keyDisplayNames"
+    :actions="edgeActionsStore.actions"
+    :action-usage-count="edgeActionsStore.getActionUsageCount(draft.actionId)"
     :title="dialogTitle"
     :operation-options="operationOptions"
     :operation-model="operationModel"

@@ -54,6 +54,30 @@ public sealed class WebViewRulesPayloadFactoryTests
     }
 
     [Fact]
+    public void Create_IncludesTheActionLibraryAndBindingReferences()
+    {
+        var config = DefaultGestureConfig.Create();
+        var loadedConfig = new LoadedGestureConfig(
+            "test.json",
+            config,
+            GestureConfigMapper.ToRules(config));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(loadedConfig));
+
+        var actions = document.RootElement.GetProperty("actions");
+        Assert.True(actions.GetArrayLength() > 0);
+        var firstAction = actions[0];
+        Assert.False(string.IsNullOrWhiteSpace(firstAction.GetProperty("id").GetString()));
+        Assert.True(firstAction.TryGetProperty("type", out _));
+
+        var firstRule = document.RootElement.GetProperty("rules")[0];
+        Assert.False(string.IsNullOrWhiteSpace(firstRule.GetProperty("actionId").GetString()));
+
+        var firstEdgeAction = document.RootElement.GetProperty("edgeActions")[0];
+        Assert.False(string.IsNullOrWhiteSpace(firstEdgeAction.GetProperty("actionId").GetString()));
+    }
+
+    [Fact]
     public void Create_DoesNotIncludeUnusedHostAppInfo()
     {
         var config = DefaultGestureConfig.Create();

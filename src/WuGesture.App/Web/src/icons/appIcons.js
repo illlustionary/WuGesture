@@ -21,6 +21,7 @@ import RecordIcon from '@/assets/gesture/record.svg'
 import BriefcaseIcon from '@/assets/navigation/briefcase.svg'
 import AppWindowIcon from '@/assets/navigation/app-window.svg'
 import BanIcon from '@/assets/navigation/ban.svg'
+import ChevronRightIcon from '@/assets/navigation/chevron-right.svg'
 import CircleDashedIcon from '@/assets/navigation/circle-dashed.svg'
 import CloseAltIcon from '@/assets/navigation/close-alt.svg'
 import CloudIcon from '@/assets/navigation/cloud.svg'
@@ -69,6 +70,7 @@ export const appIcons = Object.freeze({
   briefcase: BriefcaseIcon,
   'app-window': AppWindowIcon,
   ban: BanIcon,
+  'chevron-right': ChevronRightIcon,
   'circle-dashed': CircleDashedIcon,
   'close-alt': CloseAltIcon,
   cloud: CloudIcon,

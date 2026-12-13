@@ -32,6 +32,7 @@ This repository is a Vite + Vue 3 web frontend for the WuGesture application. It
   - `global/index.vue`: global rule scope page.
   - `category/index.vue`: category rule scope page.
   - `app/index.vue`: application rule scope page.
+  - `actions/index.vue`: action library page (`/actions`). Lists every reusable action with the same command-column rendering as the rule table and a clickable reference count; supports inline rename, create/edit through `ActionDialog` and delete (deleting a still-referenced action is blocked). `ActionUsageDialog` lists each referencing rule/edge action and jumps to the corresponding editor (`?open=<key>` for edge actions).
   - `settings/theme/index.vue`: appearance settings page (`/settings/theme`) for light/dark mode, palette source, eight presets, custom colour and Windows accent colour, with live preview and debounced persistence. The colour picker's `input` events only update the draft; one `requestAnimationFrame` per frame regenerates the scheme without rewriting the cache, and closing the picker (`change`) writes the cache and persists once.
   - `dev/md3/index.vue`: MD3 design-token preview page, registered only when `import.meta.env.DEV` is true; it never ships in production builds.
 
@@ -65,9 +66,10 @@ Stage 3 rebuilt the page shell, navigation drawer and list containers.
 
 ## Functional Areas
 
-- Routing is hash-based and exposes the `global`, `category`, `app` rule scopes, plus `edge/*`, `exclusions`, `settings/*` and `about`.
+- Routing is hash-based and exposes the `global`, `actions`, `category`, `app` rule scopes, plus `edge/*`, `exclusions`, `settings/*` and `about`.
 - `src/App.vue` keys the `RouterView` transition frame by route name instead of `fullPath`, so same-name parameter/query changes (`/category/:name`, `/app/:name`, `/exclusions?selected=`) only update page state through the pages' own watchers, while cross-page navigation still remounts and plays the slide transition.
 - The host `rules` payload includes `keyDisplayNames`, a runtime-only map from stored key names to readable labels. The editor keeps it in `state.keyDisplayNames`; it is never written back to the config. Hovering any hotkey in the rule list, rule dialogs, edge cards or the screen map shows the readable combination.
+- The host `rules` payload also includes the reusable `actions[]` library. `state.actions` is the editor copy; bindings keep `actionId` plus a flat command mirror so the existing list/dialog fields keep working. `useGestureActionLibrary` promotes new commands into the library and synchronises every binding that references an edited action. Library identity is “name + command”; the same pair (including two empty names) reuses an entry, while “＋ 新建动作” in the picker only detaches the binding until the command/name differ. Saving sends `actions`, `rules[].actionId` and `edgeActions[].actionId` back through the same `buildConfigPayload` used by export/WebDAV. The gesture and edge dialogs expose this through `components/gesture/ActionReferenceField.vue`, a filled text-style trigger that opens the command-palette `ActionPickerDialog.vue` (search focused, fixed “＋ 新建动作” first item, recent/all groups) instead of the old dropdown.
 - `src/gestureEditor/context/gestureEditorContext.js` is the main coordination layer for:
   - loading and saving rules,
   - tracking selected scope and application/category state,

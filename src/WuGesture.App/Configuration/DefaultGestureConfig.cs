@@ -156,7 +156,7 @@ public static class DefaultGestureConfig
             CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Click, GestureConfigContract.EdgeLocations.Bottom, "", new GestureActionConfig(), enabled: false, mouseButton: GestureConfigContract.MouseButtons.Right)
         ];
 
-        return config;
+        return GestureConfigNormalizer.Normalize(config);
     }
 
     private static EdgeActionConfig CreateEdgeAction(

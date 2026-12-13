@@ -195,6 +195,71 @@ public sealed class GestureConfigStoreTests
     }
 
     [Fact]
+    public void LoadOrCreate_PromotesInlineActionsWithoutLeakingDefaultActions()
+    {
+        using var directory = new TemporaryDirectory();
+        var path = Path.Combine(directory.Path, "gestures.json");
+        File.WriteAllText(
+            path,
+            """
+            {
+              "schemaVersion": 1,
+              "rules": [
+                {
+                  "scope": "global",
+                  "mouseButton": "right",
+                  "modifierButtons": [],
+                  "pattern": ["Left"],
+                  "wheelModifier": "",
+                  "executeOnWheel": false,
+                  "actionName": "自定义",
+                  "action": { "type": "hotkey", "keys": ["Alt", "Left"], "operation": "", "amount": 5, "path": "", "arguments": [] }
+                }
+              ],
+              "applications": [],
+              "categories": [],
+              "edgeActions": []
+            }
+            """);
+
+        var loaded = new GestureConfigStore(path).LoadOrCreate();
+
+        var action = Assert.Single(loaded.Config.Actions);
+        Assert.Equal("自定义", action.Name);
+        Assert.Equal(["Alt", "Left"], action.Keys);
+        Assert.Equal(action.Id, loaded.Config.Rules[0].ActionId);
+        Assert.Empty(loaded.Config.EdgeActions);
+    }
+
+    [Fact]
+    public void SaveJsonAndLoad_PromotesImportedInlineActions()
+    {
+        using var directory = new TemporaryDirectory();
+        var path = Path.Combine(directory.Path, "gestures.json");
+        var store = new GestureConfigStore(path);
+        store.SaveAndLoad(DefaultGestureConfig.Create());
+
+        var loaded = store.SaveJsonAndLoad(
+            """
+            {
+              "rules": [
+                {
+                  "pattern": ["Left"],
+                  "actionName": "导入的动作",
+                  "action": { "type": "hotkey", "keys": ["Ctrl", "C"] }
+                }
+              ],
+              "edgeActions": []
+            }
+            """);
+
+        var action = Assert.Single(loaded.Config.Actions);
+        Assert.Equal("导入的动作", action.Name);
+        Assert.Equal(loaded.Config.Rules[0].ActionId, action.Id);
+        Assert.Equal(["Ctrl", "C"], action.Keys);
+    }
+
+    [Fact]
     public void Save_KeepsThePreviousConfigWhenTheContentIsInvalid()
     {
         using var directory = new TemporaryDirectory();

@@ -103,7 +103,7 @@ src\WuGesture.App
 - `WebViewHost.cs`：负责 WebView2 控件的创建、销毁、虚拟主机映射、导航和消息事件订阅；导航前使用宿主提供的默认底色和浅深主题标记，避免配置窗口重建时客户端区域按白色首帧绘制；入站消息仍同步交由 `MainForm` 的业务处理器执行，宿主不存在时出站消息直接丢弃。只有 `https://appassets.wugesture.invalid` 下的页面可以投递消息：入站消息会校验 `Source`（虚拟主机名固定落在 RFC 6761 保留的 `.invalid` 下，第三方永远无法注册同名站点；映射若意外缺失，导航只会失败而不会落到外部站点），离开该主机的导航一律取消并交给默认浏览器，新窗口请求也只做外部打开；控件同时关闭外部拖放，避免把文件或链接拖进窗口后导航到其他来源。WebView2 使用显式创建的 `CoreWebView2Environment`，profile 固定放在 `%LocalAppData%\WuGesture\WebView2`（不再放在 exe 旁边，安装目录可能只读、发布脚本也会清空输出目录）；`ready`/`disposed` 日志会记录浏览器进程号，释放后 3 秒内仍未退出的浏览器进程会被回收，保证关闭到托盘后不残留 Chromium 进程；Release 构建关闭 DevTools、默认右键菜单、浏览器快捷键和缩放，避免配置界面被误刷新或缩放。
 - `WebViewMessageDtos.cs`：集中 WebView 入站消息 DTO，并提供所有处理器共用的 `WebMessageJson.Options`（大小写不敏感），避免宿主和协调器各自维护一份序列化设置。
 - `WebViewMessageTypes.cs`：桌面宿主侧 WebView 入站/出站消息类型常量，前端对应常量见 Web 子项目的 `gestureEditorOptions.js`。
-- `WebViewRulesPayloadFactory.cs`：把已加载的手势配置转换为 WebView `rules` 消息 payload；其中 `appVersion` 提供程序集版本给配置界面，`keyDisplayNames` 下发当前键盘布局的“配置键名 → 可读文本”映射（供快捷键悬停预览，不写入配置），`uiSettings.appearance` 将明暗模式、配色来源、种子色、调色板变体和运行态 `systemAccent`（宿主读取的 Windows 强调色）传给前端，`uiSettings.onboarding` 下发首次引导完成标记，应用程序和排除项的运行态消息项会补充应用图标 PNG data URL。
+- `WebViewRulesPayloadFactory.cs`：把已加载的手势配置转换为 WebView `rules` 消息 payload；其中 `appVersion` 提供程序集版本给配置界面，`keyDisplayNames` 下发当前键盘布局的“配置键名 → 可读文本”映射（供快捷键悬停预览，不写入配置），`actions` 下发动作库（`id`、`name`、命令字段和程序图标/缺失状态），规则和边缘操作的下发项都带 `actionId` 并保留解析后的扁平命令字段，`uiSettings.appearance` 将明暗模式、配色来源、种子色、调色板变体和运行态 `systemAccent`（宿主读取的 Windows 强调色）传给前端，`uiSettings.onboarding` 下发首次引导完成标记，应用程序和排除项的运行态消息项会补充应用图标 PNG data URL。
 - `ApplicationIconDataUrl.cs`：从可执行文件提取图标并转换为 WebView 可用的 PNG data URL；按可执行文件路径 + 文件长度 + 最后写入时间缓存结果（最多 128 项，溢出整体清空），避免每次 `rules` payload 都重新解码所有已配置程序和排除项的图标。
 - `WebMessageRouter.cs`：解析 WebView 入站消息并按 `type` 分发到 `MainForm` 提供的处理器字典；字符串消息交给状态查询回调，未知类型只记一条警告，JSON 解析失败或处理器抛异常时统一记录 `message-failed` 日志并回调失败处理，避免坏消息穿透到 WinForms 消息循环。
 - `TrayMenuController.cs`：持有通知区图标、右键菜单和暂停图标（用 `DestroyIcon` 释放临时 HICON），对外只暴露“打开配置 / 暂停 / 退出”三个动作、`SetPaused` 和 `ApplyAppearance`，`MainForm` 不再直接操作托盘资源。暂停图标由 `CreatePausedIcon` 在内存中生成：用 `ColorMatrix` 按亮度权重灰度化后整体压暗到 `PausedIconBrightness`（0.75），连白色圆环一起变灰，保证 16 px 托盘尺寸下也能明显看出已暂停；正常帧仍取 `Icon.ExtractAssociatedIcon` 的应用图标。右键菜单使用 `TrayMenuRenderer` 自绘、按主配置 `uiSettings.appearance`（含 `system` 解析）切换浅/深配色，并用 `seedColor` 作为强调色，在 `Opened`/`SizeChanged` 时用圆角 `Region` 裁剪窗外形；菜单字号、内边距和分隔线高度都按主屏 DPI 缩放，暂停项用强调色圆点代替默认勾选框。
@@ -252,11 +252,12 @@ src\WuGesture.App\Configuration
 
 配置相关文件：
 
-- `GestureConfig.cs`：JSON DTO；`categories` 独立保存空分类，避免以空手势规则作为分类占位。
+- `GestureConfig.cs`：JSON DTO；`categories` 独立保存空分类，避免以空手势规则作为分类占位；`actions` 保存顶层可复用动作库，`rules` / `edgeActions` 通过 `actionId` 引用，同时保留内嵌 `action` 作为旧版本兼容镜像。
 - `GestureConfigContract.cs`：配置和运行时共享的字符串契约常量，包括 scope、鼠标按键、动作类型、操作名、边缘触发类型/位置、边缘滚轮方向、关闭按钮行为和启动模式（`normal` / `admin` / `skip-uac`）。
 - `GestureConfigStore.cs`：加载、保存、重置默认配置，并处理本地/WebDAV 配置的 JSON 读写与 `LoadedGestureConfig` 组装；`Prepare` 只做 schema 校验、归一化和运行时规则映射而不写盘，供自动保存先应用内存配置、再交给后台写盘。缺少或过旧版本的配置会先备份（本地配置）再按当前默认值补全可读取字段并保存为当前版本，损坏配置才重置；未来版本始终拒绝覆盖。无法读取配置、配置目录不可写或未来版本配置会抛出 `GestureConfigLoadException`，由 `Program` 向用户显示原因后退出；备份失败时保留原文件并以内存配置继续运行，通过 `LoadedGestureConfig.Warning` 交给窗口提示。保存采用原子写入：先写同目录的 `gestures.json.tmp` 并刷盘，再用 `File.Replace` 一步替换（不支持替换的文件系统回退到覆盖移动），任何失败路径都会清理临时文件，断电或崩溃不会留下被截断的配置。旧版的布尔字段 `uiSettings.appBehavior.runAsAdministrator` 会在与默认值合并之前迁移为 `startMode`（`true` → `admin`，`false` → `normal`），因此旧配置不会在合并时丢掉提权设置，下一次保存后旧字段也不再写回。
 - `GestureConfigLoadException.cs`：配置不可读、配置目录不可写或版本高于当前支持版本时抛出的用户可读异常；`Program` 在创建主窗口前显示原因并退出，原文件保持不变。
 - `GestureConfigNormalizer.cs`：集中当前配置 schema 的空值补全、UI 设置范围校验和排除项规范化；后端仍是配置校验的最终权威。
+- `GestureActionLibrary.cs`：动作库与引用治理入口。加载、保存、导入和 WebDAV 恢复都会在同一次归一化中把缺少 `actionId` 的内嵌动作提升为 `actions[]` 条目（按“名称 + 命令内容”去重、生成稳定的 `act_` 前缀 id），再用库中的命令刷新内嵌镜像；引用存在时以库为准，引用断裂时回退内嵌动作并修复 `actionId`，空快捷键等未配置动作不会进入动作库。绑定自身的显示名称不被库名称覆盖，`schemaVersion` 保持 `1`，旧版本仍可读取内嵌字段。
 - `ApplicationIdentityNormalizer.cs`：集中可执行文件名/进程名的规范化，供配置、排除项和应用分类匹配复用。
 - `ConfigStorageContract.cs`：配置文件名和窗口状态文件名常量。
 - `ConfigWriteScheduler.cs`：配置写盘的串行后台队列（单个后台线程 + `Monitor`）。尚未开始的写入会被新的写入直接替换，因此一次拖动只落一次盘；`Flush` 供重载/导入/导出/WebDAV 在读写文件前同步等待，`Dispose` 在退出前等待最后一次写入完成（最多 3 秒）。写盘结果通过 `MainForm.BeginInvokeSafe` 回到 UI 线程后再回执前端。
@@ -283,7 +284,9 @@ src\WuGesture.App\Configuration
 - `action.operation`：音量控制在 `action.type` 为 `volume` 时支持 `increase`、`decrease`、`mute`；亮度控制在 `action.type` 为 `brightness` 时支持 `increase`、`decrease`。
 - `action.amount`：音量/亮度的 `increase`、`decrease` 步进值，范围 1-100。
 - `action.path` 与 `action.arguments`：程序动作要打开的文件或程序路径和有序参数列表；`.exe`/`.com` 直接启动，其他文件交给 Shell 用默认关联程序打开；路径为空的规则会保留配置但不参与运行，参数仅去除空白和空值，不解析格式。
-- `edgeActions`：独立的全局边缘操作列表；每项包含 `enabled`、`triggerType`、`location`、`mouseButton`、`wheelDirection`、`frictionCount`、`actionName`、`hintEnabled` 和 `action`。`triggerType` 支持 `corner`、`friction`、`wheel`、`click`；`corner` 的位置为四角，`friction/wheel/click` 的位置为四边，`wheel` 额外区分滚轮 `up/down`，`click` 额外用 `mouseButton` 区分 `left/middle/right`（默认全部关闭）。`actionName` 是可选的动作名称，空字符串表示未命名；未命名时 UI 和运行时按命令摘要回退，仍为空时再使用触发类型、位置、鼠标键与滚轮方向生成的描述。名称不会在命令变化时自动改写。`hintEnabled` 是边缘点击和边缘滚动的局部提示三态：缺省或 `null` 跟随对应全局开关，`true` 始终显示，`false` 不显示；配置序列化时省略 `null`。
+- `actions`：顶层可复用动作库；每项包含 `id`、`name` 和与内嵌动作相同的命令字段（`type`、`keys`、`operation`、`amount`、`path`、`arguments`）。`id` 由前端生成或归一化阶段按内容哈希生成，保存时由宿主保留；`name` 只用于动作库展示，不覆盖引用方自己的显示名称。旧配置没有该字段时会在加载阶段由内嵌动作自动补全。
+- `actionId`：手势规则和边缘操作对 `actions[]` 的引用。存在且有效时以库中的命令为准；为空或引用断裂时回退内嵌 `action` 并自动修复。保存时同时写入 `actionId` 和内嵌 `action` 镜像（dual-write），保证旧版本应用仍能读取配置。
+- `edgeActions`：独立的全局边缘操作列表；每项包含 `enabled`、`triggerType`、`location`、`mouseButton`、`wheelDirection`、`frictionCount`、`actionName`、`hintEnabled`、`actionId` 和 `action`。`triggerType` 支持 `corner`、`friction`、`wheel`、`click`；`corner` 的位置为四角，`friction/wheel/click` 的位置为四边，`wheel` 额外区分滚轮 `up/down`，`click` 额外用 `mouseButton` 区分 `left/middle/right`（默认全部关闭）。`actionName` 是可选的动作名称，空字符串表示未命名；未命名时 UI 和运行时按命令摘要回退，仍为空时再使用触发类型、位置、鼠标键与滚轮方向生成的描述。名称不会在命令变化时自动改写。`hintEnabled` 是边缘点击和边缘滚动的局部提示三态：缺省或 `null` 跟随对应全局开关，`true` 始终显示，`false` 不显示；配置序列化时省略 `null`。
 - `categories`：独立的分类名称列表，用于保留尚未配置手势或关联程序的空分类。
 - `applications`：应用程序归属列表，每项包含 `name`、`displayName`、`path`、`categories`；`categories` 是有序分类列表，运行时通过前台进程名匹配 `name`，分类同手势时越靠前优先级越高；`displayName` 只用于 UI 展示和编辑。
 - `uiSettings.mouseTrail`：轨迹窗设置，包含 `enabled`、`inactiveColor`、`activeColor`、`inactiveThickness`、`activeThickness`、`inactiveOpacity`、`activeOpacity`；`enabled` 关闭时不再绘制轨迹线。
@@ -353,13 +356,13 @@ tests\WuGesture.App.Tests
 - `GestureRecognizer`：有效移动距离、单笔 8 方向、多笔首段归一化和灵敏度。
 - `GestureSession` / `GestureInputCapture`：会话生命周期、进度去重、捕获与吞键状态、触发键/粘滞修饰/预按键、暂停中断和迟到抬键。
 - `FrictionTracker`：摩擦边方向反转计数、步进阈值、移动超时和触发重置条件。
-- `GestureConfigNormalizer`：缺失分区补全、参数裁剪、分类去重、触发键/修饰键规范化、滚轮修饰裁剪与非法值回退、无滚轮修饰时重置触发方式、UI 数值收敛、颜色规范化和排除项清理。
+- `GestureConfigNormalizer`：缺失分区补全、参数裁剪、分类去重、触发键/修饰键规范化、滚轮修饰裁剪与非法值回退、无滚轮修饰时重置触发方式、UI 数值收敛、颜色规范化、排除项清理，以及动作库提升和 `actionId` 引用修复。
 - `GestureConfigMapper`：规则/动作映射、无效动作丢弃、程序参数裁剪、音量步进收敛、触发键/修饰键往返转换、方向路径 + 滚轮修饰/触发方式往返转换。
 - `GestureParserWorker`：预启动投递与最新移动点合并，松键前先处理最后一个移动点。
 - `GestureMatcher`：`app > category > global` 作用域优先级、分类关联顺序、鼠标按键、完整方向模式、鼠标键修饰集合和滚轮修饰匹配。
 - `EdgeHitTester`：多屏坐标、边缘优先级、摩擦边角落排除和到边距离计算。
 - `AppLogWriter`：异步 JSONL 写入、轮转、保留和队列溢出标记。
-- `WebViewRulesPayloadFactory`：`rules` 消息的配置映射、应用图标、应用版本和 `keyDisplayNames` 可读键名映射字段。
+- `WebViewRulesPayloadFactory`：`rules` 消息的配置映射、动作库 `actions[]`、`actionId` 引用、应用图标、应用版本和 `keyDisplayNames` 可读键名映射字段。
 - `WebViewHost`：入站消息来源只接受映射的配置主机（`https://appassets.wugesture.invalid`），拒绝其他主机、http、file/about 和空来源。
 - `UpdateCoordinator`：更新提示在窗口最小化或 WebView 未就绪时延迟并在恢复后只提示一次；重启命令行参数按 Windows 规则加引号，保留含空格和引号的参数。
 - `WebMessageRouter`：按类型分发、状态查询字符串、未知类型忽略、坏 JSON 与处理器异常被兜底且不影响后续消息。

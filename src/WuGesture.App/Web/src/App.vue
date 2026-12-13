@@ -240,6 +240,8 @@ watch(
       :is-recording-hotkey="overlay.isRecordingHotkey"
       :is-recording-gesture="overlay.gestureRecordingActive"
       :key-display-names="editor.keyDisplayNames"
+      :actions="editor.state.actions"
+      :action-usage-count="editor.getActionUsageCount(overlay.gestureDraft.actionId)"
       :window-operations="overlay.windowOperations"
       :volume-operations="overlay.volumeOperations"
       :brightness-operations="overlay.brightnessOperations"

@@ -108,7 +108,7 @@ SVG 按使用位置分目录：
 - `actions\`：通用操作，包括新增、删除、导入导出、重置、测试（`test`，播放态圆标）、WebDAV 连接（`link`，链环）、WebDAV 上传下载，以及密码显示/隐藏用的 `eye`、`eye-off`。
 - `category\`：分类显示图标，包括浏览器、代码、媒体和星光。
 - `gesture\`：手势录制与选择图标，包括准星、键盘和录制。
-- `navigation\`：侧栏、搜索和应用状态图标。全部图标统一为 24dp 网格的线性风格（`viewBox="0 0 24 24"`、根节点 `fill="none"` + `stroke="currentColor"`、`stroke-width` 1.8、round cap/join），包括 `globe`、`ban`、`folder`、`app-window`、`frame`、`corner-down-right`、`move-horizontal`、`mouse`、`setting`、`database`、`spline`、`message-square`、`monitor`、`gauge`、`toggle-left`、`refresh-cw`、`cloud`、`info`、`sun`、`moon`、`panel-left`、`search`、`briefcase`、`circle-dashed` 和 `close-alt`。
+- `navigation\`：侧栏、搜索和应用状态图标。全部图标统一为 24dp 网格的线性风格（`viewBox="0 0 24 24"`、根节点 `fill="none"` + `stroke="currentColor"`、`stroke-width` 1.8、round cap/join），包括 `globe`、`ban`、`folder`、`app-window`、`frame`、`corner-down-right`、`move-horizontal`、`mouse`、`setting`、`database`、`spline`、`message-square`、`monitor`、`gauge`、`toggle-left`、`refresh-cw`、`cloud`、`info`、`sun`、`moon`、`panel-left`、`search`、`briefcase`、`circle-dashed`、`chevron-right` 和 `close-alt`。
 - `window\`：对话框关闭与标题栏关闭图标。
 
 这些 SVG 只由 `icons\appIcons.js` 通过 `vite-svg-loader` 作为 Vue 组件导入。图标文件名就是对外的图标名称，统一使用小写 kebab-case；路径颜色一律使用 `currentColor`。阶段 7 已把历史上 1024 实心图标全部改写为 24dp 线性图标，因此父容器只需控制 `width`/`height`/`color`，不要再给 `svg` 强制 `fill: currentColor`（会把描边路径填成色块）。`AppIcon` 默认 `size=20`，14px 等小尺寸由组件 CSS 覆盖，个别图标（如规则列表 14px 的方向箭头）可在自身类里加粗 `stroke-width` 保证可辨。侧栏每个入口使用语义独立的图标：全局 `globe`、排除项 `ban`、分类 `folder`、程序 `app-window`、边缘操作 `frame`（触发角 `corner-down-right`、摩擦边 `move-horizontal`、边缘滚动 `mouse`、边缘点击 `crosshair`）、设置 `setting`（配置 `database`、轨迹线 `spline`、手势提示 `message-square`、音量/亮度提示 `monitor`、手势灵敏度 `gauge`、应用行为 `toggle-left`、更新 `refresh-cw`、WebDAV `cloud`）、关于&更新 `info`，页脚使用 `sun`/`moon`、`search` 和 `panel-left`。
@@ -126,7 +126,7 @@ src\components
 - `dialog\`：`BaseDialog.vue`、`ConfirmDialog.vue`、`QuickSearchDialog.vue`、`UpdateDialog.vue`、`WelcomeDialog.vue` 和 `HelpDialog.vue` 等共享对话框；`BaseDialog` 统一为 28 圆角、24 内边距、`surfaceContainerHigh` 面板，标题 22/28，默认操作区使用 `AppButton`，并保留遮罩关闭、可选右上关闭按钮和关闭动画；面板本身不滚动，正文区独立滚动并由底栏固定按钮，保证矮视口（150% DPI / 720p）下操作始终可达。打开时记录并接管焦点（首个可聚焦元素、Tab 循环、嵌套时只有最上层拦截），关闭后把焦点还给触发元素。`QuickSearchDialog` 支持方向键在结果间移动、Enter 选中，并用 combobox/listbox 语义播报当前项；自动保存或即时选择类弹层可复用外壳并关闭默认操作区；`UpdateDialog` 展示版本差异、发行说明、下载进度和失败后的重试/发布页入口，下载中禁止遮罩关闭；`WelcomeDialog` 是首次启动的四屏欢迎引导（手势、鼠标键修饰、作用域、反馈），`HelpDialog` 收拢快速上手、手势玩法、规则生效顺序、边缘操作和常见问题，并提供「重新观看引导」和文档外链。
 - `form\`：`BaseInput.vue`、`BaseRange.vue`、`CustomSelect.vue` 和 `ToggleCheckbox.vue` 等共享表单控件；`BaseInput` / `BaseRange` 统一原生输入控件的 `v-model` 事件、宽度约束和滑块进度填充，页面只保留各自的配置约束与保存时机。
 - `ui\`：`AppIcon.vue`、`HoverBubble.vue` 和 `IconActionButton.vue` 等基础 UI 控件。`AppIcon` 接受 `name`（图标注册表中的键）和 `size`（默认 20），统一输出 `width`/`height` 并默认 `aria-hidden="true"`，装饰性图标不再需要调用方手写属性；尺寸仍可由外层 CSS 覆盖。自定义交互控件保持键盘等价：`CustomSelect` 的焦点固定在触发按钮、选项移出 Tab 序列；`EdgeActionCard` 支持 Enter/Space；主题页与预设色板的 `role="radiogroup"` 使用 roving tabindex + 方向键/Home/End。
-- `gesture\`：`GestureRuleDialog.vue`、`GestureRuleList.vue` 以及 `gesture\rule-dialog\fields\` 下的规则字段组件；`GestureRuleList.vue` 按 MD3 List 排版（表头 40 高 / 12/16 500，行 56 高，hover 状态层，删除按钮常显），依次渲染触发键、`+ 修饰键`、方向箭头与「滚轮」上下修饰；方向箭头和滚轮片段的旋转角度统一取自 `utils\gestureDirectionSegments.ts`，避免列表与搜索入口再次出现左右颠倒；内容区窄于 650px（侧栏展开 + 125%/150% DPI）时表格横向滚动，操作列不再被裁掉。`GestureRuleGestureField.vue` 负责方向手势录制，并在录制行内用只读键帽展示触发键与修饰键，另外提供滚轮修饰和触发方式控件。规则字段统一使用 `label-large` 标签、48 高控件容器、`surfaceContainer` 底、`outline` 描边和 `tertiaryContainer` 录制态。`HotkeyHint.vue` 负责把原始键名格式化成可读文本或键帽，并用 `HoverBubble` 提供悬停预览；`emptyText` 用于空状态，`disabled` 用于录制中不弹提示。
+- `gesture\`：`GestureRuleDialog.vue`、`GestureRuleList.vue` 以及 `gesture\rule-dialog\fields\` 下的规则字段组件；`GestureRuleList.vue` 按 MD3 List 排版（表头 40 高 / 12/16 500，行 56 高，hover 状态层，删除按钮常显），依次渲染触发键、`+ 修饰键`、方向箭头与「滚轮」上下修饰；方向箭头和滚轮片段的旋转角度统一取自 `utils\gestureDirectionSegments.ts`，避免列表与搜索入口再次出现左右颠倒；内容区窄于 650px（侧栏展开 + 125%/150% DPI）时表格横向滚动，操作列不再被裁掉。`GestureRuleGestureField.vue` 负责方向手势录制，并在录制行内用只读键帽展示触发键与修饰键，另外提供滚轮修饰和触发方式控件。规则字段统一使用 `label-large` 标签、48 高控件容器、`surfaceContainer` 底、`outline` 描边和 `tertiaryContainer` 录制态。`ActionCommandLabel.vue` 是规则列表与动作库共用的命令列渲染（窗口动作使用键帽，快捷键使用 `HotkeyHint` 键帽，音量/亮度/程序显示命令摘要）。`ActionReferenceField.vue` 是手势和边缘弹窗的「执行动作」入口：显示当前引用或“添加动作”，点击打开 `ActionPickerDialog.vue` 命令面板（搜索聚焦、首项固定“＋ 新建动作”、最近使用/全部动作分组，选择后复制动作命令）。`ActionPickerDialog.vue` 的最近使用记录保存在浏览器 `localStorage`，只影响展示。`HotkeyHint.vue` 负责把原始键名格式化成可读文本或键帽，并用 `HoverBubble` 提供悬停预览；`emptyText` 用于空状态，`disabled` 用于录制中不弹提示。
 - `scope\`：`ScopeCreateDialog.vue`、`ScopePriorityNotice.vue` 和 `ApplicationListItem.vue` 等作用域配置共享组件；程序项仅路径文本可点击以打开所在文件夹，并以可选操作区支持分类页的移除按钮。
 - `rules\RulesSection.vue`：规则页右侧复用区块，统一标题、说明、操作区和内容面板。
 
@@ -220,6 +220,9 @@ src\pages
   - `category\composables\useCategoryPage.js`：分类页私有弹窗草稿、分类新增/重命名/删除编排和分类图标选择。
 - `app\index.vue`：程序规则子页，通过 `/app/:name` 显示当前程序信息、分类优先级和手势列表；程序列表由全局多级侧栏提供。
   - `app\composables\useAppPage.js`：程序页私有重命名弹窗、删除编排和程序图标 fallback 文本。
+- `actions\index.vue`：动作库页，列出全部可复用动作，命令列复用规则列表的键帽渲染，引用数可点击查看；支持行内改名、通过 `ActionDialog` 新增/编辑和删除（仍被引用时阻止删除）。
+  - `actions\components\ActionDialog.vue`：动作库新增/编辑弹窗，复用规则命令字段与程序选择。
+  - `actions\components\ActionUsageDialog.vue`：引用位置列表，按手势规则和边缘操作展示引用项；点击规则会跳转到对应作用域并打开规则弹窗，点击边缘操作会跳到对应边缘页并通过 `?open=<动作键>` 打开编辑弹窗。
 - `edge\index.vue`：边缘操作子页，通过路由参数只展示触发角、摩擦边、边缘滚动或边缘点击其中一组配置；左侧为可点击的屏幕示意图（边缘点击页额外在顶部提供感应宽度和按下提示全局开关，边缘滚动页提供滚动提示全局开关），右侧保留动作列表，两处入口打开同一个编辑弹窗。
   - `edge\components\EdgeScreenMap.vue`：极简显示器示意图，在屏幕四角/四边叠加真实 `<button>` 热区；按触发类型高亮对应热区，边缘点击在每条边排开左/中/右三个按钮；已启用项用 `primaryContainer` 填充，悬停提示显示动作名称和命令摘要，键盘焦点和 `aria-label` 与卡片一致。
   - `edge\edgeScreenHotspots.ts`：示意图热区的纯数据构造和动作匹配（触发角 4 个、摩擦边 4 个、边缘滚动 4 边 × 上下方向、边缘点击 4 边 × 左中右键），同目录的 `edgeScreenHotspots.test.js` 覆盖数量和按键/方向匹配。
@@ -288,6 +291,8 @@ src\pages
 - 分类页、程序页和排除项页添加程序时都会先显示前端弹窗，用户可通过“拖动选择窗口”将鼠标移到目标窗口后松开，或选择“浏览 exe 文件”作为备用方式。
 - 程序列表和详情会展示从 exe 路径动态提取的应用图标；图标通过 WebView 消息传递，不写入配置文件。
 - 规则表列为 `名称`、`手势`、`命令`，行高 56、表头 12/16 muted，删除按钮常显为行尾图标按钮；双击规则行、点击手势列或点击命令列都会打开规则编辑弹窗。全局与排除项页的“添加”按钮位于页面头右侧，分类与程序页保留分组内的操作。
+- 动作库页的命令列与规则表一致（快捷键显示键帽、窗口动作显示键帽、音量/亮度/程序显示摘要），引用列为可点击文本；点击后在“引用位置”弹窗里列出引用该动作的手势规则和边缘操作，点击条目直接跳转并打开对应编辑弹窗。动作库不再提供复制动作入口。
+- 手势和边缘弹窗的“执行动作”字段不再使用下拉框：点击显示“添加动作”或当前引用名称的文本行，打开命令面板式选择器（搜索框自动聚焦，首项固定“＋ 新建动作”，下方按“最近使用 / 全部动作”分组并滚动）；选择已有动作会复制其命令，新建动作在保存时按“名称 + 命令”自动加入动作库，名称和命令都相同的动作会直接复用。
 - 全局快速搜索会匹配手势规则的名称、手势、命令和作用域，以及分类、程序和排除项；点击规则会打开其编辑弹窗，点击分类、程序和排除项会定位对应项。
 - 添加/编辑手势通过弹窗完成：手势区域始终可以录制方向手势，触发键和修饰键由录制结果自动写入并只读展示；仍可选择滚轮修饰（无/上/下）和触发方式（每格连续执行/松开时执行一次）。选择滚轮修饰后，方向手势可以留空表示按住直接滚动；右侧仍可选择命令类型，快捷键命令显示录制按钮，窗口控制命令显示操作下拉框。
 - 添加/编辑手势弹窗打开时会通过 WebView 消息暂停全局手势；手势录制由后端接管，前端只接收最终识别结果。

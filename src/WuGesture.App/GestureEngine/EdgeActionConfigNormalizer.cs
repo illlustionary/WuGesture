@@ -14,6 +14,7 @@ internal static class EdgeActionConfigNormalizer
     {
         action.Action ??= new GestureActionConfig();
         action.ActionName = (action.ActionName ?? "").Trim();
+        action.ActionId = (action.ActionId ?? "").Trim();
         var isClick = string.Equals(action.TriggerType, GestureConfigContract.EdgeTriggerTypes.Click, StringComparison.OrdinalIgnoreCase);
 
         if (isClick)

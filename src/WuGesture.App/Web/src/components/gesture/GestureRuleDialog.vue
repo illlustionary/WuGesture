@@ -1,5 +1,6 @@
 <script setup>
 import BaseDialog from '@/components/dialog/BaseDialog.vue'
+import ActionReferenceField from './ActionReferenceField.vue'
 import GestureRuleCommandFields from './rule-dialog/fields/GestureRuleCommandFields.vue'
 import GestureRuleGestureField from './rule-dialog/fields/GestureRuleGestureField.vue'
 import GestureRuleNameField from './rule-dialog/fields/GestureRuleNameField.vue'
@@ -13,6 +14,8 @@ const props = defineProps({
   isRecordingHotkey: { type: Function, default: null },
   isRecordingGesture: { type: Boolean, default: false },
   keyDisplayNames: { type: Object, default: () => ({}) },
+  actions: { type: Array, default: () => [] },
+  actionUsageCount: { type: Number, default: 0 },
   windowOperations: { type: Array, default: () => [] },
   volumeOperations: { type: Array, default: () => [] },
   brightnessOperations: { type: Array, default: () => [] }
@@ -47,6 +50,12 @@ defineEmits(['close', 'persist', 'record', 'record-hotkey', 'select-program', 'o
         :show-picker="false"
         :show-arguments="false"
         @open-application-folder="$emit('open-application-folder', $event)"
+      />
+      <ActionReferenceField
+        :draft="draft"
+        :actions="actions"
+        :usage-count="actionUsageCount"
+        :key-display-names="keyDisplayNames"
       />
       <GestureRuleCommandFields
         :draft="draft"

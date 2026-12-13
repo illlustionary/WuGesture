@@ -8,6 +8,14 @@ public sealed class GestureConfig
 
     public List<GestureRuleConfig> Rules { get; set; } = [];
 
+    /// <summary>
+    /// Shared action library. Gesture rules and edge actions reference entries by
+    /// <see cref="GestureRuleConfig.ActionId"/> / <see cref="EdgeActionConfig.ActionId"/>; the inline
+    /// action copies are kept as a downgrade-compatible mirror and are refreshed from the library on
+    /// every normalisation.
+    /// </summary>
+    public List<GestureActionDefinition> Actions { get; set; } = [];
+
     public List<GestureApplicationConfig> Applications { get; set; } = [];
 
     public List<string> Categories { get; set; } = [];
@@ -57,10 +65,16 @@ public sealed class GestureRuleConfig
 
     public string ActionName { get; set; } = "";
 
+    /// <summary>
+    /// Reference into <see cref="GestureConfig.Actions"/>. Empty means the rule has no reusable
+    /// action (for example a brand-new rule whose command has not been configured yet).
+    /// </summary>
+    public string ActionId { get; set; } = "";
+
     public GestureActionConfig Action { get; set; } = new();
 }
 
-public sealed class GestureActionConfig
+public class GestureActionConfig
 {
     public string Type { get; set; } = GestureConfigContract.ActionTypes.Hotkey;
 
@@ -73,6 +87,17 @@ public sealed class GestureActionConfig
     public string Path { get; set; } = "";
 
     public List<string> Arguments { get; set; } = [];
+}
+
+/// <summary>
+/// A reusable entry in the action library. The command fields are inherited from
+/// <see cref="GestureActionConfig"/> so the existing mapper/formatter helpers keep working.
+/// </summary>
+public sealed class GestureActionDefinition : GestureActionConfig
+{
+    public string Id { get; set; } = "";
+
+    public string Name { get; set; } = "";
 }
 
 public sealed class EdgeActionConfig
@@ -107,6 +132,12 @@ public sealed class EdgeActionConfig
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? HintEnabled { get; set; }
+
+    /// <summary>
+    /// Reference into <see cref="GestureConfig.Actions"/>. Empty means the binding has no reusable
+    /// action yet.
+    /// </summary>
+    public string ActionId { get; set; } = "";
 
     public GestureActionConfig Action { get; set; } = new();
 }

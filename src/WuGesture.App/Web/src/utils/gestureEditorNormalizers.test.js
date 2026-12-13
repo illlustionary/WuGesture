@@ -5,6 +5,7 @@ import {
   clampInteger,
   isSameApplicationIdentity,
   normalizeActionType,
+  normalizeActions,
   normalizeAmount,
   normalizeAppBehaviorSettings,
   normalizeAppearanceSettings,
@@ -346,5 +347,64 @@ describe('normalizeSidebarSettings', () => {
     expect(normalizeSidebarSettings({ revealDistance: 999 }).revealDistance).toBe(80)
     expect(normalizeSidebarSettings({}).revealDistance).toBe(24)
     expect(normalizeSidebarSettings({ collapsed: true }).collapsed).toBe(true)
+  })
+})
+
+describe('normalizeActions', () => {
+  it('解析宿主下发的动作库并保留 id 和名称', () => {
+    const actions = normalizeActions([
+      {
+        id: ' act_1 ',
+        name: ' 任务视图 ',
+        type: 'hotkey',
+        keys: ['Win', 'Tab'],
+        operation: '',
+        amount: 5,
+        path: '',
+        arguments: []
+      }
+    ])
+
+    expect(actions).toEqual([
+      {
+        id: 'act_1',
+        name: '任务视图',
+        actionType: 'hotkey',
+        keysText: 'Win + Tab',
+        windowOperation: 'toggle-maximize',
+        volumeOperation: 'increase',
+        brightnessOperation: 'increase',
+        amount: 5,
+        programPath: '',
+        programName: '',
+        programIcon: '',
+        programMissing: false,
+        programArguments: []
+      }
+    ])
+  })
+
+  it('丢弃缺少 id 的条目和重复 id', () => {
+    const actions = normalizeActions([
+      { id: '', name: '无 id' },
+      { id: 'act_1', name: '第一个' },
+      { id: 'act_1', name: '重复' }
+    ])
+
+    expect(actions).toHaveLength(1)
+    expect(actions[0].name).toBe('第一个')
+  })
+})
+
+describe('normalizeEdgeAction actionId', () => {
+  it('保留边缘操作对动作库的引用', () => {
+    const normalized = normalizeEdgeAction({
+      triggerType: 'corner',
+      location: 'top-left',
+      actionId: ' act_1 ',
+      action: { type: 'hotkey', keys: ['Win'] }
+    })
+
+    expect(normalized.actionId).toBe('act_1')
   })
 })

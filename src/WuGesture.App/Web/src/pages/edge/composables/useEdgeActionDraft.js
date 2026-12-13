@@ -14,6 +14,7 @@ export function useEdgeActionDraft(edgeActionsStore) {
     editingKey.value = actionKey(action)
     Object.assign(draft, {
       ...action,
+      actionDetached: false,
       programArguments: [...(action.programArguments ?? [])]
     })
   }
@@ -29,6 +30,7 @@ export function useEdgeActionDraft(edgeActionsStore) {
       return
     }
 
+    edgeActionsStore.resolveActionForBinding(draft, draft.actionName)
     edgeActionsStore.updateEdgeAction(action, toCommitPatch(draft), {
       notifyPreview: false
     })
@@ -55,6 +57,7 @@ function createEmptyDraft() {
     mouseButton: MOUSE_BUTTONS.left,
     frictionCount: 4,
     actionName: '',
+    actionId: '',
     hintEnabled: null,
     keysText: '',
     actionType: ACTION_TYPES.hotkey,
@@ -76,6 +79,7 @@ function toCommitPatch(action) {
     mouseButton: action.mouseButton,
     frictionCount: action.frictionCount,
     actionName: action.actionName,
+    actionId: action.actionId,
     hintEnabled: action.hintEnabled,
     actionType: action.actionType,
     keysText: action.keysText,

@@ -193,6 +193,7 @@ describe('createRuleModel', () => {
 describe('createEmptyGestureDraft', () => {
   it('返回可直接编辑的默认草稿', () => {
     expect(createEmptyGestureDraft()).toEqual({
+      actionId: '',
       actionName: '',
       patternText: '',
       wheelModifier: '',
