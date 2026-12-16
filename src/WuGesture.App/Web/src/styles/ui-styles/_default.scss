@@ -1,0 +1,6 @@
+// 基线风格（id: default）。
+//
+// `default` 不覆盖任何令牌：`--wg-*` 语义变量的基线直接来自
+// `styles/tokens/_list.scss` 与 `styles/tokens/_layout.scss` 的 `:root` 声明，
+// 因此 `data-ui-style='default'` 不会产生任何视觉变化。
+// 本文件只作为风格包结构占位；新增风格时按 `_index.scss` 的约定另建 `_<id>.scss`。

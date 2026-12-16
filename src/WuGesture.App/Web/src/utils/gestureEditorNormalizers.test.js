@@ -168,6 +168,13 @@ describe('界面设置规范化', () => {
     expect(normalizeAppearanceSettings({ schemeVariant: 'unknown' }).schemeVariant).toBe('tonalSpot')
   })
 
+  it('界面风格只接受已注册 id，空白和大小写归一化，未知值回退 default', () => {
+    expect(normalizeAppearanceSettings({}).uiStyle).toBe('default')
+    expect(normalizeAppearanceSettings({ uiStyle: ' DEFAULT ' }).uiStyle).toBe('default')
+    expect(normalizeAppearanceSettings({ uiStyle: 'unknown-style' }).uiStyle).toBe('default')
+    expect(normalizeAppearanceSettings({ uiStyle: 42 }).uiStyle).toBe('default')
+  })
+
   it('种子色接受三位或六位十六进制并统一为六位大写', () => {
     expect(normalizeAppearanceSettings({ seedColor: '#529ef1' }).seedColor).toBe('#529EF1')
     expect(normalizeAppearanceSettings({ seedColor: '5af' }).seedColor).toBe('#55AAFF')

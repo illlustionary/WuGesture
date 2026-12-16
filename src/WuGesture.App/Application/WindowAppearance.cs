@@ -31,7 +31,7 @@ internal sealed class WindowAppearance
         // Each colour falls back independently, so one malformed field cannot leave the whole window with the
         // white first-paint background.
         owner.BackColor = captionColor;
-        webViewHost.SetInitialAppearance(captionColor, useDarkPalette);
+        webViewHost.SetInitialAppearance(captionColor, useDarkPalette, appearance.UiStyle);
         owner.ApplyTitleBarTheme(captionColor, textColor, useDarkPalette);
     }
 
@@ -60,6 +60,7 @@ internal sealed class WindowAppearance
             appearance.ColorSource,
             appearance.SeedColor,
             appearance.SchemeVariant,
+            appearance.UiStyle,
             appearance.LightTitleBarColor,
             appearance.LightTitleBarTextColor,
             appearance.DarkTitleBarColor,

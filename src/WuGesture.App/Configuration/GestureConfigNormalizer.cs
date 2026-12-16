@@ -5,6 +5,8 @@ namespace WuGesture.App.Configuration;
 
 internal static class GestureConfigNormalizer
 {
+    private const int AppearanceUiStyleMaxLength = 32;
+
     public static GestureConfig Normalize(GestureConfig? config)
     {
         config ??= new GestureConfig();
@@ -162,6 +164,7 @@ internal static class GestureConfigNormalizer
         appearance.ColorSource = NormalizeAppearanceColorSource(appearance.ColorSource);
         appearance.SeedColor = NormalizeSeedColor(appearance.SeedColor, defaultAppearance.SeedColor);
         appearance.SchemeVariant = NormalizeAppearanceSchemeVariant(appearance.SchemeVariant);
+        appearance.UiStyle = NormalizeAppearanceUiStyle(appearance.UiStyle);
         appearance.LightTitleBarColor = NormalizeColor(appearance.LightTitleBarColor, defaultAppearance.LightTitleBarColor);
         appearance.LightTitleBarTextColor = NormalizeColor(appearance.LightTitleBarTextColor, defaultAppearance.LightTitleBarTextColor);
         appearance.DarkTitleBarColor = NormalizeColor(appearance.DarkTitleBarColor, defaultAppearance.DarkTitleBarColor);
@@ -314,6 +317,30 @@ internal static class GestureConfigNormalizer
             GestureConfigContract.AppearanceSchemeVariants.Monochrome
             ? value
             : GestureConfigContract.AppearanceSchemeVariants.TonalSpot;
+    }
+
+    /// <summary>
+    /// 界面风格 id 只做宽松格式校验：去掉首尾空白并转小写，长度不超过 32 且只允许
+    /// <c>[a-z0-9-]</c>；具体风格是否存在由前端注册表判定，这里不维护风格白名单，
+    /// 以便新增纯令牌风格时桌面端无需同步改动。
+    /// </summary>
+    internal static string NormalizeAppearanceUiStyle(string? value)
+    {
+        var normalized = (value ?? "").Trim().ToLowerInvariant();
+        if (normalized.Length is 0 or > AppearanceUiStyleMaxLength)
+        {
+            return GestureConfigContract.AppearanceUiStyles.Default;
+        }
+
+        foreach (var character in normalized)
+        {
+            if (!char.IsAsciiLetterLower(character) && !char.IsAsciiDigit(character) && character != '-')
+            {
+                return GestureConfigContract.AppearanceUiStyles.Default;
+            }
+        }
+
+        return normalized;
     }
 
     private static string NormalizeSeedColor(string? value, string fallback)

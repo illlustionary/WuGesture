@@ -1,5 +1,6 @@
 import { DEFAULT_UI_SETTINGS } from '@/constants/gestureEditorUiDefaults'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
+import { normalizeUiStyle } from '@/theme/uiStyles'
 import { clampInteger, normalizeColor, normalizeObjectKeys } from './primitives.js'
 
 function normalizeSeedColor(value, fallback) {
@@ -28,6 +29,8 @@ export function normalizeAppearanceSettings(settings) {
     schemeVariant: ['tonalSpot', 'neutral', 'vibrant', 'expressive', 'monochrome'].includes(schemeVariant)
       ? schemeVariant
       : DEFAULT_UI_SETTINGS.appearance.schemeVariant,
+    // 界面风格只接受前端注册表里已实现的 id，未知值回落 default。
+    uiStyle: normalizeUiStyle(settings?.uiStyle ?? DEFAULT_UI_SETTINGS.appearance.uiStyle),
     // 宿主读取的 Windows 强调色只参与前端配色，不写回配置文件。
     systemAccent: normalizeSeedColor(settings?.systemAccent, DEFAULT_UI_SETTINGS.appearance.systemAccent),
     lightTitleBarColor: normalizeColor(settings?.lightTitleBarColor, DEFAULT_UI_SETTINGS.appearance.lightTitleBarColor),

@@ -33,6 +33,7 @@ internal sealed class WebViewHost : IDisposable
     private CoreWebView2Environment? environment;
     private Color defaultBackgroundColor = SystemColors.Window;
     private string initialTheme = "light";
+    private string initialUiStyle = GestureConfigContract.AppearanceUiStyles.Default;
     private bool isInitializing;
     private bool isSuspended;
     private TaskCompletionSource? navigationCompletion;
@@ -113,14 +114,15 @@ internal sealed class WebViewHost : IDisposable
 
             await coreWebView.AddScriptToExecuteOnDocumentCreatedAsync($$"""
                 (() => {
-                    const applyTheme = () => {
+                    const applyAppearance = () => {
                         if (document.documentElement) {
                             document.documentElement.dataset.theme = '{{initialTheme}}';
+                            document.documentElement.dataset.uiStyle = '{{initialUiStyle}}';
                         }
                     };
 
-                    applyTheme();
-                    document.addEventListener('DOMContentLoaded', applyTheme, { once: true });
+                    applyAppearance();
+                    document.addEventListener('DOMContentLoaded', applyAppearance, { once: true });
                 })();
                 """);
             var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -317,10 +319,12 @@ internal sealed class WebViewHost : IDisposable
         }
     }
 
-    public void SetInitialAppearance(Color backgroundColor, bool useDarkTheme)
+    public void SetInitialAppearance(Color backgroundColor, bool useDarkTheme, string? uiStyle = null)
     {
         defaultBackgroundColor = backgroundColor;
         initialTheme = useDarkTheme ? "dark" : "light";
+        // 风格 id 会写入文档创建脚本，必须先按宽松规则收敛到安全字符集，避免配置内容破坏脚本。
+        initialUiStyle = GestureConfigNormalizer.NormalizeAppearanceUiStyle(uiStyle);
         if (webView is { IsDisposed: false, CoreWebView2: null })
         {
             webView.DefaultBackgroundColor = backgroundColor;

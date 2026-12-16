@@ -35,6 +35,12 @@ public sealed class AppearanceUiSettings
 
     public string SchemeVariant { get; set; } = GestureConfigContract.AppearanceSchemeVariants.TonalSpot;
 
+    /// <summary>
+    /// 界面风格包 id（对应前端 <c>styles/ui-styles/_&lt;id&gt;.scss</c> 与 <c>theme/uiStyles.ts</c> 注册表）。
+    /// 这里只做宽松格式校验，不识别具体风格；未知 id 由前端统一回落 <c>default</c>。
+    /// </summary>
+    public string UiStyle { get; set; } = GestureConfigContract.AppearanceUiStyles.Default;
+
     public string LightTitleBarColor { get; set; } = "#FFFFFF";
 
     public string LightTitleBarTextColor { get; set; } = "#16202B";

@@ -88,6 +88,7 @@
       "colorSource": "preset",
       "seedColor": "#529EF1",
       "schemeVariant": "tonalSpot",
+      "uiStyle": "default",
       "lightTitleBarColor": "#FFFFFF",
       "lightTitleBarTextColor": "#16202B",
       "darkTitleBarColor": "#1B222B",

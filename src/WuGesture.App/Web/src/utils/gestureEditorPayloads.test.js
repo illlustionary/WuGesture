@@ -267,14 +267,16 @@ describe('toPayloadUiSettings', () => {
         theme: 'dark',
         colorSource: 'CUSTOM',
         seedColor: '009688',
-        schemeVariant: 'vibrant'
+        schemeVariant: 'vibrant',
+        uiStyle: ' unknown-style '
       }
     })
 
     expect(payload.appearance).toMatchObject({
       colorSource: 'custom',
       seedColor: '#009688',
-      schemeVariant: 'vibrant'
+      schemeVariant: 'vibrant',
+      uiStyle: 'default'
     })
   })
 })

@@ -130,7 +130,24 @@ public sealed class WebViewRulesPayloadFactoryTests
         Assert.Equal(
             GestureConfigContract.AppearanceSchemeVariants.Vibrant,
             appearance.GetProperty("schemeVariant").GetString());
+        Assert.Equal(
+            GestureConfigContract.AppearanceUiStyles.Default,
+            appearance.GetProperty("uiStyle").GetString());
         Assert.Equal("#123456", appearance.GetProperty("systemAccent").GetString());
+    }
+
+    [Fact]
+    public void Create_IncludesConfiguredUiStyle()
+    {
+        var config = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui => ui.Appearance.UiStyle = " fluent "));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+        var appearance = document.RootElement
+            .GetProperty("uiSettings")
+            .GetProperty("appearance");
+
+        Assert.Equal("fluent", appearance.GetProperty("uiStyle").GetString());
     }
 
     [Fact]

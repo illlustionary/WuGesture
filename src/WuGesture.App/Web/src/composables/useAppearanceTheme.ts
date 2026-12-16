@@ -6,6 +6,8 @@ import {
   setThemeMode,
   type AppliedAppearance
 } from '@/theme/applyScheme'
+import { applyCachedUiStyle, applyUiStyle } from '@/theme/applyUiStyle'
+import { normalizeUiStyle } from '@/theme/uiStyles'
 import { normalizeHexColor, normalizeThemeMode, type AppearanceInput, type ThemeMode } from '@/theme/scheme'
 import type { TitleBarColors } from '@/theme/scheme'
 
@@ -14,6 +16,7 @@ import type { TitleBarColors } from '@/theme/scheme'
  *
  * - 模式：`system` / `light` / `dark`，只切换 `data-theme`，浅深两套色板已经同时注入。
  * - 配色来源：预设 / 自定义 / 跟随 Windows 强调色，由 `applyScheme` 生成并写入 `<style id="md-scheme">`。
+ * - 界面风格：`uiStyle` 只切换 `data-ui-style`，未知值由前端注册表回落 `default`。
  * - 生成色板后把标题栏前景/背景色回写到配置，宿主据此重绘自绘标题栏和托盘菜单。
  */
 
@@ -62,11 +65,22 @@ export function useAppearanceTheme(editor: AppearanceEditor) {
   const appliedScheme = ref<AppliedAppearance | null>(applyCachedScheme())
   // 宿主配置到达前，草稿仍是默认值；此时不要用默认色板覆盖首屏缓存。
   const initialAppearanceSignature = appearanceSignature(appearance.value)
+  // 首屏已由 main.js 套用宿主注入值或本地缓存，这里记录当前生效的风格和草稿初始值。
+  const appliedUiStyle = ref<string>(applyCachedUiStyle())
+  const initialUiStyle = normalizeUiStyle(appearance.value.uiStyle)
 
   function appearanceSignature(value: AppearanceInput): string {
     return [value.colorSource, value.seedColor, value.schemeVariant, value.systemAccent]
       .map(item => String(item ?? ''))
       .join('|')
+  }
+
+  function refreshUiStyle(force = false) {
+    if (!force && !editor.state.hostConfigLoaded && normalizeUiStyle(appearance.value.uiStyle) === initialUiStyle) {
+      return
+    }
+
+    appliedUiStyle.value = applyUiStyle(appearance.value.uiStyle)
   }
 
   function updateSystemTheme(event: MediaQueryListEvent) {
@@ -131,12 +145,19 @@ export function useAppearanceTheme(editor: AppearanceEditor) {
     { immediate: true }
   )
 
+  watch(
+    () => appearance.value.uiStyle,
+    () => refreshUiStyle(),
+    { immediate: true }
+  )
+
   // 宿主配置到达后强制重算一次，避免缓存色板和当前配置不一致。
   watch(
     () => editor.state.hostConfigLoaded,
     loaded => {
       if (loaded) {
         refreshScheme(true)
+        refreshUiStyle(true)
       }
     }
   )
@@ -160,5 +181,5 @@ export function useAppearanceTheme(editor: AppearanceEditor) {
     systemThemeQuery.removeEventListener('change', updateSystemTheme)
   })
 
-  return { appliedScheme, isDarkTheme, themeMode, cycleTheme }
+  return { appliedScheme, appliedUiStyle, isDarkTheme, themeMode, cycleTheme }
 }

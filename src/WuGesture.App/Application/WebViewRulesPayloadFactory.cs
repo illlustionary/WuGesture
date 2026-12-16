@@ -145,6 +145,7 @@ internal static class WebViewRulesPayloadFactory
                 colorSource = uiSettings.Appearance.ColorSource,
                 seedColor = uiSettings.Appearance.SeedColor,
                 schemeVariant = uiSettings.Appearance.SchemeVariant,
+                uiStyle = uiSettings.Appearance.UiStyle,
                 systemAccent,
                 lightTitleBarColor = uiSettings.Appearance.LightTitleBarColor,
                 lightTitleBarTextColor = uiSettings.Appearance.LightTitleBarTextColor,

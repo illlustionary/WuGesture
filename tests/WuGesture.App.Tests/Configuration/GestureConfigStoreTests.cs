@@ -31,6 +31,7 @@ public sealed class GestureConfigStoreTests
         Assert.Equal(300, loaded.Config.UiSettings.GestureHint.DisplayDurationMs);
         Assert.Equal(10, loaded.Config.UiSettings.GestureHint.WidthPercent);
         Assert.True(loaded.Config.UiSettings.GestureHint.AutoWidth);
+        Assert.Equal(GestureConfigContract.AppearanceUiStyles.Default, loaded.Config.UiSettings.Appearance.UiStyle);
         var backups = Directory.GetFiles(directory.Path, "gestures.backup-*.json");
         Assert.Single(backups);
         Assert.Equal(legacyJson, File.ReadAllText(backups[0]));
@@ -39,6 +40,34 @@ public sealed class GestureConfigStoreTests
         Assert.Equal(
             GestureConfigContract.Schema.CurrentVersion,
             document.RootElement.GetProperty("schemaVersion").GetInt32());
+    }
+
+    [Fact]
+    public void LoadOrCreate_DefaultsMissingUiStyleAndPreservesConfiguredStyle()
+    {
+        using var directory = new TemporaryDirectory();
+        var legacyPath = Path.Combine(directory.Path, "legacy.json");
+        File.WriteAllText(
+            legacyPath,
+            "{\"schemaVersion\":1,\"uiSettings\":{\"appearance\":{\"theme\":\"dark\"}}}");
+
+        var legacy = new GestureConfigStore(legacyPath).LoadOrCreate();
+
+        Assert.Equal(GestureConfigContract.AppearanceThemes.Dark, legacy.Config.UiSettings.Appearance.Theme);
+        Assert.Equal(GestureConfigContract.AppearanceUiStyles.Default, legacy.Config.UiSettings.Appearance.UiStyle);
+
+        var customPath = Path.Combine(directory.Path, "custom.json");
+        File.WriteAllText(
+            customPath,
+            "{\"schemaVersion\":1,\"uiSettings\":{\"appearance\":{\"uiStyle\":\"fluent\"}}}");
+        var store = new GestureConfigStore(customPath);
+
+        var loaded = store.LoadOrCreate();
+        Assert.Equal("fluent", loaded.Config.UiSettings.Appearance.UiStyle);
+
+        store.Save(loaded.Config);
+        var reloaded = store.LoadOrCreate();
+        Assert.Equal("fluent", reloaded.Config.UiSettings.Appearance.UiStyle);
     }
 
     [Fact]

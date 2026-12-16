@@ -133,6 +133,15 @@ public static class GestureConfigContract
         public const string Monochrome = "monochrome";
     }
 
+    /// <summary>
+    /// 界面风格 id 的基线值。桌面端不维护具体风格白名单：只要格式合法就原样保存并下发给前端，
+    /// 风格是否存在由前端 <c>theme/uiStyles.ts</c> 注册表判定并回落 <see cref="Default"/>。
+    /// </summary>
+    public static class AppearanceUiStyles
+    {
+        public const string Default = "default";
+    }
+
     public static class UpdateSources
     {
         public const string Gitee = "gitee";

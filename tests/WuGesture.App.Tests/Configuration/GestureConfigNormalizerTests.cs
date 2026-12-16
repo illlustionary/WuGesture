@@ -18,11 +18,17 @@ public sealed class GestureConfigNormalizerTests
         Assert.NotNull(config.UiSettings.AppBehavior);
         Assert.NotNull(config.UiSettings.Appearance);
         Assert.Equal(GestureConfigContract.AppearanceThemes.System, config.UiSettings.Appearance.Theme);
+        Assert.Equal(
+            GestureConfigContract.AppearanceUiStyles.Default,
+            config.UiSettings.Appearance.UiStyle);
 
         // 只缺外观段的配置应得到同样的回退值。
         var partial = GestureConfigNormalizer.Normalize(
             TestData.ConfigWithUi(ui => ui.Appearance = null!));
         Assert.Equal(GestureConfigContract.AppearanceThemes.System, partial.UiSettings.Appearance.Theme);
+        Assert.Equal(
+            GestureConfigContract.AppearanceUiStyles.Default,
+            partial.UiSettings.Appearance.UiStyle);
     }
 
     [Fact]
@@ -283,6 +289,55 @@ public sealed class GestureConfigNormalizerTests
         Assert.Equal(
             GestureConfigContract.AppearanceSchemeVariants.TonalSpot,
             config.UiSettings.Appearance.SchemeVariant);
+    }
+
+    [Fact]
+    public void Normalize_FallsBackToDefaultUiStyleWhenMissingOrNull()
+    {
+        var config = new GestureConfig();
+
+        GestureConfigNormalizer.Normalize(config);
+        Assert.Equal(GestureConfigContract.AppearanceUiStyles.Default, config.UiSettings.Appearance.UiStyle);
+
+        var withNull = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui => ui.Appearance.UiStyle = null!));
+        Assert.Equal(GestureConfigContract.AppearanceUiStyles.Default, withNull.UiSettings.Appearance.UiStyle);
+    }
+
+    [Theory]
+    [InlineData("fluent", "fluent")]
+    [InlineData("  Expressive-2  ", "expressive-2")]
+    [InlineData("my-style-2", "my-style-2")]
+    public void Normalize_PreservesWellFormedUiStyleIds(string source, string expected)
+    {
+        var config = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui => ui.Appearance.UiStyle = source));
+
+        Assert.Equal(expected, config.UiSettings.Appearance.UiStyle);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("bad style")]
+    [InlineData("bad_style")]
+    [InlineData("bad/style")]
+    [InlineData("风格")]
+    public void Normalize_FallsBackForMalformedUiStyleIds(string source)
+    {
+        var config = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui => ui.Appearance.UiStyle = source));
+
+        Assert.Equal(GestureConfigContract.AppearanceUiStyles.Default, config.UiSettings.Appearance.UiStyle);
+    }
+
+    [Fact]
+    public void Normalize_FallsBackForOverlongUiStyleId()
+    {
+        var config = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui => ui.Appearance.UiStyle = new string('a', 33)));
+
+        Assert.Equal(GestureConfigContract.AppearanceUiStyles.Default, config.UiSettings.Appearance.UiStyle);
     }
 
     [Theory]

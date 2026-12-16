@@ -1,0 +1,11 @@
+// 界面风格层（style pack）统一出口。
+// 约定：
+// 1. 每个风格对应一个 `_<id>.scss`，文件名即 `src/theme/uiStyles.ts` 注册表中的 id。
+// 2. 风格文件只在 `:root[data-ui-style='<id>']` 下覆盖 `--wg-*` 语义变量（必要时少量 `--md-sys-*`），
+//    或用 `[data-ui-style='<id>'] [data-list-row]`、`[data-row-action]`、`[data-empty-state]` 等
+//    data-* 钩子选择器补充外观。
+// 3. 不得覆盖组件内部 class；组件视觉仍由 scoped CSS 引用语义变量表达。
+// 4. 被覆盖的 `--wg-*` 必须已在 `:root` 基线（`styles/tokens/_list.scss`、`_layout.scss`）有值。
+// 5. 新增纯令牌风格：新建本目录 `_<id>.scss`、在下方 `@use`、在 `theme/uiStyles.ts` 注册一项；
+//    组件与 C# 白名单均无需改动。
+@use 'default';

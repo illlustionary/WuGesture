@@ -1,6 +1,7 @@
-// 全局样式入口：令牌 → 基础样式 → 共用组件类。
+// 全局样式入口：令牌 → 基础样式 → 共用组件类 → 界面风格层 → Toast。
 // 组件私有样式放在各自 SFC 的 <style scoped> 里，不再往这里追加。
 @use './styles/tokens';
 @use './styles/base';
 @use './styles/components';
+@use './styles/ui-styles';
 @use './styles/toast';
