@@ -70,7 +70,7 @@ function commit() {
 </script>
 
 <template>
-  <SettingsSectionCard title="音量/亮度提示">
+  <SettingsSectionCard title="音量&亮度提示">
     <SettingsToggleRow>
       <ToggleCheckbox
         v-model="draft.levelOsd.enabled"

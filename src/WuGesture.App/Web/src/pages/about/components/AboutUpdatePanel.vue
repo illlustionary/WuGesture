@@ -10,8 +10,6 @@ interface UpdateInfo {
 const props = withDefaults(
   defineProps<{
     appVersion?: string
-    updateSource?: string
-    autoCheck?: boolean
     checking?: boolean
     status?: string
     info?: UpdateInfo | null
@@ -21,8 +19,6 @@ const props = withDefaults(
   }>(),
   {
     appVersion: 'v0.0.0',
-    updateSource: 'gitee',
-    autoCheck: true,
     checking: false,
     status: 'idle',
     info: null,
@@ -43,8 +39,6 @@ const phaseLabels: Record<string, string> = {
   extracting: '解压更新包',
   elevating: '请求管理员权限'
 }
-
-const sourceLabel = computed(() => (props.updateSource === 'github' ? 'GitHub' : 'Gitee'))
 
 const statusText = computed(() => {
   if (props.checking || props.status === 'checking') {
@@ -139,16 +133,7 @@ const canShowDetails = computed(() => props.status === 'available' && Boolean(pr
         <dt>版本</dt>
         <dd>{{ appVersion }}</dd>
       </div>
-      <div class="about-panel__fact">
-        <dt>更新源</dt>
-        <dd>{{ sourceLabel }}</dd>
-      </div>
-      <div class="about-panel__fact">
-        <dt>启动时自动检查更新</dt>
-        <dd>{{ autoCheck ? '已开启' : '已关闭' }}</dd>
-      </div>
     </dl>
-    <p class="about-panel__hint">更新源和自动检查可以在“设置 > 更新”中修改。</p>
   </section>
 
   <section class="section-card">
@@ -260,12 +245,6 @@ const canShowDetails = computed(() => props.status === 'available' && Boolean(pr
     font-size: var(--md-sys-typescale-body-medium-size);
     font-weight: 500;
   }
-}
-
-.about-panel__hint {
-  color: var(--md-sys-color-on-surface-variant);
-  font-size: var(--md-sys-typescale-body-small-size);
-  line-height: 1.6;
 }
 
 .about-panel__actions {

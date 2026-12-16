@@ -13,10 +13,10 @@ export default {
       component: themeSettingsPage
     },
     {
-      path: 'config',
-      name: 'settings-config',
+      path: 'backup',
+      name: 'settings-backup',
       component: settingsPage,
-      props: { section: 'config' }
+      props: { section: 'backup' }
     },
     {
       path: 'mouse-trail',
@@ -54,17 +54,9 @@ export default {
       component: settingsPage,
       props: { section: 'sidebar' }
     },
-    {
-      path: 'webdav',
-      name: 'settings-webdav',
-      component: settingsPage,
-      props: { section: 'webdav' }
-    },
-    {
-      path: 'update',
-      name: 'settings-update',
-      component: settingsPage,
-      props: { section: 'update' }
-    }
+    // 旧链接兼容：配置与 WebDAV 已合并为「备份&恢复」，更新设置已迁入「关于&更新」。
+    { path: 'config', redirect: '/settings/backup' },
+    { path: 'webdav', redirect: '/settings/backup' },
+    { path: 'update', redirect: '/about' }
   ]
 }

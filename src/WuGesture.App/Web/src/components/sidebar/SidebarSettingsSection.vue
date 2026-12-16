@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import { SIDEBAR_SETTINGS_GROUPS, getSettingsGroupKeyByPath, nextExpandedSettingsGroup } from './settingsNavigation'
 
 defineProps({
   isSidebarHidden: { type: Boolean, default: false },
@@ -9,64 +10,58 @@ defineProps({
 })
 
 const route = useRoute()
-const expanded = ref(false)
-const isActive = computed(() => route.path.startsWith('/settings'))
-const items = [
-  { to: '/settings/theme', label: '外观', icon: 'sparkle' },
-  { to: '/settings/config', label: '配置', icon: 'database' },
-  { to: '/settings/mouse-trail', label: '轨迹线', icon: 'spline' },
-  { to: '/settings/gesture-hint', label: '手势提示', icon: 'message-square' },
-  { to: '/settings/level-osd', label: '音量/亮度提示', icon: 'monitor' },
-  { to: '/settings/sensitivity', label: '手势灵敏度', icon: 'gauge' },
-  { to: '/settings/app-behavior', label: '应用行为', icon: 'toggle-left' },
-  { to: '/settings/sidebar', label: '侧栏', icon: 'panel-left' },
-  { to: '/settings/update', label: '更新', icon: 'refresh-cw' },
-  { to: '/settings/webdav', label: 'WebDAV', icon: 'cloud' }
-]
-
-function toggle() {
-  expanded.value = !expanded.value
-}
+// 空字符串表示两个分组都收起；默认全部折叠，路由落入组内时自动展开对应分组。
+const expandedGroupKey = ref('')
+const activeGroupKey = computed(() => getSettingsGroupKeyByPath(route.path))
 
 watch(
-  isActive,
-  active => {
-    if (active) expanded.value = true
+  () => route.path,
+  path => {
+    expandedGroupKey.value = getSettingsGroupKeyByPath(path)
   },
   { immediate: true }
 )
+
+function toggleGroup(key) {
+  expandedGroupKey.value = nextExpandedSettingsGroup(expandedGroupKey.value, key)
+}
 </script>
 
 <template>
   <section
+    v-for="group in SIDEBAR_SETTINGS_GROUPS"
+    :key="group.key"
     class="sidebar-group"
-    :class="{ 'is-expanded': expanded, 'is-active': isActive }"
+    :class="{
+      'is-expanded': expandedGroupKey === group.key,
+      'is-active': activeGroupKey === group.key
+    }"
   >
     <button
       type="button"
       class="sidebar-group__head"
-      :aria-expanded="isSidebarVisible && expanded"
-      :aria-label="isSidebarHidden ? '设置' : undefined"
-      @click="toggle"
+      :aria-expanded="isSidebarVisible && expandedGroupKey === group.key"
+      :aria-label="isSidebarHidden ? group.title : undefined"
+      @click="toggleGroup(group.key)"
     >
       <AppIcon
-        name="setting"
+        :name="group.icon"
         class="app-sidebar__item-icon"
         aria-hidden="true"
       />
-      <span class="sidebar-group__title">设置</span>
+      <span class="sidebar-group__title">{{ group.title }}</span>
       <span
         class="sidebar-group__chevron"
         aria-hidden="true"
       />
     </button>
     <div
-      v-show="expanded"
+      v-show="expandedGroupKey === group.key"
       class="sidebar-group__body"
     >
       <div class="sidebar-group__children">
         <div
-          v-for="item in items"
+          v-for="item in group.items"
           :key="item.to"
           class="sidebar-child"
         >

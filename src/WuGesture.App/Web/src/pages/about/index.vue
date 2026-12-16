@@ -2,8 +2,11 @@
 import AppShell from '@/components/layout/AppShell.vue'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
 import AboutUpdatePanel from '@/pages/about/components/AboutUpdatePanel.vue'
+import UpdateSettings from '@/pages/settings/components/UpdateSettings.vue'
+import { useUiSettingsDraft } from '@/pages/settings/composables/useUiSettingsDraft'
 
 const editor = useGestureEditorContext()
+const { draft, queuePersistDraft, flushPersistDraft } = useUiSettingsDraft(editor)
 
 function checkForUpdate() {
   editor.checkForUpdate()
@@ -12,7 +15,7 @@ function checkForUpdate() {
 
 <template>
   <AppShell
-    title="关于"
+    title="关于&更新"
     description="版本、更新源与应用信息"
     layout-class="page-shell__grid--single"
   >
@@ -20,8 +23,6 @@ function checkForUpdate() {
       <section class="page-stack">
         <AboutUpdatePanel
           :app-version="editor.state.appVersion"
-          :update-source="editor.state.uiSettings.update.source"
-          :auto-check="editor.state.uiSettings.update.checkForUpdates"
           :checking="editor.state.updateChecking"
           :status="editor.state.updateStatus"
           :info="editor.state.updateInfo"
@@ -30,6 +31,11 @@ function checkForUpdate() {
           :phase="editor.state.updatePhase"
           @check="checkForUpdate"
           @show-details="editor.openUpdateDialog()"
+        />
+        <UpdateSettings
+          :draft="draft"
+          @queue-persist="queuePersistDraft"
+          @flush-persist="flushPersistDraft"
         />
       </section>
     </template>

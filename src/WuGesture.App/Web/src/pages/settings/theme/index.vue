@@ -256,7 +256,7 @@ watch(
 
 <template>
   <AppShell
-    title="外观"
+    title="主题&外观"
     description="选择明暗模式、配色来源和界面风格；自绘标题栏与托盘菜单会跟随同一套色板。"
     layout-class="page-shell__grid--single"
   >

@@ -16,7 +16,7 @@ const emit = defineEmits<{
   >
     <div class="config-management">
       <section class="config-management__group">
-        <h4 class="config-management__title">备份与迁移</h4>
+        <h4 class="config-management__title">备份&迁移</h4>
 
         <div class="config-management__item">
           <div class="config-management__copy">

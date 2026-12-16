@@ -22,7 +22,7 @@ function commit() {
 
 <template>
   <SettingsSectionCard
-    title="更新"
+    title="更新设置"
     note="Gitee 国内访问更稳定；Gitee 查询失败时会自动从 GitHub 降级检查更新。"
   >
     <SettingsFormGrid>

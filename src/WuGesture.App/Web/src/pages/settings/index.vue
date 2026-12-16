@@ -10,7 +10,6 @@ import GestureSensitivitySettings from '@/pages/settings/components/GestureSensi
 import LevelOsdSettings from '@/pages/settings/components/LevelOsdSettings.vue'
 import MouseTrailSettings from '@/pages/settings/components/MouseTrailSettings.vue'
 import SidebarSettings from '@/pages/settings/components/SidebarSettings.vue'
-import UpdateSettings from '@/pages/settings/components/UpdateSettings.vue'
 import WebDavSettings from '@/pages/settings/components/WebDavSettings.vue'
 import { useUiSettingsDraft } from '@/pages/settings/composables/useUiSettingsDraft'
 
@@ -19,15 +18,13 @@ const props = defineProps({
 })
 
 const SECTION_TITLES = {
-  config: '配置管理',
-  'mouse-trail': '鼠标轨迹',
+  backup: '备份&恢复',
+  'mouse-trail': '轨迹线',
   'gesture-hint': '手势提示',
-  'level-osd': '音量/亮度提示',
+  'level-osd': '音量&亮度提示',
   sensitivity: '手势灵敏度',
   'app-behavior': '应用行为',
-  sidebar: '侧栏',
-  update: '更新',
-  webdav: 'WebDAV'
+  sidebar: '侧栏'
 }
 const pageTitle = computed(() => SECTION_TITLES[props.section] ?? '设置')
 
@@ -113,12 +110,24 @@ function previewLevelOsd(kind) {
   >
     <template #right>
       <section class="page-stack">
-        <ConfigManagement
-          v-if="props.section === 'config'"
-          @export="exportConfig"
-          @import="importConfig"
-          @reset="resetConfirmOpen = true"
-        />
+        <template v-if="props.section === 'backup'">
+          <ConfigManagement
+            @export="exportConfig"
+            @import="importConfig"
+            @reset="resetConfirmOpen = true"
+          />
+          <WebDavSettings
+            :draft="draft"
+            :ready="webDavReady"
+            :test-state="settingsStore.state.webDavTestState"
+            :operation="settingsStore.state.webDavOperation"
+            @queue-persist="queuePersistDraft"
+            @flush-persist="flushPersistDraft"
+            @test="testWebDav"
+            @restore="requestRestoreFromWebDav"
+            @save="saveToWebDav"
+          />
+        </template>
         <MouseTrailSettings
           v-else-if="props.section === 'mouse-trail'"
           :draft="draft"
@@ -160,24 +169,6 @@ function previewLevelOsd(kind) {
         />
         <SidebarSettings
           v-else-if="props.section === 'sidebar'"
-          :draft="draft"
-          @queue-persist="queuePersistDraft"
-          @flush-persist="flushPersistDraft"
-        />
-        <WebDavSettings
-          v-else-if="props.section === 'webdav'"
-          :draft="draft"
-          :ready="webDavReady"
-          :test-state="settingsStore.state.webDavTestState"
-          :operation="settingsStore.state.webDavOperation"
-          @queue-persist="queuePersistDraft"
-          @flush-persist="flushPersistDraft"
-          @test="testWebDav"
-          @restore="requestRestoreFromWebDav"
-          @save="saveToWebDav"
-        />
-        <UpdateSettings
-          v-else-if="props.section === 'update'"
           :draft="draft"
           @queue-persist="queuePersistDraft"
           @flush-persist="flushPersistDraft"

@@ -38,7 +38,7 @@ function commit() {
 </script>
 
 <template>
-  <SettingsSectionCard title="底部提示窗">
+  <SettingsSectionCard title="手势提示">
     <SettingsToggleRow>
       <ToggleCheckbox
         v-model="draft.gestureHint.enabled"
