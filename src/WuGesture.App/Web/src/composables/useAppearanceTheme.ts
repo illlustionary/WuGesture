@@ -10,6 +10,7 @@ import { applyCachedUiStyle, applyUiStyle } from '@/theme/applyUiStyle'
 import { normalizeUiStyle } from '@/theme/uiStyles'
 import { normalizeHexColor, normalizeThemeMode, type AppearanceInput, type ThemeMode } from '@/theme/scheme'
 import type { TitleBarColors } from '@/theme/scheme'
+import { cloneOverlayPalette, overlayPaletteEquals } from '@/theme/overlayPalette'
 
 /**
  * 配置界面的“模式 × 配色来源”主题入口。
@@ -17,7 +18,7 @@ import type { TitleBarColors } from '@/theme/scheme'
  * - 模式：`system` / `light` / `dark`，只切换 `data-theme`，浅深两套色板已经同时注入。
  * - 配色来源：预设 / 自定义 / 跟随 Windows 强调色，由 `applyScheme` 生成并写入 `<style id="md-scheme">`。
  * - 界面风格：`uiStyle` 只切换 `data-ui-style`，未知值由前端注册表回落 `default`。
- * - 生成色板后把标题栏前景/背景色回写到配置，宿主据此重绘自绘标题栏和托盘菜单。
+ * - 生成色板后把标题栏前景/背景色和浮层主题色板回写到配置，宿主据此重绘自绘标题栏、托盘菜单与外部浮层。
  */
 
 interface AppearanceUiSettings extends AppearanceInput {
@@ -99,10 +100,10 @@ export function useAppearanceTheme(editor: AppearanceEditor) {
 
     const next = applyScheme(appearance.value)
     appliedScheme.value = next
-    persistTitleBarColors(next)
+    persistHostAppearanceColors(next)
   }
 
-  function persistTitleBarColors(applied: AppliedAppearance) {
+  function persistHostAppearanceColors(applied: AppliedAppearance) {
     // 宿主配置到达前 state 里只是默认值，rules 为空时保存会被拒绝，也会弹出误报。
     if (!editor.state.hostConfigLoaded || !editor.state.rules?.length) {
       return
@@ -114,14 +115,20 @@ export function useAppearanceTheme(editor: AppearanceEditor) {
       return
     }
 
-    const changed = TITLE_BAR_KEYS.some(
+    const titleBarChanged = TITLE_BAR_KEYS.some(
       key => normalizeHexColor(target[key], '#000000') !== normalizeHexColor(applied.titleBar[key], '#000000')
     )
-    if (!changed) {
+    const overlayPaletteChanged = !overlayPaletteEquals(target.overlayPalette, applied.overlayPalette)
+    if (!titleBarChanged && !overlayPaletteChanged) {
       return
     }
 
-    Object.assign(target, applied.titleBar)
+    if (titleBarChanged) {
+      Object.assign(target, applied.titleBar)
+    }
+    if (overlayPaletteChanged) {
+      target.overlayPalette = cloneOverlayPalette(applied.overlayPalette)
+    }
     editor.saveUiSettings(settings)
   }
 

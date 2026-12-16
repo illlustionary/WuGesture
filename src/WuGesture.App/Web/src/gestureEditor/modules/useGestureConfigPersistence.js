@@ -140,6 +140,28 @@ export function useGestureConfigPersistence({
     })
   }
 
+  function startOverlayPositioning(target) {
+    if (!webView.isAvailable()) {
+      setMessage('浏览器预览中无法在屏幕上定位浮层。', 'error')
+      return
+    }
+
+    webView.post({
+      type: WEBVIEW_MESSAGE_TYPES.startOverlayPositioning,
+      target
+    })
+  }
+
+  function stopOverlayPositioning() {
+    if (!webView.isAvailable()) {
+      return
+    }
+
+    webView.post({
+      type: WEBVIEW_MESSAGE_TYPES.stopOverlayPositioning
+    })
+  }
+
   function testWebDavConnection() {
     const payload = getConfigPayload()
     const signature = getWebDavSignature(payload.uiSettings.webDav)
@@ -285,6 +307,8 @@ export function useGestureConfigPersistence({
     resetRules,
     resetUiSettings,
     previewLevelOsd,
+    startOverlayPositioning,
+    stopOverlayPositioning,
     restoreConfigFromWebDav,
     saveConfigToWebDav,
     saveRules,

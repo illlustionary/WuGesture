@@ -34,8 +34,7 @@ public static class DefaultGestureConfig
                 DisplayDurationMs = 300,
                 WidthPercent = 10,
                 AutoWidth = true,
-                HeightPercent = 5,
-                BottomOffsetPercent = 6
+                HeightPercent = 5
             },
             LevelOsd = new LevelOsdUiSettings
             {
@@ -50,10 +49,7 @@ public static class DefaultGestureConfig
                 BrightnessColor = "#FFC828",
                 Width = 210,
                 Height = 190,
-                CornerRadius = 22,
-                Position = GestureConfigContract.LevelOsdPositions.Center,
-                OffsetX = 0,
-                OffsetY = 0
+                AutoSize = true
             },
             GestureSensitivity = new GestureSensitivityUiSettings
             {

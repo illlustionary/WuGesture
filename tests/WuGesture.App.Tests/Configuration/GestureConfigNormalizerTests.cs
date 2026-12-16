@@ -140,7 +140,7 @@ public sealed class GestureConfigNormalizerTests
         Assert.Equal(0, config.UiSettings.GestureHint.DisplayDurationMs);
         Assert.Equal(10, config.UiSettings.GestureHint.WidthPercent);
         Assert.Equal(200, config.UiSettings.GestureSensitivity.Percent);
-        Assert.Equal(95, config.UiSettings.LevelOsd.CornerRadius);
+        Assert.Equal(210, config.UiSettings.LevelOsd.CornerRadius);
     }
 
     [Fact]
@@ -421,5 +421,69 @@ public sealed class GestureConfigNormalizerTests
         Assert.Equal(48f, gestureHint.FontSize);
         Assert.Equal(0f, gestureHint.CornerRadius);
         Assert.Equal(100, gestureHint.BackgroundOpacity);
+    }
+
+    [Fact]
+    public void Normalize_DropsLegacyOverlayPositionFieldsAndClampsNewOffsets()
+    {
+        var config = new GestureConfig();
+        config.UiSettings.GestureHint.OffsetX = 5000;
+        config.UiSettings.GestureHint.OffsetY = -5000;
+        config.UiSettings.GestureHint.LegacyBottomOffsetPercent = 6;
+        config.UiSettings.GestureHint.CornerRadius = 28f;
+
+        config.UiSettings.LevelOsd.LegacyPosition = "bottom-right";
+        config.UiSettings.LevelOsd.LegacyOffsetX = 10;
+        config.UiSettings.LevelOsd.LegacyOffsetY = -20;
+        config.UiSettings.LevelOsd.CornerRadius = 22;
+        config.UiSettings.LevelOsd.Width = 300;
+        config.UiSettings.LevelOsd.Height = 240;
+        config.UiSettings.LevelOsd.VolumeOffsetX = 9000;
+        config.UiSettings.LevelOsd.VolumeOffsetY = -9000;
+        config.UiSettings.LevelOsd.BrightnessOffsetX = 9000;
+        config.UiSettings.LevelOsd.BrightnessOffsetY = -9000;
+
+        GestureConfigNormalizer.Normalize(config);
+
+        var hint = config.UiSettings.GestureHint;
+        Assert.Null(hint.LegacyBottomOffsetPercent);
+        Assert.Equal(2000, hint.OffsetX);
+        Assert.Equal(-2000, hint.OffsetY);
+        Assert.Equal(0f, hint.CornerRadius);
+
+        var osd = config.UiSettings.LevelOsd;
+        Assert.Null(osd.LegacyPosition);
+        Assert.Null(osd.LegacyOffsetX);
+        Assert.Null(osd.LegacyOffsetY);
+        Assert.Equal(2000, osd.VolumeOffsetX);
+        Assert.Equal(-2000, osd.VolumeOffsetY);
+        Assert.Equal(2000, osd.BrightnessOffsetX);
+        Assert.Equal(-2000, osd.BrightnessOffsetY);
+        Assert.Equal(0, osd.CornerRadius);
+        // 旧配置的自定义尺寸在迁移时仍保留为自定义尺寸。
+        Assert.False(osd.AutoSize);
+        Assert.Equal(300, osd.Width);
+        Assert.Equal(240, osd.Height);
+    }
+
+    [Fact]
+    public void Normalize_LegacyPositionFieldsDefaultOffsetsToCenter()
+    {
+        var config = new GestureConfig();
+        config.UiSettings.LevelOsd.LegacyPosition = "top-left";
+        config.UiSettings.LevelOsd.LegacyOffsetX = 40;
+        config.UiSettings.LevelOsd.LegacyOffsetY = -40;
+
+        GestureConfigNormalizer.Normalize(config);
+
+        var osd = config.UiSettings.LevelOsd;
+        Assert.Equal(0, osd.VolumeOffsetX);
+        Assert.Equal(0, osd.VolumeOffsetY);
+        Assert.Equal(0, osd.BrightnessOffsetX);
+        Assert.Equal(0, osd.BrightnessOffsetY);
+        Assert.True(osd.AutoSize);
+        Assert.Null(osd.LegacyPosition);
+        Assert.Null(osd.LegacyOffsetX);
+        Assert.Null(osd.LegacyOffsetY);
     }
 }

@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Text.Json.Serialization;
 
 namespace WuGesture.App.Configuration;
 
@@ -48,6 +49,54 @@ public sealed class AppearanceUiSettings
     public string DarkTitleBarColor { get; set; } = "#1B222B";
 
     public string DarkTitleBarTextColor { get; set; } = "#EDF2F7";
+
+    /// <summary>
+    /// 宿主自绘浮层跟随界面主题色板时使用的浅色/深色关键颜色。由前端在生成色板后回写；
+    /// 旧配置没有该结构（或颜色为空）时浮层回退到各自的自定义颜色。
+    /// </summary>
+    public OverlayPaletteUiSettings OverlayPalette { get; set; } = new();
+}
+
+public sealed class OverlayPaletteUiSettings
+{
+    public OverlayPaletteColorsUiSettings Light { get; set; } = new();
+
+    public OverlayPaletteColorsUiSettings Dark { get; set; } = new();
+}
+
+/// <summary>
+/// 浮层主题色板的一套颜色（camelCase 字段名与前端 <c>theme/overlayPalette.ts</c> 一致）。
+/// 默认值为空字符串，表示尚未回写。
+/// </summary>
+public sealed class OverlayPaletteColorsUiSettings
+{
+    public string Surface { get; set; } = "";
+
+    public string OnSurface { get; set; } = "";
+
+    public string OnSurfaceVariant { get; set; } = "";
+
+    public string SurfaceContainerHigh { get; set; } = "";
+
+    public string Primary { get; set; } = "";
+
+    public string OnPrimary { get; set; } = "";
+
+    public string PrimaryContainer { get; set; } = "";
+
+    public string OnPrimaryContainer { get; set; } = "";
+
+    public string SecondaryContainer { get; set; } = "";
+
+    public string OnSecondaryContainer { get; set; } = "";
+
+    public string Tertiary { get; set; } = "";
+
+    public string OnTertiary { get; set; } = "";
+
+    public string TertiaryContainer { get; set; } = "";
+
+    public string OnTertiaryContainer { get; set; } = "";
 }
 
 public sealed class SidebarUiSettings
@@ -186,9 +235,20 @@ public sealed class GestureHintUiSettings
 
     public int HeightPercent { get; set; } = 5;
 
-    public float CornerRadius { get; set; } = 28f;
+    /// <summary>0 表示跟随外观主题预设圆角（classic 16 / expressive 32 / minimal 胶囊）；大于 0 为自定义像素。</summary>
+    public float CornerRadius { get; set; }
 
-    public int BottomOffsetPercent { get; set; } = 6;
+    /// <summary>follow（跟随界面风格）/ classic / expressive / minimal。</summary>
+    public string AppearanceTheme { get; set; } = GestureConfigContract.OverlayAppearanceThemes.Follow;
+
+    public int OffsetX { get; set; }
+
+    public int OffsetY { get; set; }
+
+    /// <summary>旧版“距离底部百分比”。仅用于旧配置迁移到 <see cref="OffsetY"/>，迁移后清空、不再写回。</summary>
+    [JsonPropertyName("bottomOffsetPercent")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? LegacyBottomOffsetPercent { get; set; }
 }
 
 public sealed class LevelOsdUiSettings
@@ -215,13 +275,37 @@ public sealed class LevelOsdUiSettings
 
     public int Height { get; set; } = 190;
 
-    public int CornerRadius { get; set; } = 22;
+    /// <summary>0 表示跟随外观主题预设圆角；大于 0 为自定义像素。</summary>
+    public int CornerRadius { get; set; }
 
-    public string Position { get; set; } = GestureConfigContract.LevelOsdPositions.Center;
+    /// <summary>true 时忽略 <see cref="Width"/>/<see cref="Height"/>，使用外观主题预设尺寸。</summary>
+    public bool AutoSize { get; set; } = true;
 
-    public int OffsetX { get; set; }
+    /// <summary>follow（跟随界面风格）/ classic / expressive / minimal。</summary>
+    public string AppearanceTheme { get; set; } = GestureConfigContract.OverlayAppearanceThemes.Follow;
 
-    public int OffsetY { get; set; }
+    public int VolumeOffsetX { get; set; }
+
+    public int VolumeOffsetY { get; set; }
+
+    public int BrightnessOffsetX { get; set; }
+
+    public int BrightnessOffsetY { get; set; }
+
+    /// <summary>旧版九宫格位置枚举。仅用于旧配置迁移到偏移，迁移后清空、不再写回。</summary>
+    [JsonPropertyName("position")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LegacyPosition { get; set; }
+
+    /// <summary>旧版通用水平偏移。仅用于旧配置迁移，迁移后清空、不再写回。</summary>
+    [JsonPropertyName("offsetX")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? LegacyOffsetX { get; set; }
+
+    /// <summary>旧版通用垂直偏移。仅用于旧配置迁移，迁移后清空、不再写回。</summary>
+    [JsonPropertyName("offsetY")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? LegacyOffsetY { get; set; }
 }
 
 public sealed class GestureSensitivityUiSettings

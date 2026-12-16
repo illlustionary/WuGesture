@@ -84,6 +84,22 @@ function testWebDav() {
   settingsStore.testWebDavConnection()
 }
 
+const overlayPositioningTarget = computed(() => {
+  const positioning = settingsStore.state.overlayPositioning
+  return positioning && (positioning.phase === 'started' || positioning.phase === 'moved') ? positioning.target : ''
+})
+
+function positionOverlay(target) {
+  if (overlayPositioningTarget.value === target) {
+    settingsStore.stopOverlayPositioning()
+    return
+  }
+
+  // 先落盘当前草稿，宿主开始拖拽时使用最新偏移作为起点。
+  flushPersistDraft()
+  settingsStore.startOverlayPositioning(target)
+}
+
 function previewLevelOsd(kind) {
   flushPersistDraft()
   settingsStore.previewLevelOsd(kind)
@@ -114,16 +130,20 @@ function previewLevelOsd(kind) {
           v-else-if="props.section === 'level-osd'"
           :draft="draft"
           :preview-style="levelOsdPreviewStyle"
+          :positioning-target="overlayPositioningTarget"
           @queue-persist="queuePersistDraft"
           @flush-persist="flushPersistDraft"
           @preview="previewLevelOsd"
+          @position="positionOverlay"
         />
         <GestureHintSettings
           v-else-if="props.section === 'gesture-hint'"
           :draft="draft"
           :preview-style="hintPreviewStyle"
+          :positioning-target="overlayPositioningTarget"
           @queue-persist="queuePersistDraft"
           @flush-persist="flushPersistDraft"
+          @position="positionOverlay"
         />
         <GestureSensitivitySettings
           v-else-if="props.section === 'sensitivity'"

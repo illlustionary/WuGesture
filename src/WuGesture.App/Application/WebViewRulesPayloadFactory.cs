@@ -135,6 +135,27 @@ internal static class WebViewRulesPayloadFactory
 
     private readonly record struct PathProbe(bool Exists, long CheckedAtTick);
 
+    private static object CreateOverlayPalettePayload(OverlayPaletteColorsUiSettings colors)
+    {
+        return new
+        {
+            surface = colors.Surface,
+            onSurface = colors.OnSurface,
+            onSurfaceVariant = colors.OnSurfaceVariant,
+            surfaceContainerHigh = colors.SurfaceContainerHigh,
+            primary = colors.Primary,
+            onPrimary = colors.OnPrimary,
+            primaryContainer = colors.PrimaryContainer,
+            onPrimaryContainer = colors.OnPrimaryContainer,
+            secondaryContainer = colors.SecondaryContainer,
+            onSecondaryContainer = colors.OnSecondaryContainer,
+            tertiary = colors.Tertiary,
+            onTertiary = colors.OnTertiary,
+            tertiaryContainer = colors.TertiaryContainer,
+            onTertiaryContainer = colors.OnTertiaryContainer
+        };
+    }
+
     private static object CreateUiSettingsPayload(GestureUiSettings uiSettings, string systemAccent)
     {
         return new
@@ -150,7 +171,12 @@ internal static class WebViewRulesPayloadFactory
                 lightTitleBarColor = uiSettings.Appearance.LightTitleBarColor,
                 lightTitleBarTextColor = uiSettings.Appearance.LightTitleBarTextColor,
                 darkTitleBarColor = uiSettings.Appearance.DarkTitleBarColor,
-                darkTitleBarTextColor = uiSettings.Appearance.DarkTitleBarTextColor
+                darkTitleBarTextColor = uiSettings.Appearance.DarkTitleBarTextColor,
+                overlayPalette = new
+                {
+                    light = CreateOverlayPalettePayload(uiSettings.Appearance.OverlayPalette.Light),
+                    dark = CreateOverlayPalettePayload(uiSettings.Appearance.OverlayPalette.Dark)
+                }
             },
             sidebar = new
             {

@@ -77,6 +77,7 @@ src
 - `src\theme\scheme.ts`：MD3 配色引擎，封装 `@material/material-color-utilities`，以 seed + 变体生成浅/深两套完整角色色板；负责颜色/枚举归一化、Windows 强调色可用性判断与回退，以及标题栏 `surface` / `onSurface` 派生。`scheme.test.ts` 覆盖确定性、变体和标题栏派生；`contrast.test.ts` 用 WCAG 2.1 公式对 8 套预设 × 浅/深色的正文（≥4.5）、图形（≥3）、装饰（≥1.5）配对做矩阵断言，并对浅色 `outline-variant` / `surface-container` 的 1.46–1.47 已知差距做双向校验；同时通过 `virtual:raw-source` 读取 `_color.scss` 里固定的 `success` / `warning` 扩展角色，断言 `on-*` 配对、关于页状态文字和 Snackbar 图标（`success-container` 等）的对比度。
 - `src\theme\applyScheme.ts`：把生成的色板注入 `<style id="md-scheme">`（同时写入 `:root` 与 `[data-theme='dark']`），用 `localStorage` 缓存首屏色板和明暗模式（两个独立键），挂载前先套用上次模式；之后只切换 `data-theme` 完成明暗模式切换。`applyScheme(input, { cache: false })` 供取色器逐帧预览使用，只替换样式文本、不写缓存；`setThemeMode` 在 `data-theme` 已经是目标值时直接返回，避免拖动时重复写属性和缓存。
 - `src\theme\uiStyles.ts`：界面风格注册表。导出 `DEFAULT_UI_STYLE = 'default'`、`UiStyleDefinition`（`id` / `label` / `description` / `base` / `stylesheet`）、只读 `UI_STYLES`、`normalizeUiStyle(value)`（trim、小写 kebab-case、长度上限 32，未注册或非法值回落 `default`）、`canonicalUiStyleId` 和 `isUiStyleId`。当前注册基线 `default`（label「MD3 经典」，`base: true`）和第一套风格 `expressive`（label「Expressive 胶囊」，stylesheet `_expressive.scss`，不标 `base`），不放没有样式实现的占位项；新增风格的步骤与约束写在文件头注释。`uiStyles.test.ts` 校验注册表 id 唯一且包含 `default`、id 规范、`expressive` 注册与 `_expressive.scss` 对应、以及与 `styles/ui-styles/_index.scss` 的 `@use` 同步。
+- `src\theme\overlayPalette.ts`：宿主自绘浮层（OSD/手势提示）跟随界面主题时使用的浅/深角色色板来源，角色键与 C# `OverlayPaletteColorsUiSettings` 一致；`overlayPalette.test.ts` 覆盖键集合与从色板派生。
 - `src\theme\applyUiStyle.ts`：把风格 id 写入 `document.documentElement.dataset.uiStyle` 并把最近使用的 id 缓存到 `localStorage`（`wugesture.ui-style.v1`）；`applyUiStyle` 默认同时写缓存（`cache: false` 可关闭），`applyCachedUiStyle` 在挂载前读取——宿主注入的 `data-ui-style` 优先于本地缓存（与 `data-theme` 同策略），非法缓存回落 `default` 并清理。`applyUiStyle.test.ts` 用轻量全局 stub 覆盖 DOM 写入、缓存读写和非法值回落。
 - `src\types\ui.ts`：基础控件的共享类型契约（`SelectOption`、`SelectOptionValue`、`ButtonVariant`、`IconButtonVariant`、`ButtonSize`、`ChipVariant`）。
 
@@ -167,7 +168,7 @@ src\gestureEditor
 - `gestureEditor\context\gestureEditorContext.js`：手势编辑器共享单例上下文，只负责组装各域模块和暴露 facade（按状态、作用域、应用、规则编辑、应用选择、动作库、持久化、更新分组）；不直接依赖 Toast 或 Vue Router，也不包含具体业务流程。
   - `gestureEditor\context\editorState.js`：模块级单例 `editorState`、`activeScope`、`initialized` 与自动保存定时器访问器；所有 `useGestureEditorContext()` 调用方共享同一份状态，不能改成每次调用新建实例。
   - `gestureEditor\context\editorIds.js`：规则 id、请求 id 生成和规则身份键构造。
-  - `gestureEditor\context\useEditorConfigBridge.js`：宿主消息桥接（`initialize` / `handleMessage` / `replaceConfig` / `notifyUiReady` / `toggleUserPaused`），应用选择、手势录制、更新与配置回执通过回调注入。
+  - `gestureEditor\context\useEditorConfigBridge.js`：宿主消息桥接（`initialize` / `handleMessage` / `replaceConfig` / `notifyUiReady` / `toggleUserPaused`），应用选择、手势录制、更新与配置回执通过回调注入；处理 `overlay-positioning` 消息，把拖拽回传的偏移实时写回 `state.uiSettings` 对应浮层字段并记录 `state.overlayPositioning`（target/phase/offsetX/offsetY）。
   - `gestureEditor\context\useEditorApplicationFlow.js`：应用选择流程（打开/关闭选择器、窗口拾取、已有程序选择、选中结果提交到分类/排除项/边缘程序草稿），应用选择器实例由这里创建。
   - `gestureEditor\context\useEditorExclusions.js`：排除项新增/更新/删除与“从动作库删除动作”确认框。
   - `gestureEditor\context\gestureEditorContext.test.js`：断言多处调用共享同一个 state，并锁定 facade 的键集合（防止无意删键或破坏单例语义）。
@@ -182,7 +183,7 @@ src\gestureEditor
 - `gestureEditor\modules\useGestureApplications.js`：应用程序视图数据读取、创建、显示名和有序分类列表更新。
 - `gestureEditor\modules\useCategoryApplications.js`：分类与应用程序之间的多对多关联、重排和移除。
 - `gestureEditor\modules\useGestureRuleEditor.js`：规则新增/编辑弹窗、规则草稿提交、手势录制和快捷键录制流程；提交时先构造一份归一化后的规则字段，再统一用于新建或覆盖编辑中的规则，避免同一组字段写两遍。规则身份由 `utils/gestureEditorRuleIdentity.js` 统一构造（触发键 + 修饰键集合 + 方向文本 + 滚轮修饰），参与同作用域去重校验，滚轮修饰可选择每格连续执行或松键执行一次。录制结果会同时把 `button` 和 `modifiers` 写入草稿。
-- `gestureEditor\modules\useGestureConfigPersistence.js`：规则保存节流、配置重载/重置、本地导入导出、WebDAV 备份恢复、UI 设置保存和边缘操作保存流程。边缘操作在弹窗关闭时直接提交一次保存（不走 250ms 防抖，避免紧接着隐藏窗口、释放 WebView2 时丢掉修改）；保存成功后继续保持本地边缘动作，只有重载、重置、导入和 WebDAV 恢复才解除保护，防止迟到的 `rules` 快照把刚保存的边缘操作覆盖回默认值。
+- `gestureEditor\modules\useGestureConfigPersistence.js`：规则保存节流、配置重载/重置、本地导入导出、WebDAV 备份恢复、UI 设置保存、OSD 预览与全屏拖拽定位（`startOverlayPositioning(target)` / `stopOverlayPositioning()`）和边缘操作保存流程。边缘操作在弹窗关闭时直接提交一次保存（不走 250ms 防抖，避免紧接着隐藏窗口、释放 WebView2 时丢掉修改）；保存成功后继续保持本地边缘动作，只有重载、重置、导入和 WebDAV 恢复才解除保护，防止迟到的 `rules` 快照把刚保存的边缘操作覆盖回默认值。
 - `gestureEditor\modules\useGestureEditorNotifications.js`：配置状态消息和通知事件的统一入口；普通自动保存成功只更新内部状态，失败和明确操作结果才发布通知事件。
 - `gestureEditor\modules\useGestureEditorNavigation.js`：路由名称和 scope/exclusion 跳转的统一入口，页面与组合式函数只发布路由意图而不直接执行 router 跳转。
 - `gestureEditor\modules\useGestureEditorWebViewBridge.js`：WebView 消息发送、静默发送、可用性判断和消息监听入口。
@@ -209,7 +210,8 @@ src\constants
 src\utils
 ```
 
-- `utils\normalizers\`：按域拆分的归一化工具（`primitives.js` 基础数值/键名/颜色收敛、`enums.js` 枚举回退、`appearance.js` / `sidebar.js` / `mouseTrail.js` / `gestureHint.js` / `levelOsd.js` / `appBehavior.js` / `webDav.js` / `update.js` 各设置块、`applications.js` 排除项与进程名归一化、`actions.js` 动作定义与命令字段、`edgeActions.js` 边缘操作（含动作名称、提示三态、边缘点击鼠标键与程序路径/参数）、`scopes.js` 规则 scope/手势文本/快捷键、`uiSettings.js` 聚合复制与 `index.js` 转发）；`utils\gestureEditorNormalizers.js` 只保留为旧路径的转发层，原有 import 无需改动。应用行为的释放策略未知值回退 `immediate`、自定义分钟数夹到 1–1440；程序参数归一化（`normalizeProgramArguments`）由这里统一导出，规则视图模型和规则编辑器共用；同目录的 `gestureEditorNormalizers.test.js` 用 Vitest 覆盖这些纯函数。
+- `utils\normalizers\`：按域拆分的归一化工具（`primitives.js` 基础数值/键名/颜色收敛、`enums.js` 枚举回退、`appearance.js` / `sidebar.js` / `mouseTrail.js` / `gestureHint.js` / `levelOsd.js` / `appBehavior.js` / `webDav.js` / `update.js` 各设置块、`overlay.js` 全屏拖拽定位目标/偏移字段映射与夹紧写回、`applications.js` 排除项与进程名归一化、`actions.js` 动作定义与命令字段、`edgeActions.js` 边缘操作（含动作名称、提示三态、边缘点击鼠标键与程序路径/参数）、`scopes.js` 规则 scope/手势文本/快捷键、`uiSettings.js` 聚合复制与 `index.js` 转发）；`utils\gestureEditorNormalizers.js` 只保留为旧路径的转发层，原有 import 无需改动。应用行为的释放策略未知值回退 `immediate`、自定义分钟数夹到 1–1440；旧 OSD 位置字段（`position`/`offsetX`/`offsetY`）与手势提示 `bottomOffsetPercent` 只用于识别旧配置的尺寸/圆角默认值，不再换算位置，偏移默认居中（0）；程序参数归一化（`normalizeProgramArguments`）由这里统一导出，规则视图模型和规则编辑器共用；同目录的 `gestureEditorNormalizers.test.js` 用 Vitest 覆盖这些纯函数。
+- `overlayAppearance.js`：外部浮层外观主题（`follow`/`classic`/`expressive`/`minimal`）归一化、界面风格到浮层造型的映射、OSD/提示预设尺寸/圆角，以及按宿主 `LevelOsdRenderer` 实机常量换算设置页 OSD 预览尺寸的 `computeLevelOsdPreviewMetrics`，供设置页选型与实时预览使用（与宿主 `OverlayThemePalette`/`OverlayMetrics` 规则一致）。
 - `gestureEditorRuleIdentity.js`：构造一条手势规则的稳定身份键（作用域、触发键、修饰键集合、方向文本、滚轮修饰），宿主配置合并时复用已有规则 id 和编辑器判重共用同一套归一化规则。
 - `gestureEditorFormatters.js`：手势助记符（触发键 + 修饰键 + 方向路径 + 滚轮上/下修饰）、动作展示文案和边缘操作展示文案（触发位置与边缘点击左/中/右键）；快捷键文案通过 `hotkeyFormatter` 的可读键名输出。
 - `hotkeyFormatter.ts`：把配置里的原始虚拟键名按宿主下发的 `keyDisplayNames` 转成可读文本；`splitHotkeyKeys` 先按 `+` 拆分再映射，避免 `OemPlus` 映射成 `+` 后再次被拆分；格式化和键帽列表共用 `getHotkeyKeyList` / `formatHotkeyKeysText`，`hotkeyFormatter.test.ts` 覆盖拆分、映射、空输入和未知键回退。
@@ -249,21 +251,22 @@ src\pages
   - `edge\components\EdgeActionCommandFields.vue`：快捷键、窗口、音量、亮度命令字段；「操作」下拉只对窗口/音量/亮度渲染，快捷键使用录制按钮，打开文件/程序使用独立程序字段，三者互斥。
   - `edge\composables\useEdgeActionDraft.js`：边缘操作编辑草稿、打开、关闭和保存逻辑，包含程序路径/参数与鼠标键。
 - `exclusions\index.vue`：排除项页，用于维护不执行鼠标手势的程序列表，并可对单个排除项禁用边缘操作；页头主操作为带 `add` 图标的「添加排除项」`AppButton`；卡片头不再重复「排除项」，改为计数摘要（「共 N 项」）；列表容器标记 `data-list-stack`，行节点标记 `data-list-row`，选中行同时带 `data-row-state="selected"`（仍用 `--wg-row-selected-surface` 作选中底色）与原有 `exclusion-item--selected` 类，删除按钮标记 `data-row-action="danger"`，空态使用 `EmptyState`（`variant="inline"`，文案“暂无排除项。”，无描边透明底）；行前置图标改为 32 无底色块容器 + 24 图片（`.app-icon`）。
-- `settings\index.vue`：设置子页，通过路由参数只展示配置管理、轨迹线、手势提示、音量/亮度 OSD、灵敏度、应用行为、更新源或 WebDAV 中的一项；本地配置导入、导出和恢复默认统一放在「设置 > 配置」页。
+- `settings\index.vue`：设置子页，通过路由参数只展示配置管理、轨迹线、手势提示、音量/亮度 OSD、灵敏度、应用行为、更新源或 WebDAV 中的一项；本地配置导入、导出和恢复默认统一放在「设置 > 配置」页。音量/亮度 OSD 与手势提示页的「在屏幕中定位 / 完成定位」按钮会先强制落盘当前草稿，再向宿主发送 `start-overlay-positioning` / `stop-overlay-positioning`；`state.overlayPositioning` 处于 `started`/`moved` 时对应按钮显示「完成定位」。
   - `settings\components\SettingsSectionCard.vue`：设置页大项卡片，统一标题、内容、说明和底部操作区；测试、备份、恢复等页级动作放到底部，表单在上、动作在下。
   - `settings\components\ConfigManagement.vue`：配置管理页，分「备份与迁移」（导出、导入）和「恢复默认」两组，说明导入导出的范围并强调不可撤销。
   - `settings\components\SettingsFormGrid.vue`：设置项双列表单布局，16 间距，960 以下自动单列。
   - `settings\components\SettingsField.vue`：设置字段容器，标签在上、控件在下，`surfaceContainer` + 8 圆角 + 12 内边距；内部 `align-content: start`，同一行里某个字段的说明文字把格子撑高时，标签和控件仍从顶部排列，不会把控件挤到比相邻设置项更低的位置。
   - `settings\components\SettingsToggleRow.vue`：设置页开关行容器，复用 `ToggleCheckbox` 自带的 56 高行与 8 圆角状态。
   - `settings\components\MouseTrailSettings.vue`：轨迹线配置，顶部内置轨迹线实时预览。
-  - `settings\components\LevelOsdSettings.vue`：音量/亮度 OSD 配置，顶部内置位置、尺寸和圆角实时预览。
+  - `settings\components\LevelOsdSettings.vue`：音量/亮度 OSD 配置，顶部内置外观主题（跟随界面风格或经典/Expressive/极简）、颜色、位置、尺寸和圆角实时预览；音量与亮度各自提供水平/垂直偏移滑块、居中重置与「在屏幕中定位」。
+  - `settings\components\OverlayOffsetControls.vue`：浮层偏移卡片（X/Y 滑块、居中重置、「在屏幕中定位 / 完成定位」按钮），由音量/亮度 OSD 与手势提示设置页复用。
   - `settings\components\AppBehaviorSettings.vue`：应用行为配置，包括开机启动、启动模式（普通 / 管理员 / 跳过 UAC，含提权风险提示）、目标窗口模式、托盘隐藏后的配置界面释放策略（立即释放 / 5 / 10 / 30 分钟 / 自定义时长 / 永不释放，自定义时显示 1–1440 分钟输入框）、全屏禁用开关和关闭按钮行为。
   - `settings\components\WebDavSettings.vue`：WebDAV 配置、测试、恢复和保存操作。
   - `settings\components\UpdateSettings.vue`：更新源下拉框和启动时自动检查开关，是更新相关设置的唯一编辑入口。
-  - `settings\components\GestureHintSettings.vue`：底部提示窗配置，顶部内置提示窗实时预览。
+  - `settings\components\GestureHintSettings.vue`：底部提示窗配置，顶部内置外观主题/颜色/尺寸/圆角/宽高实时预览（经典为标题 + 方向，Expressive 为标题 + 路径徽章，极简仅标题），并复用 `OverlayOffsetControls` 调整偏移与全屏拖拽定位。
   - `settings\components\GestureSensitivitySettings.vue`：手势灵敏度配置，0–200% 连续滑块（步长 5，默认 110），对应 `GestureUiSettings.gestureSensitivity.percent`。
   - `settings\components\SidebarSettings.vue`：侧栏唤醒距离配置，0–200px 滑块（步长 2），决定侧栏收起后鼠标靠近左边缘多远时自动展开。
-  - `settings\composables\useUiSettingsDraft.js`：基于 `gestureEditorNormalizers.js` 的共享设置深拷贝创建草稿，负责 debounce 保存、重置和预览样式计算；导入配置前会丢弃未提交的草稿，避免旧值在导入完成后覆盖新配置。
+  - `settings\composables\useUiSettingsDraft.js`：基于 `gestureEditorNormalizers.js` 的共享设置深拷贝创建草稿，负责 debounce 保存、重置和预览样式计算；导入配置前会丢弃未提交的草稿，避免旧值在导入完成后覆盖新配置；监听 `state.overlayPositioning` 把宿主拖拽回传的偏移同步到草稿（不被本地保存保护窗口吞掉）。
 - `settings\theme\index.vue`：外观设置独立页（`/settings/theme`），提供明暗模式、配色来源（8 套预设 / 自定义取色 + HEX / 跟随 Windows 强调色）、界面风格（枚举 `theme/uiStyles.ts` 的 `UI_STYLES`，以 `role="radiogroup"` 的胶囊按钮组展示 `label` 与当前选中项的 `description`，使用 roving tabindex + 方向键/Home/End）、实时预览和 250ms 防抖保存；切换时即时重算色板并同步标题栏颜色。切换界面风格会写入 `draft.appearance.uiStyle`、立即调用 `applyUiStyle` 更新 `data-ui-style` 与缓存，再经保存链路写回 `uiSettings.appearance.uiStyle`（`useAppearanceTheme` 同时监听该字段），默认仍为 `default`。自定义取色器的 `input` 事件只更新草稿，由 `requestAnimationFrame` 合并成每帧最多一次色板重算（拖动期间不写 `localStorage` 缓存），取色器关闭（`change`）时再补写缓存并持久化；已应用过的草稿签名不会重复计算。
   - `settings\theme\components\PalettePresetGrid.vue`：8 套预设色板网格，用 `primary` / `secondary` / `tertiary` / `surfaceContainer` 四色条预览并标出当前选中项；色板卡片按钮无描边，默认 `surfaceContainer` 底，hover 升 `surfaceContainerHigh`，选中项用 `secondaryContainer` 底 + 勾选图标标识。
   - `settings\theme\components\ThemePreview.vue`：当前色板与界面风格的窗口、卡片、按钮和角色色块实时预览。标题栏取 `appearance.titleBar` 的浅/深色真实标题栏配色（只保留品牌点与 `WuGesture` 文案，不含假的最小化/最大化/关闭按钮），窗口外框、标题栏底边、卡片与色点均无描边；预览颜色全部来自传入的 `light` / `dark` 色板（经局部 CSS 变量注入，不依赖全局 `--md-sys-color-*`），标题栏与卡片样式随 `html[data-ui-style]` 变化：`default` 为 16px 圆角 `surfaceContainer` 卡片与连续轻量 pill 行，`expressive` 为 24px 圆角 `surfaceContainerLow` 卡片与 16px 圆角 `surfaceContainer` 磁贴行，明暗模式切换取值。
@@ -340,6 +343,8 @@ src\pages
 - `{ type: "reload-rules" }`
 - `{ type: "reset-rules" }`
 - `{ type: "preview-level-osd", kind: "volume|brightness" }`
+- `{ type: "start-overlay-positioning", target: "volume|brightness|gestureHint" }`：开始对应浮层的全屏拖拽定位（先落盘当前草稿）。
+- `{ type: "stop-overlay-positioning" }`：结束当前浮层定位并保留最终偏移。
 - `{ type: "check-update" }`：手动检查更新。
 - `{ type: "start-update" }`：下载并安装当前提示的新版本。
 - `{ type: "cancel-update" }`：取消正在进行的下载。
@@ -356,6 +361,7 @@ src\pages
 - `{ type: "edge-action-failed", action: "动作名", error: "..." }`：边缘动作执行失败；提示方式同手势动作失败。
 - `{ type: "config-result", operation: "save|export|import|reload|reset|action", success: true|false, message: "..." }`；`save` 成功只更新内部状态，其余明确操作结果显示 toast，任意失败均显示错误 toast。
 - `{ type: "webdav-result", operation: "test|save|restore", success: true/false, message: "..." }`
+- `{ type: "overlay-positioning", target: "volume|brightness|gestureHint", phase: "started|moved|ended|canceled", offsetX, offsetY }`：全屏拖拽定位进度与最终偏移；前端实时写回对应浮层的偏移字段，松手（`ended`）由宿主落盘配置。
 - `{ type: "update-available", currentVersion, latestVersion, source, preferredSource, notes, publishedAt, htmlUrl, assetName, assetSize, manual }`：发现新版本；`source` 是实际提供发行版的源，`preferredSource` 是设置里选择的源，两者不同表示已自动回退；`manual` 为 `false` 时表示启动自动检查。
 - `{ type: "update-none", currentVersion }`：手动检查后确认已是最新版本。
 - `{ type: "update-error", message }`：检查更新失败。
@@ -406,7 +412,8 @@ src\pages
 - `autoWidth`
 - `heightPercent`
 - `cornerRadius`
-- `bottomOffsetPercent`
+- `appearanceTheme`：`follow`（默认，跟随界面风格）/ `classic` / `expressive` / `minimal`
+- `offsetX` / `offsetY`：以屏幕工作区中心为原点的偏移，默认 0,0 居中，范围 ±2000；旧 `bottomOffsetPercent` 读入后丢弃、不写回
 
 `uiSettings.levelOsd` 当前包含：
 
@@ -422,9 +429,9 @@ src\pages
 - `width`
 - `height`
 - `cornerRadius`
-- `position`
-- `offsetX`
-- `offsetY`
+- `autoSize`
+- `appearanceTheme`：`follow`（默认）/ `classic` / `expressive` / `minimal`
+- `volumeOffsetX` / `volumeOffsetY` / `brightnessOffsetX` / `brightnessOffsetY`：音量与亮度独立偏移，以屏幕工作区中心为原点，默认 0,0 居中，范围 ±2000；旧 `position`/`offsetX`/`offsetY` 读入后丢弃、不写回
 
 `uiSettings.gestureSensitivity` 当前包含：
 
@@ -453,7 +460,7 @@ pnpm test
 pnpm typecheck
 ```
 
-Vitest 直接复用 `vite.config.js` 的路径别名，不需要额外的测试配置。测试文件与被测模块同目录，当前覆盖 `utils` 下的纯函数：`gestureEditorNormalizers`（枚举回退、数值收敛、作用域解析、排除项进程名归一化和去重、边缘操作合并、动作名称去空白与边缘点击鼠标键、边缘点击提示三态与全局开关、边缘滚动提示全局开关、感应宽度收敛、启动模式白名单与旧 `runAsAdministrator` 迁移、托盘隐藏后的配置界面释放策略与自定义分钟数收敛）、`gestureEditorPayloads`（配置 payload 映射，含边缘操作名称、边缘点击按键、程序参数与提示三态）、`gestureEditorViewModels`（宿主消息到编辑器模型）、`gestureEditorCollections`（侧栏条目聚合）、`gestureEditorRuntimeMessages`（动作失败文案与去重窗口）、`gestureDirectionSegments`（八个方向箭头旋转、未知片段和滚轮上下）、`hotkeyFormatter`（键名先拆后映射、空输入与未知键回退）、`listCount`（未过滤「共 N」/过滤「显示 M / N」口径、inline 模式与非法数值夹紧）、`theme/scheme`（颜色归一化、8 套预设、色板确定性、动态强调色回退、标题栏派生）、`theme/uiStyles`（风格注册表 id 唯一/规范/默认项、`expressive` 注册与 `_expressive.scss` 对应、与 `ui-styles/_index.scss` 同步、`normalizeUiStyle` 回退与大小写）、`theme/applyUiStyle`（`data-ui-style` 写入、缓存读写、非法缓存/宿主注入回落 `default`）；`constants\gestureEditorOptions` 覆盖边缘动作类型选项分层（四类边缘操作都继承独立基类并包含打开文件/程序，且各触发方式有独立扩展列表），`gestureEditor\modules\useGestureRuleEditor` 覆盖重复手势判断（含修饰键集合与触发键顺序），`gestureEditor\modules\useGestureConfigPersistence` 覆盖边缘操作立即保存与本地保护解除时机。`*.test.js` / `*.test.ts` 不参与 `vite build`，也被桌面工程的增量前端构建排除。
+Vitest 直接复用 `vite.config.js` 的路径别名，不需要额外的测试配置。测试文件与被测模块同目录，当前覆盖 `utils` 下的纯函数：`gestureEditorNormalizers`（枚举回退、数值收敛、作用域解析、排除项进程名归一化和去重、边缘操作合并、动作名称去空白与边缘点击鼠标键、边缘点击提示三态与全局开关、边缘滚动提示全局开关、感应宽度收敛、启动模式白名单与旧 `runAsAdministrator` 迁移、托盘隐藏后的配置界面释放策略与自定义分钟数收敛）、`gestureEditorPayloads`（配置 payload 映射，含边缘操作名称、边缘点击按键、程序参数与提示三态）、`gestureEditorViewModels`（宿主消息到编辑器模型）、`gestureEditorCollections`（侧栏条目聚合）、`gestureEditorRuntimeMessages`（动作失败文案与去重窗口）、`gestureDirectionSegments`（八个方向箭头旋转、未知片段和滚轮上下）、`hotkeyFormatter`（键名先拆后映射、空输入与未知键回退）、`listCount`（未过滤「共 N」/过滤「显示 M / N」口径、inline 模式与非法数值夹紧）、`theme/scheme`（颜色归一化、8 套预设、色板确定性、动态强调色回退、标题栏派生）、`theme/uiStyles`（风格注册表 id 唯一/规范/默认项、`expressive` 注册与 `_expressive.scss` 对应、与 `ui-styles/_index.scss` 同步、`normalizeUiStyle` 回退与大小写）、`theme/applyUiStyle`（`data-ui-style` 写入、缓存读写、非法缓存/宿主注入回落 `default`）、`overlayPositioning`（定位目标校验、按目标写入偏移并夹紧）；`constants\gestureEditorOptions` 覆盖边缘动作类型选项分层（四类边缘操作都继承独立基类并包含打开文件/程序，且各触发方式有独立扩展列表），`gestureEditor\modules\useGestureRuleEditor` 覆盖重复手势判断（含修饰键集合与触发键顺序），`gestureEditor\modules\useGestureConfigPersistence` 覆盖边缘操作立即保存与本地保护解除时机。`*.test.js` / `*.test.ts` 不参与 `vite build`，也被桌面工程的增量前端构建排除。
 
 ## 构建
 

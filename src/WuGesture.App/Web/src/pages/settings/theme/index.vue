@@ -17,6 +17,7 @@ import {
   type AppliedAppearance
 } from '@/theme/applyScheme'
 import { normalizeHexColor, type ColorSource, type ThemeMode } from '@/theme/scheme'
+import { cloneOverlayPalette } from '@/theme/overlayPalette'
 import { applyUiStyle } from '@/theme/applyUiStyle'
 import { normalizeUiStyle, UI_STYLES, type UiStyleDefinition } from '@/theme/uiStyles'
 import PalettePresetGrid from './components/PalettePresetGrid.vue'
@@ -92,6 +93,7 @@ function applyAppearance(options: { cache?: boolean } = {}) {
   const next = applyScheme(draft.appearance, options)
   applied.value = next
   Object.assign(draft.appearance, next.titleBar)
+  draft.appearance.overlayPalette = cloneOverlayPalette(next.overlayPalette)
   hexInput.value = String(draft.appearance.seedColor ?? DEFAULT_SEED_COLOR)
   setThemeMode(isDarkForMode(draft.appearance.theme))
   appliedSignature = appearanceSignature()

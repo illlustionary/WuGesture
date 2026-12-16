@@ -169,6 +169,8 @@ internal static class GestureConfigNormalizer
         appearance.LightTitleBarTextColor = NormalizeColor(appearance.LightTitleBarTextColor, defaultAppearance.LightTitleBarTextColor);
         appearance.DarkTitleBarColor = NormalizeColor(appearance.DarkTitleBarColor, defaultAppearance.DarkTitleBarColor);
         appearance.DarkTitleBarTextColor = NormalizeColor(appearance.DarkTitleBarTextColor, defaultAppearance.DarkTitleBarTextColor);
+        appearance.OverlayPalette ??= new OverlayPaletteUiSettings();
+        NormalizeOverlayPalette(appearance.OverlayPalette);
 
         var sidebar = settings.Sidebar;
         sidebar.RevealDistance = ClampInteger(sidebar.RevealDistance, 4, 80);
@@ -197,8 +199,20 @@ internal static class GestureConfigNormalizer
         gestureHint.BackgroundOpacity = ClampInteger(gestureHint.BackgroundOpacity, 0, 100);
         gestureHint.WidthPercent = ClampInteger(gestureHint.WidthPercent, 10, 90);
         gestureHint.HeightPercent = ClampInteger(gestureHint.HeightPercent, 5, 40);
+        var legacyBottomOffsetPercent = gestureHint.LegacyBottomOffsetPercent;
+        if (legacyBottomOffsetPercent is not null && Math.Abs(gestureHint.CornerRadius - 28f) < 0.001f)
+        {
+            // 旧版默认圆角 28 表示“未自定义”；迁移后使用外观主题预设圆角。
+            gestureHint.CornerRadius = 0f;
+        }
+
         gestureHint.CornerRadius = ClampFloat(gestureHint.CornerRadius, 0f, 80f);
-        gestureHint.BottomOffsetPercent = ClampInteger(gestureHint.BottomOffsetPercent, 0, 100);
+        gestureHint.AppearanceTheme = NormalizeOverlayAppearanceTheme(gestureHint.AppearanceTheme);
+        // 旧版 bottomOffsetPercent 只用于识别旧配置，不再换算位置：旧配置直接回落到居中（偏移 0）。
+        gestureHint.LegacyBottomOffsetPercent = null;
+        gestureHint.OffsetX = ClampInteger(gestureHint.OffsetX, -2000, 2000);
+        gestureHint.OffsetY = ClampInteger(gestureHint.OffsetY, -2000, 2000);
+
         var levelOsd = settings.LevelOsd;
         levelOsd.Enabled ??= true;
         levelOsd.DisplayDurationMs = ClampInteger(levelOsd.DisplayDurationMs, 0, 10000);
@@ -211,10 +225,32 @@ internal static class GestureConfigNormalizer
         levelOsd.BrightnessColor = NormalizeColor(levelOsd.BrightnessColor, "#FFC828");
         levelOsd.Width = ClampInteger(levelOsd.Width, 120, 480);
         levelOsd.Height = ClampInteger(levelOsd.Height, 100, 420);
-        levelOsd.CornerRadius = ClampInteger(levelOsd.CornerRadius, 0, Math.Min(levelOsd.Width, levelOsd.Height) / 2);
-        levelOsd.Position = NormalizeLevelOsdPosition(levelOsd.Position);
-        levelOsd.OffsetX = ClampInteger(levelOsd.OffsetX, -2000, 2000);
-        levelOsd.OffsetY = ClampInteger(levelOsd.OffsetY, -2000, 2000);
+        levelOsd.AppearanceTheme = NormalizeOverlayAppearanceTheme(levelOsd.AppearanceTheme);
+        var legacyPosition = levelOsd.LegacyPosition;
+        var legacyOffsetX = levelOsd.LegacyOffsetX;
+        var legacyOffsetY = levelOsd.LegacyOffsetY;
+        var hasLegacyFields = legacyPosition is not null || legacyOffsetX is not null || legacyOffsetY is not null;
+        if (hasLegacyFields && levelOsd.CornerRadius == 22)
+        {
+            // 旧版默认圆角 22 表示“未自定义”；迁移后使用外观主题预设圆角。
+            levelOsd.CornerRadius = 0;
+        }
+
+        levelOsd.CornerRadius = ClampInteger(levelOsd.CornerRadius, 0, 210);
+        if (hasLegacyFields)
+        {
+            // 旧配置没有 autoSize 字段：旧默认尺寸（210×190）迁到预设自动尺寸，自定义尺寸保留。
+            levelOsd.AutoSize = levelOsd.Width == 210 && levelOsd.Height == 190;
+        }
+
+        // 旧版 position/offsetX/offsetY 只用于识别旧配置，不再换算位置：旧配置直接回落到居中（偏移 0）。
+        levelOsd.LegacyPosition = null;
+        levelOsd.LegacyOffsetX = null;
+        levelOsd.LegacyOffsetY = null;
+        levelOsd.VolumeOffsetX = ClampInteger(levelOsd.VolumeOffsetX, -2000, 2000);
+        levelOsd.VolumeOffsetY = ClampInteger(levelOsd.VolumeOffsetY, -2000, 2000);
+        levelOsd.BrightnessOffsetX = ClampInteger(levelOsd.BrightnessOffsetX, -2000, 2000);
+        levelOsd.BrightnessOffsetY = ClampInteger(levelOsd.BrightnessOffsetY, -2000, 2000);
 
         var gestureSensitivity = settings.GestureSensitivity;
         gestureSensitivity.Percent = ClampInteger(gestureSensitivity.Percent, 0, 200);
@@ -380,18 +416,66 @@ internal static class GestureConfigNormalizer
         return normalized.ToUpperInvariant();
     }
 
-    private static string NormalizeLevelOsdPosition(string? value)
+    internal static string NormalizeOverlayAppearanceTheme(string? value)
     {
-        return value is
-            GestureConfigContract.LevelOsdPositions.Center or
-            GestureConfigContract.LevelOsdPositions.TopCenter or
-            GestureConfigContract.LevelOsdPositions.BottomCenter or
-            GestureConfigContract.LevelOsdPositions.TopLeft or
-            GestureConfigContract.LevelOsdPositions.TopRight or
-            GestureConfigContract.LevelOsdPositions.BottomLeft or
-            GestureConfigContract.LevelOsdPositions.BottomRight
-            ? value
-            : GestureConfigContract.LevelOsdPositions.Center;
+        var normalized = (value ?? "").Trim().ToLowerInvariant();
+        return normalized is
+            GestureConfigContract.OverlayAppearanceThemes.Classic or
+            GestureConfigContract.OverlayAppearanceThemes.Expressive or
+            GestureConfigContract.OverlayAppearanceThemes.Minimal
+            ? normalized
+            : GestureConfigContract.OverlayAppearanceThemes.Follow;
+    }
+
+    private static void NormalizeOverlayPalette(OverlayPaletteUiSettings palette)
+    {
+        palette.Light ??= new OverlayPaletteColorsUiSettings();
+        palette.Dark ??= new OverlayPaletteColorsUiSettings();
+        NormalizeOverlayPaletteColors(palette.Light);
+        NormalizeOverlayPaletteColors(palette.Dark);
+    }
+
+    private static void NormalizeOverlayPaletteColors(OverlayPaletteColorsUiSettings colors)
+    {
+        colors.Surface = NormalizeOptionalHexColor(colors.Surface);
+        colors.OnSurface = NormalizeOptionalHexColor(colors.OnSurface);
+        colors.OnSurfaceVariant = NormalizeOptionalHexColor(colors.OnSurfaceVariant);
+        colors.SurfaceContainerHigh = NormalizeOptionalHexColor(colors.SurfaceContainerHigh);
+        colors.Primary = NormalizeOptionalHexColor(colors.Primary);
+        colors.OnPrimary = NormalizeOptionalHexColor(colors.OnPrimary);
+        colors.PrimaryContainer = NormalizeOptionalHexColor(colors.PrimaryContainer);
+        colors.OnPrimaryContainer = NormalizeOptionalHexColor(colors.OnPrimaryContainer);
+        colors.SecondaryContainer = NormalizeOptionalHexColor(colors.SecondaryContainer);
+        colors.OnSecondaryContainer = NormalizeOptionalHexColor(colors.OnSecondaryContainer);
+        colors.Tertiary = NormalizeOptionalHexColor(colors.Tertiary);
+        colors.OnTertiary = NormalizeOptionalHexColor(colors.OnTertiary);
+        colors.TertiaryContainer = NormalizeOptionalHexColor(colors.TertiaryContainer);
+        colors.OnTertiaryContainer = NormalizeOptionalHexColor(colors.OnTertiaryContainer);
+    }
+
+    /// <summary>
+    /// 浮层主题色板只保留合法 hex；空值或非法值归一化为空字符串，宿主渲染时据此回退到自定义颜色。
+    /// </summary>
+    internal static string NormalizeOptionalHexColor(string? value)
+    {
+        var normalized = (value ?? "").Trim();
+        if (normalized.StartsWith('#'))
+        {
+            normalized = normalized[1..];
+        }
+
+        if (normalized.Length == 3 &&
+            normalized.All(char.IsAsciiHexDigit))
+        {
+            normalized = string.Concat(normalized.Select(character => new string(character, 2)));
+        }
+
+        if (normalized.Length != 6 || !normalized.All(char.IsAsciiHexDigit))
+        {
+            return "";
+        }
+
+        return $"#{normalized.ToUpperInvariant()}";
     }
 
     private static string NormalizeColor(string? value, string fallback)

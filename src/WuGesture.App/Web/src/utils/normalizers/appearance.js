@@ -1,6 +1,7 @@
 import { DEFAULT_UI_SETTINGS } from '@/constants/gestureEditorUiDefaults'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
 import { normalizeUiStyle } from '@/theme/uiStyles'
+import { createEmptyOverlayPalette, OVERLAY_PALETTE_KEYS } from '@/theme/overlayPalette'
 import { clampInteger, normalizeColor, normalizeObjectKeys } from './primitives.js'
 
 function normalizeSeedColor(value, fallback) {
@@ -13,6 +14,43 @@ function normalizeSeedColor(value, fallback) {
   const digits = match[1]
   const expanded = digits.length === 3 ? digits.replace(/./g, digit => digit + digit) : digits
   return `#${expanded.toUpperCase()}`
+}
+
+function normalizePaletteColor(value) {
+  const match = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(value ?? '').trim())
+  if (!match) {
+    return ''
+  }
+
+  const digits = match[1]
+  const expanded = digits.length === 3 ? digits.replace(/./g, digit => digit + digit) : digits
+  return `#${expanded.toUpperCase()}`
+}
+
+function normalizeOverlayPaletteColors(source) {
+  const normalized = createEmptyOverlayPalette().light
+  if (!source || typeof source !== 'object') {
+    return normalized
+  }
+
+  const record = normalizeObjectKeys(source)
+  for (const key of OVERLAY_PALETTE_KEYS) {
+    normalized[key] = normalizePaletteColor(record[key])
+  }
+
+  return normalized
+}
+
+export function normalizeOverlayPalette(source) {
+  if (!source || typeof source !== 'object') {
+    return createEmptyOverlayPalette()
+  }
+
+  const record = normalizeObjectKeys(source)
+  return {
+    light: normalizeOverlayPaletteColors(record.light),
+    dark: normalizeOverlayPaletteColors(record.dark)
+  }
 }
 
 export function normalizeAppearanceSettings(settings) {
@@ -42,7 +80,8 @@ export function normalizeAppearanceSettings(settings) {
     darkTitleBarTextColor: normalizeColor(
       settings?.darkTitleBarTextColor,
       DEFAULT_UI_SETTINGS.appearance.darkTitleBarTextColor
-    )
+    ),
+    overlayPalette: normalizeOverlayPalette(settings?.overlayPalette)
   }
 }
 

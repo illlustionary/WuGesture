@@ -43,6 +43,8 @@ const editorState = reactive({
   webDavOperation: '',
   webDavTestState: 'idle',
   webDavTestedSignature: '',
+  // 最近一次宿主回传的浮层拖拽定位状态：{ target, phase, offsetX, offsetY }；null 表示尚未收到。
+  overlayPositioning: null,
   updateChecking: false,
   updateStatus: 'idle',
   updateInfo: null,

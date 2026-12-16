@@ -1,4 +1,6 @@
 <script setup>
+import { computed } from 'vue'
+import CustomSelect from '@/components/form/CustomSelect.vue'
 import SettingsField from './SettingsField.vue'
 import SettingsFormGrid from './SettingsFormGrid.vue'
 import SettingsSectionCard from './SettingsSectionCard.vue'
@@ -6,14 +8,28 @@ import SettingsToggleRow from './SettingsToggleRow.vue'
 import BaseInput from '@/components/form/BaseInput.vue'
 import BaseRange from '@/components/form/BaseRange.vue'
 import ToggleCheckbox from '@/components/form/ToggleCheckbox.vue'
+import OverlayOffsetControls from './OverlayOffsetControls.vue'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
+import {
+  OVERLAY_APPEARANCE_THEMES,
+  getGestureHintPreset,
+  isFollowOverlayTheme,
+  resolveOverlayCardStyle
+} from '@/utils/overlayAppearance'
 
-defineProps({
+const props = defineProps({
   draft: { type: Object, required: true },
-  previewStyle: { type: Object, required: true }
+  previewStyle: { type: Object, required: true },
+  positioningTarget: { type: String, default: '' }
 })
 
-const emit = defineEmits(['queue-persist', 'flush-persist'])
+const emit = defineEmits(['queue-persist', 'flush-persist', 'position'])
+
+const style = computed(() =>
+  resolveOverlayCardStyle(props.draft.gestureHint.appearanceTheme, props.draft.appearance.uiStyle)
+)
+const followsTheme = computed(() => isFollowOverlayTheme(props.draft.gestureHint.appearanceTheme))
+const preset = computed(() => getGestureHintPreset(style.value))
 
 function commit() {
   emit('queue-persist')
@@ -35,13 +51,85 @@ function commit() {
     <div class="gesture-hint-preview">
       <div
         class="gesture-hint-preview__bubble"
+        :class="`gesture-hint-preview__bubble--${style}`"
         :style="previewStyle"
       >
-        <strong>触发的规则</strong>
+        <template v-if="style === 'classic'">
+          <strong class="gesture-hint-preview__title">触发的规则</strong>
+          <span class="gesture-hint-preview__path">↗</span>
+        </template>
+        <template v-else-if="style === 'expressive'">
+          <strong class="gesture-hint-preview__title">触发的规则</strong>
+          <span class="gesture-hint-preview__badge">↗</span>
+        </template>
+        <template v-else>
+          <strong class="gesture-hint-preview__title">触发的规则</strong>
+        </template>
       </div>
+      <p class="gesture-hint-preview__tip">
+        当前造型：{{
+          style === 'classic' ? 'MD3 经典轻量卡' : style === 'expressive' ? 'Expressive 圆角卡' : '极简胶囊'
+        }}；手势路径徽章仅在 Expressive 造型显示，方向由实际手势提供；极简胶囊仅显示标题。
+      </p>
     </div>
 
     <SettingsFormGrid>
+      <SettingsField
+        label="外观主题"
+        :note="followsTheme ? '跟随界面风格' : '自定义造型'"
+      >
+        <CustomSelect
+          v-model="draft.gestureHint.appearanceTheme"
+          :options="OVERLAY_APPEARANCE_THEMES"
+          placeholder="选择外观主题"
+          @change="commit"
+        />
+      </SettingsField>
+
+      <SettingsField
+        v-if="followsTheme"
+        label="颜色"
+        note="跟随界面主题色板（自动）"
+      >
+        <span class="settings-inline-note">
+          颜色随当前界面配色与浅/深色自动切换；选择其它外观主题后可自定义颜色。
+        </span>
+      </SettingsField>
+
+      <template v-else>
+        <SettingsField label="字体颜色">
+          <BaseInput
+            v-model="draft.gestureHint.textColor"
+            type="color"
+            class="settings-color"
+            @input="emit('queue-persist')"
+            @change="emit('flush-persist')"
+          />
+        </SettingsField>
+        <SettingsField label="背景颜色">
+          <BaseInput
+            v-model="draft.gestureHint.backgroundColor"
+            type="color"
+            class="settings-color"
+            @input="emit('queue-persist')"
+            @change="emit('flush-persist')"
+          />
+        </SettingsField>
+      </template>
+
+      <SettingsField
+        label="背景透明度"
+        :note="`${draft.gestureHint.backgroundOpacity}%`"
+      >
+        <BaseRange
+          v-model.number="draft.gestureHint.backgroundOpacity"
+          :min="GESTURE_EDITOR_LIMITS.opacityPercent.min"
+          :max="GESTURE_EDITOR_LIMITS.opacityPercent.max"
+          @input="emit('queue-persist')"
+          @change="emit('flush-persist')"
+        />
+      </SettingsField>
+
       <SettingsField
         label="显示时长"
         :note="
@@ -86,36 +174,6 @@ function commit() {
           @change="emit('flush-persist')"
         />
       </SettingsField>
-      <SettingsField label="字体颜色">
-        <BaseInput
-          v-model="draft.gestureHint.textColor"
-          type="color"
-          class="settings-color"
-          @input="emit('queue-persist')"
-          @change="emit('flush-persist')"
-        />
-      </SettingsField>
-      <SettingsField label="背景颜色">
-        <BaseInput
-          v-model="draft.gestureHint.backgroundColor"
-          type="color"
-          class="settings-color"
-          @input="emit('queue-persist')"
-          @change="emit('flush-persist')"
-        />
-      </SettingsField>
-      <SettingsField
-        label="背景透明度"
-        :note="`${draft.gestureHint.backgroundOpacity}%`"
-      >
-        <BaseRange
-          v-model.number="draft.gestureHint.backgroundOpacity"
-          :min="GESTURE_EDITOR_LIMITS.opacityPercent.min"
-          :max="GESTURE_EDITOR_LIMITS.opacityPercent.max"
-          @input="emit('queue-persist')"
-          @change="emit('flush-persist')"
-        />
-      </SettingsField>
       <SettingsField
         label="宽度"
         :note="draft.gestureHint.autoWidth ? '自适应' : `${draft.gestureHint.widthPercent}%`"
@@ -138,7 +196,7 @@ function commit() {
       </SettingsToggleRow>
       <SettingsField
         label="高度"
-        :note="`${draft.gestureHint.heightPercent}%`"
+        :note="`${draft.gestureHint.heightPercent}%（造型预设高度 ${preset.height} px）`"
       >
         <BaseRange
           v-model.number="draft.gestureHint.heightPercent"
@@ -150,7 +208,11 @@ function commit() {
       </SettingsField>
       <SettingsField
         label="圆角"
-        :note="`${draft.gestureHint.cornerRadius} px`"
+        :note="
+          draft.gestureHint.cornerRadius === 0
+            ? `跟随预设（${preset.cornerRadius} px）`
+            : `${draft.gestureHint.cornerRadius} px`
+        "
       >
         <BaseRange
           v-model.number="draft.gestureHint.cornerRadius"
@@ -160,53 +222,118 @@ function commit() {
           @change="emit('flush-persist')"
         />
       </SettingsField>
-      <SettingsField
-        label="距离底部"
-        :note="`${draft.gestureHint.bottomOffsetPercent}%`"
-      >
-        <BaseRange
-          v-model.number="draft.gestureHint.bottomOffsetPercent"
-          :min="GESTURE_EDITOR_LIMITS.hintBottomOffsetPercent.min"
-          :max="GESTURE_EDITOR_LIMITS.hintBottomOffsetPercent.max"
-          @input="emit('queue-persist')"
-          @change="emit('flush-persist')"
-        />
-      </SettingsField>
     </SettingsFormGrid>
+
+    <div class="overlay-position-single">
+      <OverlayOffsetControls
+        title="手势提示位置"
+        position-target="gestureHint"
+        :positioning="props.positioningTarget === 'gestureHint'"
+        :offset-x="draft.gestureHint.offsetX"
+        :offset-y="draft.gestureHint.offsetY"
+        :min="GESTURE_EDITOR_LIMITS.hintOffset.min"
+        :max="GESTURE_EDITOR_LIMITS.hintOffset.max"
+        @update:offset-x="draft.gestureHint.offsetX = $event"
+        @update:offset-y="draft.gestureHint.offsetY = $event"
+        @queue-persist="emit('queue-persist')"
+        @flush-persist="emit('flush-persist')"
+        @locate="emit('position', 'gestureHint')"
+      />
+    </div>
   </SettingsSectionCard>
 </template>
 
 <style scoped lang="scss">
 .gesture-hint-preview {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  min-height: 180px;
+  display: grid;
+  gap: var(--md-sys-spacing-sm);
   margin-bottom: var(--md-sys-spacing-lg);
   padding: var(--md-sys-spacing-lg);
+  overflow: hidden;
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-medium);
   background: var(--md-sys-color-surface-container);
-  overflow: hidden;
 }
 
 .gesture-hint-preview__bubble {
-  display: grid;
-  gap: var(--md-sys-spacing-sm);
-  justify-items: start;
-  margin-bottom: var(--hint-bottom-offset);
-  padding: var(--md-sys-spacing-lg) var(--md-sys-spacing-xl);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-inverse-on-surface) 12%, transparent);
+  display: flex;
+  align-items: center;
+  justify-self: center;
+  justify-content: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-height: var(--hint-min-height);
+  max-width: 100%;
+  margin: 28px 0 44px;
+  padding: 0 20px;
   border-radius: var(--hint-radius);
   color: var(--hint-color);
-  background: var(--hint-background-rgba);
+  background: var(--hint-background);
   box-shadow: var(--md-sys-elevation-level2);
+  transform: translate(var(--hint-offset-x, 0), var(--hint-offset-y, 0));
+  transition:
+    transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    border-radius var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    min-height var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
 
-  strong {
-    font-size: var(--hint-font-size);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
+.gesture-hint-preview__bubble--classic {
+  padding: 0 22px;
+}
+
+.gesture-hint-preview__bubble--expressive {
+  gap: 8px;
+  padding: 0 20px 0 18px;
+}
+
+.gesture-hint-preview__bubble--minimal {
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.gesture-hint-preview__title {
+  overflow: hidden;
+  font-size: var(--hint-font-size);
+  font-weight: 700;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gesture-hint-preview__path {
+  color: var(--hint-muted);
+  font-size: calc(var(--hint-font-size) * 0.68);
+  font-weight: 600;
+}
+
+.gesture-hint-preview__badge {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 6px;
+  color: var(--hint-badge-fg);
+  background: var(--hint-badge-bg);
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.gesture-hint-preview__tip {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  text-align: center;
+}
+
+.settings-inline-note {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line-height);
+}
+
+.overlay-position-single {
+  margin-top: var(--md-sys-spacing-lg);
 }
 </style>

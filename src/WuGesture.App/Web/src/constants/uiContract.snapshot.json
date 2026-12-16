@@ -13,6 +13,7 @@
     "import-config",
     "open-application-folder",
     "open-update-page",
+    "overlay-positioning",
     "pick-application-window",
     "preview-level-osd",
     "reload-rules",
@@ -24,10 +25,12 @@
     "set-user-paused",
     "start-gesture-recording",
     "start-hotkey-recording",
+    "start-overlay-positioning",
     "start-update",
     "status",
     "stop-gesture-recording",
     "stop-hotkey-recording",
+    "stop-overlay-positioning",
     "ui-ready",
     "update-available",
     "update-completed",
@@ -57,7 +60,7 @@
     "appearanceColorSources": ["custom", "preset", "system"],
     "appearanceSchemeVariants": ["expressive", "monochrome", "neutral", "tonalSpot", "vibrant"],
     "updateSources": ["gitee", "github"],
-    "levelOsdPositions": ["bottom-center", "bottom-left", "bottom-right", "center", "top-center", "top-left", "top-right"]
+    "overlayAppearanceThemes": ["classic", "expressive", "follow", "minimal"]
   },
   "limits": {
     "amount": { "min": 1, "max": 100 },
@@ -78,9 +81,9 @@
     "hintWidthPercent": { "min": 10, "max": 90 },
     "hintHeightPercent": { "min": 5, "max": 40 },
     "hintCornerRadius": { "min": 0, "max": 80 },
-    "hintBottomOffsetPercent": { "min": 0, "max": 100 },
     "sidebarRevealDistance": { "min": 4, "max": 80 },
-    "webViewReleaseMinutes": { "min": 1, "max": 1440 }
+    "webViewReleaseMinutes": { "min": 1, "max": 1440 },
+    "hintOffset": { "min": -2000, "max": 2000 }
   },
   "uiDefaults": {
     "appearance": {
@@ -92,7 +95,41 @@
       "lightTitleBarColor": "#FFFFFF",
       "lightTitleBarTextColor": "#16202B",
       "darkTitleBarColor": "#1B222B",
-      "darkTitleBarTextColor": "#EDF2F7"
+      "darkTitleBarTextColor": "#EDF2F7",
+      "overlayPalette": {
+        "light": {
+          "surface": "",
+          "onSurface": "",
+          "onSurfaceVariant": "",
+          "surfaceContainerHigh": "",
+          "primary": "",
+          "onPrimary": "",
+          "primaryContainer": "",
+          "onPrimaryContainer": "",
+          "secondaryContainer": "",
+          "onSecondaryContainer": "",
+          "tertiary": "",
+          "onTertiary": "",
+          "tertiaryContainer": "",
+          "onTertiaryContainer": ""
+        },
+        "dark": {
+          "surface": "",
+          "onSurface": "",
+          "onSurfaceVariant": "",
+          "surfaceContainerHigh": "",
+          "primary": "",
+          "onPrimary": "",
+          "primaryContainer": "",
+          "onPrimaryContainer": "",
+          "secondaryContainer": "",
+          "onSecondaryContainer": "",
+          "tertiary": "",
+          "onTertiary": "",
+          "tertiaryContainer": "",
+          "onTertiaryContainer": ""
+        }
+      }
     },
     "sidebar": {
       "collapsed": false,
@@ -119,8 +156,10 @@
       "widthPercent": 10,
       "autoWidth": true,
       "heightPercent": 5,
-      "cornerRadius": 28,
-      "bottomOffsetPercent": 6
+      "cornerRadius": 0,
+      "appearanceTheme": "follow",
+      "offsetX": 0,
+      "offsetY": 0
     },
     "levelOsd": {
       "enabled": true,
@@ -134,10 +173,13 @@
       "brightnessColor": "#FFC828",
       "width": 210,
       "height": 190,
-      "cornerRadius": 22,
-      "position": "center",
-      "offsetX": 0,
-      "offsetY": 0
+      "cornerRadius": 0,
+      "autoSize": true,
+      "appearanceTheme": "follow",
+      "volumeOffsetX": 0,
+      "volumeOffsetY": 0,
+      "brightnessOffsetX": 0,
+      "brightnessOffsetY": 0
     },
     "gestureSensitivity": {
       "percent": 110

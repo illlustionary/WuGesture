@@ -91,7 +91,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
 
             if (IsEnabled(settings?.GestureHint.Enabled))
             {
-                ensureMouseTrailForm().ShowGestureHint(e.ActionName, e.Path[^1], autoHide: false);
+                ensureMouseTrailForm().ShowGestureHint(e.ActionName, e.Path[^1], autoHide: false, OverlayMetrics.ToDirectionSymbols(e.Pattern));
             }
         });
     }
@@ -132,7 +132,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
             scrollHintActive = false;
             if (IsEnabled(getUiSettings()?.GestureHint.Enabled))
             {
-                var timing = ensureMouseTrailForm().CompletePathWithHint(e.ActionName, e.Path[^1]);
+                var timing = ensureMouseTrailForm().CompletePathWithHint(e.ActionName, e.Path[^1], OverlayMetrics.ToDirectionSymbols(e.Pattern));
                 GestureStartDiagnostics.ReportFinalOverlay(e.SessionId, timing);
                 return;
             }
@@ -223,7 +223,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
             // bubble stays attached to the trail while the user keeps moving and scrolling.
             if (e.HasWheelModifier && isHintEnabled && currentPreviewHintName is { } hintName)
             {
-                ensureMouseTrailForm().ShowGestureHint(hintName, e.Path[^1], autoHide: false);
+                ensureMouseTrailForm().ShowGestureHint(hintName, e.Path[^1], autoHide: false, OverlayMetrics.ToDirectionSymbols(e.Pattern));
             }
         });
     }

@@ -11,8 +11,15 @@ public sealed class MouseTrailForm : Form
     private const int WsExToolWindow = 0x00000080;
     private const int WsExTransparent = 0x00000020;
     private const int WsExLayered = 0x00080000;
+    private const int GwlExStyle = -20;
     private const int WmNcHitTest = 0x0084;
+    private const int WmMouseMove = 0x0200;
+    private const int WmLButtonDown = 0x0201;
+    private const int WmLButtonUp = 0x0202;
+    private const int WmRButtonDown = 0x0204;
+    private const int WmCaptureChanged = 0x0215;
     private const int HtTransparent = -1;
+    private const int HtClient = 1;
     private const uint SwpNoSize = 0x0001;
     private const uint SwpNoMove = 0x0002;
     private const uint SwpNoActivate = 0x0010;
@@ -27,8 +34,15 @@ public sealed class MouseTrailForm : Form
     private Rectangle screenBounds;
     private bool presentationFailureReported;
     private bool topMostFailureReported;
+    private OverlayPositioningSession? positioningSession;
+    private OverlayPositioningInputHook? positioningInputHook;
 
     public event EventHandler? PresentationFailed;
+
+    /// <summary>
+    /// 拖拽定位的阶段变化（开始/移动/完成/取消），由宿主转发给 WebView 并决定是否落盘。
+    /// </summary>
+    internal event EventHandler<OverlayPositioningChangedEventArgs>? PositioningChanged;
 
     /// <summary>
     /// Raised when Windows reports a new DPI for the overlay. The cached back buffer and the cached
@@ -51,8 +65,8 @@ public sealed class MouseTrailForm : Form
 
         var dpiFactor = Math.Max(1f, DeviceDpi / 96f);
         trailRenderer = new MouseTrailRenderer(dpiFactor);
-        hintRenderer = new GestureHintRenderer(() => _ = RedrawGestureHint(), ExpireGestureHint);
-        levelOsdRenderer = new LevelOsdRenderer(() => _ = RedrawLevelOsd(), ExpireLevelOsd);
+        hintRenderer = new GestureHintRenderer(() => _ = RedrawGestureHint(), ExpireGestureHint, dpiFactor);
+        levelOsdRenderer = new LevelOsdRenderer(() => _ = RedrawLevelOsd(), ExpireLevelOsd, dpiFactor);
 
         surface = new LayeredOverlaySurface(bufferSize, screenBounds);
     }
@@ -79,8 +93,40 @@ public sealed class MouseTrailForm : Form
     {
         if (m.Msg == WmNcHitTest)
         {
+            if (positioningSession is { IsActive: true } session)
+            {
+                m.Result = new IntPtr(session.Contains(ParseScreenPoint(m.LParam)) ? HtClient : HtTransparent);
+                return;
+            }
+
             m.Result = new IntPtr(HtTransparent);
             return;
+        }
+
+        if (positioningSession is { IsActive: true })
+        {
+            switch (m.Msg)
+            {
+                case WmLButtonDown:
+                    HandlePositioningLeftButtonDown(ParseClientToScreenPoint(m.LParam));
+                    m.Result = IntPtr.Zero;
+                    return;
+                case WmMouseMove:
+                    ApplyPositioningDrag(ParseClientToScreenPoint(m.LParam));
+                    m.Result = IntPtr.Zero;
+                    return;
+                case WmLButtonUp:
+                    HandlePositioningLeftButtonUp(ParseClientToScreenPoint(m.LParam));
+                    m.Result = IntPtr.Zero;
+                    return;
+                case WmRButtonDown:
+                    HandlePositioningRightButtonDown(ParseClientToScreenPoint(m.LParam));
+                    m.Result = IntPtr.Zero;
+                    return;
+                case WmCaptureChanged:
+                    HandlePositioningCaptureChanged();
+                    break;
+            }
         }
 
         base.WndProc(ref m);
@@ -106,6 +152,16 @@ public sealed class MouseTrailForm : Form
         }
     }
 
+    public void ApplyOverlayAppearance(AppearanceUiSettings? settings)
+    {
+        hintRenderer.ApplyAppearance(settings);
+        levelOsdRenderer.ApplyAppearance(settings);
+        if (Visible)
+        {
+            RedrawOverlay();
+        }
+    }
+
     public void ApplyHintSettings(GestureHintUiSettings? settings)
     {
         hintRenderer.ApplySettings(settings);
@@ -125,6 +181,78 @@ public sealed class MouseTrailForm : Form
         }
     }
 
+    internal bool IsOverlayPositioningActive => positioningSession is { IsActive: true };
+
+    /// <summary>
+    /// 进入全屏拖拽定位模式：在工作区内显示目标浮层的预览，仅预览卡片接收鼠标输入，
+    /// 其他区域与平时一样保持点击穿透；松手提交、Esc 取消、点击其它浮层入口时由宿主结束。
+    /// </summary>
+    internal bool BeginOverlayPositioning(OverlayPositionTarget target, int offsetX, int offsetY, out string error)
+    {
+        error = "";
+        if (IsDisposed)
+        {
+            error = "覆盖层已释放。";
+            return false;
+        }
+
+        Preload();
+        if (!IsHandleCreated)
+        {
+            error = "覆盖层尚未创建。";
+            return false;
+        }
+
+        if (positioningSession is not null)
+        {
+            EndOverlayPositioning(OverlayPositioningEndKind.Canceled);
+        }
+
+        try
+        {
+            var workArea = Screen.FromPoint(Cursor.Position).WorkingArea;
+            var overlaySize = target switch
+            {
+                OverlayPositionTarget.Volume or OverlayPositionTarget.Brightness =>
+                    levelOsdRenderer.ComputePreviewBounds(screenBounds, workArea, offsetX, offsetY).Size,
+                _ => hintRenderer.ResolvePreviewBounds(surface.Graphics, screenBounds, workArea, offsetX, offsetY).Size
+            };
+            var session = OverlayPositioningSession.Begin(target, workArea, overlaySize, offsetX, offsetY);
+            positioningSession = session;
+            SetTransparentStyle(transparent: false);
+            InstallInputHook();
+            ShowOverlay();
+            RedrawOverlay(GetPositioningDirtyRect(session.Bounds));
+            RaisePositioningChanged(new OverlayPositioningUpdate(
+                target,
+                OverlayPositioningPhase.Started,
+                session.OffsetX,
+                session.OffsetY));
+            return true;
+        }
+        catch (Exception exception)
+        {
+            positioningSession = null;
+            UninstallInputHook();
+            SetTransparentStyle(transparent: true);
+            error = exception.Message;
+            AppLogger.Warning("MouseTrailForm", "overlay-positioning-start-failed", "Unable to start overlay positioning.", exception);
+            return false;
+        }
+    }
+
+    /// <summary>结束定位并保留当前偏移（松手、设置页“完成定位”）。</summary>
+    internal void CompleteOverlayPositioning()
+    {
+        EndOverlayPositioning(OverlayPositioningEndKind.Completed);
+    }
+
+    /// <summary>取消定位并还原到开始时的偏移（Esc、右键、捕获意外丢失）。</summary>
+    internal void CancelOverlayPositioning()
+    {
+        EndOverlayPositioning(OverlayPositioningEndKind.Canceled);
+    }
+
     public void SetHighlighted(bool highlighted)
     {
         if (trailRenderer.SetHighlighted(highlighted))
@@ -133,7 +261,7 @@ public sealed class MouseTrailForm : Form
         }
     }
 
-    public void ShowGestureHint(string ruleName, Point anchor, bool autoHide)
+    public void ShowGestureHint(string ruleName, Point anchor, bool autoHide, string? gesturePath = null)
     {
         if (IsDisposed)
         {
@@ -141,7 +269,7 @@ public sealed class MouseTrailForm : Form
         }
 
         var dirtyRect = hintRenderer.GetBounds(surface.Graphics, screenBounds);
-        hintRenderer.Show(ruleName, anchor, autoHide);
+        hintRenderer.Show(ruleName, anchor, autoHide, gesturePath);
         dirtyRect = Union(dirtyRect, hintRenderer.GetBounds(surface.Graphics, screenBounds));
         if (!Visible)
         {
@@ -161,7 +289,7 @@ public sealed class MouseTrailForm : Form
         return hintRenderer.TryExtendAutoHide();
     }
 
-    internal OverlayRenderTiming CompletePathWithHint(string ruleName, Point anchor)
+    internal OverlayRenderTiming CompletePathWithHint(string ruleName, Point anchor, string? gesturePath = null)
     {
         if (IsDisposed)
         {
@@ -171,7 +299,7 @@ public sealed class MouseTrailForm : Form
         var dirtyRect = trailRenderer.GetBounds(bufferSize);
         dirtyRect = Union(dirtyRect, hintRenderer.GetBounds(surface.Graphics, screenBounds));
         trailRenderer.Reset();
-        hintRenderer.Show(ruleName, anchor, autoHide: true);
+        hintRenderer.Show(ruleName, anchor, autoHide: true, gesturePath);
         dirtyRect = Union(dirtyRect, hintRenderer.GetBounds(surface.Graphics, screenBounds));
         if (!Visible)
         {
@@ -313,6 +441,8 @@ public sealed class MouseTrailForm : Form
     {
         if (disposing)
         {
+            positioningSession = null;
+            UninstallInputHook();
             hintRenderer.Dispose();
             levelOsdRenderer.Dispose();
             trailRenderer.Dispose();
@@ -320,6 +450,211 @@ public sealed class MouseTrailForm : Form
         }
 
         base.Dispose(disposing);
+    }
+
+    private void HandlePositioningLeftButtonDown(Point screenPoint)
+    {
+        if (positioningSession is not { IsActive: true } session)
+        {
+            return;
+        }
+
+        if (session.TryBeginDrag(screenPoint))
+        {
+            Capture = true;
+        }
+    }
+
+    private void HandlePositioningLeftButtonUp(Point screenPoint)
+    {
+        if (positioningSession is not { IsActive: true } session || !session.IsDragging)
+        {
+            return;
+        }
+
+        ApplyPositioningDrag(screenPoint);
+        // 结束路径会先清空会话再释放捕获，避免 WM_CAPTURECHANGED 把本次完成当成取消。
+        CompleteOverlayPositioning();
+    }
+
+    private void HandlePositioningRightButtonDown(Point screenPoint)
+    {
+        if (positioningSession is { IsActive: true } session && session.Contains(screenPoint))
+        {
+            EndOverlayPositioning(OverlayPositioningEndKind.Canceled);
+        }
+    }
+
+    private void HandlePositioningCaptureChanged()
+    {
+        if (positioningSession is { IsActive: true, IsDragging: true })
+        {
+            EndOverlayPositioning(OverlayPositioningEndKind.Canceled);
+        }
+    }
+
+    private void ApplyPositioningDrag(Point screenPoint)
+    {
+        if (positioningSession is not { IsActive: true, IsDragging: true } session)
+        {
+            return;
+        }
+
+        var previousDirty = GetPositioningDirtyRect(session.Bounds);
+        if (!session.DragTo(screenPoint))
+        {
+            return;
+        }
+
+        var dirtyRect = Union(previousDirty, GetPositioningDirtyRect(session.Bounds));
+        RedrawOverlay(dirtyRect);
+        RaisePositioningChanged(new OverlayPositioningUpdate(
+            session.Target,
+            OverlayPositioningPhase.Moved,
+            session.OffsetX,
+            session.OffsetY));
+    }
+
+    private void EndOverlayPositioning(OverlayPositioningEndKind kind)
+    {
+        if (positioningSession is not { IsActive: true } session)
+        {
+            return;
+        }
+
+        var dirtyRect = GetPositioningDirtyRect(session.Bounds);
+        var result = kind == OverlayPositioningEndKind.Canceled ? session.Cancel() : session.Complete();
+        positioningSession = null;
+        if (Capture)
+        {
+            Capture = false;
+        }
+
+        UninstallInputHook();
+        SetTransparentStyle(transparent: true);
+        RedrawOverlay(dirtyRect);
+        HideOverlayIfEmpty();
+        RaisePositioningChanged(new OverlayPositioningUpdate(
+            result.Target,
+            kind == OverlayPositioningEndKind.Canceled ? OverlayPositioningPhase.Canceled : OverlayPositioningPhase.Ended,
+            result.OffsetX,
+            result.OffsetY));
+    }
+
+    private void DrawPositioningPreview(Graphics graphics)
+    {
+        if (positioningSession is not { IsActive: true } session)
+        {
+            return;
+        }
+
+        var localBounds = session.Bounds;
+        localBounds.Offset(-screenBounds.Left, -screenBounds.Top);
+        switch (session.Target)
+        {
+            case OverlayPositionTarget.Volume:
+                levelOsdRenderer.RenderPreview(graphics, localBounds, LevelOsdKind.Volume, 72);
+                break;
+            case OverlayPositionTarget.Brightness:
+                levelOsdRenderer.RenderPreview(graphics, localBounds, LevelOsdKind.Brightness, 62);
+                break;
+            default:
+                hintRenderer.RenderPreview(graphics, localBounds);
+                break;
+        }
+    }
+
+    private Rectangle GetPositioningDirtyRect(Rectangle screenRect)
+    {
+        var local = screenRect;
+        local.Offset(-screenBounds.Left, -screenBounds.Top);
+        return Rectangle.Inflate(local, 2, 2);
+    }
+
+    private static Point ParseScreenPoint(IntPtr lParam)
+    {
+        var value = lParam.ToInt64();
+        return new Point(unchecked((short)(value & 0xFFFF)), unchecked((short)((value >> 16) & 0xFFFF)));
+    }
+
+    private Point ParseClientToScreenPoint(IntPtr lParam)
+    {
+        var value = lParam.ToInt64();
+        var x = unchecked((short)(value & 0xFFFF));
+        var y = unchecked((short)((value >> 16) & 0xFFFF));
+        return new Point(screenBounds.Left + x, screenBounds.Top + y);
+    }
+
+    private void SetTransparentStyle(bool transparent)
+    {
+        if (IsDisposed || !IsHandleCreated)
+        {
+            return;
+        }
+
+        var style = GetWindowLongPtr(Handle, GwlExStyle).ToInt64();
+        var updated = transparent
+            ? style | WsExTransparent
+            : style & ~WsExTransparent;
+        if (updated != style)
+        {
+            _ = SetWindowLongPtr(Handle, GwlExStyle, new IntPtr(updated));
+        }
+    }
+
+    private void InstallInputHook()
+    {
+        if (positioningInputHook is not null)
+        {
+            return;
+        }
+
+        try
+        {
+            var hook = new OverlayPositioningInputHook();
+            hook.Start(
+                () => PostInputAction(CancelOverlayPositioning),
+                point => positioningSession is { IsActive: true } session && session.Contains(point),
+                () => PostInputAction(CancelOverlayPositioning));
+            positioningInputHook = hook;
+        }
+        catch (Exception exception)
+        {
+            AppLogger.Warning(
+                "MouseTrailForm",
+                "overlay-positioning-hook-failed",
+                "Unable to install the overlay positioning input hook.",
+                exception);
+        }
+    }
+
+    private void PostInputAction(Action action)
+    {
+        if (IsDisposed || !IsHandleCreated)
+        {
+            return;
+        }
+
+        try
+        {
+            // 钩子回调里只投递通知；结束定位会卸载钩子和释放捕获，放到消息队列里执行更安全。
+            BeginInvoke(action);
+        }
+        catch (InvalidOperationException)
+        {
+            // 覆盖层正在销毁，忽略这一次输入。
+        }
+    }
+
+    private void UninstallInputHook()
+    {
+        positioningInputHook?.Dispose();
+        positioningInputHook = null;
+    }
+
+    private void RaisePositioningChanged(OverlayPositioningUpdate update)
+    {
+        PositioningChanged?.Invoke(this, new OverlayPositioningChangedEventArgs(update));
     }
 
     private OverlayRenderTiming RedrawOverlay(Rectangle? dirtyRect = null)
@@ -351,6 +686,7 @@ public sealed class MouseTrailForm : Form
             trailRenderer.Draw(surface.Graphics);
             hintRenderer.Draw(surface.Graphics, screenBounds);
             levelOsdRenderer.Draw(surface.Graphics, screenBounds);
+            DrawPositioningPreview(surface.Graphics);
             surface.Graphics.Restore(state);
             var drawnAt = Stopwatch.GetTimestamp();
             var isPresented = Present(dirty);
@@ -366,6 +702,7 @@ public sealed class MouseTrailForm : Form
         trailRenderer.Draw(surface.Graphics);
         hintRenderer.Draw(surface.Graphics, screenBounds);
         levelOsdRenderer.Draw(surface.Graphics, screenBounds);
+        DrawPositioningPreview(surface.Graphics);
         var fullDrawnAt = Stopwatch.GetTimestamp();
 
         if (Visible)
@@ -530,7 +867,7 @@ public sealed class MouseTrailForm : Form
 
     private void HideOverlayIfEmpty()
     {
-        if (IsDisposed || trailRenderer.HasPath || hintRenderer.HasHint || levelOsdRenderer.HasOsd)
+        if (IsDisposed || positioningSession is { IsActive: true } || trailRenderer.HasPath || hintRenderer.HasHint || levelOsdRenderer.HasOsd)
         {
             return;
         }
@@ -541,6 +878,11 @@ public sealed class MouseTrailForm : Form
         }
     }
 
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
+    private static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
+    private static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
 }
 
 internal readonly record struct OverlayRenderTiming(

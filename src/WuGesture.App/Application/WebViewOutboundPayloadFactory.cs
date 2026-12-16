@@ -70,6 +70,18 @@ internal static class WebViewOutboundPayloadFactory
         });
     }
 
+    public static string OverlayPositioning(string target, string phase, int offsetX, int offsetY)
+    {
+        return Serialize(new
+        {
+            type = WebViewMessageTypes.OverlayPositioning,
+            target,
+            phase,
+            offsetX,
+            offsetY
+        });
+    }
+
     public static string ApplicationSelected(
         string requestId,
         string name,

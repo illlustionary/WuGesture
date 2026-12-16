@@ -7,7 +7,7 @@ export const GESTURE_EDITOR_LIMITS = {
   levelOsdFadeDuration: { min: 0, max: 1000, fallback: 240 },
   levelOsdWidth: { min: 120, max: 480, fallback: 210 },
   levelOsdHeight: { min: 100, max: 420, fallback: 190 },
-  levelOsdCornerRadius: { min: 0, max: 210, fallback: 22 },
+  levelOsdCornerRadius: { min: 0, max: 210, fallback: 0 },
   levelOsdOffset: { min: -2000, max: 2000, fallback: 0 },
   mouseTrailThickness: { min: 1, max: 20 },
   opacityPercent: { min: 0, max: 100 },
@@ -16,8 +16,8 @@ export const GESTURE_EDITOR_LIMITS = {
   hintFadeDuration: { min: 0, max: 1000, fallback: 240 },
   hintWidthPercent: { min: 10, max: 90 },
   hintHeightPercent: { min: 5, max: 40 },
-  hintCornerRadius: { min: 0, max: 80 },
-  hintBottomOffsetPercent: { min: 0, max: 100 },
+  hintCornerRadius: { min: 0, max: 80, fallback: 0 },
+  hintOffset: { min: -2000, max: 2000, fallback: 0 },
   sidebarRevealDistance: { min: 4, max: 80, fallback: 24 },
   webViewReleaseMinutes: { min: 1, max: 1440, fallback: 5 }
 }

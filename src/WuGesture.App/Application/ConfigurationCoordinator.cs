@@ -129,6 +129,21 @@ internal sealed class ConfigurationCoordinator : IDisposable
     }
 
     /// <summary>
+    /// Persists the current in-memory configuration without round-tripping through the editor. Used by
+    /// host-side interactions (overlay drag positioning) that update a single <c>uiSettings</c> field.
+    /// </summary>
+    public void SaveCurrent()
+    {
+        RunConfigOperation("save", "保存配置失败", () =>
+        {
+            var current = getConfig() ?? throw new InvalidOperationException("配置尚未加载。");
+            var loaded = configStore.Prepare(current.Config);
+            Interlocked.Exchange(ref pendingTaskFailure, ApplyConfig(loaded));
+            writeScheduler.Enqueue(loaded.Config);
+        });
+    }
+
+    /// <summary>
     /// Runs one configuration operation with the shared failure handling: log the exception once and report
     /// the same user-facing prefix for every entry point.
     /// </summary>

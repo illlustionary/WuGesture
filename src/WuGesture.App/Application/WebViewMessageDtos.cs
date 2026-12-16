@@ -79,3 +79,10 @@ internal sealed class PreviewLevelOsdWebMessage
 
     public string Kind { get; set; } = "";
 }
+
+internal sealed class StartOverlayPositioningWebMessage
+{
+    public string Type { get; set; } = "";
+
+    public string Target { get; set; } = "";
+}

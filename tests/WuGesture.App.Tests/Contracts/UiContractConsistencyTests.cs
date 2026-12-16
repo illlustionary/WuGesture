@@ -28,7 +28,7 @@ public sealed class UiContractConsistencyTests
         ("appearanceColorSources", typeof(GestureConfigContract.AppearanceColorSources)),
         ("appearanceSchemeVariants", typeof(GestureConfigContract.AppearanceSchemeVariants)),
         ("updateSources", typeof(GestureConfigContract.UpdateSources)),
-        ("levelOsdPositions", typeof(GestureConfigContract.LevelOsdPositions))
+        ("overlayAppearanceThemes", typeof(GestureConfigContract.OverlayAppearanceThemes))
     ];
 
     private static readonly (string Key, Action<GestureUiSettings, int> Apply, Func<GestureUiSettings, int> Read)[] EnforcedLimits =
@@ -42,7 +42,7 @@ public sealed class UiContractConsistencyTests
         ("hintWidthPercent", (ui, value) => ui.GestureHint.WidthPercent = value, ui => ui.GestureHint.WidthPercent),
         ("hintHeightPercent", (ui, value) => ui.GestureHint.HeightPercent = value, ui => ui.GestureHint.HeightPercent),
         ("hintCornerRadius", (ui, value) => ui.GestureHint.CornerRadius = value, ui => (int)ui.GestureHint.CornerRadius),
-        ("hintBottomOffsetPercent", (ui, value) => ui.GestureHint.BottomOffsetPercent = value, ui => ui.GestureHint.BottomOffsetPercent),
+        ("hintOffset", (ui, value) => ui.GestureHint.OffsetX = value, ui => ui.GestureHint.OffsetX),
         ("levelOsdDisplayDuration", (ui, value) => ui.LevelOsd.DisplayDurationMs = value, ui => ui.LevelOsd.DisplayDurationMs),
         ("levelOsdFadeDuration", (ui, value) => ui.LevelOsd.FadeDurationMs = value, ui => ui.LevelOsd.FadeDurationMs),
         ("levelOsdWidth", (ui, value) => ui.LevelOsd.Width = value, ui => ui.LevelOsd.Width),
@@ -53,7 +53,7 @@ public sealed class UiContractConsistencyTests
             ui.LevelOsd.Height = 420;
             ui.LevelOsd.CornerRadius = value;
         }, ui => ui.LevelOsd.CornerRadius),
-        ("levelOsdOffset", (ui, value) => ui.LevelOsd.OffsetX = value, ui => ui.LevelOsd.OffsetX),
+        ("levelOsdOffset", (ui, value) => ui.LevelOsd.VolumeOffsetX = value, ui => ui.LevelOsd.VolumeOffsetX),
         ("gestureSensitivityPercent", (ui, value) => ui.GestureSensitivity.Percent = value, ui => ui.GestureSensitivity.Percent),
         ("webViewReleaseMinutes", (ui, value) => ui.AppBehavior.WebViewReleaseMinutes = value, ui => ui.AppBehavior.WebViewReleaseMinutes),
         ("edgeClickThickness", (ui, value) => ui.AppBehavior.EdgeClickThickness = value, ui => ui.AppBehavior.EdgeClickThickness)

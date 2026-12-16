@@ -1,6 +1,7 @@
 import { COLOR_ROLES, type ColorScheme, type HexColor } from './tokens'
 import {
   createColorSchemePair,
+  deriveOverlayColors,
   deriveTitleBarColors,
   isHexColor,
   normalizeSchemeVariant,
@@ -10,6 +11,7 @@ import {
   type SchemeVariant,
   type TitleBarColors
 } from './scheme'
+import type { OverlayPalette } from './overlayPalette'
 
 /**
  * 把配色引擎的结果注入页面：
@@ -37,6 +39,7 @@ export interface AppliedAppearance {
   light: ColorScheme
   dark: ColorScheme
   titleBar: TitleBarColors
+  overlayPalette: OverlayPalette
   source: ColorSource
   usedSystemAccent: boolean
   hasSystemAccent: boolean
@@ -63,6 +66,7 @@ export function resolveAppearance(input: AppearanceInput): AppliedAppearance {
     light,
     dark,
     titleBar: deriveTitleBarColors(light, dark),
+    overlayPalette: deriveOverlayColors(light, dark),
     source: resolution.source,
     usedSystemAccent: resolution.usedSystemAccent,
     hasSystemAccent: resolution.hasSystemAccent,
@@ -238,6 +242,7 @@ function readSchemeCache(): AppliedAppearance | null {
       light,
       dark,
       titleBar: deriveTitleBarColors(light, dark),
+      overlayPalette: deriveOverlayColors(light, dark),
       source: 'preset',
       usedSystemAccent: false,
       hasSystemAccent: false,

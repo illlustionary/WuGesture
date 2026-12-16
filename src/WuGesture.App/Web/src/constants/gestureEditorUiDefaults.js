@@ -12,6 +12,7 @@ import {
   WEB_VIEW_RELEASE_MODES,
   WHEEL_DIRECTIONS
 } from './gestureEditorOptions'
+import { createEmptyOverlayPalette } from '@/theme/overlayPalette'
 
 export const DEFAULT_UI_SETTINGS = {
   appearance: {
@@ -26,7 +27,9 @@ export const DEFAULT_UI_SETTINGS = {
     lightTitleBarColor: '#FFFFFF',
     lightTitleBarTextColor: '#16202B',
     darkTitleBarColor: '#1B222B',
-    darkTitleBarTextColor: '#EDF2F7'
+    darkTitleBarTextColor: '#EDF2F7',
+    // 宿主自绘浮层跟随界面主题色板时使用的浅/深两套关键颜色；空字符串表示尚未回写（宿主回退到自定义颜色）。
+    overlayPalette: createEmptyOverlayPalette()
   },
   sidebar: {
     collapsed: true,
@@ -53,8 +56,12 @@ export const DEFAULT_UI_SETTINGS = {
     widthPercent: 10,
     autoWidth: true,
     heightPercent: 5,
-    cornerRadius: 28,
-    bottomOffsetPercent: 6
+    // 0 表示跟随外观主题预设圆角（classic 16 / expressive 32 / minimal 胶囊）。
+    cornerRadius: 0,
+    // follow（跟随界面风格）/ classic / expressive / minimal。
+    appearanceTheme: 'follow',
+    offsetX: 0,
+    offsetY: 0
   },
   levelOsd: {
     enabled: true,
@@ -68,10 +75,15 @@ export const DEFAULT_UI_SETTINGS = {
     brightnessColor: '#FFC828',
     width: 210,
     height: 190,
-    cornerRadius: 22,
-    position: 'center',
-    offsetX: 0,
-    offsetY: 0
+    // 0 表示跟随外观主题预设圆角。
+    cornerRadius: 0,
+    // true 时忽略 width/height，使用外观主题预设尺寸；关闭后尊重下方自定义宽高。
+    autoSize: true,
+    appearanceTheme: 'follow',
+    volumeOffsetX: 0,
+    volumeOffsetY: 0,
+    brightnessOffsetX: 0,
+    brightnessOffsetY: 0
   },
   gestureSensitivity: {
     percent: 110

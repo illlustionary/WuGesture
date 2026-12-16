@@ -14,6 +14,7 @@ import {
   normalizeEdgeActions,
   normalizeExcludedApplications,
   normalizeFrictionCount,
+  normalizeGestureHintSettings,
   normalizeModifierButtons,
   normalizeWheelModifier,
   normalizeWheelTrigger,
@@ -146,9 +147,116 @@ describe('界面设置规范化', () => {
     expect(trail.activeColor).toBe('#87CEEB')
   })
 
-  it('OSD 圆角不超过宽高较小值的一半', () => {
-    expect(normalizeLevelOsdSettings({ width: 120, height: 100, cornerRadius: 210 }).cornerRadius).toBe(50)
+  it('OSD 圆角收敛到契约边界，预设/自定义尺寸不再被旧宽高夹取', () => {
+    expect(normalizeLevelOsdSettings({ width: 120, height: 100, cornerRadius: 210 }).cornerRadius).toBe(210)
     expect(normalizeLevelOsdSettings({ cornerRadius: -5 }).cornerRadius).toBe(0)
+    expect(normalizeLevelOsdSettings({}).cornerRadius).toBe(0)
+  })
+
+  it('OSD 默认跟随界面风格并拆分为音量/亮度独立偏移', () => {
+    const osd = normalizeLevelOsdSettings({})
+
+    expect(osd).toMatchObject({
+      appearanceTheme: 'follow',
+      autoSize: true,
+      volumeOffsetX: 0,
+      volumeOffsetY: 0,
+      brightnessOffsetX: 0,
+      brightnessOffsetY: 0
+    })
+    expect(osd).not.toHaveProperty('position')
+    expect(osd).not.toHaveProperty('offsetX')
+    expect(osd).not.toHaveProperty('offsetY')
+  })
+
+  it('OSD 外观主题只接受白名单，未知值回退 follow', () => {
+    expect(normalizeLevelOsdSettings({ appearanceTheme: ' EXPRESSIVE ' }).appearanceTheme).toBe('expressive')
+    expect(normalizeLevelOsdSettings({ appearanceTheme: 'minimal' }).appearanceTheme).toBe('minimal')
+    expect(normalizeLevelOsdSettings({ appearanceTheme: 'neon' }).appearanceTheme).toBe('follow')
+  })
+
+  it('旧 OSD 位置字段不再换算位置：偏移回落居中并清理旧字段，仍保留旧尺寸/圆角默认值迁移', () => {
+    const osd = normalizeLevelOsdSettings({
+      position: 'bottom-right',
+      offsetX: 10,
+      offsetY: -20,
+      width: 210,
+      height: 190,
+      cornerRadius: 22
+    })
+
+    expect(osd.volumeOffsetX).toBe(0)
+    expect(osd.volumeOffsetY).toBe(0)
+    expect(osd.brightnessOffsetX).toBe(0)
+    expect(osd.brightnessOffsetY).toBe(0)
+    expect(osd.autoSize).toBe(true)
+    expect(osd.cornerRadius).toBe(0)
+    expect(osd).not.toHaveProperty('position')
+    expect(osd).not.toHaveProperty('offsetX')
+    expect(osd).not.toHaveProperty('offsetY')
+  })
+
+  it('旧 OSD 自定义尺寸与圆角在迁移时保留为自定义值', () => {
+    const osd = normalizeLevelOsdSettings({ position: 'top-left', width: 300, height: 240, cornerRadius: 36 })
+
+    expect(osd.autoSize).toBe(false)
+    expect(osd.width).toBe(300)
+    expect(osd.height).toBe(240)
+    expect(osd.cornerRadius).toBe(36)
+    expect(osd.volumeOffsetX).toBe(0)
+    expect(osd.volumeOffsetY).toBe(0)
+  })
+
+  it('OSD 新偏移字段保留并收敛到契约范围', () => {
+    const osd = normalizeLevelOsdSettings({
+      volumeOffsetX: -120,
+      volumeOffsetY: 34,
+      brightnessOffsetX: 5000,
+      brightnessOffsetY: -5000
+    })
+
+    expect(osd.volumeOffsetX).toBe(-120)
+    expect(osd.volumeOffsetY).toBe(34)
+    expect(osd.brightnessOffsetX).toBe(2000)
+    expect(osd.brightnessOffsetY).toBe(-2000)
+  })
+
+  it('旧手势提示底部偏移不再换算位置：偏移回落居中并归零旧默认圆角', () => {
+    const hint = normalizeGestureHintSettings({ bottomOffsetPercent: 6, heightPercent: 5, cornerRadius: 28 })
+
+    expect(hint.offsetX).toBe(0)
+    expect(hint.offsetY).toBe(0)
+    expect(hint.cornerRadius).toBe(0)
+    expect(hint.appearanceTheme).toBe('follow')
+    expect(hint).not.toHaveProperty('bottomOffsetPercent')
+  })
+
+  it('手势提示新偏移字段保留并收敛到契约范围', () => {
+    const hint = normalizeGestureHintSettings({
+      bottomOffsetPercent: 6,
+      offsetX: -12,
+      offsetY: 4000,
+      appearanceTheme: 'MINIMAL'
+    })
+
+    expect(hint.offsetX).toBe(-12)
+    expect(hint.offsetY).toBe(2000)
+    expect(hint.appearanceTheme).toBe('minimal')
+  })
+
+  it('外观色板的浮层颜色只接受合法 hex，缺失或非法值保留空字符串', () => {
+    const appearance = normalizeAppearanceSettings({
+      overlayPalette: {
+        light: { surface: '#abc', primary: 'zzz', onSurface: '#112233' },
+        dark: { surface: '#445566' }
+      }
+    })
+
+    expect(appearance.overlayPalette.light.surface).toBe('#AABBCC')
+    expect(appearance.overlayPalette.light.onSurface).toBe('#112233')
+    expect(appearance.overlayPalette.light.primary).toBe('')
+    expect(appearance.overlayPalette.dark.surface).toBe('#445566')
+    expect(appearance.overlayPalette.dark.onSurface).toBe('')
   })
 
   it('更新源大小写不敏感，未知值回退到 gitee', () => {

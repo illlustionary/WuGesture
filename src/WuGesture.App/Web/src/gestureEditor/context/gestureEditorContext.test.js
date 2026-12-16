@@ -87,6 +87,8 @@ const FACADE_KEYS = [
   'saveUiSettings',
   'resetUiSettings',
   'previewLevelOsd',
+  'startOverlayPositioning',
+  'stopOverlayPositioning',
   'testWebDavConnection',
   'saveConfigToWebDav',
   'restoreConfigFromWebDav',

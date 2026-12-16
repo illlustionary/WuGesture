@@ -118,15 +118,7 @@ export const UPDATE_SOURCES = {
   github: 'github'
 }
 
-export const LEVEL_OSD_POSITIONS = [
-  { value: 'center', label: '居中' },
-  { value: 'top-center', label: '顶部居中' },
-  { value: 'bottom-center', label: '底部居中' },
-  { value: 'top-left', label: '左上角' },
-  { value: 'top-right', label: '右上角' },
-  { value: 'bottom-left', label: '左下角' },
-  { value: 'bottom-right', label: '右下角' }
-]
+export const OVERLAY_APPEARANCE_THEME_VALUES = ['follow', 'classic', 'expressive', 'minimal']
 
 export const WEBVIEW_MESSAGE_TYPES = {
   getStatus: 'get-status',
@@ -149,6 +141,8 @@ export const WEBVIEW_MESSAGE_TYPES = {
   reloadRules: 'reload-rules',
   resetRules: 'reset-rules',
   previewLevelOsd: 'preview-level-osd',
+  startOverlayPositioning: 'start-overlay-positioning',
+  stopOverlayPositioning: 'stop-overlay-positioning',
   checkUpdate: 'check-update',
   startUpdate: 'start-update',
   cancelUpdate: 'cancel-update',
@@ -157,6 +151,7 @@ export const WEBVIEW_MESSAGE_TYPES = {
   rules: 'rules',
   configResult: 'config-result',
   webDavResult: 'webdav-result',
+  overlayPositioning: 'overlay-positioning',
   applicationSelected: 'application-selected',
   gestureRecorded: 'gesture-recorded',
   gestureActionFailed: 'gesture-action-failed',

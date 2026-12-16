@@ -28,4 +28,25 @@ internal static class OverlayColor
         var alpha = (int)Math.Round(color.A * configuredAlpha);
         return Color.FromArgb(alpha, color.R, color.G, color.B);
     }
+
+    /// <summary>按比例把 <paramref name="from"/> 混向 <paramref name="to"/>（默认不透明），用于从单一强调色派生容器色。</summary>
+    public static Color Mix(Color from, Color to, double amount)
+    {
+        var clamped = Math.Clamp(amount, 0d, 1d);
+        return Color.FromArgb(
+            255,
+            (int)Math.Round(from.R + ((to.R - from.R) * clamped)),
+            (int)Math.Round(from.G + ((to.G - from.G) * clamped)),
+            (int)Math.Round(from.B + ((to.B - from.B) * clamped)));
+    }
+
+    /// <summary>按比例保留 <paramref name="color"/> 自带的 alpha，用于派生次要文字色。</summary>
+    public static Color WithAlphaRatio(Color color, double ratio)
+    {
+        return Color.FromArgb(
+            (int)Math.Round(color.A * Math.Clamp(ratio, 0d, 1d)),
+            color.R,
+            color.G,
+            color.B);
+    }
 }

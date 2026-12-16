@@ -40,7 +40,11 @@ public sealed partial class MainForm
             return;
         }
 
-        BeginInvokeSafe(() => windowAppearance.Apply(uiSettings.Appearance));
+        BeginInvokeSafe(() =>
+        {
+            windowAppearance.Apply(uiSettings.Appearance);
+            mouseTrailForm?.ApplyOverlayAppearance(uiSettings.Appearance);
+        });
     }
 
     internal void MinimizeWindow()

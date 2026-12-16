@@ -148,15 +148,15 @@ public static class GestureConfigContract
         public const string GitHub = "github";
     }
 
-    public static class LevelOsdPositions
+    /// <summary>
+    /// 外部浮层（音量/亮度 OSD、手势提示）的外观主题：follow 跟随界面风格，其余为手动覆盖造型。
+    /// </summary>
+    public static class OverlayAppearanceThemes
     {
-        public const string Center = "center";
-        public const string TopCenter = "top-center";
-        public const string BottomCenter = "bottom-center";
-        public const string TopLeft = "top-left";
-        public const string TopRight = "top-right";
-        public const string BottomLeft = "bottom-left";
-        public const string BottomRight = "bottom-right";
+        public const string Follow = "follow";
+        public const string Classic = "classic";
+        public const string Expressive = "expressive";
+        public const string Minimal = "minimal";
     }
 
 }

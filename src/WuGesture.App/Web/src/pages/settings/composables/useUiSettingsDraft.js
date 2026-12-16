@@ -1,5 +1,14 @@
 import { computed, onBeforeUnmount, reactive, watch } from 'vue'
-import { cloneUiSettings } from '@/utils/gestureEditorNormalizers'
+import { applyOverlayPositionOffsets, cloneUiSettings } from '@/utils/gestureEditorNormalizers'
+import { resolveAppearance } from '@/theme/applyScheme'
+import { normalizeThemeMode } from '@/theme/scheme'
+import {
+  computeLevelOsdPreviewMetrics,
+  getGestureHintPreset,
+  getLevelOsdPreset,
+  isFollowOverlayTheme,
+  resolveOverlayCardStyle
+} from '@/utils/overlayAppearance'
 
 export function useUiSettingsDraft(editor) {
   const draft = reactive(createDraft(editor.getUiSettingsSnapshot()))
@@ -17,37 +26,115 @@ export function useUiSettingsDraft(editor) {
     '--trail-active-width': `${draft.mouseTrail.activeThickness}px`
   }))
 
-  const hintPreviewStyle = computed(() => ({
-    opacity: draft.gestureHint.enabled ? 1 : 0.42,
-    width: draft.gestureHint.autoWidth ? 'fit-content' : `${draft.gestureHint.widthPercent}%`,
-    maxWidth: '100%',
-    height: `${Math.max(80, draft.gestureHint.heightPercent * 3)}px`,
-    '--hint-color': draft.gestureHint.textColor,
-    '--hint-background-rgba': hexToRgba(draft.gestureHint.backgroundColor, draft.gestureHint.backgroundOpacity / 100),
-    '--hint-muted-color': hexToRgba(draft.gestureHint.textColor, 0.72),
-    '--hint-font-size': `${draft.gestureHint.fontSize}px`,
-    '--hint-radius': `${draft.gestureHint.cornerRadius}px`,
-    '--hint-bottom-offset': `${Math.min(80, draft.gestureHint.bottomOffsetPercent * 0.8)}px`
-  }))
+  const overlayScheme = computed(() => resolveAppearance(draft.appearance))
+  const isDarkOverlayPreview = computed(() => {
+    const mode = normalizeThemeMode(draft.appearance.theme)
+    if (mode === 'dark') {
+      return true
+    }
+    if (mode === 'light') {
+      return false
+    }
+    return (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches
+    )
+  })
+  const overlayPalette = computed(() =>
+    isDarkOverlayPreview.value ? overlayScheme.value.overlayPalette.dark : overlayScheme.value.overlayPalette.light
+  )
 
-  const levelOsdPreviewStyle = computed(() => {
-    const width = Number(draft.levelOsd.width) || 210
-    const height = Number(draft.levelOsd.height) || 190
-    const scale = Math.min(1, 300 / width, 150 / height)
+  const hintPreviewStyle = computed(() => {
+    const hint = draft.gestureHint
+    const style = resolveOverlayCardStyle(hint.appearanceTheme, draft.appearance.uiStyle)
+    const preset = getGestureHintPreset(style)
+    const follow = isFollowOverlayTheme(hint.appearanceTheme)
+    const palette = overlayPalette.value
+    const previewHeight = Math.max(preset.height, Math.min(160, hint.heightPercent * 6))
+    const background = follow ? palette.surface : hint.backgroundColor
+    const text = follow ? palette.onSurface : hint.textColor
+    const muted = follow ? palette.onSurfaceVariant : hexToRgba(hint.textColor, 0.72)
+    const badgeBackground = follow ? palette.secondaryContainer : hexToRgba(text, 0.12)
+    const badgeColor = follow ? palette.onSecondaryContainer : text
+    const baseRadius = hint.cornerRadius > 0 ? hint.cornerRadius : preset.cornerRadius
+    const radius = style === 'minimal' ? previewHeight / 2 : Math.min(baseRadius, previewHeight / 2)
 
     return {
-      opacity: draft.levelOsd.enabled ? 1 : 0.42,
-      width: `${Math.max(96, Math.round(width * scale))}px`,
-      height: `${Math.max(80, Math.round(height * scale))}px`,
-      borderRadius: `${Math.round(
-        Math.min(draft.levelOsd.cornerRadius * scale, (width * scale) / 2, (height * scale) / 2)
-      )}px`,
-      '--level-osd-background': hexToRgba(draft.levelOsd.backgroundColor, draft.levelOsd.backgroundOpacity / 100),
-      '--level-osd-text': draft.levelOsd.textColor,
-      '--level-osd-track': draft.levelOsd.trackColor,
-      '--level-osd-accent': draft.levelOsd.volumeColor,
-      '--level-osd-offset-x': `${Math.max(-72, Math.min(72, draft.levelOsd.offsetX / 8))}px`,
-      '--level-osd-offset-y': `${Math.max(-48, Math.min(48, draft.levelOsd.offsetY / 8))}px`
+      opacity: hint.enabled ? 1 : 0.42,
+      width: hint.autoWidth ? 'fit-content' : `${hint.widthPercent}%`,
+      maxWidth: '100%',
+      '--hint-background': hexToRgba(background, hint.backgroundOpacity / 100),
+      '--hint-color': text,
+      '--hint-muted': muted,
+      '--hint-badge-bg': badgeBackground,
+      '--hint-badge-fg': badgeColor,
+      '--hint-font-size': `${hint.fontSize}px`,
+      '--hint-radius': `${radius}px`,
+      '--hint-min-height': `${previewHeight}px`,
+      '--hint-offset-x': `${clampNumber(-72, 72, hint.offsetX / 10)}px`,
+      '--hint-offset-y': `${clampNumber(-48, 48, hint.offsetY / 10)}px`
+    }
+  })
+
+  const levelOsdPreviewStyle = computed(() => {
+    const osd = draft.levelOsd
+    const style = resolveOverlayCardStyle(osd.appearanceTheme, draft.appearance.uiStyle)
+    const preset = getLevelOsdPreset(style)
+    const width = Number(osd.autoSize ? preset.width : osd.width) || preset.width
+    const height = Number(osd.autoSize ? preset.height : osd.height) || preset.height
+    const metrics = computeLevelOsdPreviewMetrics(style, width, height, osd.cornerRadius)
+    const follow = isFollowOverlayTheme(osd.appearanceTheme)
+    const palette = overlayPalette.value
+    const background = follow ? palette.surface : osd.backgroundColor
+    const text = follow ? palette.onSurface : osd.textColor
+    const muted = follow ? palette.onSurfaceVariant : hexToRgba(osd.textColor, 0.72)
+    const track = follow ? palette.surfaceContainerHigh : osd.trackColor
+    const volumeAccent = follow ? palette.primary : osd.volumeColor
+    const brightnessAccent = follow ? palette.tertiary : osd.brightnessColor
+    const volumeContainer = follow ? palette.primaryContainer : hexToRgba(osd.volumeColor, 0.24)
+    const brightnessContainer = follow ? palette.tertiaryContainer : hexToRgba(osd.brightnessColor, 0.24)
+    const volumeOnContainer = follow ? palette.onPrimaryContainer : osd.volumeColor
+    const brightnessOnContainer = follow ? palette.onTertiaryContainer : osd.brightnessColor
+
+    return {
+      opacity: osd.enabled ? 1 : 0.42,
+      '--osd-width': `${metrics.width}px`,
+      '--osd-height': `${metrics.height}px`,
+      '--osd-radius': `${metrics.radius}px`,
+      '--osd-font-family': metrics.fontFamily,
+      '--osd-background': hexToRgba(background, osd.backgroundOpacity / 100),
+      '--osd-text': text,
+      '--osd-muted': muted,
+      '--osd-track': track,
+      '--osd-volume-accent': volumeAccent,
+      '--osd-volume-container': volumeContainer,
+      '--osd-volume-on-container': volumeOnContainer,
+      '--osd-brightness-accent': brightnessAccent,
+      '--osd-brightness-container': brightnessContainer,
+      '--osd-brightness-on-container': brightnessOnContainer,
+      '--osd-padding': `${metrics.padding}px`,
+      '--osd-icon-size': `${metrics.iconSize}px`,
+      '--osd-icon-gap': `${metrics.iconGap}px`,
+      '--osd-label-gap': `${metrics.labelGap}px`,
+      '--osd-label-size': `${metrics.labelSize}px`,
+      '--osd-number-size': `${metrics.numberSize}px`,
+      '--osd-row-top': `${metrics.rowTop}px`,
+      '--osd-row-height': `${metrics.rowHeight}px`,
+      '--osd-reading-width': `${metrics.readingWidth}px`,
+      '--osd-reading-top': `${metrics.readingTop}px`,
+      '--osd-reading-height': `${metrics.readingHeight}px`,
+      '--osd-reading-inset': `${metrics.readingInset}px`,
+      '--osd-circle-size': `${metrics.circleSize}px`,
+      '--osd-circle-top': `${metrics.circleTop}px`,
+      '--osd-track-height': `${metrics.trackHeight}px`,
+      '--osd-track-bottom': `${metrics.trackBottom}px`,
+      '--osd-track-left': `${metrics.trackLeft}px`,
+      '--osd-track-right': `${metrics.trackRight}px`,
+      '--osd-volume-offset-x': `${clampNumber(-84, 84, osd.volumeOffsetX / 12)}px`,
+      '--osd-volume-offset-y': `${clampNumber(-50, 50, osd.volumeOffsetY / 12)}px`,
+      '--osd-brightness-offset-x': `${clampNumber(-84, 84, osd.brightnessOffsetX / 12)}px`,
+      '--osd-brightness-offset-y': `${clampNumber(-50, 50, osd.brightnessOffsetY / 12)}px`
     }
   })
 
@@ -66,6 +153,18 @@ export function useUiSettingsDraft(editor) {
       }
 
       Object.assign(draft, nextDraft)
+    },
+    { deep: true, immediate: true }
+  )
+
+  // 全屏拖拽定位期间直接同步偏移到草稿，避免被“本地刚保存，忽略外部更新”的保护窗口吞掉。
+  watch(
+    () => editor.state.overlayPositioning,
+    positioning => {
+      if (!positioning?.target) {
+        return
+      }
+      applyOverlayPositionOffsets(draft, positioning.target, positioning.offsetX, positioning.offsetY)
     },
     { deep: true, immediate: true }
   )
@@ -156,6 +255,10 @@ function getExclusionSignature(applications) {
       disableEdgeActions: Boolean(application.disableEdgeActions)
     }))
   )
+}
+
+function clampNumber(min, max, value) {
+  return Math.max(min, Math.min(max, Number(value) || 0))
 }
 
 function hexToRgba(hex, alpha = 1) {

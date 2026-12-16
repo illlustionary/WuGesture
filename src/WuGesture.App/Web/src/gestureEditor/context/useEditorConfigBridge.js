@@ -1,7 +1,14 @@
 import { SCOPE_KINDS, WEBVIEW_MESSAGE_TYPES } from '@/constants/gestureEditorOptions'
 import { DEFAULT_UI_SETTINGS } from '@/constants/gestureEditorUiDefaults'
 import { PREVIEW_APPLICATIONS, PREVIEW_RULES } from '@/constants/gestureEditorBrowserPreviewData'
-import { normalizeActions, normalizeEdgeActions, normalizeUiSettings } from '@/utils/gestureEditorNormalizers'
+import {
+  applyOverlayPositionOffsets,
+  clampOverlayOffset,
+  normalizeOverlayPositionTarget,
+  normalizeActions,
+  normalizeEdgeActions,
+  normalizeUiSettings
+} from '@/utils/gestureEditorNormalizers'
 import { formatActionFailureMessage } from '@/utils/gestureEditorRuntimeMessages'
 import { toViewApplication } from '@/utils/gestureEditorViewModels'
 
@@ -87,6 +94,11 @@ export function useEditorConfigBridge({
       return
     }
 
+    if (message.type === WEBVIEW_MESSAGE_TYPES.overlayPositioning) {
+      applyOverlayPositioning(message)
+      return
+    }
+
     if (message.type === WEBVIEW_MESSAGE_TYPES.applicationSelected) {
       addSelectedApplication(message)
       return
@@ -160,6 +172,20 @@ export function useEditorConfigBridge({
   /**
    * 界面已经画好第一帧，通知宿主的启动动画可以收尾。
    */
+  function applyOverlayPositioning(message) {
+    const target = normalizeOverlayPositionTarget(message?.target)
+    const phase = String(message?.phase ?? '')
+    if (!target || !['started', 'moved', 'ended', 'canceled'].includes(phase)) {
+      return
+    }
+
+    const offsetX = clampOverlayOffset(message?.offsetX, target)
+    const offsetY = clampOverlayOffset(message?.offsetY, target)
+    // 实时把宿主拖拽回传的偏移写回配置状态，供设置页草稿与按钮状态使用；落盘由宿主在松手时完成。
+    applyOverlayPositionOffsets(state.uiSettings, target, offsetX, offsetY)
+    state.overlayPositioning = { target, phase, offsetX, offsetY }
+  }
+
   function notifyUiReady() {
     webView.postSilent({ type: WEBVIEW_MESSAGE_TYPES.uiReady })
   }

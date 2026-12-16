@@ -13,6 +13,7 @@ import {
 } from '@material/material-color-utilities'
 import { COLOR_ROLES, type ColorRole, type ColorScheme, type HexColor } from './tokens'
 import { DEFAULT_SEED_COLOR } from './palettes'
+import { deriveOverlayPalette, type OverlayPalette } from './overlayPalette'
 
 /**
  * MD3 配色引擎：以 seed + 调色板变体生成完整的角色色板。
@@ -243,6 +244,13 @@ export function deriveTitleBarColors(light: ColorScheme, dark: ColorScheme): Tit
     darkTitleBarColor: toHex(dark.surface),
     darkTitleBarTextColor: toHex(dark['on-surface'])
   }
+}
+
+/**
+ * 宿主自绘浮层读取的关键颜色角色（浅/深两套），与 `appearance.overlayPalette` 字段结构一致。
+ */
+export function deriveOverlayColors(light: ColorScheme, dark: ColorScheme): OverlayPalette {
+  return deriveOverlayPalette(light, dark)
 }
 
 function toHex(value: string): HexColor {

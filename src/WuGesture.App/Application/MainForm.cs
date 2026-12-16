@@ -1116,6 +1116,8 @@ public sealed partial class MainForm : Form
             [WebViewMessageTypes.ReloadRules] = _ => configurationCoordinator.Reload(),
             [WebViewMessageTypes.ResetRules] = _ => configurationCoordinator.Reset(),
             [WebViewMessageTypes.PreviewLevelOsd] = PreviewLevelOsd,
+            [WebViewMessageTypes.StartOverlayPositioning] = StartOverlayPositioning,
+            [WebViewMessageTypes.StopOverlayPositioning] = _ => StopOverlayPositioning(),
             [WebViewMessageTypes.UiReady] = HandleUiReady,
             [WebViewMessageTypes.CheckUpdate] = _ => updateCoordinator.CheckForUpdate(manual: true),
             [WebViewMessageTypes.StartUpdate] = _ => updateCoordinator.StartUpdate(),
@@ -1142,6 +1144,65 @@ public sealed partial class MainForm : Form
         {
             PostConfigResult(false, exception.Message);
         }
+    }
+
+    private void StartOverlayPositioning(string json)
+    {
+        try
+        {
+            var message = JsonSerializer.Deserialize<StartOverlayPositioningWebMessage>(json, WebMessageJson.Options);
+            if (!OverlayPositioningTargets.TryParse(message?.Target, out var target))
+            {
+                PostConfigResult(false, "无法识别要定位的浮层。");
+                return;
+            }
+
+            if (loadedConfig is null || !CanUseUi())
+            {
+                return;
+            }
+
+            var (offsetX, offsetY) = OverlayPositioningTargets.GetOffsets(loadedConfig.Config.UiSettings, target);
+            var form = EnsureMouseTrailForm();
+            if (!form.BeginOverlayPositioning(target, offsetX, offsetY, out var error))
+            {
+                PostConfigResult(false, $"无法开始浮层定位：{error}");
+            }
+        }
+        catch (Exception exception)
+        {
+            PostConfigResult(false, exception.Message);
+        }
+    }
+
+    private void StopOverlayPositioning()
+    {
+        mouseTrailForm?.CompleteOverlayPositioning();
+    }
+
+    private void OnOverlayPositioningChanged(object? sender, OverlayPositioningChangedEventArgs e)
+    {
+        var update = e.Update;
+        TryPostWebMessage(WebViewOutboundPayloadFactory.OverlayPositioning(
+            OverlayPositioningTargets.ToWire(update.Target),
+            OverlayPositioningPhases.ToWire(update.Phase),
+            update.OffsetX,
+            update.OffsetY));
+
+        if (update.Phase != OverlayPositioningPhase.Ended || loadedConfig is null)
+        {
+            return;
+        }
+
+        var uiSettings = loadedConfig.Config.UiSettings;
+        var (currentX, currentY) = OverlayPositioningTargets.GetOffsets(uiSettings, update.Target);
+        if (currentX == update.OffsetX && currentY == update.OffsetY)
+        {
+            return;
+        }
+
+        OverlayPositioningTargets.SetOffsets(uiSettings, update.Target, update.OffsetX, update.OffsetY);
+        configurationCoordinator.SaveCurrent();
     }
 
     private void StartHotkeyRecording(string json)
@@ -1282,9 +1343,11 @@ public sealed partial class MainForm : Form
         mouseTrailForm = new MouseTrailForm();
         mouseTrailForm.PresentationFailed += OnMouseTrailPresentationFailed;
         mouseTrailForm.ScreenGeometryChanged += OnMouseTrailScreenGeometryChanged;
+        mouseTrailForm.PositioningChanged += OnOverlayPositioningChanged;
         if (loadedConfig is not null)
         {
             mouseTrailForm.ApplySettings(loadedConfig.Config.UiSettings.MouseTrail);
+            mouseTrailForm.ApplyOverlayAppearance(loadedConfig.Config.UiSettings.Appearance);
             mouseTrailForm.ApplyHintSettings(loadedConfig.Config.UiSettings.GestureHint);
             mouseTrailForm.ApplyLevelOsdSettings(loadedConfig.Config.UiSettings.LevelOsd);
         }
@@ -1306,6 +1369,7 @@ public sealed partial class MainForm : Form
         {
             var trailForm = EnsureMouseTrailForm();
             trailForm.ApplySettings(uiSettings.MouseTrail);
+            trailForm.ApplyOverlayAppearance(uiSettings.Appearance);
             trailForm.ApplyHintSettings(uiSettings.GestureHint);
             trailForm.ApplyLevelOsdSettings(uiSettings.LevelOsd);
             if (hasEnabledOverlay)
@@ -1341,6 +1405,7 @@ public sealed partial class MainForm : Form
         {
             mouseTrailForm.PresentationFailed -= OnMouseTrailPresentationFailed;
             mouseTrailForm.ScreenGeometryChanged -= OnMouseTrailScreenGeometryChanged;
+            mouseTrailForm.PositioningChanged -= OnOverlayPositioningChanged;
             mouseTrailForm.Close();
             mouseTrailForm.Dispose();
         }
@@ -1398,6 +1463,11 @@ public sealed partial class MainForm : Form
                     }
 
                     AppLogger.Information("MainForm", "overlay-recreated", $"Recreating the transparent overlay. Reason: {reason}.");
+                    if (mouseTrailForm.IsOverlayPositioningActive)
+                    {
+                        mouseTrailForm.CancelOverlayPositioning();
+                    }
+
                     DisposeMouseTrailForm();
                     if (loadedConfig is not null && HasEnabledOverlay(loadedConfig.Config.UiSettings))
                     {
