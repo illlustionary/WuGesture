@@ -115,18 +115,20 @@ function handleKeydown(event: KeyboardEvent, index: number) {
   display: grid;
   gap: var(--md-sys-spacing-sm);
   padding: var(--md-sys-spacing-sm);
-  border: 2px solid transparent;
+  border: 0;
   border-radius: var(--md-sys-shape-corner-medium);
   background: var(--md-sys-color-surface-container);
   color: var(--md-sys-color-on-surface);
   text-align: left;
   cursor: pointer;
-  transition:
-    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+  transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
   &:hover {
     background: var(--md-sys-color-surface-container-high);
+  }
+
+  &:active {
+    background: var(--md-sys-color-surface-container-highest);
   }
 
   &:focus-visible {
@@ -134,9 +136,16 @@ function handleKeydown(event: KeyboardEvent, index: number) {
   }
 
   &.is-selected {
-    border-color: var(--md-sys-color-primary);
     background: var(--md-sys-color-secondary-container);
     color: var(--md-sys-color-on-secondary-container);
+  }
+
+  &.is-selected:hover {
+    background: color-mix(
+      in srgb,
+      var(--md-sys-color-on-secondary-container) 8%,
+      var(--md-sys-color-secondary-container)
+    );
   }
 }
 

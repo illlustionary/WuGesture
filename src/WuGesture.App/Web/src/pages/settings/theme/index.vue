@@ -399,7 +399,7 @@ watch(
 
         <SettingsSectionCard
           title="实时预览"
-          note="预览使用当前色板，与标题栏、侧栏、按钮和提示条的实际颜色一致。"
+          note="预览同时反映当前色板与界面风格：标题栏取实际标题栏配色，卡片圆角、底色、圆角磁贴行与按钮色块随界面风格变化。"
         >
           <ThemePreview
             :appearance="applied"

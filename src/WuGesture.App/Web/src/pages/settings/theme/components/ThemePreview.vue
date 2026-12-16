@@ -9,21 +9,26 @@ const props = defineProps<{
 
 const palette = computed(() => (props.isDark ? props.appearance.dark : props.appearance.light))
 
-const titleBarStyle = computed(() => ({
-  background: palette.value.surface,
-  color: palette.value['on-surface'],
-  borderColor: palette.value['outline-variant']
-}))
+/** 标题栏颜色取宿主实际使用的四个字段，根据当前明暗模式选择对应一套。 */
+const titleBarStyle = computed(() => {
+  const { titleBar } = props.appearance
+  return props.isDark
+    ? { background: titleBar.darkTitleBarColor, color: titleBar.darkTitleBarTextColor }
+    : { background: titleBar.lightTitleBarColor, color: titleBar.lightTitleBarTextColor }
+})
 
-const bodyStyle = computed(() => ({
-  background: palette.value.surface,
-  color: palette.value['on-surface'],
-  borderColor: palette.value['outline-variant']
-}))
-
-const cardStyle = computed(() => ({
-  background: palette.value['surface-container-low'],
-  borderColor: palette.value['outline-variant']
+/**
+ * 预览色全部来自当前拖动的色板（不依赖全局 --md-sys-color-*），
+ * 通过 CSS 变量交给 scoped 样式引用；Expressive 的底色/圆角差异在样式里按 data-ui-style 切换。
+ */
+const previewStyle = computed(() => ({
+  '--preview-tray': palette.value['surface-container'],
+  '--preview-surface': palette.value.surface,
+  '--preview-on-surface': palette.value['on-surface'],
+  '--preview-muted': palette.value['on-surface-variant'],
+  '--preview-card-default': palette.value['surface-container'],
+  '--preview-card-expressive': palette.value['surface-container-low'],
+  '--preview-row-expressive': palette.value['surface-container']
 }))
 
 const pills = computed(() => [
@@ -51,7 +56,10 @@ const swatches = computed(() => [
 </script>
 
 <template>
-  <div class="theme-preview">
+  <div
+    class="theme-preview"
+    :style="previewStyle"
+  >
     <div class="theme-preview__window">
       <div
         class="theme-preview__titlebar"
@@ -64,29 +72,12 @@ const swatches = computed(() => [
           />
           WuGesture
         </span>
-        <span
-          class="theme-preview__window-actions"
-          aria-hidden="true"
-        >
-          <span>—</span><span>▢</span><span>×</span>
-        </span>
       </div>
 
-      <div
-        class="theme-preview__body"
-        :style="bodyStyle"
-      >
-        <div
-          class="theme-preview__card"
-          :style="cardStyle"
-        >
+      <div class="theme-preview__body">
+        <div class="theme-preview__card">
           <span class="theme-preview__card-title">手势规则</span>
-          <span
-            class="theme-preview__muted"
-            :style="{ color: palette['on-surface-variant'] }"
-          >
-            全局作用域 · 4 条规则
-          </span>
+          <span class="theme-preview__muted">全局作用域 · 4 条规则</span>
           <div class="theme-preview__pills">
             <span
               v-for="pill in pills"
@@ -104,7 +95,6 @@ const swatches = computed(() => [
             v-for="swatch in swatches"
             :key="swatch.label"
             class="theme-preview__role"
-            :style="{ color: palette['on-surface-variant'] }"
           >
             <span
               class="theme-preview__role-dot"
@@ -123,24 +113,22 @@ const swatches = computed(() => [
   display: grid;
   padding: var(--md-sys-spacing-sm);
   border-radius: var(--md-sys-shape-corner-large);
-  background: var(--md-sys-color-surface-container);
+  background: var(--preview-tray);
 }
 
 .theme-preview__window {
   overflow: hidden;
-  border: 1px solid;
   border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--preview-surface);
 }
 
 .theme-preview__titlebar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--md-sys-spacing-md);
   height: 40px;
   padding: 0 var(--md-sys-spacing-md);
-  border-bottom: 1px solid;
   font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line-height);
   font-weight: 500;
 }
 
@@ -156,26 +144,21 @@ const swatches = computed(() => [
   border-radius: var(--md-sys-shape-corner-full);
 }
 
-.theme-preview__window-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--md-sys-spacing-lg);
-  opacity: 0.72;
-}
-
 .theme-preview__body {
   display: grid;
   gap: var(--md-sys-spacing-lg);
   padding: var(--md-sys-spacing-lg);
-  border-top: 0;
+  background: var(--preview-surface);
+  color: var(--preview-on-surface);
 }
 
+/* 默认风格：16px 圆角、surface-container 底、无描边的 Filled Card，与 .section-card 一致。 */
 .theme-preview__card {
   display: grid;
   gap: var(--md-sys-spacing-xs);
   padding: var(--md-sys-spacing-lg);
-  border: 1px solid;
-  border-radius: var(--md-sys-shape-corner-medium);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--preview-card-default);
 }
 
 .theme-preview__card-title {
@@ -185,10 +168,12 @@ const swatches = computed(() => [
 }
 
 .theme-preview__muted {
+  color: var(--preview-muted);
   font-size: var(--md-sys-typescale-body-small-size);
   line-height: var(--md-sys-typescale-body-small-line-height);
 }
 
+/* 默认风格是卡片内的连续轻量行：无底色、无独立圆角。 */
 .theme-preview__pills {
   display: flex;
   flex-wrap: wrap;
@@ -197,10 +182,10 @@ const swatches = computed(() => [
 }
 
 .theme-preview__pill {
-  padding: 0 var(--md-sys-spacing-md);
-  min-height: 32px;
   display: inline-flex;
   align-items: center;
+  min-height: 32px;
+  padding: 0 var(--md-sys-spacing-md);
   border-radius: var(--md-sys-shape-corner-full);
   font-size: var(--md-sys-typescale-label-large-size);
   line-height: var(--md-sys-typescale-label-large-line-height);
@@ -211,6 +196,7 @@ const swatches = computed(() => [
   display: flex;
   flex-wrap: wrap;
   gap: var(--md-sys-spacing-md);
+  color: var(--preview-muted);
 }
 
 .theme-preview__role {
@@ -226,6 +212,23 @@ const swatches = computed(() => [
   width: 14px;
   height: 14px;
   border-radius: var(--md-sys-shape-corner-full);
-  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+/* Expressive 胶囊：24px 圆角低色阶卡片 + surface-container 圆角磁贴行，只作用于预览内部。
+   选择器整体包在 :global 内，类名仅本组件使用，既不依赖也不改写 scoped hash。 */
+:global(:root[data-ui-style='expressive'] .theme-preview__window) {
+  border-radius: var(--md-sys-shape-corner-large);
+}
+
+:global(:root[data-ui-style='expressive'] .theme-preview__card) {
+  border-radius: var(--wg-expressive-radius-card, 24px);
+  background: var(--preview-card-expressive);
+}
+
+:global(:root[data-ui-style='expressive'] .theme-preview__pills) {
+  gap: var(--md-sys-spacing-sm);
+  padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-md);
+  border-radius: var(--wg-expressive-radius-tile, var(--md-sys-shape-corner-large));
+  background: var(--preview-row-expressive);
 }
 </style>

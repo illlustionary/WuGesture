@@ -59,16 +59,15 @@ const emit = defineEmits<{
   height: var(--md-sys-size-chip);
   padding: 0 var(--md-sys-spacing-md);
   overflow: hidden;
-  border: 1px solid var(--md-sys-color-outline);
+  border: 0;
   border-radius: var(--md-sys-shape-corner-small);
-  background: transparent;
+  background: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface-variant);
   font-size: var(--md-sys-typescale-label-medium-size);
   line-height: var(--md-sys-typescale-label-medium-line-height);
   font-weight: var(--md-sys-typescale-label-medium-weight);
 
   &.is-selected {
-    border-color: transparent;
     background: var(--md-sys-color-secondary-container);
     color: var(--md-sys-color-on-secondary-container);
   }

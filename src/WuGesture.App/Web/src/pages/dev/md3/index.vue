@@ -199,7 +199,7 @@ function resetChips() {
       <div class="md3-preview__row">
         <AppButton variant="filled">确定</AppButton>
         <AppButton variant="tonal">次要操作</AppButton>
-        <AppButton variant="outlined">描边按钮</AppButton>
+        <AppButton variant="outlined">次要按钮</AppButton>
         <AppButton variant="text">文字按钮</AppButton>
         <AppButton variant="danger">删除</AppButton>
         <AppButton

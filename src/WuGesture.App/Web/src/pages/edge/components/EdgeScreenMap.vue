@@ -363,19 +363,17 @@ function openHotspot(hotspot: EdgeScreenHotspot) {
   justify-content: center;
   gap: 4px;
   padding: 0;
-  border: 1px solid var(--md-sys-color-outline-variant);
+  border: 0;
   background: var(--md-sys-color-surface-container-highest);
   color: var(--md-sys-color-on-surface-variant);
   font-family: inherit;
   cursor: pointer;
   transition:
     background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
     color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
     box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
   &:hover {
-    border-color: var(--md-sys-color-outline);
     background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, var(--md-sys-color-surface-container-highest));
   }
 
@@ -385,10 +383,13 @@ function openHotspot(hotspot: EdgeScreenHotspot) {
   }
 
   &.is-enabled {
-    border-color: var(--md-sys-color-primary);
     background: var(--md-sys-color-primary-container);
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--md-sys-color-primary) 14%, transparent);
     color: var(--md-sys-color-on-primary-container);
+  }
+
+  &.is-enabled:hover {
+    background: color-mix(in srgb, var(--md-sys-color-on-primary-container) 8%, var(--md-sys-color-primary-container));
   }
 
   &--corner {

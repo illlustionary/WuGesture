@@ -264,16 +264,19 @@ const appRenameDraftModel = computed({
   width: 100%;
   padding: var(--md-sys-spacing-lg);
   text-align: left;
-  border: 1px solid var(--md-sys-color-outline-variant);
+  border: 0;
   border-radius: var(--md-sys-shape-corner-large);
-  background: var(--md-sys-color-surface-container);
-  transition:
-    background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
   &:hover {
-    border-color: var(--md-sys-color-outline);
-    background: var(--md-sys-color-surface-container-high);
+    background: var(--wg-control-hover-surface);
+  }
+
+  &:active {
+    /* MD3 pressed 10%：状态令牌是数字，无法直接用于 color-mix 百分比，这里写入等值淡色。 */
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
   }
 
   &:focus-visible {

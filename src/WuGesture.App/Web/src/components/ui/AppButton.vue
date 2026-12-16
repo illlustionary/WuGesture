@@ -47,7 +47,7 @@ withDefaults(
   min-width: var(--wg-button-min-width);
   padding: 0 var(--wg-button-padding-inline-md);
   overflow: hidden;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--md-sys-shape-corner-full);
   background: transparent;
   color: var(--md-sys-color-primary);
@@ -70,6 +70,10 @@ withDefaults(
   &:disabled {
     cursor: not-allowed;
     opacity: var(--md-sys-state-disabled-content-opacity);
+
+    &::after {
+      opacity: 0;
+    }
   }
 }
 
@@ -95,8 +99,8 @@ withDefaults(
   color: var(--md-sys-color-on-secondary-container);
 }
 
+/* 保留 outlined 变体名兼容调用方；按钮统一去描边，仅保留主色文字与 hover 状态层淡色。 */
 .app-button--outlined {
-  border-color: var(--md-sys-color-outline);
   color: var(--md-sys-color-primary);
 }
 

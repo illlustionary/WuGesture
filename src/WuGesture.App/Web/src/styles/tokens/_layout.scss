@@ -103,12 +103,12 @@
   --wg-sidebar-help-font-weight: 600;
   --wg-sidebar-help-line-height: 1;
 
-  /* 边缘操作卡片与区块 */
+  /* 边缘操作卡片与区块：可点击磁贴（role="button"）去描边，hover / 按下走组件自带的 state-layer 淡色 */
   --wg-edge-card-gap: var(--md-sys-spacing-md);
   --wg-edge-card-padding: var(--md-sys-spacing-md);
-  --wg-edge-card-border-width: 1px;
-  --wg-edge-card-border-color: var(--md-sys-color-outline-variant);
-  --wg-edge-card-hover-border-color: var(--md-sys-color-outline);
+  --wg-edge-card-border-width: 0px;
+  --wg-edge-card-border-color: transparent;
+  --wg-edge-card-hover-border-color: transparent;
   --wg-edge-card-radius: var(--md-sys-shape-corner-medium);
   --wg-edge-card-surface: var(--md-sys-color-surface-container);
   --wg-edge-card-overlay-color: var(--md-sys-color-on-surface);

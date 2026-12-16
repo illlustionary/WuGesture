@@ -190,12 +190,13 @@ const webDavTestState = computed(() => {
   }
 }
 
+/* 按钮已统一去描边，测试结果改用文字色表达；hover 状态层自动跟随 currentColor 显示同色淡底。 */
 .webdav-test-button.webdav-test-button--success {
-  border-color: var(--md-sys-color-success);
+  color: var(--md-sys-color-success);
 }
 
 .webdav-test-button.webdav-test-button--error {
-  border-color: var(--md-sys-color-error);
+  color: var(--md-sys-color-error);
 }
 
 .webdav-insecure {
