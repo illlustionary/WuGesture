@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import type { SelectOption, SelectOptionValue } from '@/types/ui'
+import { consumeEscapeForOpenSelect } from './customSelectKeyboard'
 
 const props = withDefaults(
   defineProps<{
@@ -151,8 +152,9 @@ function handleKeydown(event: KeyboardEvent) {
 
     selectOption(props.options[activeIndex.value])
   } else if (event.key === 'Escape') {
-    event.preventDefault()
-    close()
+    if (consumeEscapeForOpenSelect(event, open.value)) {
+      close()
+    }
   } else if (event.key === 'Tab') {
     close()
   }
