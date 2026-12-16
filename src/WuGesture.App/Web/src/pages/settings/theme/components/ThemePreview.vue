@@ -28,7 +28,9 @@ const previewStyle = computed(() => ({
   '--preview-muted': palette.value['on-surface-variant'],
   '--preview-card-default': palette.value['surface-container'],
   '--preview-card-expressive': palette.value['surface-container-low'],
-  '--preview-row-expressive': palette.value['surface-container']
+  '--preview-row-expressive': palette.value['surface-container'],
+  '--preview-card-fluent': palette.value['surface-container-lowest'],
+  '--preview-row-fluent': palette.value['surface-container']
 }))
 
 const pills = computed(() => [
@@ -230,5 +232,27 @@ const swatches = computed(() => [
   padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-md);
   border-radius: var(--wg-expressive-radius-tile, var(--md-sys-shape-corner-large));
   background: var(--preview-row-expressive);
+}
+
+/* Fluent 轻量：8px 圆角最浅容器卡 + 4px 圆角轻量按钮行，只作用于预览内部。 */
+:global(:root[data-ui-style='fluent'] .theme-preview__window) {
+  border-radius: 8px;
+}
+
+:global(:root[data-ui-style='fluent'] .theme-preview__card) {
+  border-radius: 8px;
+  background: var(--preview-card-fluent);
+}
+
+:global(:root[data-ui-style='fluent'] .theme-preview__pills) {
+  gap: var(--md-sys-spacing-xs);
+  padding: var(--md-sys-spacing-xs) 0 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: 0;
+  background: transparent;
+}
+
+:global(:root[data-ui-style='fluent'] .theme-preview__pill) {
+  border-radius: 4px;
 }
 </style>

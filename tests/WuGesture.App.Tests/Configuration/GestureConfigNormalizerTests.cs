@@ -195,6 +195,22 @@ public sealed class GestureConfigNormalizerTests
     }
 
     [Theory]
+    [InlineData("fluent")]
+    [InlineData(" FLUENT ")]
+    public void Normalize_AcceptsFluentOverlayAppearanceTheme(string theme)
+    {
+        var config = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui =>
+            {
+                ui.GestureHint.AppearanceTheme = theme;
+                ui.LevelOsd.AppearanceTheme = theme;
+            }));
+
+        Assert.Equal(GestureConfigContract.OverlayAppearanceThemes.Fluent, config.UiSettings.GestureHint.AppearanceTheme);
+        Assert.Equal(GestureConfigContract.OverlayAppearanceThemes.Fluent, config.UiSettings.LevelOsd.AppearanceTheme);
+    }
+
+    [Theory]
     [InlineData(0, 4)]
     [InlineData(20, 20)]
     [InlineData(200, 80)]

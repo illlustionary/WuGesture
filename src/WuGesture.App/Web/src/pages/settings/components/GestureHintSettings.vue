@@ -30,6 +30,16 @@ const style = computed(() =>
 )
 const followsTheme = computed(() => isFollowOverlayTheme(props.draft.gestureHint.appearanceTheme))
 const preset = computed(() => getGestureHintPreset(style.value))
+const usesPaletteColors = computed(() => followsTheme.value || style.value === 'fluent')
+const styleLabel = computed(() =>
+  style.value === 'classic'
+    ? 'MD3 经典轻量卡'
+    : style.value === 'expressive'
+      ? 'Expressive 圆角卡'
+      : style.value === 'fluent'
+        ? 'Fluent 轻量卡片'
+        : '极简胶囊'
+)
 
 function commit() {
   emit('queue-persist')
@@ -79,16 +89,22 @@ function commit() {
             >↗</span
           >
         </template>
+        <template v-else-if="style === 'fluent'">
+          <strong class="gesture-hint-preview__title">触发的规则</strong>
+          <span
+            v-if="draft.gestureHint.showGesturePath"
+            class="gesture-hint-preview__path"
+            >↗</span
+          >
+        </template>
         <template v-else>
           <strong class="gesture-hint-preview__title">触发的规则</strong>
         </template>
       </div>
       <p class="gesture-hint-preview__tip">
-        当前造型：{{
-          style === 'classic' ? 'MD3 经典轻量卡' : style === 'expressive' ? 'Expressive 圆角卡' : '极简胶囊'
-        }}；{{
+        当前造型：{{ styleLabel }}；{{
           draft.gestureHint.showGesturePath
-            ? '开启「显示手势路径」后，经典造型在标题右侧显示手势方向，Expressive 造型显示路径徽章；极简胶囊仅显示标题。'
+            ? '开启「显示手势路径」后，经典与 Fluent 造型在标题右侧以小字显示手势方向，Expressive 造型显示路径徽章；极简胶囊仅显示标题。'
             : '已关闭「显示手势路径」，只显示动作名称；极简胶囊仅显示标题。'
         }}方向由实际手势提供。
       </p>
@@ -108,9 +124,9 @@ function commit() {
       </SettingsField>
 
       <SettingsField
-        v-if="followsTheme"
+        v-if="usesPaletteColors"
         label="颜色"
-        note="跟随界面主题色板（自动）"
+        :note="followsTheme ? '跟随界面主题色板（自动）' : 'Fluent 造型自动取用界面色板'"
       >
         <span class="settings-inline-note">
           颜色随当前界面配色与浅/深色自动切换；选择其它外观主题后可自定义颜色。
@@ -310,6 +326,13 @@ function commit() {
 .gesture-hint-preview__bubble--minimal {
   gap: 8px;
   padding: 0 16px;
+}
+
+/* Fluent 轻量：8px 小圆角、紧凑单行、次级色小字路径，无徽章 */
+.gesture-hint-preview__bubble--fluent {
+  gap: 8px;
+  padding: 0 16px;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--md-sys-color-shadow) 10%, transparent);
 }
 
 .gesture-hint-preview__title {

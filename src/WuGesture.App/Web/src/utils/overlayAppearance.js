@@ -1,9 +1,9 @@
 /**
  * 外部浮层（音量/亮度 OSD、手势提示）的外观主题与预设尺寸。
  *
- * 浮层默认跟随界面风格：界面风格 `default` → MD3 经典（classic），`expressive` → Expressive 胶囊；
- * 用户也可以在每个浮层的设置里手动覆盖为 classic / expressive / minimal（极简胶囊）。
- * 这里只放纯函数，供设置页选型、预览样式与测试共用；宿主 C# 侧有同一套规则。
+ * 浮层默认跟随界面风格：界面风格 `default` → MD3 经典（classic），`expressive` → Expressive 胶囊，
+ * `fluent` → Fluent 轻量；用户也可以在每个浮层的设置里手动覆盖为 classic / expressive / fluent /
+ * minimal（极简胶囊）。这里只放纯函数，供设置页选型、预览样式与测试共用；宿主 C# 侧有同一套规则。
  */
 
 import { OVERLAY_APPEARANCE_THEME_VALUES } from '@/constants/gestureEditorOptions'
@@ -14,25 +14,29 @@ export const OVERLAY_APPEARANCE_THEMES = [
   { value: 'follow', label: '跟随界面风格' },
   { value: 'classic', label: 'MD3 经典' },
   { value: 'expressive', label: 'Expressive 胶囊' },
+  { value: 'fluent', label: 'Fluent 轻量' },
   { value: 'minimal', label: '极简胶囊' }
 ]
 
 export const OVERLAY_CARD_STYLES = {
   classic: 'classic',
   expressive: 'expressive',
+  fluent: 'fluent',
   minimal: 'minimal'
 }
 
-/** OSD 三种造型的预设尺寸（DIP）与圆角；极简胶囊圆角取高度一半。 */
+/** OSD 四种造型的预设尺寸（DIP）与圆角；极简胶囊圆角取高度一半。 */
 export const LEVEL_OSD_PRESETS = {
   classic: { width: 260, height: 120, cornerRadius: 20 },
   expressive: { width: 240, height: 220, cornerRadius: 32 },
+  fluent: { width: 300, height: 56, cornerRadius: 8 },
   minimal: { width: 300, height: 64, cornerRadius: 32 }
 }
 
 export const GESTURE_HINT_PRESETS = {
   classic: { height: 64, cornerRadius: 16 },
   expressive: { height: 88, cornerRadius: 32 },
+  fluent: { height: 48, cornerRadius: 8 },
   minimal: { height: 56, cornerRadius: 28 }
 }
 
@@ -48,11 +52,18 @@ export function isFollowOverlayTheme(value) {
 }
 
 export function mapUiStyleToOverlayStyle(uiStyle) {
-  return String(uiStyle ?? '')
+  const normalized = String(uiStyle ?? '')
     .trim()
-    .toLowerCase() === 'expressive'
-    ? OVERLAY_CARD_STYLES.expressive
-    : OVERLAY_CARD_STYLES.classic
+    .toLowerCase()
+  if (normalized === 'expressive') {
+    return OVERLAY_CARD_STYLES.expressive
+  }
+
+  if (normalized === 'fluent') {
+    return OVERLAY_CARD_STYLES.fluent
+  }
+
+  return OVERLAY_CARD_STYLES.classic
 }
 
 /** 把外观主题解析成实际渲染造型：`follow` 使用界面风格映射，其余值直接生效。 */
@@ -97,7 +108,9 @@ function roundPx(value) {
  */
 export function computeLevelOsdPreviewMetrics(style, width, height, cornerRadius = 0) {
   const resolvedStyle =
-    style === OVERLAY_CARD_STYLES.expressive || style === OVERLAY_CARD_STYLES.minimal
+    style === OVERLAY_CARD_STYLES.expressive ||
+    style === OVERLAY_CARD_STYLES.fluent ||
+    style === OVERLAY_CARD_STYLES.minimal
       ? style
       : OVERLAY_CARD_STYLES.classic
   const preset = getLevelOsdPreset(resolvedStyle)
@@ -162,6 +175,23 @@ export function computeLevelOsdPreviewMetrics(style, width, height, cornerRadius
       numberSize: dip(48),
       trackHeight: dip(12),
       trackBottom: dip(24)
+    }
+  }
+
+  if (resolvedStyle === OVERLAY_CARD_STYLES.fluent) {
+    const padding = 16
+    const icon = 24
+    const readingWidth = 60
+    return {
+      ...base,
+      padding: dip(padding),
+      iconSize: dip(icon),
+      iconGap: dip(12),
+      labelGap: dip(6),
+      labelSize: dip(12),
+      readingWidth: dip(readingWidth),
+      numberSize: dip(18),
+      trackHeight: dip(3)
     }
   }
 

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   computeLevelOsdPreviewMetrics,
+  GESTURE_HINT_PRESETS,
   getGestureHintPreset,
   getLevelOsdPreset,
+  LEVEL_OSD_PRESETS,
+  mapUiStyleToOverlayStyle,
   resolveOverlayCardStyle
 } from './overlayAppearance'
 
@@ -14,9 +17,20 @@ describe('浮层外观预设', () => {
   it('follow 按界面风格映射造型，未知值回退经典预设', () => {
     expect(resolveOverlayCardStyle('follow', 'default')).toBe('classic')
     expect(resolveOverlayCardStyle('follow', 'expressive')).toBe('expressive')
+    expect(resolveOverlayCardStyle('follow', 'fluent')).toBe('fluent')
+    expect(resolveOverlayCardStyle('fluent', 'expressive')).toBe('fluent')
     expect(resolveOverlayCardStyle('minimal', 'expressive')).toBe('minimal')
+    expect(mapUiStyleToOverlayStyle('fluent')).toBe('fluent')
+    expect(mapUiStyleToOverlayStyle(' FLUENT ')).toBe('fluent')
     expect(getGestureHintPreset('unknown')).toEqual(getGestureHintPreset('classic'))
     expect(getLevelOsdPreset('unknown')).toEqual(getLevelOsdPreset('classic'))
+  })
+
+  it('Fluent 预设与宿主 OverlayMetrics 数值一致', () => {
+    expect(LEVEL_OSD_PRESETS.fluent).toEqual({ width: 300, height: 56, cornerRadius: 8 })
+    expect(GESTURE_HINT_PRESETS.fluent).toEqual({ height: 48, cornerRadius: 8 })
+    expect(getLevelOsdPreset('fluent')).toEqual({ width: 300, height: 56, cornerRadius: 8 })
+    expect(getGestureHintPreset('fluent')).toEqual({ height: 48, cornerRadius: 8 })
   })
 })
 
@@ -62,6 +76,24 @@ describe('音量/亮度 OSD 预览尺寸换算', () => {
     expectPx(metrics.trackBottom, 24 * scale)
   })
 
+  it('Fluent 轻量横排：紧凑尺寸、细进度条与 8px 圆角按同一单位缩放', () => {
+    const scale = 250 / 300
+    const metrics = computeLevelOsdPreviewMetrics('fluent', 300, 56)
+
+    expect(metrics.scale).toBeCloseTo(scale, 4)
+    expectPx(metrics.width, 250)
+    expectPx(metrics.height, 56 * scale)
+    expectPx(metrics.radius, 8 * scale)
+    expectPx(metrics.padding, 16 * scale)
+    expectPx(metrics.iconSize, 24 * scale)
+    expectPx(metrics.iconGap, 12 * scale)
+    expectPx(metrics.labelGap, 6 * scale)
+    expectPx(metrics.labelSize, 12 * scale)
+    expectPx(metrics.readingWidth, 60 * scale)
+    expectPx(metrics.numberSize, 18 * scale)
+    expectPx(metrics.trackHeight, 3 * scale)
+  })
+
   it('极简胶囊的进度条夹在图标右侧与读数左侧之间', () => {
     const scale = 250 / 300
     const metrics = computeLevelOsdPreviewMetrics('minimal', 300, 64)
@@ -98,8 +130,8 @@ describe('音量/亮度 OSD 预览尺寸换算', () => {
     expectPx(computeLevelOsdPreviewMetrics('minimal', 300, 64).radius, 32 * (250 / 300))
   })
 
-  it('三种造型使用统一的字族', () => {
-    for (const style of ['classic', 'expressive', 'minimal']) {
+  it('四种造型使用统一的字族', () => {
+    for (const style of ['classic', 'expressive', 'fluent', 'minimal']) {
       expect(computeLevelOsdPreviewMetrics(style, 300, 200).fontFamily).toBe(
         '"Segoe UI", "Microsoft YaHei", sans-serif'
       )

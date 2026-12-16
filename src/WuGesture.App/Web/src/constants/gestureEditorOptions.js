@@ -118,7 +118,7 @@ export const UPDATE_SOURCES = {
   github: 'github'
 }
 
-export const OVERLAY_APPEARANCE_THEME_VALUES = ['follow', 'classic', 'expressive', 'minimal']
+export const OVERLAY_APPEARANCE_THEME_VALUES = ['follow', 'classic', 'expressive', 'fluent', 'minimal']
 
 export const WEBVIEW_MESSAGE_TYPES = {
   getStatus: 'get-status',

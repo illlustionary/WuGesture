@@ -168,6 +168,9 @@ internal sealed class GestureHintRenderer : IDisposable
                 case OverlayCardStyle.Expressive:
                     DrawExpressive(surfaceGraphics, bounds, text, path);
                     break;
+                case OverlayCardStyle.Fluent:
+                    DrawFluent(surfaceGraphics, bounds, text, path);
+                    break;
                 case OverlayCardStyle.Minimal:
                     DrawMinimal(surfaceGraphics, bounds, text);
                     break;
@@ -223,9 +226,12 @@ internal sealed class GestureHintRenderer : IDisposable
         using var arrowFont = CreateFont("Segoe UI Symbol", Math.Max(9f, 13f * unit), FontStyle.Bold);
 
         var contentWidth = MeasureContentWidth(graphics, style, unit, titleFont, smallFont, arrowFont, text, path);
-        var minWidth = style == OverlayCardStyle.Expressive
-            ? (int)Math.Round(160 * dpiScale)
-            : (int)Math.Round(MinimumWidth * dpiScale);
+        var minWidth = style switch
+        {
+            OverlayCardStyle.Expressive => (int)Math.Round(160 * dpiScale),
+            OverlayCardStyle.Fluent => (int)Math.Round(140 * dpiScale),
+            _ => (int)Math.Round(MinimumWidth * dpiScale)
+        };
         var maxWidth = Math.Max(minWidth, area.Width - (int)Math.Round(24 * dpiScale));
         var width = settings.AutoWidth
             ? Math.Min(maxWidth, Math.Max(minWidth, (int)Math.Ceiling(contentWidth)))
@@ -295,6 +301,10 @@ internal sealed class GestureHintRenderer : IDisposable
                 (38f * unit) +
                 titleWidth +
                 (hasPath ? (8f * unit) + MeasureBadgeWidth(graphics, unit, arrowFont, path) : 0f),
+            OverlayCardStyle.Fluent =>
+                (32f * unit) +
+                titleWidth +
+                (hasPath ? (8f * unit) + graphics.MeasureString(path, smallFont).Width + 4f : 0f),
             OverlayCardStyle.Minimal =>
                 (32f * unit) + titleWidth,
             _ =>
@@ -409,6 +419,56 @@ internal sealed class GestureHintRenderer : IDisposable
             FormatFlags = StringFormatFlags.NoWrap | StringFormatFlags.NoClip
         };
         graphics.DrawString(path, arrowFont, badgeTextBrush, badge, badgeFormat);
+    }
+
+    /// <summary>
+    /// Fluent 轻量卡片：8px 圆角、单行标题；开启「显示手势路径」时在标题右侧以次级色小字附上路径，
+    /// 关闭时只显示标题；不画徽章与装饰图标。
+    /// </summary>
+    private void DrawFluent(Graphics graphics, Rectangle bounds, string text, string path)
+    {
+        var unit = GetUnit(bounds.Height, OverlayCardStyle.Fluent);
+        using var titleFont = CreateFont(settings.FontFamily, Math.Max(10f, settings.FontSize * unit), FontStyle.Regular);
+        using var smallFont = CreateFont(settings.FontFamily, Math.Max(8f, settings.FontSize * 0.68f * unit), FontStyle.Regular);
+        var paddingX = 16f * unit;
+        var titleWidth = graphics.MeasureString(text, titleFont).Width + 4f;
+        var hasPath = !string.IsNullOrEmpty(path);
+        var pathWidth = hasPath ? graphics.MeasureString(path, smallFont).Width + 4f : 0f;
+        var gap = hasPath ? 8f * unit : 0f;
+        var total = titleWidth + gap + pathWidth;
+        var startX = bounds.Left + Math.Max(paddingX, (bounds.Width - total) / 2f);
+        var availableTitle = Math.Max(1f, bounds.Right - paddingX - startX - gap - pathWidth);
+        using var titleBrush = new SolidBrush(colors.OnSurface);
+        textFormat.Alignment = StringAlignment.Near;
+        textFormat.Trimming = StringTrimming.EllipsisCharacter;
+        graphics.DrawString(
+            text,
+            titleFont,
+            titleBrush,
+            new RectangleF(startX, bounds.Top, Math.Min(titleWidth, availableTitle), bounds.Height),
+            textFormat);
+
+        if (!hasPath)
+        {
+            return;
+        }
+
+        using var pathBrush = new SolidBrush(colors.OnSurfaceVariant);
+        var pathLeft = startX + Math.Min(titleWidth, availableTitle) + gap;
+        if (pathLeft + pathWidth > bounds.Right - paddingX)
+        {
+            pathLeft = bounds.Right - paddingX - pathWidth;
+        }
+
+        if (pathLeft >= startX && pathLeft + pathWidth <= bounds.Right)
+        {
+            graphics.DrawString(
+                path,
+                smallFont,
+                pathBrush,
+                new RectangleF(pathLeft, bounds.Top, pathWidth, bounds.Height),
+                textFormat);
+        }
     }
 
     private void DrawMinimal(Graphics graphics, Rectangle bounds, string text)

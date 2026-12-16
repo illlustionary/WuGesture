@@ -35,7 +35,7 @@ export interface UiStyleDefinition {
   readonly stylesheet: string
 }
 
-/** 已实现的界面风格注册表：基线 `default` 与圆润卡片/胶囊节奏的 `expressive`。 */
+/** 已实现的界面风格注册表：基线 `default`、圆润卡片/胶囊节奏的 `expressive` 与 Windows 11 原生感的 `fluent`。 */
 export const UI_STYLES: readonly UiStyleDefinition[] = Object.freeze([
   Object.freeze({
     id: DEFAULT_UI_STYLE,
@@ -49,6 +49,13 @@ export const UI_STYLES: readonly UiStyleDefinition[] = Object.freeze([
     label: 'Expressive 胶囊',
     description: '圆润卡片与胶囊节奏：去描边的 24px 区块卡、16px 行磁贴、彩色手势徽章，危险操作后置显示。',
     stylesheet: '_expressive.scss'
+  }),
+  Object.freeze({
+    id: 'fluent',
+    label: 'Fluent 轻量',
+    description:
+      'Windows 11 原生感：偏冷中性表面、4–8px 小圆角、SettingsCard 式发丝分隔列表与 Segoe UI Variable 字体栈。',
+    stylesheet: '_fluent.scss'
   })
 ])
 

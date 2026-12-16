@@ -28,6 +28,16 @@ const style = computed(() =>
 )
 const followsTheme = computed(() => isFollowOverlayTheme(props.draft.levelOsd.appearanceTheme))
 const preset = computed(() => getLevelOsdPreset(style.value))
+const usesPaletteColors = computed(() => followsTheme.value || style.value === 'fluent')
+const styleLabel = computed(() =>
+  style.value === 'classic'
+    ? 'MD3 经典横向卡'
+    : style.value === 'expressive'
+      ? 'Expressive 圆润卡'
+      : style.value === 'fluent'
+        ? 'Fluent 轻量横排卡'
+        : '极简胶囊'
+)
 
 const previewItems = computed(() => {
   const base = props.previewStyle
@@ -185,6 +195,54 @@ function commit() {
               </div>
             </template>
 
+            <template v-else-if="style === 'fluent'">
+              <span class="osd-icon">
+                <svg
+                  v-if="item.kind === 'volume'"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M4 9h4l5-4v14l-5-4H4z"
+                    fill="currentColor"
+                  />
+                  <path
+                    d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+                <svg
+                  v-else
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="4"
+                    fill="currentColor"
+                  />
+                  <path
+                    d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
+              <div class="osd-fluent__middle">
+                <span class="osd-label">{{ item.label }}</span>
+                <div class="osd-track">
+                  <span :style="{ width: `${item.value}%` }" />
+                </div>
+              </div>
+              <strong class="osd-number">{{ item.value }}%</strong>
+            </template>
+
             <template v-else>
               <span class="osd-icon">
                 <svg
@@ -226,11 +284,7 @@ function commit() {
           <span class="level-osd-preview__caption">{{ item.label }}</span>
         </div>
       </div>
-      <p class="level-osd-preview__tip">
-        当前造型：{{
-          style === 'classic' ? 'MD3 经典横向卡' : style === 'expressive' ? 'Expressive 圆润卡' : '极简胶囊'
-        }}； 左右位置与偏移按预览比例示意。
-      </p>
+      <p class="level-osd-preview__tip">当前造型：{{ styleLabel }}； 左右位置与偏移按预览比例示意。</p>
     </div>
 
     <SettingsFormGrid>
@@ -247,9 +301,9 @@ function commit() {
       </SettingsField>
 
       <SettingsField
-        v-if="followsTheme"
+        v-if="usesPaletteColors"
         label="颜色"
-        note="跟随界面主题色板（自动）"
+        :note="followsTheme ? '跟随界面主题色板（自动）' : 'Fluent 造型自动取用界面色板'"
       >
         <span class="settings-inline-note">
           颜色随当前界面配色与浅/深色自动切换；选择其它外观主题后可自定义颜色。
@@ -676,6 +730,35 @@ function commit() {
   justify-content: flex-end;
   width: var(--osd-reading-width);
   height: 100%;
+  text-align: right;
+}
+
+/* Fluent 轻量：紧凑横排、8px 小圆角、低对比表面弱化阴影、2–3px 细强调色进度条 */
+.osd-card--fluent {
+  display: flex;
+  align-items: center;
+  gap: var(--osd-icon-gap);
+  padding: 0 var(--osd-padding);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--md-sys-color-shadow) 10%, transparent);
+}
+
+.osd-card--fluent .osd-icon {
+  color: var(--osd-accent);
+}
+
+.osd-fluent__middle {
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--osd-label-gap);
+  min-width: 0;
+}
+
+.osd-fluent__middle .osd-label {
+  font-weight: 600;
+}
+
+.osd-card--fluent .osd-number {
+  flex: 0 0 var(--osd-reading-width);
   text-align: right;
 }
 

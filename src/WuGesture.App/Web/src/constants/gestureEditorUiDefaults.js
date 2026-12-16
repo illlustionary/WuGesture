@@ -20,7 +20,7 @@ export const DEFAULT_UI_SETTINGS = {
     colorSource: 'preset',
     seedColor: '#529EF1',
     schemeVariant: 'tonalSpot',
-    // 界面风格注册表 id（theme/uiStyles.ts）；当前注册 default 与 expressive，默认仍为基线 default。
+    // 界面风格注册表 id（theme/uiStyles.ts）；当前注册 default、expressive 与 fluent，默认仍为基线 default。
     uiStyle: 'default',
     // 仅运行时存在：宿主下发的 Windows 强调色，不写入配置文件。
     systemAccent: '',
@@ -58,9 +58,9 @@ export const DEFAULT_UI_SETTINGS = {
     widthPercent: 10,
     autoWidth: true,
     heightPercent: 5,
-    // 0 表示跟随外观主题预设圆角（classic 16 / expressive 32 / minimal 胶囊）。
+    // 0 表示跟随外观主题预设圆角（classic 16 / expressive 32 / fluent 8 / minimal 胶囊）。
     cornerRadius: 0,
-    // follow（跟随界面风格）/ classic / expressive / minimal。
+    // follow（跟随界面风格）/ classic / expressive / fluent / minimal。
     appearanceTheme: 'follow',
     offsetX: 0,
     offsetY: 0

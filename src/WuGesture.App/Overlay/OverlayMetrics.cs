@@ -18,10 +18,16 @@ internal static class OverlayMetrics
     public const int MinimalWidth = 300;
     public const int MinimalHeight = 64;
 
+    public const int FluentWidth = 300;
+    public const int FluentHeight = 56;
+    public const int FluentCornerRadius = 8;
+
     public const int HintClassicHeight = 64;
     public const int HintClassicCornerRadius = 16;
     public const int HintExpressiveHeight = 88;
     public const int HintExpressiveCornerRadius = 32;
+    public const int HintFluentHeight = 48;
+    public const int HintFluentCornerRadius = 8;
     public const int HintMinimalHeight = 56;
     public const int HintMinimalCornerRadius = 28;
 
@@ -30,6 +36,7 @@ internal static class OverlayMetrics
         return style switch
         {
             OverlayCardStyle.Expressive => (ExpressiveWidth, ExpressiveHeight),
+            OverlayCardStyle.Fluent => (FluentWidth, FluentHeight),
             OverlayCardStyle.Minimal => (MinimalWidth, MinimalHeight),
             _ => (ClassicWidth, ClassicHeight)
         };
@@ -40,6 +47,7 @@ internal static class OverlayMetrics
         return style switch
         {
             OverlayCardStyle.Expressive => ExpressiveCornerRadius,
+            OverlayCardStyle.Fluent => FluentCornerRadius,
             OverlayCardStyle.Minimal => MinimalHeight / 2,
             _ => ClassicCornerRadius
         };
@@ -50,6 +58,7 @@ internal static class OverlayMetrics
         return style switch
         {
             OverlayCardStyle.Expressive => (HintExpressiveHeight, HintExpressiveCornerRadius),
+            OverlayCardStyle.Fluent => (HintFluentHeight, HintFluentCornerRadius),
             OverlayCardStyle.Minimal => (HintMinimalHeight, HintMinimalCornerRadius),
             _ => (HintClassicHeight, HintClassicCornerRadius)
         };

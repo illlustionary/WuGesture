@@ -423,6 +423,7 @@ internal static class GestureConfigNormalizer
         return normalized is
             GestureConfigContract.OverlayAppearanceThemes.Classic or
             GestureConfigContract.OverlayAppearanceThemes.Expressive or
+            GestureConfigContract.OverlayAppearanceThemes.Fluent or
             GestureConfigContract.OverlayAppearanceThemes.Minimal
             ? normalized
             : GestureConfigContract.OverlayAppearanceThemes.Follow;

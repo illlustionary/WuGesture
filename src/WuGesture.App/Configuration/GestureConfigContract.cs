@@ -156,6 +156,7 @@ public static class GestureConfigContract
         public const string Follow = "follow";
         public const string Classic = "classic";
         public const string Expressive = "expressive";
+        public const string Fluent = "fluent";
         public const string Minimal = "minimal";
     }
 

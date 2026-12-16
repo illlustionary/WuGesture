@@ -9,6 +9,7 @@ public sealed class GestureHintRendererTests
     [Theory]
     [InlineData("classic")]
     [InlineData("expressive")]
+    [InlineData("fluent")]
     public void ResolveBounds_ShrinksWhenGesturePathIsHidden(string theme)
     {
         using var bitmap = new Bitmap(Screen.Width, Screen.Height);
@@ -30,6 +31,7 @@ public sealed class GestureHintRendererTests
     [Theory]
     [InlineData("classic")]
     [InlineData("expressive")]
+    [InlineData("fluent")]
     public void Draw_WithGesturePathHidden_RendersOnlyInsideShrunkBounds(string theme)
     {
         using var shownBitmap = new Bitmap(Screen.Width, Screen.Height);

@@ -172,6 +172,7 @@ describe('界面设置规范化', () => {
   it('OSD 外观主题只接受白名单，未知值回退 follow', () => {
     expect(normalizeLevelOsdSettings({ appearanceTheme: ' EXPRESSIVE ' }).appearanceTheme).toBe('expressive')
     expect(normalizeLevelOsdSettings({ appearanceTheme: 'minimal' }).appearanceTheme).toBe('minimal')
+    expect(normalizeLevelOsdSettings({ appearanceTheme: ' Fluent ' }).appearanceTheme).toBe('fluent')
     expect(normalizeLevelOsdSettings({ appearanceTheme: 'neon' }).appearanceTheme).toBe('follow')
   })
 
@@ -248,6 +249,7 @@ describe('界面设置规范化', () => {
     expect(hint.offsetX).toBe(-12)
     expect(hint.offsetY).toBe(2000)
     expect(hint.appearanceTheme).toBe('minimal')
+    expect(normalizeGestureHintSettings({ appearanceTheme: ' FLUENT ' }).appearanceTheme).toBe('fluent')
   })
 
   it('外观色板的浮层颜色只接受合法 hex，缺失或非法值保留空字符串', () => {

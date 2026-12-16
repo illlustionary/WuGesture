@@ -1,10 +1,11 @@
 namespace WuGesture.App;
 
-/// <summary>外部浮层（音量/亮度 OSD、手势提示）的三种造型。</summary>
+/// <summary>外部浮层（音量/亮度 OSD、手势提示）的四种造型。</summary>
 internal enum OverlayCardStyle
 {
     Classic,
     Expressive,
+    Fluent,
     Minimal
 }
 
@@ -39,8 +40,8 @@ internal readonly record struct OverlayCardColors(
 
 /// <summary>
 /// 浮层外观主题与颜色的统一解析入口：
-/// - 外观主题 <c>follow</c> 按界面风格（default/expressive）映射到 classic/expressive，其余值手动覆盖；
-/// - 跟随主题且 <c>overlayPalette</c> 颜色齐全时使用主题色板；缺失（旧配置）或自定义主题时回退到各自颜色配置；
+/// - 外观主题 <c>follow</c> 按界面风格（default/expressive/fluent）映射到 classic/expressive/fluent，其余值手动覆盖；
+/// - 跟随主题或 Fluent 造型且 <c>overlayPalette</c> 颜色齐全时使用主题色板；缺失（旧配置）或其它自定义主题时回退到各自颜色配置；
 /// - 深浅色由 <c>appearance.theme</c> 与 Windows 应用模式（系统主题）共同决定。
 /// </summary>
 internal static class OverlayThemePalette
@@ -51,6 +52,7 @@ internal static class OverlayThemePalette
         return normalized is
             GestureConfigContract.OverlayAppearanceThemes.Classic or
             GestureConfigContract.OverlayAppearanceThemes.Expressive or
+            GestureConfigContract.OverlayAppearanceThemes.Fluent or
             GestureConfigContract.OverlayAppearanceThemes.Minimal
             ? normalized
             : GestureConfigContract.OverlayAppearanceThemes.Follow;
@@ -61,7 +63,7 @@ internal static class OverlayThemePalette
         return NormalizeTheme(appearanceTheme) == GestureConfigContract.OverlayAppearanceThemes.Follow;
     }
 
-    /** 解析实际造型：follow 时按界面风格映射（expressive → Expressive，其余 → Classic）。 */
+    /** 解析实际造型：follow 时按界面风格映射（expressive → Expressive，fluent → Fluent，其余 → Classic）。 */
     public static OverlayCardStyle ResolveCardStyle(string? appearanceTheme, string? uiStyle)
     {
         var theme = NormalizeTheme(appearanceTheme);
@@ -75,14 +77,28 @@ internal static class OverlayThemePalette
             return OverlayCardStyle.Expressive;
         }
 
+        if (theme == GestureConfigContract.OverlayAppearanceThemes.Fluent)
+        {
+            return OverlayCardStyle.Fluent;
+        }
+
         if (theme == GestureConfigContract.OverlayAppearanceThemes.Minimal)
         {
             return OverlayCardStyle.Minimal;
         }
 
-        return string.Equals((uiStyle ?? "").Trim(), "expressive", StringComparison.OrdinalIgnoreCase)
-            ? OverlayCardStyle.Expressive
-            : OverlayCardStyle.Classic;
+        var normalizedUiStyle = (uiStyle ?? "").Trim();
+        if (string.Equals(normalizedUiStyle, "expressive", StringComparison.OrdinalIgnoreCase))
+        {
+            return OverlayCardStyle.Expressive;
+        }
+
+        if (string.Equals(normalizedUiStyle, "fluent", StringComparison.OrdinalIgnoreCase))
+        {
+            return OverlayCardStyle.Fluent;
+        }
+
+        return OverlayCardStyle.Classic;
     }
 
     public static bool ResolveUseDark(string? theme, bool systemPrefersDark)
@@ -157,16 +173,34 @@ internal static class OverlayThemePalette
         bool useDark,
         LevelOsdKind kind)
     {
-        if (IsFollowTheme(settings.AppearanceTheme) &&
+        var style = ResolveCardStyle(settings.AppearanceTheme, appearance?.UiStyle);
+        // Fluent 造型（follow+fluent 或显式 fluent）与跟随主题一样优先取用主题色板；无 palette 时回退自定义颜色。
+        if ((IsFollowTheme(settings.AppearanceTheme) || style == OverlayCardStyle.Fluent) &&
             TryResolvePalette(appearance, useDark, out var palette))
         {
             var isVolume = kind == LevelOsdKind.Volume;
+            var paletteAccent = isVolume ? palette.Primary : palette.Tertiary;
+            if (style == OverlayCardStyle.Fluent)
+            {
+                var fluentSurface = ResolveFluentSurface(palette);
+                return new OverlayCardColors(
+                    OverlayColor.WithConfiguredOpacity(fluentSurface, settings.BackgroundOpacity),
+                    palette.OnSurface,
+                    palette.OnSurfaceVariant,
+                    ResolveFluentTrack(palette),
+                    paletteAccent,
+                    OverlayColor.Mix(fluentSurface, paletteAccent, 0.22d),
+                    palette.OnSurface,
+                    OverlayColor.Mix(fluentSurface, paletteAccent, 0.14d),
+                    palette.OnSurface);
+            }
+
             return new OverlayCardColors(
                 OverlayColor.WithConfiguredOpacity(palette.Surface, settings.BackgroundOpacity),
                 palette.OnSurface,
                 palette.OnSurfaceVariant,
                 palette.SurfaceContainerHigh,
-                isVolume ? palette.Primary : palette.Tertiary,
+                paletteAccent,
                 isVolume ? palette.PrimaryContainer : palette.TertiaryContainer,
                 isVolume ? palette.OnPrimaryContainer : palette.OnTertiaryContainer,
                 palette.SecondaryContainer,
@@ -195,9 +229,26 @@ internal static class OverlayThemePalette
         AppearanceUiSettings? appearance,
         bool useDark)
     {
-        if (IsFollowTheme(settings.AppearanceTheme) &&
+        var style = ResolveCardStyle(settings.AppearanceTheme, appearance?.UiStyle);
+        // Fluent 造型（follow+fluent 或显式 fluent）与跟随主题一样优先取用主题色板；无 palette 时回退自定义颜色。
+        if ((IsFollowTheme(settings.AppearanceTheme) || style == OverlayCardStyle.Fluent) &&
             TryResolvePalette(appearance, useDark, out var palette))
         {
+            if (style == OverlayCardStyle.Fluent)
+            {
+                var fluentSurface = ResolveFluentSurface(palette);
+                return new OverlayCardColors(
+                    OverlayColor.WithConfiguredOpacity(fluentSurface, settings.BackgroundOpacity),
+                    palette.OnSurface,
+                    palette.OnSurfaceVariant,
+                    ResolveFluentTrack(palette),
+                    palette.Primary,
+                    OverlayColor.Mix(fluentSurface, palette.Primary, 0.16d),
+                    palette.OnSurface,
+                    OverlayColor.Mix(fluentSurface, palette.Primary, 0.12d),
+                    palette.OnSurface);
+            }
+
             return new OverlayCardColors(
                 OverlayColor.WithConfiguredOpacity(palette.Surface, settings.BackgroundOpacity),
                 palette.OnSurface,
@@ -222,6 +273,18 @@ internal static class OverlayThemePalette
             onSurface,
             OverlayColor.Mix(surfaceBase, onSurface, 0.12),
             onSurface);
+    }
+
+    /// <summary>Fluent 低对比表面：在主题 surface 与 surface-container-high 之间取中间调，接近轻量亚克力卡片。</summary>
+    private static Color ResolveFluentSurface(OverlayPaletteColors palette)
+    {
+        return OverlayColor.Mix(palette.Surface, palette.SurfaceContainerHigh, 0.42d);
+    }
+
+    /// <summary>Fluent 细进度条底色：surface-container-high 掺入少量次要文字色，保证低对比表面上的轨道仍可辨。</summary>
+    private static Color ResolveFluentTrack(OverlayPaletteColors palette)
+    {
+        return OverlayColor.Mix(palette.SurfaceContainerHigh, palette.OnSurfaceVariant, 0.18d);
     }
 
     private static bool TryParse(string? value, out Color color)

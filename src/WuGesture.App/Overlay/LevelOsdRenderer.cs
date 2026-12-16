@@ -147,6 +147,9 @@ internal sealed class LevelOsdRenderer : IDisposable
                 case OverlayCardStyle.Expressive:
                     DrawExpressive(surfaceGraphics, bounds, visual);
                     break;
+                case OverlayCardStyle.Fluent:
+                    DrawFluent(surfaceGraphics, bounds, visual);
+                    break;
                 case OverlayCardStyle.Minimal:
                     DrawMinimal(surfaceGraphics, bounds, visual);
                     break;
@@ -368,6 +371,65 @@ internal sealed class LevelOsdRenderer : IDisposable
                 trackLeft,
                 bounds.Top + ((bounds.Height - trackHeight) / 2f),
                 trackRight - trackLeft,
+                trackHeight);
+            DrawTrack(graphics, visual, track);
+        }
+    }
+
+    /// <summary>
+    /// Fluent 轻量横排：紧凑单行卡片（预设 300×56、8px 圆角），左侧图标、中间标签 + 2–3 DIP 细进度条、
+    /// 右侧读数；静音时仍显示「静音」且进度条填充为 0。
+    /// </summary>
+    private void DrawFluent(Graphics graphics, Rectangle bounds, OsdVisual visual)
+    {
+        var u = GetUnit(bounds, OverlayCardStyle.Fluent);
+        var centerY = bounds.Top + (bounds.Height / 2f);
+        var padding = 16f * u;
+        var iconSize = 24f * u;
+        var iconBounds = new Rectangle(
+            (int)Math.Round(bounds.Left + padding),
+            (int)Math.Round(centerY - (iconSize / 2f)),
+            Math.Max(1, (int)Math.Round(iconSize)),
+            Math.Max(1, (int)Math.Round(iconSize)));
+        DrawIcon(graphics, iconBounds, visual.Colors.Accent, visual.Kind, visual.Value, visual.Muted);
+
+        var readingWidth = 60f * u;
+        var readingRect = new RectangleF(
+            bounds.Right - padding - readingWidth,
+            bounds.Top,
+            readingWidth,
+            bounds.Height);
+        DrawReading(graphics, visual, readingRect, 18f * u, StringAlignment.Far);
+
+        var middleLeft = iconBounds.Right + (12f * u);
+        var middleRight = readingRect.Left - (10f * u);
+        var middleWidth = middleRight - middleLeft;
+        if (middleWidth <= 1f)
+        {
+            return;
+        }
+
+        using (var labelFont = CreateFont("Segoe UI", Math.Max(8f, 12f * u), FontStyle.Bold))
+        using (var labelBrush = new SolidBrush(visual.Colors.OnSurfaceVariant))
+        using (var format = new StringFormat
+        {
+            Alignment = StringAlignment.Near,
+            LineAlignment = StringAlignment.Center,
+            Trimming = StringTrimming.EllipsisCharacter,
+            FormatFlags = StringFormatFlags.NoWrap
+        })
+        {
+            var labelRect = new RectangleF(middleLeft, centerY - (17f * u), middleWidth, 18f * u);
+            graphics.DrawString(GetKindLabel(visual.Kind), labelFont, labelBrush, labelRect, format);
+        }
+
+        var trackHeight = Math.Max(2f, 3f * u);
+        if (middleWidth > trackHeight)
+        {
+            var track = new RectangleF(
+                middleLeft,
+                centerY + (8f * u) - (trackHeight / 2f),
+                middleWidth,
                 trackHeight);
             DrawTrack(graphics, visual, track);
         }

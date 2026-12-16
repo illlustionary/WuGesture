@@ -50,13 +50,17 @@ export function useUiSettingsDraft(editor) {
     const style = resolveOverlayCardStyle(hint.appearanceTheme, draft.appearance.uiStyle)
     const preset = getGestureHintPreset(style)
     const follow = isFollowOverlayTheme(hint.appearanceTheme)
+    const fluent = style === 'fluent'
+    // Fluent 造型（含显式选择与跟随界面风格）优先使用主题色板，与宿主 OverlayThemePalette 一致。
+    const usesPalette = follow || fluent
     const palette = overlayPalette.value
     const previewHeight = Math.max(preset.height, Math.min(160, hint.heightPercent * 6))
-    const background = follow ? palette.surface : hint.backgroundColor
-    const text = follow ? palette.onSurface : hint.textColor
-    const muted = follow ? palette.onSurfaceVariant : hexToRgba(hint.textColor, 0.72)
-    const badgeBackground = follow ? palette.secondaryContainer : hexToRgba(text, 0.12)
-    const badgeColor = follow ? palette.onSecondaryContainer : text
+    const paletteSurface = fluent ? mixHexColors(palette.surface, palette.surfaceContainerHigh, 0.42) : palette.surface
+    const background = usesPalette ? paletteSurface : hint.backgroundColor
+    const text = usesPalette ? palette.onSurface : hint.textColor
+    const muted = usesPalette ? palette.onSurfaceVariant : hexToRgba(hint.textColor, 0.72)
+    const badgeBackground = usesPalette ? palette.secondaryContainer : hexToRgba(text, 0.12)
+    const badgeColor = usesPalette ? palette.onSecondaryContainer : text
     const baseRadius = hint.cornerRadius > 0 ? hint.cornerRadius : preset.cornerRadius
     const radius = style === 'minimal' ? previewHeight / 2 : Math.min(baseRadius, previewHeight / 2)
 
@@ -85,17 +89,34 @@ export function useUiSettingsDraft(editor) {
     const height = Number(osd.autoSize ? preset.height : osd.height) || preset.height
     const metrics = computeLevelOsdPreviewMetrics(style, width, height, osd.cornerRadius)
     const follow = isFollowOverlayTheme(osd.appearanceTheme)
+    const fluent = style === 'fluent'
+    // Fluent 造型（含显式选择与跟随界面风格）优先使用主题色板，与宿主 OverlayThemePalette 一致。
+    const usesPalette = follow || fluent
     const palette = overlayPalette.value
-    const background = follow ? palette.surface : osd.backgroundColor
-    const text = follow ? palette.onSurface : osd.textColor
-    const muted = follow ? palette.onSurfaceVariant : hexToRgba(osd.textColor, 0.72)
-    const track = follow ? palette.surfaceContainerHigh : osd.trackColor
-    const volumeAccent = follow ? palette.primary : osd.volumeColor
-    const brightnessAccent = follow ? palette.tertiary : osd.brightnessColor
-    const volumeContainer = follow ? palette.primaryContainer : hexToRgba(osd.volumeColor, 0.24)
-    const brightnessContainer = follow ? palette.tertiaryContainer : hexToRgba(osd.brightnessColor, 0.24)
-    const volumeOnContainer = follow ? palette.onPrimaryContainer : osd.volumeColor
-    const brightnessOnContainer = follow ? palette.onTertiaryContainer : osd.brightnessColor
+    const fluentSurface = mixHexColors(palette.surface, palette.surfaceContainerHigh, 0.42)
+    const fluentTrack = mixHexColors(palette.surfaceContainerHigh, palette.onSurfaceVariant, 0.18)
+    const background = usesPalette ? (fluent ? fluentSurface : palette.surface) : osd.backgroundColor
+    const text = usesPalette ? palette.onSurface : osd.textColor
+    const muted = usesPalette ? palette.onSurfaceVariant : hexToRgba(osd.textColor, 0.72)
+    const track = usesPalette ? (fluent ? fluentTrack : palette.surfaceContainerHigh) : osd.trackColor
+    const volumeAccent = usesPalette ? palette.primary : osd.volumeColor
+    const brightnessAccent = usesPalette ? palette.tertiary : osd.brightnessColor
+    const volumeContainer = usesPalette
+      ? fluent
+        ? mixHexColors(fluentSurface, palette.primary, 0.22)
+        : palette.primaryContainer
+      : hexToRgba(osd.volumeColor, 0.24)
+    const brightnessContainer = usesPalette
+      ? fluent
+        ? mixHexColors(fluentSurface, palette.tertiary, 0.22)
+        : palette.tertiaryContainer
+      : hexToRgba(osd.brightnessColor, 0.24)
+    const volumeOnContainer = usesPalette ? (fluent ? palette.onSurface : palette.onPrimaryContainer) : osd.volumeColor
+    const brightnessOnContainer = usesPalette
+      ? fluent
+        ? palette.onSurface
+        : palette.onTertiaryContainer
+      : osd.brightnessColor
 
     return {
       opacity: osd.enabled ? 1 : 0.42,
@@ -281,4 +302,40 @@ function hexToRgba(hex, alpha = 1) {
   const green = Number.parseInt(expanded.slice(2, 4), 16)
   const blue = Number.parseInt(expanded.slice(4, 6), 16)
   return `rgba(${red}, ${green}, ${blue}, ${Math.max(0, Math.min(1, alpha))})`
+}
+
+/** 按比例把两个十六进制颜色混向目标色（与宿主 OverlayColor.Mix 一致），非法输入回退原色。 */
+function mixHexColors(from, to, amount) {
+  const start = parseHexColor(from)
+  const end = parseHexColor(to)
+  if (!start || !end) {
+    return from
+  }
+
+  const ratio = Math.max(0, Math.min(1, Number(amount) || 0))
+  const mixed = start.map((channel, index) => Math.round(channel + (end[index] - channel) * ratio))
+  return `#${mixed.map(channel => channel.toString(16).padStart(2, '0')).join('')}`
+}
+
+function parseHexColor(value) {
+  const normalized = String(value ?? '')
+    .trim()
+    .replace('#', '')
+  const expanded =
+    normalized.length === 3
+      ? normalized
+          .split('')
+          .map(char => `${char}${char}`)
+          .join('')
+      : normalized
+
+  if (!/^[0-9a-fA-F]{6}$/.test(expanded)) {
+    return null
+  }
+
+  return [
+    Number.parseInt(expanded.slice(0, 2), 16),
+    Number.parseInt(expanded.slice(2, 4), 16),
+    Number.parseInt(expanded.slice(4, 6), 16)
+  ]
 }
