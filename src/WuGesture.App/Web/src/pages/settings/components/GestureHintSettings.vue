@@ -48,6 +48,15 @@ function commit() {
       />
     </SettingsToggleRow>
 
+    <SettingsToggleRow>
+      <ToggleCheckbox
+        v-model="draft.gestureHint.showGesturePath"
+        label="显示手势路径"
+        note="在提示窗右侧显示本次识别到的手势方向；关闭后只显示动作名称。"
+        @change="commit"
+      />
+    </SettingsToggleRow>
+
     <div class="gesture-hint-preview">
       <div
         class="gesture-hint-preview__bubble"
@@ -56,11 +65,19 @@ function commit() {
       >
         <template v-if="style === 'classic'">
           <strong class="gesture-hint-preview__title">触发的规则</strong>
-          <span class="gesture-hint-preview__path">↗</span>
+          <span
+            v-if="draft.gestureHint.showGesturePath"
+            class="gesture-hint-preview__path"
+            >↗</span
+          >
         </template>
         <template v-else-if="style === 'expressive'">
           <strong class="gesture-hint-preview__title">触发的规则</strong>
-          <span class="gesture-hint-preview__badge">↗</span>
+          <span
+            v-if="draft.gestureHint.showGesturePath"
+            class="gesture-hint-preview__badge"
+            >↗</span
+          >
         </template>
         <template v-else>
           <strong class="gesture-hint-preview__title">触发的规则</strong>
@@ -69,7 +86,11 @@ function commit() {
       <p class="gesture-hint-preview__tip">
         当前造型：{{
           style === 'classic' ? 'MD3 经典轻量卡' : style === 'expressive' ? 'Expressive 圆角卡' : '极简胶囊'
-        }}；手势路径徽章仅在 Expressive 造型显示，方向由实际手势提供；极简胶囊仅显示标题。
+        }}；{{
+          draft.gestureHint.showGesturePath
+            ? '开启「显示手势路径」后，经典造型在标题右侧显示手势方向，Expressive 造型显示路径徽章；极简胶囊仅显示标题。'
+            : '已关闭「显示手势路径」，只显示动作名称；极简胶囊仅显示标题。'
+        }}方向由实际手势提供。
       </p>
     </div>
 

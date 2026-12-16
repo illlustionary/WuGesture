@@ -31,6 +31,7 @@ public static class DefaultGestureConfig
             GestureHint = new GestureHintUiSettings
             {
                 Enabled = true,
+                ShowGesturePath = true,
                 DisplayDurationMs = 300,
                 WidthPercent = 10,
                 AutoWidth = true,

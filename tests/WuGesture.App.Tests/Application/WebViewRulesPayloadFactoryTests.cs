@@ -297,6 +297,19 @@ public sealed class WebViewRulesPayloadFactoryTests
     }
 
     [Fact]
+    public void Create_IncludesGestureHintShowGesturePath()
+    {
+        var config = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui => ui.GestureHint.ShowGesturePath = false));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+
+        var gestureHint = document.RootElement.GetProperty("uiSettings").GetProperty("gestureHint");
+        // gestureHint 直接序列化配置模型，键名按模型属性名输出，由前端 normalizeObjectKeys 转驼峰。
+        Assert.False(gestureHint.GetProperty("ShowGesturePath").GetBoolean());
+    }
+
+    [Fact]
     public void Create_IncludesEdgeScrollHintSettings()
     {
         var config = TestData.ConfigWithEdgeActions(

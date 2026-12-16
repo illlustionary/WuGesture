@@ -146,6 +146,7 @@
     },
     "gestureHint": {
       "enabled": true,
+      "showGesturePath": true,
       "displayDurationMs": 300,
       "fadeDurationMs": 240,
       "fontFamily": "Segoe UI Semibold",

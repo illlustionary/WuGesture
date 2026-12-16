@@ -130,7 +130,7 @@ internal sealed class GestureHintRenderer : IDisposable
 
     internal void Render(Graphics graphics, Rectangle bounds)
     {
-        RenderCore(graphics, bounds, title, gesturePathSymbol, Opacity);
+        RenderCore(graphics, bounds, title, ResolveVisibleGesturePath(gesturePathSymbol), Opacity);
     }
 
     /// <summary>
@@ -139,7 +139,13 @@ internal sealed class GestureHintRenderer : IDisposable
     /// </summary>
     internal void RenderPreview(Graphics graphics, Rectangle bounds)
     {
-        RenderCore(graphics, bounds, PreviewTitle, PreviewGesturePath, byte.MaxValue);
+        RenderCore(graphics, bounds, PreviewTitle, ResolveVisibleGesturePath(PreviewGesturePath), byte.MaxValue);
+    }
+
+    /// <summary>关闭「显示手势路径」后返回空串，使量宽、布局与绘制都不预留路径空间、不画路径文字或徽章。</summary>
+    private string ResolveVisibleGesturePath(string path)
+    {
+        return settings.ShowGesturePath ? path : "";
     }
 
     private void RenderCore(Graphics graphics, Rectangle bounds, string text, string path, byte opacity)
@@ -187,13 +193,13 @@ internal sealed class GestureHintRenderer : IDisposable
     internal Rectangle ResolveBounds(Graphics graphics, Rectangle screenBounds, Rectangle? workAreaOverride = null)
     {
         var area = workAreaOverride ?? Screen.FromPoint(anchor).WorkingArea;
-        return ResolveBoundsCore(graphics, screenBounds, area, settings.OffsetX, settings.OffsetY, title, gesturePathSymbol);
+        return ResolveBoundsCore(graphics, screenBounds, area, settings.OffsetX, settings.OffsetY, title, ResolveVisibleGesturePath(gesturePathSymbol));
     }
 
     /// <summary>定位预览的屏幕局部矩形：与正式提示使用同一尺寸计算和夹紧公式，但使用预览偏移与示例内容。</summary>
     internal Rectangle ResolvePreviewBounds(Graphics graphics, Rectangle screenBounds, Rectangle workArea, int offsetX, int offsetY)
     {
-        return ResolveBoundsCore(graphics, screenBounds, workArea, offsetX, offsetY, PreviewTitle, PreviewGesturePath);
+        return ResolveBoundsCore(graphics, screenBounds, workArea, offsetX, offsetY, PreviewTitle, ResolveVisibleGesturePath(PreviewGesturePath));
     }
 
     private Rectangle ResolveBoundsCore(
@@ -451,6 +457,7 @@ internal sealed class GestureHintRenderer : IDisposable
         return new GestureHintUiSettings
         {
             Enabled = value.Enabled ?? true,
+            ShowGesturePath = value.ShowGesturePath,
             DisplayDurationMs = Math.Clamp(value.DisplayDurationMs, 0, 10000),
             FadeDurationMs = Math.Clamp(value.FadeDurationMs, 0, 1000),
             FontFamily = string.IsNullOrWhiteSpace(value.FontFamily) ? "Segoe UI Semibold" : value.FontFamily.Trim(),

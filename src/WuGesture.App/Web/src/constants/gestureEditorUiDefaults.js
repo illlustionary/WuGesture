@@ -46,6 +46,8 @@ export const DEFAULT_UI_SETTINGS = {
   },
   gestureHint: {
     enabled: true,
+    // 是否在提示窗右侧显示识别到的手势方向（Classic 路径文字 / Expressive 路径徽章；极简胶囊不显示路径）。
+    showGesturePath: true,
     displayDurationMs: 300,
     fadeDurationMs: 240,
     fontFamily: 'Segoe UI Semibold',

@@ -117,7 +117,7 @@ function commit() {
           <span class="app-behavior-settings__suffix">分钟</span>
         </div>
         <p class="app-behavior-settings__hint">
-          “立即释放”最省内存，但每次从托盘打开都要重新加载界面；“永不释放”打开最快，会常驻一部分内存。
+          “立即释放”最省内存，但每次从托盘打开都要重新加载界面；“永不释放”打开最快，额外增加约90MB内存。
         </p>
       </SettingsField>
     </SettingsFormGrid>

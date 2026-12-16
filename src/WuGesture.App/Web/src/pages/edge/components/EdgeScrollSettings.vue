@@ -14,11 +14,6 @@ const emit = defineEmits(['update:hintEnabled'])
       <h3 class="section-title">滚动提示</h3>
     </header>
 
-    <p class="edge-scroll-settings__note">
-      在屏幕边缘滚动滚轮命中动作时显示动作名称气泡；连续滚动只在名称变化时重绘，停止滚动后自动淡出。
-      音量、亮度动作在对应提示窗开启时不显示气泡，避免遮挡。
-    </p>
-
     <ToggleCheckbox
       :model-value="hintEnabled"
       label="显示滚动提示"
@@ -38,13 +33,6 @@ const emit = defineEmits(['update:hintEnabled'])
     align-items: baseline;
     justify-content: space-between;
     gap: var(--md-sys-spacing-md);
-  }
-
-  &__note {
-    margin: 0;
-    color: var(--md-sys-color-on-surface-variant);
-    font-size: var(--md-sys-typescale-body-small-size);
-    line-height: var(--md-sys-typescale-body-small-line-height);
   }
 }
 </style>

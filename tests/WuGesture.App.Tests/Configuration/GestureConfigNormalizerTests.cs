@@ -467,6 +467,20 @@ public sealed class GestureConfigNormalizerTests
     }
 
     [Fact]
+    public void Normalize_KeepsGestureHintShowGesturePathDefaultingToTrue()
+    {
+        Assert.True(new GestureHintUiSettings().ShowGesturePath);
+
+        var defaults = GestureConfigNormalizer.Normalize(new GestureConfig());
+        Assert.True(defaults.UiSettings.GestureHint.ShowGesturePath);
+
+        var config = new GestureConfig();
+        config.UiSettings.GestureHint.ShowGesturePath = false;
+        var normalized = GestureConfigNormalizer.Normalize(config);
+        Assert.False(normalized.UiSettings.GestureHint.ShowGesturePath);
+    }
+
+    [Fact]
     public void Normalize_LegacyPositionFieldsDefaultOffsetsToCenter()
     {
         var config = new GestureConfig();

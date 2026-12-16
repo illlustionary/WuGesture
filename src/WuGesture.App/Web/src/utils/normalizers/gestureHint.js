@@ -34,6 +34,7 @@ export function normalizeGestureHintSettings(settings) {
 
   return {
     enabled: Boolean(settings?.enabled ?? DEFAULT_UI_SETTINGS.gestureHint.enabled),
+    showGesturePath: Boolean(settings?.showGesturePath ?? DEFAULT_UI_SETTINGS.gestureHint.showGesturePath),
     displayDurationMs: clampInteger(
       settings?.displayDurationMs,
       GESTURE_EDITOR_LIMITS.hintDisplayDuration.min,

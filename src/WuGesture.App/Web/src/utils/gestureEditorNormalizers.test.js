@@ -231,6 +231,12 @@ describe('界面设置规范化', () => {
     expect(hint).not.toHaveProperty('bottomOffsetPercent')
   })
 
+  it('手势提示显示手势路径默认开启，并保留用户关闭后的值', () => {
+    expect(normalizeGestureHintSettings({}).showGesturePath).toBe(true)
+    expect(normalizeGestureHintSettings(undefined).showGesturePath).toBe(true)
+    expect(normalizeGestureHintSettings({ ShowGesturePath: false }).showGesturePath).toBe(false)
+  })
+
   it('手势提示新偏移字段保留并收敛到契约范围', () => {
     const hint = normalizeGestureHintSettings({
       bottomOffsetPercent: 6,

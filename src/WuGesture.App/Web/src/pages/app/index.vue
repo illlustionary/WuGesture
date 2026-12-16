@@ -263,6 +263,8 @@ const ruleCountSummary = computed(() =>
   }
 
   &__drag-handle {
+    position: relative;
+    z-index: 1;
     cursor: grab;
     color: var(--wg-sortable-handle-color);
     font-size: var(--wg-sortable-handle-font-size);
@@ -275,6 +277,8 @@ const ruleCountSummary = computed(() =>
   }
 
   &__rank {
+    position: relative;
+    z-index: 1;
     display: grid;
     width: var(--wg-sortable-rank-size);
     height: var(--wg-sortable-rank-size);
@@ -287,6 +291,8 @@ const ruleCountSummary = computed(() =>
   }
 
   &__name {
+    position: relative;
+    z-index: 1;
     min-width: 0;
     flex: 1;
     overflow: hidden;

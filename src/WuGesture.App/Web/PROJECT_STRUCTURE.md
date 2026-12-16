@@ -244,7 +244,7 @@ src\pages
   - `edge\components\EdgeScreenMap.vue`：极简显示器示意图，在屏幕四角/四边叠加真实 `<button>` 热区；按触发类型高亮对应热区，边缘点击在每条边排开左/中/右三个按钮；已启用项用 `primaryContainer` 填充与 4px 主色光环标识，热区按钮无描边、hover 叠加 8% `on-surface` 淡色，悬停提示显示动作名称和命令摘要，键盘焦点和 `aria-label` 与卡片一致；热区按钮尺寸与示意图图标走 `--wg-edge-map-*` 令牌（触发角 44、窄屏 40，摩擦边 84×30，滚轮 36，边缘点击 28×26，图标 16），不再在组件里散写像素字面量。
   - `edge\edgeScreenHotspots.ts`：示意图热区的纯数据构造和动作匹配（触发角 4 个、摩擦边 4 个、边缘滚动 4 边 × 上下方向、边缘点击 4 边 × 左中右键），同目录的 `edgeScreenHotspots.test.js` 覆盖数量和按键/方向匹配。
   - `edge\components\EdgeClickSettings.vue`：边缘点击感应宽度输入（1–16 物理像素，默认 5）和按下提示全局开关，变更后立即保存。
-  - `edge\components\EdgeScrollSettings.vue`：边缘滚动提示全局开关，说明连续滚动只在名称变化时重绘、音量/亮度 OSD 开启时让位，变更后立即保存。
+  - `edge\components\EdgeScrollSettings.vue`：边缘滚动提示全局开关及说明，变更后立即保存。
   - `edge\components\EdgeActionSection.vue`：边缘操作大项区块；标题用 `.section-heading` 并在其后附小号次要色计数（「N 个」）。
   - `edge\components\EdgeActionCard.vue`：单个边缘操作卡片。
   - `edge\components\EdgeActionDialog.vue`：边缘操作编辑弹窗；可填写动作名称（留空显示命令摘要），边缘点击显示触发按键和「跟随全局 / 始终显示 / 不显示」三态按下提示，边缘滚动显示同名三态滚动提示；命令类型选项按触发类型取自 `getEdgeActionTypeOptions`，四类边缘操作都继承同一基类并支持「打开文件/程序」。
@@ -263,7 +263,7 @@ src\pages
   - `settings\components\AppBehaviorSettings.vue`：应用行为配置，包括开机启动、启动模式（普通 / 管理员 / 跳过 UAC，含提权风险提示）、目标窗口模式、托盘隐藏后的配置界面释放策略（立即释放 / 5 / 10 / 30 分钟 / 自定义时长 / 永不释放，自定义时显示 1–1440 分钟输入框）、全屏禁用开关和关闭按钮行为。
   - `settings\components\WebDavSettings.vue`：WebDAV 配置、测试、恢复和保存操作，在「备份&恢复」页中与本地备份卡片同页展示。
   - `settings\components\UpdateSettings.vue`：更新设置卡片（「更新设置」），提供更新源下拉框和启动时自动检查开关，是更新相关设置的唯一编辑入口，在「关于&更新」页内直接编辑并沿用设置草稿的防抖保存语义。
-  - `settings\components\GestureHintSettings.vue`：底部提示窗配置，顶部内置外观主题/颜色/尺寸/圆角/宽高实时预览（经典为标题 + 方向，Expressive 为标题 + 路径徽章，极简仅标题），并复用 `OverlayOffsetControls` 调整偏移与全屏拖拽定位。
+  - `settings\components\GestureHintSettings.vue`：手势提示配置（卡片标题「手势提示」），顶部提供「显示触发提示」与「显示手势路径」开关；「显示手势路径」控制提示窗右侧的方向显示（经典为标题 + 方向文字，Expressive 为标题 + 路径徽章，极简仅标题），关闭后预览隐藏方向文字/徽章；下方内置外观主题/颜色/尺寸/圆角/宽高实时预览，并复用 `OverlayOffsetControls` 调整偏移与全屏拖拽定位。
   - `settings\components\GestureSensitivitySettings.vue`：手势灵敏度配置，0–200% 连续滑块（步长 5，默认 110），对应 `GestureUiSettings.gestureSensitivity.percent`。
   - `settings\components\SidebarSettings.vue`：侧栏唤醒距离配置，0–200px 滑块（步长 2），决定侧栏收起后鼠标靠近左边缘多远时自动展开。
   - `settings\composables\useUiSettingsDraft.js`：基于 `gestureEditorNormalizers.js` 的共享设置深拷贝创建草稿，负责 debounce 保存、重置和预览样式计算；导入配置前会丢弃未提交的草稿，避免旧值在导入完成后覆盖新配置；监听 `state.overlayPositioning` 把宿主拖拽回传的偏移同步到草稿（不被本地保存保护窗口吞掉）。
@@ -401,6 +401,7 @@ src\pages
 `uiSettings.gestureHint` 当前包含：
 
 - `enabled`
+- `showGesturePath`：是否在提示窗右侧显示本次识别到的手势方向，默认 `true`；关闭后 Classic 不显示路径文字、Expressive 不显示路径徽章，极简胶囊始终不显示路径
 - `displayDurationMs`
 - `fadeDurationMs`
 - `fontFamily`
@@ -460,7 +461,7 @@ pnpm test
 pnpm typecheck
 ```
 
-Vitest 直接复用 `vite.config.js` 的路径别名，不需要额外的测试配置。测试文件与被测模块同目录，当前覆盖 `utils` 下的纯函数：`gestureEditorNormalizers`（枚举回退、数值收敛、作用域解析、排除项进程名归一化和去重、边缘操作合并、动作名称去空白与边缘点击鼠标键、边缘点击提示三态与全局开关、边缘滚动提示全局开关、感应宽度收敛、启动模式白名单与旧 `runAsAdministrator` 迁移、托盘隐藏后的配置界面释放策略与自定义分钟数收敛）、`gestureEditorPayloads`（配置 payload 映射，含边缘操作名称、边缘点击按键、程序参数与提示三态）、`gestureEditorViewModels`（宿主消息到编辑器模型）、`gestureEditorCollections`（侧栏条目聚合）、`gestureEditorRuntimeMessages`（动作失败文案与去重窗口）、`gestureDirectionSegments`（八个方向箭头旋转、未知片段和滚轮上下）、`hotkeyFormatter`（键名先拆后映射、空输入与未知键回退）、`listCount`（未过滤「共 N」/过滤「显示 M / N」口径、inline 模式与非法数值夹紧）、`theme/scheme`（颜色归一化、8 套预设、色板确定性、动态强调色回退、标题栏派生）、`theme/uiStyles`（风格注册表 id 唯一/规范/默认项、`expressive` 注册与 `_expressive.scss` 对应、与 `ui-styles/_index.scss` 同步、`normalizeUiStyle` 回退与大小写）、`theme/applyUiStyle`（`data-ui-style` 写入、缓存读写、非法缓存/宿主注入回落 `default`）、`overlayPositioning`（定位目标校验、按目标写入偏移并夹紧）；`constants\gestureEditorOptions` 覆盖边缘动作类型选项分层（四类边缘操作都继承独立基类并包含打开文件/程序，且各触发方式有独立扩展列表），`gestureEditor\modules\useGestureRuleEditor` 覆盖重复手势判断（含修饰键集合与触发键顺序），`gestureEditor\modules\useGestureConfigPersistence` 覆盖边缘操作立即保存与本地保护解除时机。`*.test.js` / `*.test.ts` 不参与 `vite build`，也被桌面工程的增量前端构建排除。
+Vitest 直接复用 `vite.config.js` 的路径别名，不需要额外的测试配置。测试文件与被测模块同目录，当前覆盖 `utils` 下的纯函数：`gestureEditorNormalizers`（枚举回退、数值收敛、作用域解析、排除项进程名归一化和去重、边缘操作合并、动作名称去空白与边缘点击鼠标键、边缘点击提示三态与全局开关、边缘滚动提示全局开关、手势提示显示手势路径默认值与开关、感应宽度收敛、启动模式白名单与旧 `runAsAdministrator` 迁移、托盘隐藏后的配置界面释放策略与自定义分钟数收敛）、`gestureEditorPayloads`（配置 payload 映射，含边缘操作名称、边缘点击按键、程序参数与提示三态）、`gestureEditorViewModels`（宿主消息到编辑器模型）、`gestureEditorCollections`（侧栏条目聚合）、`gestureEditorRuntimeMessages`（动作失败文案与去重窗口）、`gestureDirectionSegments`（八个方向箭头旋转、未知片段和滚轮上下）、`hotkeyFormatter`（键名先拆后映射、空输入与未知键回退）、`listCount`（未过滤「共 N」/过滤「显示 M / N」口径、inline 模式与非法数值夹紧）、`theme/scheme`（颜色归一化、8 套预设、色板确定性、动态强调色回退、标题栏派生）、`theme/uiStyles`（风格注册表 id 唯一/规范/默认项、`expressive` 注册与 `_expressive.scss` 对应、与 `ui-styles/_index.scss` 同步、`normalizeUiStyle` 回退与大小写）、`theme/applyUiStyle`（`data-ui-style` 写入、缓存读写、非法缓存/宿主注入回落 `default`）、`overlayPositioning`（定位目标校验、按目标写入偏移并夹紧）；`constants\gestureEditorOptions` 覆盖边缘动作类型选项分层（四类边缘操作都继承独立基类并包含打开文件/程序，且各触发方式有独立扩展列表），`gestureEditor\modules\useGestureRuleEditor` 覆盖重复手势判断（含修饰键集合与触发键顺序），`gestureEditor\modules\useGestureConfigPersistence` 覆盖边缘操作立即保存与本地保护解除时机。`*.test.js` / `*.test.ts` 不参与 `vite build`，也被桌面工程的增量前端构建排除。
 
 ## 构建
 
