@@ -1,0 +1,143 @@
+// 通用控件语义令牌层。
+// 用途：收敛按钮、图标按钮、单行输入/选择器、搜索框、复选框/开关、弹窗与滚动条
+// 共用的高度、圆角、表面、描边、内边距、字号和聚焦态，组件只引用
+// --wg-control-* / --wg-icon-button-* / --wg-button-* / --wg-field-* / --wg-dialog-* 语义变量。
+// 约定：尺寸取 MD3 桌面密度 -1 的三档高度——紧凑 32、行内 36、标准 40；48 只作为显式选用的
+// 大号表单字段（--wg-field-height-lg），组件里不再散写 36/42/48。
+// 圆角只映射到既有的 --md-sys-shape-corner-*：输入/行内控件 8、卡片 16、弹窗 28、
+// 按钮/胶囊 full、徽章/键帽 4。
+// 加载顺序：位于基础 MD3 令牌与间距令牌之后、列表/布局语义令牌之前（经 tokens/_index.scss 引入）。
+:root {
+  /* 控件高度尺度 */
+  --wg-control-height-sm: var(--md-sys-size-button-height-sm);
+  --wg-control-height-inline: var(--md-sys-size-icon-button-inline);
+  --wg-control-height-md: var(--md-sys-size-button-height);
+  --wg-control-hover-surface: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
+
+  /* 图标尺寸三档：16 / 20 / 24 */
+  --wg-icon-size-sm: 16px;
+  --wg-icon-size-md: 20px;
+  --wg-icon-size-lg: 24px;
+
+  /* 图标按钮：行内 36、紧凑 32、页面级 40 */
+  --wg-icon-button-size-compact: var(--md-sys-size-icon-button-compact);
+  --wg-icon-button-size-inline: var(--md-sys-size-icon-button-inline);
+  --wg-icon-button-size-page: var(--md-sys-size-icon-button);
+  --wg-icon-button-icon-size: var(--wg-icon-size-md);
+
+  /* 按钮 */
+  --wg-button-height-sm: var(--wg-control-height-sm);
+  --wg-button-height-md: var(--wg-control-height-md);
+  --wg-button-min-width: 64px;
+  --wg-button-min-width-sm: 48px;
+  --wg-button-gap: var(--md-sys-spacing-sm);
+  --wg-button-padding-inline-sm: var(--md-sys-spacing-lg);
+  --wg-button-padding-inline-md: var(--md-sys-spacing-xl);
+  --wg-button-padding-inline-text: var(--md-sys-spacing-md);
+  --wg-button-icon-size: var(--wg-icon-size-md);
+
+  /* 单行输入 / 选择器 / 搜索框统一外观 */
+  --wg-field-height: var(--md-sys-size-field-height);
+  --wg-field-height-lg: var(--md-sys-size-field-height-lg);
+  --wg-field-radius: var(--md-sys-shape-corner-small);
+  --wg-field-padding-inline: var(--md-sys-spacing-md);
+  --wg-field-border-width: 1px;
+  --wg-field-border-color: var(--md-sys-color-outline-variant);
+  --wg-field-border-color-focus: var(--md-sys-color-primary);
+  --wg-field-surface: var(--md-sys-color-surface-container-highest);
+  --wg-field-surface-hover: color-mix(
+    in srgb,
+    var(--md-sys-color-on-surface) 6%,
+    var(--md-sys-color-surface-container-highest)
+  );
+  --wg-field-surface-disabled: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, transparent);
+  --wg-field-color: var(--md-sys-color-on-surface);
+  --wg-field-placeholder-color: var(--md-sys-color-on-surface-variant);
+  --wg-field-font-size: var(--md-sys-typescale-body-large-size);
+  --wg-field-line-height: var(--md-sys-typescale-body-large-line-height);
+  --wg-field-focus-ring: inset 0 0 0 1px var(--md-sys-color-primary);
+  --wg-field-option-height: var(--wg-field-height);
+  --wg-field-menu-radius: var(--md-sys-shape-corner-small);
+  --wg-field-menu-surface: var(--md-sys-color-surface-container);
+  --wg-field-menu-item-hover: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+
+  /* 复选框 / 开关 */
+  --wg-checkbox-size: 18px;
+  --wg-checkbox-icon-size: var(--wg-icon-size-sm);
+  --wg-checkbox-radius: var(--md-sys-shape-corner-extra-small);
+  --wg-switch-row-min-height: var(--md-sys-size-row-single);
+  --wg-switch-track-width: 52px;
+  --wg-switch-track-height: 32px;
+  --wg-switch-thumb-size: 16px;
+  --wg-switch-thumb-checked-size: 24px;
+  --wg-switch-thumb-pressed-size: 28px;
+  --wg-switch-thumb-inset: 8px;
+  --wg-switch-thumb-checked-inset: 20px;
+  --wg-switch-thumb-pressed-inset: 16px;
+
+  /* 弹窗基础尺度：圆角 28、内边距 24、正文与底栏间距走 token */
+  --wg-dialog-width: min(480px, 100%);
+  --wg-dialog-max-height: calc(100vh - var(--md-sys-spacing-3xl));
+  --wg-dialog-radius: var(--md-sys-shape-corner-extra-large);
+  --wg-dialog-padding: var(--md-sys-spacing-xl);
+  --wg-dialog-border-width: 1px;
+  --wg-dialog-border-color: var(--md-sys-color-outline-variant);
+  --wg-dialog-surface: var(--md-sys-color-surface-container-high);
+  --wg-dialog-scrim: color-mix(in srgb, var(--md-sys-color-scrim) 32%, transparent);
+  --wg-dialog-scrim-subtle: color-mix(in srgb, var(--md-sys-color-scrim) 12%, transparent);
+  --wg-dialog-backdrop-padding: var(--md-sys-spacing-xl);
+  --wg-dialog-head-gap: var(--md-sys-spacing-md);
+  --wg-dialog-description-gap: 6px;
+  --wg-dialog-body-gap: var(--md-sys-spacing-lg);
+  --wg-dialog-actions-gap: var(--md-sys-spacing-sm);
+  --wg-dialog-actions-margin-top: var(--md-sys-spacing-xl);
+  --wg-dialog-close-color: var(--md-sys-color-on-surface-variant);
+
+  /* 全局细滚动条 */
+  --wg-scrollbar-size: 6px;
+  --wg-scrollbar-thumb-color: var(--md-sys-color-surface-container-highest);
+  --wg-scrollbar-thumb-hover-color: var(--md-sys-color-outline);
+
+  /* 焦点环内嵌偏移：用于行内条目、开关与复选框等需要避免被容器裁切的场景 */
+  --wg-focus-ring-offset-inset: -2px;
+
+  /* 徽章 / 工具提示等小元素圆角（4） */
+  --wg-badge-radius: var(--md-sys-shape-corner-extra-small);
+}
+
+// 单行输入控件统一视觉：BaseInput、.scope-input、_base.scss 原生输入、CustomSelect 触发器
+// 以及表单内文本式触发器共用，避免「弹窗里原生输入一套、BaseInput 一套」。
+@mixin control-field {
+  border: var(--wg-field-border-width) solid var(--wg-field-border-color);
+  border-radius: var(--wg-field-radius);
+  background: var(--wg-field-surface);
+  color: var(--wg-field-color);
+  font-size: var(--wg-field-font-size);
+  line-height: var(--wg-field-line-height);
+  transition:
+    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+
+  &::placeholder {
+    color: var(--wg-field-placeholder-color);
+    opacity: 1;
+  }
+
+  &:hover:not(:disabled):not(:focus):not(.is-recording) {
+    background: var(--wg-field-surface-hover);
+  }
+
+  &:focus,
+  &:focus-visible {
+    outline: none;
+    border-color: var(--wg-field-border-color-focus);
+    box-shadow: var(--wg-field-focus-ring);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    background: var(--wg-field-surface-disabled);
+    opacity: var(--md-sys-state-disabled-content-opacity);
+  }
+}

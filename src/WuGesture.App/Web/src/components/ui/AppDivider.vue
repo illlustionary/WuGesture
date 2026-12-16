@@ -30,7 +30,7 @@ withDefaults(
 
 .app-divider--inset {
   width: auto;
-  margin: 0 16px;
+  margin: 0 var(--md-sys-spacing-lg);
 }
 
 .app-divider--vertical {

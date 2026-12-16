@@ -7,9 +7,10 @@
 // 加载顺序：位于基础 MD3 令牌与旧别名之后（经 tokens/_index.scss 引入）；
 // 侧栏、页面壳与边缘卡片的语义变量在 tokens/_layout.scss。
 
-// 通用列表行的状态层：与 --wg-list-row-* 的悬停/聚焦透明度对齐，
+// 通用列表行的状态层：默认风格 hover / focus-visible 用整行实色（--wg-list-row-hover-surface /
+// --wg-list-row-focus-surface），不再叠加半透明遮罩；选中行保留自身底色，仅在交互时叠加原状态层。
 // 供排除项、程序项、可排序分类行等非表格式列表共用（表格式列表直接用 hover/focus surface 作背景）。
-@mixin list-row-state-layer($color: var(--wg-list-row-overlay-color)) {
+@mixin list-row-state-layer($color: var(--wg-list-row-hover-surface)) {
   position: relative;
 
   &::after {
@@ -24,27 +25,47 @@
   }
 
   &:hover::after {
-    opacity: var(--wg-list-row-hover-opacity);
+    opacity: 1;
   }
 
   &:focus-visible::after {
-    opacity: var(--wg-list-row-focus-opacity);
+    background: var(--wg-list-row-focus-surface);
+    opacity: 1;
   }
 
   &:active::after {
+    opacity: 1;
+  }
+
+  /* 选中行：保留自身底色，只叠加半透明状态层。 */
+  &[data-row-state='selected']::after {
+    background: var(--wg-list-row-overlay-color);
+  }
+
+  &[data-row-state='selected']:hover::after {
+    opacity: var(--wg-list-row-hover-opacity);
+  }
+
+  &[data-row-state='selected']:focus-visible::after {
+    background: var(--wg-list-row-overlay-color);
+    opacity: var(--wg-list-row-focus-opacity);
+  }
+
+  &[data-row-state='selected']:active::after {
+    background: var(--wg-list-row-overlay-color);
     opacity: var(--md-sys-state-pressed-opacity);
   }
 }
 
 :root {
-  /* 列表容器 */
-  --wg-list-surface: var(--md-sys-color-surface-container-low);
-  --wg-list-surface-lowest: var(--md-sys-color-surface-container-lowest);
-  --wg-list-header-surface: var(--md-sys-color-surface-container);
+  /* 列表容器：默认风格零装饰线，透明融入卡片表面，靠行悬停色阶分层 */
+  --wg-list-surface: transparent;
+  --wg-list-surface-lowest: transparent;
+  --wg-list-header-surface: transparent;
   --wg-list-body-surface: transparent;
-  --wg-list-border-width: 1px;
-  --wg-list-border-color: var(--md-sys-color-outline-variant);
-  --wg-list-radius: var(--md-sys-shape-corner-medium);
+  --wg-list-border-width: 0px;
+  --wg-list-border-color: transparent;
+  --wg-list-radius: 0px;
   --wg-list-padding-inline: var(--md-sys-spacing-md);
   --wg-list-column-gap: var(--md-sys-spacing-sm);
   --wg-list-row-gap: 0px;
@@ -63,26 +84,19 @@
   --wg-list-header-line-height: var(--md-sys-typescale-label-medium-line-height);
   --wg-list-header-font-weight: var(--md-sys-typescale-label-medium-weight);
   --wg-list-header-padding-inline: var(--wg-list-cell-padding-inline);
-  --wg-list-header-border-color: var(--wg-list-border-color);
+  --wg-list-header-border-color: transparent;
 
   /* 表行 */
   --wg-list-row-height: var(--md-sys-size-row-single);
   --wg-list-row-radius: var(--md-sys-shape-corner-none);
-  --wg-list-row-border-color: var(--wg-list-border-color);
+  --wg-list-row-border-color: transparent;
   --wg-list-row-overlay-color: var(--md-sys-color-on-surface);
   --wg-list-row-hover-opacity: var(--md-sys-state-hover-opacity);
   --wg-list-row-focus-opacity: var(--md-sys-state-focus-opacity);
-  /* 行状态派生表面：表格式列表用背景色叠加，通用行用同名透明度的状态层叠加。 */
-  --wg-list-row-hover-surface: color-mix(
-    in srgb,
-    var(--wg-list-row-overlay-color) calc(var(--wg-list-row-hover-opacity) * 100%),
-    transparent
-  );
-  --wg-list-row-focus-surface: color-mix(
-    in srgb,
-    var(--wg-list-row-overlay-color) calc(var(--wg-list-row-focus-opacity) * 100%),
-    transparent
-  );
+  /* 行悬停/聚焦表面：整行实色，与卡片 surface-container 形成明确一阶；
+     半透明叠层透明度仅保留给选中行（data-row-state="selected"）的状态层。 */
+  --wg-list-row-hover-surface: var(--md-sys-color-surface-container-high);
+  --wg-list-row-focus-surface: var(--md-sys-color-surface-container-high);
   /* 预留：选中态叠层，当前列表尚未实现选中样式。 */
   --wg-list-row-selected-opacity: 0.12;
   --wg-list-row-selected-surface: var(--md-sys-color-secondary-container);
@@ -103,25 +117,25 @@
   --wg-list-inline-field-font-size: var(--md-sys-typescale-body-medium-size);
   --wg-list-inline-field-line-height: var(--md-sys-typescale-body-medium-line-height);
   --wg-list-inline-field-font-weight: var(--md-sys-typescale-label-large-weight);
-  --wg-list-inline-field-hover-surface: var(--md-sys-color-surface-container-highest);
+  /* 悬停不铺灰底（避免与行 hover 叠加），聚焦保留 2px 主色下划线 + 淡底 */
+  --wg-list-inline-field-hover-surface: transparent;
   --wg-list-inline-field-focus-surface: var(--md-sys-color-surface-container-highest);
   --wg-list-inline-field-focus-indicator: var(--md-sys-color-primary);
 
-  /* 行内操作与引用 */
-  --wg-list-action-button-size: 36px;
-  --wg-list-action-icon-size: 18px;
+  /* 行内操作与引用：行内图标按钮 36、图标 20（IconActionButton 默认档），不再单独覆盖图标尺寸；
+     动作库引用入口统一由 AppButton tonal sm（32 高胶囊）承载。 */
+  --wg-list-action-button-size: var(--wg-icon-button-size-inline);
   --wg-row-action-size: var(--wg-list-action-button-size);
   --wg-row-action-gap: var(--md-sys-spacing-xs);
   --wg-row-action-opacity: 1;
-  --wg-list-usage-button-padding-block: var(--md-sys-spacing-xs);
-  --wg-list-usage-button-padding-inline: var(--md-sys-spacing-sm);
-  --wg-list-usage-button-radius: var(--md-sys-shape-corner-extra-small);
+  --wg-row-action-danger-opacity: 0;
 
-  /* 手势方向箭头 */
-  --wg-list-arrow-size: 14px;
-  --wg-list-arrow-stroke-width: 2.2;
+  /* 手势方向箭头：取图标 16 档（--wg-icon-size-sm），24 网格缩到 16 后描边约 1.33px，加粗到 2 保证可辨 */
+  --wg-list-arrow-size: var(--wg-icon-size-sm);
+  --wg-list-arrow-stroke-width: 2;
 
-  /* 空态面板（EmptyState 组件） */
+  /* 空态面板（EmptyState 组件）：默认纯色块、无描边、无虚线 */
+  --wg-list-empty-border-width: 0px;
   --wg-list-empty-min-height: 146px;
   --wg-list-empty-compact-min-height: 60px;
   --wg-list-empty-margin: var(--md-sys-spacing-md);
@@ -131,10 +145,10 @@
   --wg-list-empty-compact-padding-block-plain: var(--md-sys-spacing-md);
   --wg-list-empty-compact-padding-inline: var(--wg-list-padding-inline);
   --wg-list-empty-gap: var(--md-sys-spacing-xs);
-  --wg-list-empty-border-color: var(--md-sys-color-outline);
-  --wg-list-empty-compact-border-color: var(--md-sys-color-outline-variant);
+  --wg-list-empty-border-color: transparent;
+  --wg-list-empty-compact-border-color: transparent;
   --wg-list-empty-radius: var(--md-sys-shape-corner-medium);
-  --wg-list-empty-background: transparent;
+  --wg-list-empty-background: var(--md-sys-color-surface-container-low);
   --wg-list-empty-compact-background: var(--md-sys-color-surface-container-low);
   --wg-list-empty-color: var(--md-sys-color-on-surface-variant);
   --wg-list-empty-title-color: var(--md-sys-color-on-surface);
@@ -146,8 +160,8 @@
   --wg-list-empty-description-max-width: 28rem;
   /* 行内文本式空态（如排除项） */
   --wg-list-empty-inline-padding: var(--md-sys-spacing-lg);
-  --wg-list-empty-inline-border-color: var(--wg-list-empty-compact-border-color);
-  --wg-list-empty-inline-background: var(--wg-list-empty-background);
+  --wg-list-empty-inline-border-color: transparent;
+  --wg-list-empty-inline-background: transparent;
   --wg-list-empty-inline-font-size: var(--md-sys-typescale-body-small-size);
   --wg-list-empty-inline-line-height: var(--md-sys-typescale-body-small-line-height);
 
@@ -162,7 +176,9 @@
   --wg-row-content-gap: 2px;
   --wg-row-icon-size: 32px;
   --wg-row-icon-radius: var(--md-sys-shape-corner-small);
-  --wg-row-icon-surface: var(--md-sys-color-surface-container-high);
+  /* 列表行前置图标统一为 32px 无底色块容器：图片取 --wg-icon-size-lg（24），文字兜底用 title-small；
+     排除项、分类页/程序页程序项、已有程序选择器、侧栏程序/分类项共用同一处理。 */
+  --wg-row-icon-surface: transparent;
   --wg-row-icon-color: var(--md-sys-color-primary);
   --wg-row-icon-font-size: var(--md-sys-typescale-title-small-size);
   --wg-row-icon-font-weight: var(--md-sys-typescale-title-small-weight);
@@ -187,7 +203,8 @@
   --wg-row-badge-font-size: 10px;
   --wg-row-badge-font-weight: 600;
 
-  /* 可排序列表（程序页关联分类） */
+  /* 可排序列表（程序页关联分类）：上移/下移改用 IconActionButton size="compact"（32 高、图标 16），
+     不再保留文字按钮样式令牌；这里只保留拖动手柄与圆形序号。 */
   --wg-sortable-item-padding-block: var(--md-sys-spacing-sm);
   --wg-sortable-item-padding-inline: var(--md-sys-spacing-md);
   --wg-sortable-handle-font-size: 18px;
@@ -196,21 +213,17 @@
   --wg-sortable-rank-size: 24px;
   --wg-sortable-rank-surface: var(--md-sys-color-surface-container-high);
   --wg-sortable-rank-color: var(--md-sys-color-primary);
-  --wg-sortable-action-padding-block: var(--md-sys-spacing-xs);
-  --wg-sortable-action-padding-inline: var(--md-sys-spacing-sm);
-  --wg-sortable-action-border-width: var(--wg-list-border-width);
-  --wg-sortable-action-border-color: var(--wg-list-border-color);
-  --wg-sortable-action-hover-border-color: var(--md-sys-color-outline);
-  --wg-sortable-action-radius: var(--md-sys-shape-corner-small);
 
   /* 键帽 */
   --wg-keycap-height: 24px;
   --wg-keycap-padding-inline: var(--md-sys-spacing-sm);
   --wg-keycap-gap: 6px;
   --wg-keycap-radius: var(--md-sys-shape-corner-extra-small);
-  --wg-keycap-border-color: var(--md-sys-color-outline-variant);
+  /* 默认键帽去描边：底色保持 surface-container-highest（行 hover 为 high 时仍可辨识），文字降为次要色 */
+  --wg-keycap-border-width: 0px;
+  --wg-keycap-border-color: transparent;
   --wg-keycap-background: var(--md-sys-color-surface-container-highest);
-  --wg-keycap-color: var(--md-sys-color-on-surface);
+  --wg-keycap-color: var(--md-sys-color-on-surface-variant);
   --wg-keycap-subtle-color: var(--md-sys-color-on-surface-variant);
   --wg-keycap-font-size: var(--md-sys-typescale-label-small-size);
   --wg-keycap-line-height: var(--md-sys-typescale-label-small-line-height);

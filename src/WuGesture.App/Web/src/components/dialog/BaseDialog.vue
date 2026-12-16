@@ -297,21 +297,21 @@ function closeFromMask(event: PointerEvent) {
   z-index: 20;
   display: grid;
   place-items: center;
-  padding: var(--md-sys-spacing-xl);
-  background: var(--scrim);
+  padding: var(--wg-dialog-backdrop-padding);
+  background: var(--wg-dialog-scrim);
 }
 
 .base-dialog__panel {
   display: flex;
   flex-direction: column;
-  width: min(480px, 100%);
-  max-height: calc(100vh - 40px);
+  width: var(--wg-dialog-width);
+  max-height: var(--wg-dialog-max-height);
   /* 面板自身不滚，改由正文区滚动，保证底栏按钮在矮视口下始终可见。 */
   overflow: hidden;
-  padding: var(--md-sys-spacing-xl);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-extra-large);
-  background: var(--md-sys-color-surface-container-high);
+  padding: var(--wg-dialog-padding);
+  border: var(--wg-dialog-border-width) solid var(--wg-dialog-border-color);
+  border-radius: var(--wg-dialog-radius);
+  background: var(--wg-dialog-surface);
   box-shadow: var(--md-sys-elevation-level3);
 }
 
@@ -320,7 +320,7 @@ function closeFromMask(event: PointerEvent) {
   flex: 0 0 auto;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--wg-dialog-head-gap);
 }
 
 .base-dialog__heading {
@@ -334,7 +334,7 @@ function closeFromMask(event: PointerEvent) {
   }
 
   p {
-    margin-top: 6px;
+    margin-top: var(--wg-dialog-description-gap);
     color: var(--md-sys-color-on-surface-variant);
     font-size: var(--md-sys-typescale-body-medium-size);
     line-height: var(--md-sys-typescale-body-medium-line-height);
@@ -343,13 +343,13 @@ function closeFromMask(event: PointerEvent) {
 
 :deep(.base-dialog__close) {
   flex: 0 0 auto;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--wg-dialog-close-color);
 }
 
 .base-dialog__body {
   min-width: 0;
   min-height: 0;
-  margin-top: var(--md-sys-spacing-lg);
+  margin-top: var(--wg-dialog-body-gap);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -357,9 +357,10 @@ function closeFromMask(event: PointerEvent) {
 .base-dialog__actions {
   display: flex;
   flex: 0 0 auto;
+  align-items: center;
   justify-content: flex-end;
-  gap: var(--md-sys-spacing-sm);
-  margin-top: var(--md-sys-spacing-xl);
+  gap: var(--wg-dialog-actions-gap);
+  margin-top: var(--wg-dialog-actions-margin-top);
 }
 
 .base-dialog-enter-active,

@@ -203,8 +203,8 @@ const emit = defineEmits<{
   }
 
   &:focus-visible {
-    outline: 2px solid var(--md-sys-color-primary);
-    outline-offset: 2px;
+    outline: var(--wg-focus-ring-width) solid var(--wg-focus-ring-color);
+    outline-offset: var(--wg-focus-ring-offset);
   }
 }
 </style>

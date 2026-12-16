@@ -6,12 +6,15 @@ import AppShell from '@/components/layout/AppShell.vue'
 import GestureRuleList from '@/components/gesture/GestureRuleList.vue'
 import SearchField from '@/components/form/SearchField.vue'
 import RulesSection from '@/components/rules/RulesSection.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import IconActionButton from '@/components/ui/IconActionButton.vue'
 import ApplicationListItem from '@/components/scope/ApplicationListItem.vue'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
 import { useGestureEditorNavigation } from '@/gestureEditor/modules/useGestureEditorNavigation'
 import { SCOPE_KINDS } from '@/constants/gestureEditorOptions'
+import { formatListCount } from '@/utils/listCount'
 import { matchesSearchQuery, normalizeSearchQuery } from '@/utils/listSearch'
 
 const editor = useGestureEditorContext()
@@ -66,6 +69,18 @@ const orderedCategories = computed({
     editor.setApplicationCategories(selectedName.value, categories)
   }
 })
+// 「关联分类」「手势列表」不与页面标题重复，保留标题并在其后附小号次要色计数。
+const categoryCountSummary = computed(() =>
+  formatListCount({ total: orderedCategories.value.length, unit: '个', inline: true })
+)
+const ruleCountSummary = computed(() =>
+  formatListCount({
+    total: scopeRules.value.length,
+    shown: filteredRules.value.length,
+    unit: '条',
+    inline: true
+  })
+)
 </script>
 
 <template>
@@ -92,6 +107,7 @@ const orderedCategories = computed({
 
         <RulesSection
           title="关联分类"
+          :summary="categoryCountSummary"
           compact
         >
           <EmptyState
@@ -122,24 +138,22 @@ const orderedCategories = computed({
               <span class="category-order-item__rank">{{ index + 1 }}</span>
               <span class="category-order-item__name">{{ category }}</span>
               <span class="category-order-item__actions">
-                <button
-                  type="button"
-                  class="category-order-item__button"
+                <IconActionButton
+                  icon="arrow"
+                  label="上移分类"
+                  size="compact"
+                  class="category-order-item__move"
                   :disabled="index === 0"
-                  aria-label="上移分类"
                   @click="editor.moveApplicationCategory(selectedName, category, 'up')"
-                >
-                  上移
-                </button>
-                <button
-                  type="button"
-                  class="category-order-item__button"
+                />
+                <IconActionButton
+                  icon="arrow"
+                  label="下移分类"
+                  size="compact"
+                  class="category-order-item__move category-order-item__move--down"
                   :disabled="index === orderedCategories.length - 1"
-                  aria-label="下移分类"
                   @click="editor.moveApplicationCategory(selectedName, category, 'down')"
-                >
-                  下移
-                </button>
+                />
               </span>
             </div>
           </VueDraggable>
@@ -147,6 +161,7 @@ const orderedCategories = computed({
 
         <RulesSection
           title="手势列表"
+          :summary="ruleCountSummary"
           flex
         >
           <template #actions>
@@ -155,12 +170,15 @@ const orderedCategories = computed({
               aria-label="搜索程序手势"
               placeholder="搜索手势或动作"
             />
-            <IconActionButton
-              icon="add"
-              label="添加手势"
+            <AppButton
               variant="filled"
               @click="editor.openAddRule(scopeKind)"
-            />
+            >
+              <template #leading>
+                <AppIcon name="add" />
+              </template>
+              添加手势
+            </AppButton>
           </template>
 
           <GestureRuleList
@@ -284,27 +302,15 @@ const orderedCategories = computed({
     position: relative;
     z-index: 1;
     display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
     gap: var(--md-sys-spacing-xs);
   }
 
-  &__button {
-    padding: var(--wg-sortable-action-padding-block) var(--wg-sortable-action-padding-inline);
-    border: var(--wg-sortable-action-border-width) solid var(--wg-sortable-action-border-color);
-    border-radius: var(--wg-sortable-action-radius);
-    background: transparent;
-    color: var(--md-sys-color-on-surface-variant);
-    font-size: var(--md-sys-typescale-label-medium-size);
-    line-height: var(--md-sys-typescale-label-medium-line-height);
-
-    &:hover:not(:disabled) {
-      border-color: var(--wg-sortable-action-hover-border-color);
-      color: var(--wg-row-title-color);
-    }
-
-    &:disabled {
-      cursor: not-allowed;
-      opacity: var(--md-sys-state-disabled-content-opacity);
-    }
+  /* 上移 / 下移改用共用 IconActionButton size="compact"（32、图标 16）；
+     图标库暂无 arrow-down，下移用同一 arrow 图标在自身容器内旋转 180°。 */
+  &__actions :deep(.category-order-item__move--down .icon-action-button__icon) {
+    transform: rotate(180deg);
   }
 }
 </style>

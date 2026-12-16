@@ -284,7 +284,7 @@ function writeRecentIds(ids: string[]) {
 :deep(.action-picker-backdrop) {
   place-items: start center;
   padding: min(12vh, 96px) var(--md-sys-spacing-xl) var(--md-sys-spacing-xl);
-  background: var(--scrim-subtle);
+  background: var(--wg-dialog-scrim-subtle);
 }
 
 :deep(.action-picker-dialog) {
@@ -326,7 +326,7 @@ function writeRecentIds(ids: string[]) {
   justify-content: space-between;
   gap: var(--md-sys-spacing-sm);
   width: 100%;
-  min-height: 48px;
+  min-height: var(--md-sys-size-row-single);
   padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-md);
   border: 0;
   border-radius: var(--md-sys-shape-corner-small);
@@ -341,8 +341,8 @@ function writeRecentIds(ids: string[]) {
   }
 
   &:focus-visible {
-    outline: 2px solid var(--md-sys-color-primary);
-    outline-offset: -2px;
+    outline: var(--wg-focus-ring-width) solid var(--wg-focus-ring-color);
+    outline-offset: var(--wg-focus-ring-offset-inset);
   }
 
   &.is-highlighted {
@@ -390,8 +390,8 @@ function writeRecentIds(ids: string[]) {
 
 .action-picker__check {
   flex: 0 0 auto;
-  width: 18px;
-  height: 18px;
+  width: var(--wg-icon-size-md);
+  height: var(--wg-icon-size-md);
 }
 
 .action-picker__empty {

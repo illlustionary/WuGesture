@@ -6,6 +6,10 @@
   --md-sys-motion-easing-standard-accelerate: cubic-bezier(0.3, 0, 1, 1);
 
   // 强调缓动：弹窗、侧栏等有存在感的转场。
+  // Material 3 官方的 emphasized 是两段三点曲线（Android PathInterpolator / Flutter
+  // easeInOutCubicEmphasized，0.05,0 → 0.1667,0.4 → 0.25,1 → 1,1），不是单条 cubic-bezier；
+  // 官方 tokens 规范的 CSS 一栏明确标注 N/A（以 standard 作为回退），因此这里保持与
+  // standard 相同的回退值，不凭空换算成近似曲线；需要两段曲线时应由动画引擎/JS 实现。
   --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
   --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
   --md-sys-motion-easing-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);

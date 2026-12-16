@@ -1,17 +1,18 @@
 // 全局组件类：存量页面共用的容器、键帽、弹窗外壳与列表辅助类。
 // 页面级容器（page-stack / section-card / section-title / section-actions）的权威定义在这里，
 // uno.config.js 不再生成同名 shortcuts，避免两套规则级联顺序决定最终样式。
+@use './tokens/control' as *;
 
-/* Filled Card：12 圆角、surfaceContainerLow、1px 描边、无阴影。 */
+/* Filled Card：16 圆角、surfaceContainer、无描边、无阴影，靠与页面 surface 的色阶分层。 */
 .section-card {
   display: flex;
   min-width: 0;
   flex-direction: column;
   gap: var(--md-sys-spacing-lg);
   padding: var(--md-sys-spacing-xl);
-  border: var(--wg-list-border-width) solid var(--wg-list-border-color);
-  border-radius: var(--wg-list-radius);
-  background: var(--wg-list-surface);
+  border: var(--wg-card-border-width) solid var(--wg-card-border-color);
+  border-radius: var(--wg-card-radius);
+  background: var(--wg-card-surface);
   box-shadow: var(--md-sys-elevation-level0);
 }
 
@@ -39,7 +40,10 @@
  * 列表行状态与操作约定（配合标记属性，供 [data-ui-style] 风格层按稳定钩子覆盖）：
  * - 行元素标记 data-list-row；有选中态的列表在选中行附加 data-row-state="selected"（当前仅排除项）。
  *   行表面与 hover / focus 叠层继续由各列表引用 --wg-list-row-* / --wg-row-selected-surface 应用。
- * - 常显的行内图标操作标记 data-row-action，尺寸取 --wg-row-action-*，默认 opacity 为可见值；
+ * - 行内图标操作标记 data-row-action，尺寸取 --wg-row-action-*，默认 opacity 为可见值；
+ *   删除类危险操作附加 data-row-action="danger"，默认透明占位（opacity 取
+ *   --wg-row-action-danger-opacity，保留布局与可聚焦），在行 hover / focus-within 或自身
+ *   hover / focus-within / focus-visible 时恢复可见；非危险的常显操作（如引用计数）不挂该值。
  *   需要悬停才显示的列表（如侧栏子项）不挂该属性，继续使用各自的显隐策略与变量。
  */
 [data-row-action] {
@@ -50,6 +54,19 @@
   justify-content: center;
   flex: 0 0 auto;
   opacity: var(--wg-row-action-opacity);
+  transition: opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+[data-row-action='danger'] {
+  opacity: var(--wg-row-action-danger-opacity);
+}
+
+[data-list-row]:hover [data-row-action='danger'],
+[data-list-row]:focus-within [data-row-action='danger'],
+[data-row-action='danger']:hover,
+[data-row-action='danger']:focus-within,
+[data-row-action='danger']:focus-visible {
+  opacity: 1;
 }
 
 .section-title {
@@ -57,6 +74,29 @@
   font-size: var(--md-sys-typescale-title-medium-size);
   line-height: var(--md-sys-typescale-title-medium-line-height);
   font-weight: var(--md-sys-typescale-title-medium-weight);
+}
+
+/* 卡片/区块标题行：标题 + 次要色小号计数摘要（如「程序 · 3 个」「手势列表 · 5 条」）。
+   RulesSection、EdgeActionSection 等共用；摘要只做计数，不承载标题本身。 */
+.section-heading {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--md-sys-spacing-xs);
+}
+
+.section-summary {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line-height);
+  font-weight: var(--md-sys-typescale-body-small-weight);
+  white-space: nowrap;
+}
+
+.section-title + .section-summary::before {
+  margin-right: var(--md-sys-spacing-xs);
+  content: '·';
 }
 
 /* 合并自原 uno shortcut：flex / flex-wrap / justify-end / gap-8px 与 align-items 居中。 */
@@ -68,24 +108,14 @@
   gap: var(--md-sys-spacing-sm);
 }
 
+/* 通用单行输入：40 高、1px outline-variant 描边、8 圆角、surface-container-highest 底；
+   hover 提亮，focus 主色描边 + 1px 内嵌环，与 BaseInput / CustomSelect / 原生输入一致。 */
 .scope-input {
-  width: 100%;
-  min-height: 36px;
-  padding: 6px 10px;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-surface-container-highest);
-  transition:
-    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+  @include control-field;
 
-  &:focus,
-  &:focus-visible {
-    outline: none;
-    border-color: var(--md-sys-color-primary);
-    box-shadow: inset 0 0 0 1px var(--md-sys-color-primary);
-  }
+  width: 100%;
+  min-height: var(--wg-field-height);
+  padding: 0 var(--wg-field-padding-inline);
 }
 
 .keycap {
@@ -94,7 +124,7 @@
   justify-content: center;
   min-height: var(--wg-keycap-height);
   padding: 0 var(--wg-keycap-padding-inline);
-  border: 1px solid var(--wg-keycap-border-color);
+  border: var(--wg-keycap-border-width) solid var(--wg-keycap-border-color);
   border-radius: var(--wg-keycap-radius);
   background: var(--wg-keycap-background);
   color: var(--wg-keycap-color);
@@ -114,22 +144,22 @@
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 20px;
-  background: var(--scrim);
+  padding: var(--wg-dialog-backdrop-padding);
+  background: var(--wg-dialog-scrim);
   z-index: 20;
 }
 
 .modal-backdrop--gesture {
   padding: 0;
-  background: var(--scrim-subtle);
+  background: var(--wg-dialog-scrim-subtle);
 }
 
 .modal-panel {
-  width: min(480px, 100%);
-  padding: var(--md-sys-spacing-xl);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-extra-large);
-  background: var(--md-sys-color-surface-container-high);
+  width: var(--wg-dialog-width);
+  padding: var(--wg-dialog-padding);
+  border: var(--wg-dialog-border-width) solid var(--wg-dialog-border-color);
+  border-radius: var(--wg-dialog-radius);
+  background: var(--wg-dialog-surface);
   box-shadow: var(--md-sys-elevation-level3);
 }
 
@@ -137,26 +167,27 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: var(--wg-dialog-head-gap);
+  margin-bottom: var(--wg-dialog-head-gap);
 }
 
 .modal-panel__actions {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--wg-dialog-actions-gap);
+  margin-top: var(--wg-dialog-actions-margin-top);
 }
 
+/* 程序图标统一尺寸：24（--wg-icon-size-lg），放在 32 无底色块容器（--wg-row-icon-size）内居中 */
 .app-icon {
-  width: 28px;
-  height: 28px;
+  width: var(--wg-icon-size-lg);
+  height: var(--wg-icon-size-lg);
   object-fit: contain;
 }
 
 .app-icon--small {
-  width: 20px;
-  height: 20px;
+  width: var(--wg-icon-size-md);
+  height: var(--wg-icon-size-md);
 }
 
 /*

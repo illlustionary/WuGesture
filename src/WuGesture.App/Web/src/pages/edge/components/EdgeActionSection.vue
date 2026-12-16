@@ -19,7 +19,10 @@ const emit = defineEmits(['open'])
 <template>
   <section class="edge-section section-card">
     <div class="edge-section__head">
-      <h3 class="section-title">{{ title || group.title }}</h3>
+      <div class="section-heading">
+        <h3 class="section-title">{{ title || group.title }}</h3>
+        <span class="section-summary">{{ actions.length }} 个</span>
+      </div>
     </div>
 
     <div class="edge-grid">

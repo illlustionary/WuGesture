@@ -254,7 +254,7 @@ const appRenameDraftModel = computed({
 <style scoped lang="scss">
 .picker-options {
   display: grid;
-  gap: 10px;
+  gap: var(--md-sys-spacing-md);
 }
 
 .picker-option {
@@ -265,7 +265,7 @@ const appRenameDraftModel = computed({
   padding: var(--md-sys-spacing-lg);
   text-align: left;
   border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-medium);
+  border-radius: var(--md-sys-shape-corner-large);
   background: var(--md-sys-color-surface-container);
   transition:
     background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
@@ -276,10 +276,15 @@ const appRenameDraftModel = computed({
     background: var(--md-sys-color-surface-container-high);
   }
 
+  &:focus-visible {
+    outline: var(--wg-focus-ring-width) solid var(--wg-focus-ring-color);
+    outline-offset: var(--wg-focus-ring-offset);
+  }
+
   &__icon {
     flex: 0 0 auto;
-    width: 24px;
-    height: 24px;
+    width: var(--wg-icon-size-lg);
+    height: var(--wg-icon-size-lg);
     color: var(--md-sys-color-primary);
   }
 
@@ -297,8 +302,8 @@ const appRenameDraftModel = computed({
 
   &__chevron {
     flex: 0 0 auto;
-    width: 20px;
-    height: 20px;
+    width: var(--wg-icon-size-md);
+    height: var(--wg-icon-size-md);
     margin-left: auto;
     color: var(--md-sys-color-on-surface-variant);
   }

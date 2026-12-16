@@ -95,6 +95,6 @@ function save() {
 
 <style scoped lang="scss">
 :deep(.action-create-backdrop) {
-  background: var(--scrim-subtle);
+  background: var(--wg-dialog-scrim-subtle);
 }
 </style>

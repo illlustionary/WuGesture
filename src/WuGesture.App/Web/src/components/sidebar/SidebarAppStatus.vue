@@ -60,7 +60,7 @@ function togglePause() {
   align-items: center;
   gap: var(--md-sys-spacing-md);
   width: 100%;
-  min-height: 56px;
+  min-height: var(--md-sys-size-row-single);
   padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-md);
   border: 0;
   border-radius: var(--md-sys-shape-corner-full);
@@ -93,8 +93,8 @@ function togglePause() {
 
 .sidebar-app-status__icon {
   display: block;
-  width: 32px;
-  height: 32px;
+  width: var(--wg-sidebar-brand-icon-size);
+  height: var(--wg-sidebar-brand-icon-size);
   flex: 0 0 auto;
   border-radius: var(--md-sys-shape-corner-full);
   object-fit: contain;

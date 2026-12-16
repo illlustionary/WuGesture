@@ -123,32 +123,32 @@ defineExpose({
   display: flex;
   align-items: center;
   gap: var(--md-sys-spacing-sm);
-  min-height: 56px;
-  padding: 0 var(--md-sys-spacing-lg);
+  min-height: calc(var(--wg-field-height) + 2 * var(--md-sys-spacing-sm));
+  padding: 0 var(--wg-field-padding-inline);
   border-bottom: 1px solid var(--md-sys-color-outline-variant);
   color: var(--md-sys-color-on-surface-variant);
 }
 
 .picker-shell__search-icon {
   flex: 0 0 auto;
-  width: 20px;
-  height: 20px;
+  width: var(--wg-icon-size-md);
+  height: var(--wg-icon-size-md);
 }
 
 .picker-shell__input {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--wg-field-height);
   padding: 0;
   border: 0;
   outline: 0;
   background: transparent;
-  color: var(--md-sys-color-on-surface);
-  font-size: var(--md-sys-typescale-body-large-size);
-  line-height: var(--md-sys-typescale-body-large-line-height);
+  color: var(--wg-field-color);
+  font-size: var(--wg-field-font-size);
+  line-height: var(--wg-field-line-height);
 
   &::placeholder {
-    color: var(--md-sys-color-on-surface-variant);
+    color: var(--wg-field-placeholder-color);
   }
 }
 

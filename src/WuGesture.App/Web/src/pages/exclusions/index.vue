@@ -2,16 +2,23 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import AppShell from '@/components/layout/AppShell.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import IconActionButton from '@/components/ui/IconActionButton.vue'
 import ToggleCheckbox from '@/components/form/ToggleCheckbox.vue'
 import RulesSection from '@/components/rules/RulesSection.vue'
 import { useGestureExclusionsStore } from '@/gestureEditor/stores/useGestureExclusionsStore'
 import { getApplicationKey } from '@/gestureEditor/stores/useGestureQuickSearchStore'
+import { formatListCount } from '@/utils/listCount'
 
 const exclusionsStore = useGestureExclusionsStore()
 const route = useRoute()
 const selectedExclusion = computed(() => String(route.query.selected || ''))
+// 卡片头不再重复「排除项」：页面标题已是「排除项」，这里只给计数摘要。
+const exclusionCountSummary = computed(() =>
+  formatListCount({ total: exclusionsStore.exclusionsWithIcons.length, unit: '项' })
+)
 
 function isSelected(application, index) {
   return getApplicationKey(application, index) === selectedExclusion.value
@@ -31,18 +38,22 @@ function toggleDisableEdgeActions(application) {
     layout-class="page-shell__grid--single page-shell__grid--editor"
   >
     <template #actions>
-      <IconActionButton
-        icon="add"
-        label="添加程序"
+      <AppButton
         variant="filled"
         @click="exclusionsStore.openExcludedApplicationPicker()"
-      />
+      >
+        <template #leading>
+          <AppIcon name="add" />
+        </template>
+        添加排除项
+      </AppButton>
     </template>
 
     <template #right>
       <section class="rules-panel">
         <RulesSection
-          title="排除项"
+          title=""
+          :summary="exclusionCountSummary"
           flex
         >
           <section
@@ -64,7 +75,7 @@ function toggleDisableEdgeActions(application) {
               >
                 <img
                   v-if="icon"
-                  class="app-icon app-icon--small"
+                  class="app-icon"
                   :src="icon"
                   alt=""
                 />
@@ -84,7 +95,7 @@ function toggleDisableEdgeActions(application) {
                 label="删除排除项"
                 class="exclusion-item__delete"
                 tone="danger"
-                data-row-action
+                data-row-action="danger"
                 @click="exclusionsStore.removeExcludedApplication(index)"
               />
             </article>

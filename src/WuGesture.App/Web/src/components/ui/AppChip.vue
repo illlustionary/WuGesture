@@ -57,7 +57,7 @@ const emit = defineEmits<{
   gap: 6px;
   max-width: 100%;
   height: var(--md-sys-size-chip);
-  padding: 0 12px;
+  padding: 0 var(--md-sys-spacing-md);
   overflow: hidden;
   border: 1px solid var(--md-sys-color-outline);
   border-radius: var(--md-sys-shape-corner-small);
@@ -91,9 +91,9 @@ const emit = defineEmits<{
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
-  margin-right: -4px;
+  width: var(--wg-icon-size-md);
+  height: var(--wg-icon-size-md);
+  margin-right: calc(var(--md-sys-spacing-xs) * -1);
   padding: 0;
   border: 0;
   border-radius: var(--md-sys-shape-corner-full);
@@ -106,8 +106,8 @@ const emit = defineEmits<{
   }
 
   svg {
-    width: 14px;
-    height: 14px;
+    width: var(--wg-icon-size-sm);
+    height: var(--wg-icon-size-sm);
   }
 }
 </style>

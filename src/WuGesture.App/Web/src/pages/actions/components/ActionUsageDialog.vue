@@ -93,7 +93,7 @@ const description = computed(() => `「${actionName.value}」共被 ${props.item
   justify-content: space-between;
   gap: var(--md-sys-spacing-sm);
   width: 100%;
-  min-height: 56px;
+  min-height: var(--md-sys-size-row-single);
   padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-md);
   border: 0;
   border-radius: var(--md-sys-shape-corner-small);
@@ -108,8 +108,8 @@ const description = computed(() => `「${actionName.value}」共被 ${props.item
   }
 
   &:focus-visible {
-    outline: 2px solid var(--md-sys-color-primary);
-    outline-offset: -2px;
+    outline: var(--wg-focus-ring-width) solid var(--wg-focus-ring-color);
+    outline-offset: var(--wg-focus-ring-offset-inset);
   }
 }
 
@@ -140,8 +140,8 @@ const description = computed(() => `「${actionName.value}」共被 ${props.item
 
 .action-usage__chevron {
   flex: 0 0 auto;
-  width: 18px;
-  height: 18px;
+  width: var(--wg-icon-size-md);
+  height: var(--wg-icon-size-md);
   color: var(--md-sys-color-on-surface-variant);
 }
 

@@ -93,7 +93,7 @@ const title = computed(() => (props.draft.id ? '编辑动作' : '新增动作'))
 
 .action-dialog__form {
   display: grid;
-  gap: 18px;
+  gap: var(--md-sys-spacing-lg);
 }
 
 .action-dialog__hint {

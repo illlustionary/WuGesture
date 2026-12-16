@@ -14,10 +14,14 @@ $spacing: (
     --md-sys-spacing-#{$step}: #{$value};
   }
 
-  /* 组件尺寸基线 */
+  /* 组件尺寸基线（桌面密度 -1：紧凑 32 / 行内 36 / 标准 40；48 仅作显式大号表单字段） */
   --md-sys-size-button-height: 40px;
+  --md-sys-size-button-height-sm: 32px;
   --md-sys-size-icon-button: 40px;
-  --md-sys-size-field-height: 48px;
+  --md-sys-size-icon-button-compact: 32px;
+  --md-sys-size-icon-button-inline: 36px;
+  --md-sys-size-field-height: 40px;
+  --md-sys-size-field-height-lg: 48px;
   --md-sys-size-row-single: 56px;
   --md-sys-size-row-double: 72px;
   --md-sys-size-sidebar-item: 48px;

@@ -43,9 +43,9 @@ withDefaults(
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-width: 64px;
-  padding: 0 24px;
+  gap: var(--wg-button-gap);
+  min-width: var(--wg-button-min-width);
+  padding: 0 var(--wg-button-padding-inline-md);
   overflow: hidden;
   border: 1px solid transparent;
   border-radius: var(--md-sys-shape-corner-full);
@@ -62,6 +62,11 @@ withDefaults(
     box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
     color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
+  &:focus-visible {
+    outline: var(--wg-focus-ring-width) solid var(--wg-focus-ring-color);
+    outline-offset: var(--wg-focus-ring-offset);
+  }
+
   &:disabled {
     cursor: not-allowed;
     opacity: var(--md-sys-state-disabled-content-opacity);
@@ -69,14 +74,15 @@ withDefaults(
 }
 
 .app-button--sm {
-  min-width: 48px;
-  height: 32px;
-  padding: 0 16px;
+  min-width: var(--wg-button-min-width-sm);
+  height: var(--wg-button-height-sm);
+  padding: 0 var(--wg-button-padding-inline-sm);
   font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line-height);
 }
 
 .app-button--md {
-  height: 40px;
+  height: var(--wg-button-height-md);
 }
 
 .app-button--filled {
@@ -95,8 +101,8 @@ withDefaults(
 }
 
 .app-button--text {
-  min-width: 48px;
-  padding: 0 12px;
+  min-width: var(--wg-button-min-width-sm);
+  padding: 0 var(--wg-button-padding-inline-text);
 }
 
 .app-button--danger {
@@ -109,8 +115,8 @@ withDefaults(
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: var(--wg-button-icon-size);
+  height: var(--wg-button-icon-size);
 
   :deep(svg) {
     width: 100%;

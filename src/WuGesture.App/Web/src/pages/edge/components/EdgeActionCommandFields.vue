@@ -129,8 +129,8 @@ const hasOperation = computed(() => operationActionTypes.includes(props.draft.ac
 
   &__icon {
     flex: 0 0 auto;
-    width: 18px;
-    height: 18px;
+    width: var(--wg-icon-size-md);
+    height: var(--wg-icon-size-md);
     color: var(--md-sys-color-primary);
   }
 

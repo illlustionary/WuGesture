@@ -46,17 +46,17 @@
   --wg-list-inline-field-focus-surface: var(--wg-expressive-focus-tint);
   --wg-list-inline-field-focus-indicator: var(--md-sys-color-primary);
 
-  /* 键盘键帽保持键帽样式，色调降为次级 */
+  /* 键盘键帽保持键帽样式，色调降为次级；保留 1px 描边（默认风格已去描边） */
+  --wg-keycap-border-width: 1px;
+  --wg-keycap-border-color: var(--md-sys-color-outline-variant);
   --wg-keycap-color: var(--md-sys-color-on-surface-variant);
   --wg-keycap-subtle-color: var(--md-sys-color-on-surface-variant);
 
   /* 行内危险操作：默认透明占位，悬停 / 聚焦时显示 */
   --wg-row-action-opacity: 0;
 
-  /* 动作库引用按钮：胶囊圆角 */
-  --wg-list-usage-button-radius: var(--md-sys-shape-corner-full);
-
   /* 空态：28px 圆角、纯容器色底、更宽松留白 */
+  --wg-list-empty-border-width: 0px;
   --wg-list-empty-min-height: 180px;
   --wg-list-empty-margin: 0px;
   --wg-list-empty-padding-block: var(--md-sys-spacing-2xl);
@@ -85,15 +85,13 @@
   --wg-row-title-font-weight: 600;
   --wg-row-icon-radius: var(--md-sys-shape-corner-medium);
 
-  /* 可排序列表：胶囊按钮与 primary-container 序号 */
+  /* 可排序列表：primary-container 序号（上移/下移改用共用 IconActionButton，圆形按钮已与胶囊风格协调） */
   --wg-sortable-rank-surface: var(--md-sys-color-primary-container);
   --wg-sortable-rank-color: var(--md-sys-color-on-primary-container);
-  --wg-sortable-action-border-width: 0px;
-  --wg-sortable-action-radius: var(--md-sys-shape-corner-full);
-  --wg-sortable-action-padding-inline: var(--md-sys-spacing-md);
 
-  /* 页面壳：略放大间距 */
+  /* 页面壳：略放大间距（四边 32，上下对称） */
   --wg-shell-gap: var(--md-sys-spacing-xl);
+  --wg-shell-padding-block-start: var(--md-sys-spacing-2xl);
   --wg-shell-padding-block-end: var(--md-sys-spacing-2xl);
   --wg-shell-padding-inline: var(--md-sys-spacing-2xl);
   --wg-shell-header-gap: var(--md-sys-spacing-xl);
@@ -218,7 +216,7 @@
     color: var(--md-sys-color-on-tertiary-container);
   }
 
-  /* 空态：去掉虚线（边框宽度已由 --wg-list-border-width 归零），行内空态收为 16px 圆角 */
+  /* 空态：去除描边（边框宽度由 --wg-list-empty-border-width 归零），行内空态收为 16px 圆角 */
   [data-empty-state] {
     border-style: solid;
   }

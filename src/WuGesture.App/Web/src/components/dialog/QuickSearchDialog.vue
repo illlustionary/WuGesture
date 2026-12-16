@@ -273,44 +273,49 @@ function handleKeydown(event: KeyboardEvent) {
 .quick-search-dialog__field {
   display: flex;
   align-items: center;
-  min-height: var(--md-sys-size-field-height);
+  min-height: var(--wg-field-height);
   margin: 0;
-  padding: 0 var(--md-sys-spacing-md);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-surface-container-highest);
+  padding: 0 var(--wg-field-padding-inline);
+  border: var(--wg-field-border-width) solid var(--wg-field-border-color);
+  border-radius: var(--wg-field-radius);
+  background: var(--wg-field-surface);
   color: var(--md-sys-color-on-surface-variant);
   transition:
     border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
     box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
     color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
+  &:hover {
+    background: var(--wg-field-surface-hover);
+  }
+
   &:focus-within {
-    border-color: var(--md-sys-color-primary);
-    box-shadow: 0 0 0 2px var(--md-sys-color-primary);
+    border-color: var(--wg-field-border-color-focus);
+    box-shadow: var(--wg-field-focus-ring);
     color: var(--md-sys-color-primary);
   }
 }
 
 .quick-search-dialog__search-icon {
   flex: 0 0 auto;
-  width: 20px;
-  height: 20px;
+  width: var(--wg-icon-size-md);
+  height: var(--wg-icon-size-md);
 }
 
 .quick-search-dialog__input {
   width: 100%;
   min-width: 0;
-  min-height: 40px;
+  min-height: 0;
   padding: 0 0 0 var(--md-sys-spacing-sm);
   border: 0;
   outline: 0;
   background: transparent;
-  color: var(--md-sys-color-on-surface);
-  font-size: var(--md-sys-typescale-body-medium-size);
+  color: var(--wg-field-color);
+  font-size: var(--wg-field-font-size);
+  line-height: var(--wg-field-line-height);
 
   &::placeholder {
-    color: var(--md-sys-color-on-surface-variant);
+    color: var(--wg-field-placeholder-color);
   }
 }
 
@@ -353,8 +358,8 @@ function handleKeydown(event: KeyboardEvent) {
   }
 
   &:focus-visible {
-    outline: 2px solid var(--md-sys-color-primary);
-    outline-offset: -2px;
+    outline: var(--wg-focus-ring-width) solid var(--wg-focus-ring-color);
+    outline-offset: var(--wg-focus-ring-offset-inset);
   }
 
   &.is-highlighted {

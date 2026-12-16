@@ -54,11 +54,11 @@ defineEmits(['close', 'persist', 'record'])
 
 .gesture-dialog__form {
   display: grid;
-  gap: 18px;
+  gap: var(--md-sys-spacing-lg);
 }
 
 :deep(.gesture-dialog-backdrop) {
   padding: 0;
-  background: var(--scrim-subtle);
+  background: var(--wg-dialog-scrim-subtle);
 }
 </style>

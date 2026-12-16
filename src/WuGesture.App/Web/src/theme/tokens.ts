@@ -103,6 +103,7 @@ export const MOTION_DURATIONS = {
 
 export const MOTION_EASINGS = {
   standard: 'cubic-bezier(0.2, 0, 0, 1)',
+  // MD3 官方 emphasized 是多段曲线，CSS 列标注 N/A（以 standard 回退），与 SCSS 令牌保持一致。
   emphasized: 'cubic-bezier(0.2, 0, 0, 1)'
 } as const
 

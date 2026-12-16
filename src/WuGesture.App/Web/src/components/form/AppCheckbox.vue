@@ -68,8 +68,8 @@ function updateValue(event: Event) {
 .app-checkbox {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  min-height: 32px;
+  gap: var(--md-sys-spacing-md);
+  min-height: var(--wg-control-height-sm);
   color: var(--md-sys-color-on-surface);
   font-size: var(--md-sys-typescale-body-medium-size);
   line-height: var(--md-sys-typescale-body-medium-line-height);
@@ -92,19 +92,19 @@ function updateValue(event: Event) {
 .app-checkbox__box {
   display: inline-grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
+  width: var(--wg-checkbox-size);
+  height: var(--wg-checkbox-size);
   flex: 0 0 auto;
   border: 2px solid var(--md-sys-color-on-surface-variant);
-  border-radius: var(--md-sys-shape-corner-extra-small);
+  border-radius: var(--wg-checkbox-radius);
   color: var(--md-sys-color-on-primary);
   transition:
     border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
     background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
   svg {
-    width: 16px;
-    height: 16px;
+    width: var(--wg-checkbox-icon-size);
+    height: var(--wg-checkbox-icon-size);
     opacity: 0;
     transform: scale(0.6);
     transition:
@@ -126,8 +126,8 @@ function updateValue(event: Event) {
 }
 
 .app-checkbox__native:focus-visible + .app-checkbox__box {
-  outline: 2px solid var(--md-sys-color-primary);
-  outline-offset: 2px;
+  outline: var(--wg-focus-ring-width) solid var(--wg-focus-ring-color);
+  outline-offset: var(--wg-focus-ring-offset);
 }
 
 .app-checkbox__label {

@@ -172,7 +172,7 @@ const hintMode = computed({
 }
 
 .edge-dialog__enabled {
-  min-height: 42px;
+  align-content: start;
 }
 
 .edge-dialog__readonly {

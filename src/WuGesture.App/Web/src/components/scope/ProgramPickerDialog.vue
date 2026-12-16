@@ -133,7 +133,7 @@ function choose(program: ProgramPickerItem | undefined) {
           >
             <img
               v-if="program.icon"
-              class="program-picker__icon-image"
+              class="app-icon"
               :src="program.icon"
               alt=""
             />
@@ -178,7 +178,7 @@ function choose(program: ProgramPickerItem | undefined) {
   z-index: 40;
   place-items: start center;
   padding: min(12vh, 96px) var(--md-sys-spacing-xl) var(--md-sys-spacing-xl);
-  background: var(--scrim-subtle);
+  background: var(--wg-dialog-scrim-subtle);
 }
 
 :deep(.program-picker-dialog) {
@@ -203,7 +203,7 @@ function choose(program: ProgramPickerItem | undefined) {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: var(--md-sys-spacing-md);
-  min-height: 56px;
+  min-height: var(--md-sys-size-row-single);
   padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-md);
   align-items: center;
   border: 0;
@@ -219,36 +219,36 @@ function choose(program: ProgramPickerItem | undefined) {
     background: var(--md-sys-color-surface-container-high);
   }
 
+  &:focus-visible {
+    outline: var(--wg-focus-ring-width) solid var(--wg-focus-ring-color);
+    outline-offset: var(--wg-focus-ring-offset-inset);
+  }
+
   &.is-selected {
     background: var(--md-sys-color-secondary-container);
   }
 
   &.is-disabled {
     cursor: default;
-    opacity: 0.55;
+    opacity: var(--md-sys-state-disabled-content-opacity);
   }
 }
 
+/* 与列表行前置图标同一处理：32 无底色块容器 + 24 图标（.app-icon） */
 .program-picker__icon {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: var(--wg-row-icon-size);
+  height: var(--wg-row-icon-size);
   overflow: hidden;
-  border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-primary);
-}
-
-.program-picker__icon-image {
-  width: 24px;
-  height: 24px;
-  object-fit: contain;
+  border-radius: var(--wg-row-icon-radius);
+  background: var(--wg-row-icon-surface);
+  color: var(--wg-row-icon-color);
 }
 
 .program-picker__glyph {
-  font-size: var(--md-sys-typescale-title-small-size);
-  font-weight: var(--md-sys-typescale-title-small-weight);
+  font-size: var(--wg-row-icon-font-size);
+  font-weight: var(--wg-row-icon-font-weight);
 }
 
 .program-picker__text {
@@ -286,8 +286,8 @@ function choose(program: ProgramPickerItem | undefined) {
 }
 
 .program-picker__check {
-  width: 20px;
-  height: 20px;
+  width: var(--wg-icon-size-md);
+  height: var(--wg-icon-size-md);
   color: var(--md-sys-color-primary);
 }
 

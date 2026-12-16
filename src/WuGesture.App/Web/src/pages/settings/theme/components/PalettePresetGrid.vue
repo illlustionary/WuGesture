@@ -163,8 +163,8 @@ function handleKeydown(event: KeyboardEvent, index: number) {
 }
 
 .palette-card__check {
-  width: 16px;
-  height: 16px;
+  width: var(--wg-icon-size-sm);
+  height: var(--wg-icon-size-sm);
   flex: 0 0 auto;
 }
 </style>

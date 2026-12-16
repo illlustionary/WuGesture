@@ -190,10 +190,10 @@ function previewLevelOsd(kind) {
 <style lang="scss">
 :deep(.settings-color) {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--wg-field-height);
   padding: 4px;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--wg-field-border-color);
+  border-radius: var(--wg-field-radius);
+  background: var(--wg-field-surface);
 }
 </style>

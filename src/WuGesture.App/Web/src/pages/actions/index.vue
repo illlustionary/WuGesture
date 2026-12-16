@@ -5,6 +5,8 @@ import AppShell from '@/components/layout/AppShell.vue'
 import ActionCommandLabel from '@/components/gesture/ActionCommandLabel.vue'
 import ActionDialog from '@/components/gesture/ActionDialog.vue'
 import SearchField from '@/components/form/SearchField.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import IconActionButton from '@/components/ui/IconActionButton.vue'
 import RulesSection from '@/components/rules/RulesSection.vue'
@@ -14,6 +16,7 @@ import { EDGE_TRIGGER_TYPES, SCOPE_KINDS } from '@/constants/gestureEditorOption
 import { getEdgeActionKey } from '@/utils/gestureEditorNormalizers'
 import { getEdgeActionLabel } from '@/utils/gestureEditorFormatters'
 import { isActionCommandEmpty, createActionDraft } from '@/utils/gestureActionLibrary'
+import { formatListCount } from '@/utils/listCount'
 import { matchesSearchQuery, normalizeSearchQuery } from '@/utils/listSearch'
 import ActionUsageDialog from './components/ActionUsageDialog.vue'
 
@@ -36,6 +39,14 @@ const filteredActions = computed(() => {
     matchesSearchQuery([action.name, editor.getActionLabel(action)], searchQuery.value)
   )
 })
+// 卡片头不再重复「动作列表」：页面标题已是「动作库」，这里只给计数摘要。
+const actionCountSummary = computed(() =>
+  formatListCount({
+    total: editor.state.actions.length,
+    shown: filteredActions.value.length,
+    unit: '个动作'
+  })
+)
 
 const usageItems = computed(() => {
   if (!usageAction.value) {
@@ -182,18 +193,22 @@ function scopeLabel(rule) {
     layout-class="page-shell__grid--single page-shell__grid--editor"
   >
     <template #actions>
-      <IconActionButton
-        icon="add"
-        label="新增动作"
+      <AppButton
         variant="filled"
         @click="openCreate"
-      />
+      >
+        <template #leading>
+          <AppIcon name="add" />
+        </template>
+        添加动作
+      </AppButton>
     </template>
 
     <template #right>
       <section class="rules-panel">
         <RulesSection
-          title="动作列表"
+          title=""
+          :summary="actionCountSummary"
           flex
         >
           <template #actions>
@@ -248,21 +263,22 @@ function scopeLabel(rule) {
                       :key-display-names="editor.keyDisplayNames"
                     />
                   </button>
-                  <button
-                    type="button"
-                    class="action-table__cell action-table__usage action-table__usage-button"
+                  <AppButton
+                    variant="tonal"
+                    size="sm"
+                    class="action-table__usage"
                     :disabled="editor.getActionUsageCount(action.id) === 0"
                     :title="editor.getActionUsageCount(action.id) > 0 ? '查看引用位置' : '尚未被引用'"
                     @click.stop="openUsage(action)"
                   >
                     {{ editor.getActionUsageCount(action.id) }} 处
-                  </button>
+                  </AppButton>
                   <div class="action-table__cell action-table__actions">
                     <IconActionButton
                       icon="delete"
                       label="删除动作"
                       tone="danger"
-                      data-row-action
+                      data-row-action="danger"
                       @click.stop="remove(action)"
                     />
                   </div>
@@ -407,41 +423,9 @@ function scopeLabel(rule) {
     width: min(100%, var(--wg-list-inline-field-max-width));
   }
 
+  /* 引用入口统一为 AppButton tonal sm（32 高胶囊），行内左对齐；无引用时沿用按钮 disabled 态 */
   &__usage {
-    color: var(--md-sys-color-on-surface-variant);
-    font-size: var(--md-sys-typescale-body-small-size);
-    line-height: var(--md-sys-typescale-body-small-line-height);
-  }
-
-  &__usage-button {
     justify-self: start;
-    padding: var(--wg-list-usage-button-padding-block) var(--wg-list-usage-button-padding-inline);
-    border: 1px solid transparent;
-    border-radius: var(--wg-list-usage-button-radius);
-    background: transparent;
-    text-align: left;
-    cursor: pointer;
-    transition:
-      color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-      background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-      border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
-
-    &:hover:not(:disabled) {
-      border-color: var(--wg-list-border-color);
-      color: var(--md-sys-color-primary);
-      background: var(--md-sys-color-surface-container-high);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--md-sys-color-primary);
-      outline-offset: -2px;
-    }
-
-    &:disabled {
-      color: var(--md-sys-color-on-surface-variant);
-      cursor: default;
-      opacity: 0.7;
-    }
   }
 
   &__actions {

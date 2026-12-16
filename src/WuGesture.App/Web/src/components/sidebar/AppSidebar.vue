@@ -281,17 +281,18 @@ const {
   gap: var(--md-sys-spacing-sm);
   min-height: var(--wg-sidebar-search-height);
   padding: 0 var(--md-sys-spacing-md);
-  border: var(--wg-sidebar-border-width) solid var(--wg-sidebar-search-border-color);
+  /* 1px 描边用内嵌阴影绘制：与紧凑档 32 高同高时不额外占位，输入框可撑满 32 */
   border-radius: var(--wg-sidebar-search-radius);
   background: var(--wg-sidebar-search-surface);
+  box-shadow: inset 0 0 0 var(--wg-sidebar-border-width) var(--wg-sidebar-search-border-color);
   color: var(--md-sys-color-on-surface-variant);
   transition:
-    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
     background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
   &:focus-within {
-    border-color: var(--wg-sidebar-search-focus-border-color);
     background: var(--wg-sidebar-search-focus-surface);
+    box-shadow: inset 0 0 0 var(--wg-sidebar-border-width) var(--wg-sidebar-search-focus-border-color);
   }
 
   svg {
@@ -384,7 +385,8 @@ const {
 }
 
 .sidebar-child__svg-icon {
-  padding: 4px;
+  /* 24 容器内收进图标 20 档，与图片类程序图标（.app-icon 24）视觉大小一致 */
+  padding: calc((var(--wg-sidebar-child-icon-size) - var(--wg-icon-size-md)) / 2);
   fill: none;
 }
 
@@ -407,8 +409,6 @@ const {
 }
 
 .sidebar-child__delete {
-  min-width: var(--wg-sidebar-child-action-size);
-  min-height: var(--wg-sidebar-child-action-size);
   margin-right: var(--wg-sidebar-child-action-gap);
   opacity: var(--wg-sidebar-child-action-hidden-opacity);
   transition: opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);

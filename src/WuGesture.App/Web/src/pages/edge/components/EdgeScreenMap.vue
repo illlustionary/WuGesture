@@ -158,7 +158,6 @@ function openHotspot(hotspot: EdgeScreenHotspot) {
             <template v-else-if="hotspot.triggerType === 'friction'">
               <AppIcon
                 name="move-horizontal"
-                :size="16"
                 class="edge-map__edge-icon"
               />
               <span class="edge-map__friction-count">×{{ actionFor(hotspot)?.frictionCount ?? 4 }}</span>
@@ -222,12 +221,12 @@ function openHotspot(hotspot: EdgeScreenHotspot) {
 
   &__count {
     flex: 0 0 auto;
-    padding: 2px 10px;
+    padding: 2px var(--md-sys-spacing-md);
     border-radius: var(--md-sys-shape-corner-full);
     background: var(--md-sys-color-surface-container-highest);
     color: var(--md-sys-color-on-surface-variant);
     font-size: var(--md-sys-typescale-label-small-size);
-    line-height: 24px;
+    line-height: var(--md-sys-typescale-title-medium-line-height);
     white-space: nowrap;
   }
 
@@ -381,8 +380,8 @@ function openHotspot(hotspot: EdgeScreenHotspot) {
   }
 
   &:focus-visible {
-    outline: 2px solid var(--md-sys-color-primary);
-    outline-offset: 2px;
+    outline: var(--wg-focus-ring-width) solid var(--wg-focus-ring-color);
+    outline-offset: var(--wg-focus-ring-offset);
   }
 
   &.is-enabled {
@@ -393,40 +392,40 @@ function openHotspot(hotspot: EdgeScreenHotspot) {
   }
 
   &--corner {
-    width: 44px;
-    height: 44px;
+    width: var(--wg-edge-map-corner-size);
+    height: var(--wg-edge-map-corner-size);
     border-radius: var(--md-sys-shape-corner-medium);
   }
 
   &--friction {
-    width: 84px;
-    height: 30px;
+    width: var(--wg-edge-map-friction-length);
+    height: var(--wg-edge-map-friction-thickness);
     border-radius: var(--md-sys-shape-corner-full);
 
     &.is-vertical {
-      width: 30px;
-      height: 84px;
+      width: var(--wg-edge-map-friction-thickness);
+      height: var(--wg-edge-map-friction-length);
       flex-direction: column;
     }
   }
 
   &--wheel {
-    width: 36px;
-    height: 36px;
+    width: var(--wg-edge-map-wheel-size);
+    height: var(--wg-edge-map-wheel-size);
     border-radius: var(--md-sys-shape-corner-full);
   }
 
   &--click {
-    width: 28px;
-    height: 26px;
+    width: var(--wg-edge-map-click-width);
+    height: var(--wg-edge-map-click-height);
     border-radius: var(--md-sys-shape-corner-small);
-    font-size: 12px;
-    font-weight: 600;
+    font-size: var(--md-sys-typescale-label-medium-size);
+    font-weight: var(--md-sys-typescale-label-medium-weight);
   }
 }
 
 .edge-map__corner-label {
-  font-size: 10.5px;
+  font-size: var(--md-sys-typescale-label-small-size);
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1;
@@ -434,6 +433,8 @@ function openHotspot(hotspot: EdgeScreenHotspot) {
 
 .edge-map__edge-icon {
   flex: 0 0 auto;
+  width: var(--wg-edge-map-icon-size);
+  height: var(--wg-edge-map-icon-size);
 
   .is-vertical & {
     transform: rotate(90deg);
@@ -447,13 +448,13 @@ function openHotspot(hotspot: EdgeScreenHotspot) {
 }
 
 .edge-map__arrow {
-  font-size: 16px;
+  font-size: var(--wg-icon-size-sm);
   font-weight: 600;
   line-height: 1;
 }
 
 .edge-map__click-label {
-  font-size: 12px;
+  font-size: var(--md-sys-typescale-label-medium-size);
   font-weight: 600;
   line-height: 1;
 }
@@ -464,8 +465,8 @@ function openHotspot(hotspot: EdgeScreenHotspot) {
   }
 
   .edge-map__button--corner {
-    width: 40px;
-    height: 40px;
+    width: var(--wg-edge-map-corner-size-compact);
+    height: var(--wg-edge-map-corner-size-compact);
   }
 }
 </style>

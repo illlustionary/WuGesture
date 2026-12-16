@@ -92,10 +92,10 @@ function handleEscape() {
   align-items: center;
   justify-content: center;
   gap: var(--md-sys-spacing-sm);
-  width: 40px;
-  min-height: 40px;
+  width: var(--wg-field-height);
+  min-height: var(--wg-field-height);
   overflow: hidden;
-  border: 1px solid transparent;
+  border: var(--wg-field-border-width) solid transparent;
   border-radius: var(--md-sys-shape-corner-full);
   background: transparent;
   color: var(--md-sys-color-on-surface-variant);
@@ -104,15 +104,25 @@ function handleEscape() {
     width var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard),
     padding var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard),
     background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
   &.is-expanded {
     justify-content: flex-start;
     width: 260px;
     max-width: 46vw;
-    padding: 0 var(--md-sys-spacing-md);
-    border-color: var(--md-sys-color-outline-variant);
-    background: var(--md-sys-color-surface-container-high);
+    padding: 0 var(--wg-field-padding-inline);
+    border-color: var(--wg-field-border-color);
+    background: var(--wg-field-surface);
+  }
+
+  &.is-expanded:hover {
+    background: var(--wg-field-surface-hover);
+  }
+
+  &.is-expanded:focus-within {
+    border-color: var(--wg-field-border-color-focus);
+    box-shadow: var(--wg-field-focus-ring);
   }
 
   &:hover {
@@ -122,8 +132,8 @@ function handleEscape() {
 
 .list-search__icon {
   flex: 0 0 auto;
-  width: 20px;
-  height: 20px;
+  width: var(--wg-icon-size-md);
+  height: var(--wg-icon-size-md);
 }
 
 .list-search__input {
@@ -135,14 +145,14 @@ function handleEscape() {
   outline: none;
   opacity: 0;
   background: transparent;
-  color: var(--md-sys-color-on-surface);
+  color: var(--wg-field-color);
   font-family: inherit;
   font-size: var(--md-sys-typescale-body-medium-size);
   line-height: var(--md-sys-typescale-body-medium-line-height);
   transition: opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
   &::placeholder {
-    color: var(--md-sys-color-on-surface-variant);
+    color: var(--wg-field-placeholder-color);
   }
 
   &::-webkit-search-cancel-button,
@@ -158,8 +168,8 @@ function handleEscape() {
 .list-search__clear {
   display: grid;
   flex: 0 0 auto;
-  width: 24px;
-  height: 24px;
+  width: var(--md-sys-spacing-xl);
+  height: var(--md-sys-spacing-xl);
   place-items: center;
   padding: 0;
   border: 0;
@@ -169,13 +179,18 @@ function handleEscape() {
   cursor: pointer;
 
   &:hover {
-    background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+    background: var(--wg-control-hover-surface);
     color: var(--md-sys-color-on-surface);
   }
 
+  &:focus-visible {
+    outline: var(--wg-focus-ring-width) solid var(--wg-focus-ring-color);
+    outline-offset: var(--wg-focus-ring-offset-inset);
+  }
+
   svg {
-    width: 16px;
-    height: 16px;
+    width: var(--wg-icon-size-sm);
+    height: var(--wg-icon-size-sm);
   }
 }
 </style>

@@ -279,6 +279,8 @@ function updateMenuPosition() {
 </template>
 
 <style scoped lang="scss">
+@use '../../styles/tokens/control' as *;
+
 .custom-select {
   position: relative;
   min-width: 0;
@@ -289,35 +291,19 @@ function updateMenuPosition() {
   }
 }
 
-/* Exposed Dropdown 触发器沿用 Filled Text Field 造型。 */
+/* 下拉触发器与 BaseInput / .scope-input 共用同一套单行输入视觉：40 高、8 圆角、1px 描边。 */
 .custom-select__button {
+  @include control-field;
+
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   width: 100%;
-  min-height: 48px;
-  padding: 0 12px 0 16px;
-  border: 0;
-  border-bottom: 1px solid var(--md-sys-color-on-surface-variant);
-  border-radius: var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-extra-small) 0 0;
-  background: var(--md-sys-color-surface-container-highest);
-  color: var(--md-sys-color-on-surface);
+  min-height: var(--wg-field-height);
+  padding: 0 var(--wg-field-padding-inline);
   text-align: left;
   cursor: pointer;
-  transition:
-    background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
-
-  &:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, var(--md-sys-color-surface-container-highest));
-  }
-
-  &:focus-visible {
-    outline: none;
-    border-bottom-color: var(--md-sys-color-primary);
-    box-shadow: inset 0 -2px 0 0 var(--md-sys-color-primary);
-  }
 
   &:disabled {
     cursor: not-allowed;
@@ -325,28 +311,28 @@ function updateMenuPosition() {
 }
 
 .custom-select.is-open .custom-select__button {
-  border-bottom-color: var(--md-sys-color-primary);
-  box-shadow: inset 0 -2px 0 0 var(--md-sys-color-primary);
+  border-color: var(--wg-field-border-color-focus);
+  box-shadow: var(--wg-field-focus-ring);
 }
 
 .custom-select__value {
   min-width: 0;
   overflow: hidden;
-  color: var(--md-sys-color-on-surface);
-  font-size: var(--md-sys-typescale-body-large-size);
-  line-height: var(--md-sys-typescale-body-large-line-height);
+  color: var(--wg-field-color);
+  font-size: var(--wg-field-font-size);
+  line-height: var(--wg-field-line-height);
   text-overflow: ellipsis;
   white-space: nowrap;
 
   &.is-placeholder {
-    color: var(--md-sys-color-on-surface-variant);
+    color: var(--wg-field-placeholder-color);
   }
 }
 
 .custom-select__chevron {
   width: 8px;
   height: 8px;
-  margin: 0 6px 3px 12px;
+  margin: 0 0 3px var(--md-sys-spacing-sm);
   border-right: 2px solid var(--md-sys-color-on-surface-variant);
   border-bottom: 2px solid var(--md-sys-color-on-surface-variant);
   pointer-events: none;
@@ -365,10 +351,10 @@ function updateMenuPosition() {
   display: grid;
   gap: 0;
   max-height: min(240px, 45vh);
-  padding: 8px 0;
+  padding: var(--md-sys-spacing-sm) 0;
   overflow-y: auto;
-  border-radius: var(--md-sys-shape-corner-extra-small);
-  background: var(--md-sys-color-surface-container);
+  border-radius: var(--wg-field-menu-radius);
+  background: var(--wg-field-menu-surface);
   box-shadow: var(--md-sys-elevation-level2);
   transform-origin: top center;
 }
@@ -377,18 +363,18 @@ function updateMenuPosition() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 48px;
-  padding: 0 16px;
+  gap: var(--md-sys-spacing-md);
+  min-height: var(--wg-field-option-height);
+  padding: 0 var(--wg-field-padding-inline);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--md-sys-shape-corner-none);
   background: transparent;
   color: var(--md-sys-color-on-surface);
   text-align: left;
   cursor: pointer;
 
   &.is-active {
-    background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+    background: var(--wg-field-menu-item-hover);
   }
 
   &.is-selected {
@@ -412,8 +398,8 @@ function updateMenuPosition() {
 }
 
 .custom-select__check {
-  width: 18px;
-  height: 18px;
+  width: var(--wg-icon-size-md);
+  height: var(--wg-icon-size-md);
   flex: 0 0 auto;
 }
 

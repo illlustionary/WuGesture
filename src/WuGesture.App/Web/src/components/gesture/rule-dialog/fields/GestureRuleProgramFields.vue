@@ -179,7 +179,7 @@ function removeArgument(index) {
 
 .gesture-rule-program-fields__picker-row {
   grid-template-columns: 1fr auto;
-  min-height: var(--md-sys-size-field-height);
+  min-height: var(--wg-field-height);
   padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-md) var(--md-sys-spacing-sm) var(--md-sys-spacing-lg);
   align-items: center;
 }
@@ -211,7 +211,7 @@ function removeArgument(index) {
 
 .gesture-rule-program-fields__argument-row {
   gap: var(--md-sys-spacing-md);
-  min-height: var(--md-sys-size-field-height);
+  min-height: var(--wg-field-height);
   padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-md) var(--md-sys-spacing-sm) var(--md-sys-spacing-lg);
   align-items: center;
 }
@@ -243,7 +243,7 @@ function removeArgument(index) {
 .gesture-rule-program-fields__argument-list {
   display: grid;
   gap: var(--md-sys-spacing-sm);
-  min-height: var(--md-sys-size-field-height);
+  min-height: var(--wg-field-height);
   padding: var(--md-sys-spacing-md) var(--md-sys-spacing-lg);
   align-content: center;
   border: 1px solid var(--md-sys-color-outline-variant);
@@ -284,7 +284,7 @@ function removeArgument(index) {
 }
 
 :deep(.gesture-rule-program-fields__program .app-list__item) {
-  border-radius: 0;
+  border-radius: var(--md-sys-shape-corner-none);
 }
 
 @media (max-width: 560px) {

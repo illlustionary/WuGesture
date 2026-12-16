@@ -11,54 +11,71 @@
   --wg-focus-ring-width: 2px;
   --wg-focus-ring-offset: 2px;
 
-  /* 通用图标操作按钮（IconActionButton） */
-  --wg-icon-action-button-size: 36px;
-  --wg-icon-action-button-icon-size: 20px;
+  /* 通用图标操作按钮（IconActionButton）：行内 36 / 紧凑 32 / 页面级 40；
+     图标三档映射：行内 20（md）、紧凑 16（sm）、页面级 24（lg）。 */
+  --wg-icon-action-button-size: var(--wg-icon-button-size-inline);
+  --wg-icon-action-button-size-compact: var(--wg-icon-button-size-compact);
+  --wg-icon-action-button-size-page: var(--wg-icon-button-size-page);
+  --wg-icon-action-button-icon-size: var(--wg-icon-size-md);
+  --wg-icon-action-button-icon-size-compact: var(--wg-icon-size-sm);
+  --wg-icon-action-button-icon-size-page: var(--wg-icon-size-lg);
 
-  /* 页面壳 AppShell */
-  --wg-shell-gap: var(--md-sys-spacing-lg);
+  /* 区块卡片（.section-card）：无描边、16px 圆角，底色比页面 surface 提一阶 */
+  --wg-card-radius: var(--md-sys-shape-corner-large);
+  --wg-card-surface: var(--md-sys-color-surface-container);
+  --wg-card-border-width: 0px;
+  --wg-card-border-color: transparent;
+
+  /* 页面壳 AppShell：四边统一 24（窄内容区由 AppShell 自身媒体查询收敛到 --wg-shell-padding-compact 16），
+     标题升为 headline-small（24/32），描述 body-medium（14/20）次要色，标题 + 描述 + 4px 间距恰好 56 高。 */
+  --wg-shell-gap: var(--md-sys-spacing-xl);
+  --wg-shell-padding-block-start: var(--md-sys-spacing-xl);
   --wg-shell-padding-block-end: var(--md-sys-spacing-xl);
   --wg-shell-padding-inline: var(--md-sys-spacing-xl);
+  --wg-shell-padding-compact: var(--md-sys-spacing-lg);
   --wg-shell-header-min-height: 56px;
   --wg-shell-header-gap: var(--md-sys-spacing-lg);
-  --wg-shell-heading-gap: 2px;
+  --wg-shell-heading-gap: var(--md-sys-spacing-xs);
   --wg-shell-title-color: var(--md-sys-color-on-surface);
-  --wg-shell-title-font-size: var(--md-sys-typescale-title-large-size);
-  --wg-shell-title-line-height: var(--md-sys-typescale-title-large-line-height);
-  --wg-shell-title-font-weight: var(--md-sys-typescale-title-large-weight);
+  --wg-shell-title-font-size: var(--md-sys-typescale-headline-small-size);
+  --wg-shell-title-line-height: var(--md-sys-typescale-headline-small-line-height);
+  --wg-shell-title-font-weight: var(--md-sys-typescale-headline-small-weight);
   --wg-shell-description-color: var(--md-sys-color-on-surface-variant);
-  --wg-shell-description-font-size: var(--md-sys-typescale-body-small-size);
-  --wg-shell-description-line-height: var(--md-sys-typescale-body-small-line-height);
+  --wg-shell-description-font-size: var(--md-sys-typescale-body-medium-size);
+  --wg-shell-description-line-height: var(--md-sys-typescale-body-medium-line-height);
   --wg-shell-actions-gap: var(--md-sys-spacing-sm);
   --wg-shell-grid-gap: var(--md-sys-spacing-xl);
   --wg-shell-split-columns: 258px minmax(0, 1fr);
   --wg-shell-single-columns: minmax(0, 1fr);
   --wg-shell-edge-columns: minmax(340px, 0.85fr) minmax(0, 1.15fr);
 
-  /* 侧栏 AppSidebar / NavigationDrawer */
+  /* 侧栏 AppSidebar / NavigationDrawer：去右侧分隔线，靠 surface-container-low 与页面 / 卡片色阶区分；
+     --wg-sidebar-border-width 保留 1px 供侧栏搜索框聚焦描边复用。 */
   --wg-sidebar-surface: var(--md-sys-color-surface-container-low);
   --wg-sidebar-border-width: 1px;
-  --wg-sidebar-border-color: var(--md-sys-color-outline-variant);
+  --wg-sidebar-border-color: transparent;
   --wg-sidebar-collapse-shift: -20px;
   --wg-sidebar-item-height: var(--md-sys-size-sidebar-item);
   --wg-sidebar-item-radius: var(--md-sys-shape-corner-full);
   --wg-sidebar-item-gap: var(--md-sys-spacing-md);
   --wg-sidebar-item-padding-inline: var(--md-sys-spacing-lg);
-  --wg-sidebar-item-icon-size: 20px;
+  --wg-sidebar-item-icon-size: var(--wg-icon-size-md);
+  --wg-sidebar-brand-icon-size: 32px;
   --wg-sidebar-item-hover-surface: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
   --wg-sidebar-item-active-surface: var(--md-sys-color-secondary-container);
   --wg-sidebar-item-active-color: var(--md-sys-color-on-secondary-container);
   --wg-sidebar-group-gap: 2px;
   --wg-sidebar-group-body-padding: 2px 0 6px var(--md-sys-spacing-lg);
   --wg-sidebar-toolbar-padding: 2px var(--md-sys-spacing-xs) var(--md-sys-spacing-xs) 0;
-  --wg-sidebar-toolbar-action-size: 36px;
+  /* 侧栏工具区与搜索框按紧凑档 32 对齐（工具区「新增」为 compact 32 图标按钮） */
+  --wg-sidebar-toolbar-action-size: var(--wg-icon-button-size-compact);
   --wg-sidebar-empty-padding: 6px var(--md-sys-spacing-md);
   --wg-sidebar-chevron-size: 7px;
   --wg-sidebar-chevron-margin: var(--md-sys-spacing-xs);
   --wg-sidebar-chevron-border-width: 1.5px;
-  --wg-sidebar-search-height: 36px;
-  --wg-sidebar-search-input-height: 32px;
-  --wg-sidebar-search-icon-size: 16px;
+  --wg-sidebar-search-height: var(--wg-control-height-sm);
+  --wg-sidebar-search-input-height: var(--wg-control-height-sm);
+  --wg-sidebar-search-icon-size: var(--wg-icon-size-sm);
   --wg-sidebar-search-radius: var(--md-sys-shape-corner-full);
   --wg-sidebar-search-border-color: transparent;
   --wg-sidebar-search-surface: var(--md-sys-color-surface-container-highest);
@@ -67,20 +84,21 @@
   --wg-sidebar-child-height: 40px;
   --wg-sidebar-child-radius: var(--md-sys-shape-corner-full);
   --wg-sidebar-child-hover-surface: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
-  --wg-sidebar-child-icon-size: 24px;
+  /* 子项前置图标与列表行同一处理：24 容器（--wg-icon-size-lg）无底色块，圆角容器保留，
+     图标颜色继承父级（激活胶囊内跟随 on-secondary-container），SVG 图标在容器内缩到 20（--wg-icon-size-md）。 */
+  --wg-sidebar-child-icon-size: var(--wg-icon-size-lg);
   --wg-sidebar-child-icon-radius: var(--md-sys-shape-corner-small);
-  --wg-sidebar-child-icon-surface: color-mix(in srgb, var(--md-sys-color-primary) 14%, transparent);
-  --wg-sidebar-child-icon-color: var(--md-sys-color-primary);
-  --wg-sidebar-child-icon-font-size: 11px;
+  --wg-sidebar-child-icon-surface: transparent;
+  --wg-sidebar-child-icon-color: currentColor;
+  --wg-sidebar-child-icon-font-size: var(--md-sys-typescale-label-small-size);
   --wg-sidebar-child-icon-font-weight: 600;
   --wg-sidebar-child-copy-gap: 1px;
-  --wg-sidebar-child-action-size: 28px;
   --wg-sidebar-child-action-gap: var(--md-sys-spacing-xs);
   --wg-sidebar-child-action-hidden-opacity: 0;
   --wg-sidebar-child-action-visible-opacity: 1;
   --wg-sidebar-footer-gap: 2px;
-  --wg-sidebar-action-size: 40px;
-  --wg-sidebar-action-icon-size: 20px;
+  --wg-sidebar-action-size: var(--wg-icon-button-size-page);
+  --wg-sidebar-action-icon-size: var(--wg-icon-size-md);
   --wg-sidebar-help-font-size: 17px;
   --wg-sidebar-help-font-weight: 600;
   --wg-sidebar-help-line-height: 1;
@@ -104,4 +122,14 @@
   --wg-edge-section-head-gap: var(--md-sys-spacing-md);
   --wg-edge-grid-gap: var(--md-sys-spacing-md);
   --wg-edge-grid-columns: repeat(2, minmax(0, 1fr));
+
+  /* 边缘页屏幕示意图热区按钮（几何尺寸，非图标三档） */
+  --wg-edge-map-corner-size: 44px;
+  --wg-edge-map-corner-size-compact: 40px;
+  --wg-edge-map-friction-length: 84px;
+  --wg-edge-map-friction-thickness: 30px;
+  --wg-edge-map-wheel-size: 36px;
+  --wg-edge-map-click-width: 28px;
+  --wg-edge-map-click-height: 26px;
+  --wg-edge-map-icon-size: var(--wg-icon-size-sm);
 }

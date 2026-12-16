@@ -39,8 +39,8 @@ export interface UiStyleDefinition {
 export const UI_STYLES: readonly UiStyleDefinition[] = Object.freeze([
   Object.freeze({
     id: DEFAULT_UI_STYLE,
-    label: '默认',
-    description: '基线风格：沿用 MD3 令牌与列表/布局语义变量的默认取值。',
+    label: 'MD3 经典',
+    description: '原味 Material 3：Filled Card、键帽与灰阶层级，克制、信息密度高。',
     base: true,
     stylesheet: '_default.scss'
   }),

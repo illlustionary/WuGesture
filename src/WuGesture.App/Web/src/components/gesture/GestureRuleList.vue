@@ -185,7 +185,7 @@ function emitRename(rule: RuleRow, event: Event) {
               label="删除规则"
               tone="danger"
               class="gesture-table__remove"
-              data-row-action
+              data-row-action="danger"
               @click="emit('remove', rule.id)"
             />
           </div>
@@ -301,11 +301,6 @@ function emitRename(rule: RuleRow, event: Event) {
     justify-content: flex-end;
   }
 
-  :deep(.gesture-table__remove) svg {
-    width: var(--wg-list-action-icon-size);
-    height: var(--wg-list-action-icon-size);
-  }
-
   &__empty {
     min-width: var(--wg-list-rule-min-width);
   }
@@ -346,7 +341,7 @@ function emitRename(rule: RuleRow, event: Event) {
     display: block;
     width: var(--wg-list-arrow-size);
     height: var(--wg-list-arrow-size);
-    /* 24 网格缩到 14px 后描边只剩约 1px，这里单独加粗保证可辨。 */
+    /* 24 网格缩到 16px 后描边只剩约 1.2px，这里单独加粗保证可辨。 */
     stroke-width: var(--wg-list-arrow-stroke-width);
     transform: rotate(var(--gesture-arrow-rotation));
   }

@@ -4,13 +4,15 @@ import { useRoute } from 'vue-router'
 import AppShell from '@/components/layout/AppShell.vue'
 import GestureRuleList from '@/components/gesture/GestureRuleList.vue'
 import SearchField from '@/components/form/SearchField.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
-import IconActionButton from '@/components/ui/IconActionButton.vue'
 import ApplicationListItem from '@/components/scope/ApplicationListItem.vue'
 import RulesSection from '@/components/rules/RulesSection.vue'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
 import { useGestureEditorNavigation } from '@/gestureEditor/modules/useGestureEditorNavigation'
 import { SCOPE_KINDS } from '@/constants/gestureEditorOptions'
+import { formatListCount } from '@/utils/listCount'
 import { matchesSearchQuery, normalizeSearchQuery } from '@/utils/listSearch'
 
 const editor = useGestureEditorContext()
@@ -34,6 +36,18 @@ const filteredRules = computed(() => {
     )
   )
 })
+// 「程序」「手势列表」不与页面标题重复，保留标题并在其后附小号次要色计数。
+const applicationCountSummary = computed(() =>
+  formatListCount({ total: editor.getApplicationsForCategory().length, unit: '个', inline: true })
+)
+const ruleCountSummary = computed(() =>
+  formatListCount({
+    total: scopeRules.value.length,
+    shown: filteredRules.value.length,
+    unit: '条',
+    inline: true
+  })
+)
 
 editor.setActiveScope(scopeKind)
 
@@ -76,15 +90,19 @@ function addApplication() {
       >
         <RulesSection
           title="程序"
+          :summary="applicationCountSummary"
           compact
         >
           <template #actions>
-            <IconActionButton
-              icon="add"
-              label="添加程序"
+            <AppButton
               variant="filled"
               @click="addApplication"
-            />
+            >
+              <template #leading>
+                <AppIcon name="add" />
+              </template>
+              添加程序
+            </AppButton>
           </template>
 
           <EmptyState
@@ -109,6 +127,7 @@ function addApplication() {
 
         <RulesSection
           title="手势列表"
+          :summary="ruleCountSummary"
           flex
         >
           <template #actions>
@@ -117,12 +136,15 @@ function addApplication() {
               aria-label="搜索分类手势"
               placeholder="搜索手势或动作"
             />
-            <IconActionButton
-              icon="add"
-              label="添加手势"
+            <AppButton
               variant="filled"
               @click="editor.openAddRule(scopeKind)"
-            />
+            >
+              <template #leading>
+                <AppIcon name="add" />
+              </template>
+              添加手势
+            </AppButton>
           </template>
 
           <GestureRuleList

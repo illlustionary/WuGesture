@@ -153,7 +153,7 @@ const webDavTestState = computed(() => {
 }
 
 .webdav-password__input {
-  padding-right: 44px;
+  padding-right: calc(var(--wg-icon-button-size-compact) + var(--md-sys-spacing-md));
 }
 
 .webdav-password__toggle {
@@ -161,11 +161,11 @@ const webDavTestState = computed(() => {
   right: var(--md-sys-spacing-xs);
   display: inline-grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: var(--wg-icon-button-size-compact);
+  height: var(--wg-icon-button-size-compact);
   padding: 0;
   border: none;
-  border-radius: var(--md-sys-shape-corner-small);
+  border-radius: var(--md-sys-shape-corner-full);
   background: transparent;
   color: var(--md-sys-color-on-surface-variant);
   cursor: pointer;
@@ -175,18 +175,17 @@ const webDavTestState = computed(() => {
 
   &:hover {
     color: var(--md-sys-color-on-surface);
-    background: var(--md-sys-color-surface-container-high);
+    background: var(--wg-control-hover-surface);
   }
 
   &:focus-visible {
-    outline: none;
-    color: var(--md-sys-color-on-surface);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--md-sys-color-primary) 24%, transparent);
+    outline: var(--wg-focus-ring-width) solid var(--wg-focus-ring-color);
+    outline-offset: var(--wg-focus-ring-offset-inset);
   }
 
   :deep(svg) {
-    width: 18px;
-    height: 18px;
+    width: var(--wg-icon-size-md);
+    height: var(--wg-icon-size-md);
     display: block;
   }
 }

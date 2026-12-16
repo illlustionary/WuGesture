@@ -55,11 +55,13 @@ defineProps<{
   gap: var(--wg-shell-gap);
   width: 100%;
   min-height: 100%;
-  padding: 0 var(--wg-shell-padding-inline) var(--wg-shell-padding-block-end);
+  /* 四边统一内边距：顶部不再贴窗口上沿，--single / --editor / --edge 与窄屏共用同一组令牌 */
+  padding: var(--wg-shell-padding-block-start) var(--wg-shell-padding-inline) var(--wg-shell-padding-block-end);
 
   &__header {
     display: flex;
     flex: 0 0 auto;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--wg-shell-header-gap);
@@ -96,8 +98,11 @@ defineProps<{
   &__actions {
     display: flex;
     flex: 0 0 auto;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--wg-shell-actions-gap);
+    /* 窄屏下页头操作允许换行并保持右对齐，不挤压标题 */
+    margin-left: auto;
   }
 
   &__grid {
@@ -123,6 +128,16 @@ defineProps<{
     &--editor {
       align-items: stretch;
     }
+  }
+}
+
+/* 窄窗口 / 侧栏展开时的窄内容区：统一收到 16 内边距，仍走 --wg-shell-* 变量，
+   不为 --single / --editor / --edge 分别写特例。 */
+@media (max-width: 920px) {
+  .page-shell {
+    --wg-shell-padding-block-start: var(--wg-shell-padding-compact);
+    --wg-shell-padding-block-end: var(--wg-shell-padding-compact);
+    --wg-shell-padding-inline: var(--wg-shell-padding-compact);
   }
 }
 

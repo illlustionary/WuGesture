@@ -52,7 +52,7 @@ const hasActions = computed(() => props.removable || Boolean(slots.actions))
     >
       <img
         v-if="app.icon"
-        class="app-icon app-icon--small"
+        class="app-icon"
         :src="app.icon"
         alt=""
       />
@@ -97,7 +97,7 @@ const hasActions = computed(() => props.removable || Boolean(slots.actions))
           icon="delete"
           :label="removeLabel"
           class="app-list__delete"
-          data-row-action
+          data-row-action="danger"
           @click.stop="emit('remove', app)"
         />
       </slot>

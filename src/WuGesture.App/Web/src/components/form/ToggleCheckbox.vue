@@ -62,21 +62,21 @@ function updateValue(event: Event) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  min-height: 56px;
-  padding: 8px 12px;
+  gap: var(--md-sys-spacing-lg);
+  min-height: var(--wg-switch-row-min-height);
+  padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-md);
   border-radius: var(--md-sys-shape-corner-small);
   background: transparent;
   cursor: pointer;
   transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
   &:hover {
-    background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
+    background: var(--wg-control-hover-surface);
   }
 
   &:has(.toggle-checkbox__native:focus-visible) {
-    outline: 2px solid var(--md-sys-color-primary);
-    outline-offset: -2px;
+    outline: var(--wg-focus-ring-width) solid var(--wg-focus-ring-color);
+    outline-offset: var(--wg-focus-ring-offset-inset);
   }
 
   &.is-disabled {
@@ -123,8 +123,8 @@ function updateValue(event: Event) {
 .toggle-checkbox__track {
   position: relative;
   display: block;
-  width: 52px;
-  height: 32px;
+  width: var(--wg-switch-track-width);
+  height: var(--wg-switch-track-height);
   border: 2px solid var(--md-sys-color-outline);
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-surface-container-highest);
@@ -136,9 +136,9 @@ function updateValue(event: Event) {
 .toggle-checkbox__thumb {
   position: absolute;
   top: 50%;
-  left: 8px;
-  width: 16px;
-  height: 16px;
+  left: var(--wg-switch-thumb-inset);
+  width: var(--wg-switch-thumb-size);
+  height: var(--wg-switch-thumb-size);
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-outline);
   transform: translateY(-50%);
@@ -154,16 +154,16 @@ function updateValue(event: Event) {
   background: var(--md-sys-color-primary);
 
   .toggle-checkbox__thumb {
-    left: 20px;
-    width: 24px;
-    height: 24px;
+    left: var(--wg-switch-thumb-checked-inset);
+    width: var(--wg-switch-thumb-checked-size);
+    height: var(--wg-switch-thumb-checked-size);
     background: var(--md-sys-color-on-primary);
   }
 }
 
 .toggle-checkbox__control:active .toggle-checkbox__native:checked + .toggle-checkbox__track .toggle-checkbox__thumb {
-  left: 16px;
-  width: 28px;
-  height: 28px;
+  left: var(--wg-switch-thumb-pressed-inset);
+  width: var(--wg-switch-thumb-pressed-size);
+  height: var(--wg-switch-thumb-pressed-size);
 }
 </style>

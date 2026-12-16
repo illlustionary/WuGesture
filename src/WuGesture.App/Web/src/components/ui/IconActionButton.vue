@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
-import type { IconButtonVariant } from '@/types/ui'
+import type { IconButtonSize, IconButtonVariant } from '@/types/ui'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import HoverBubble from '@/components/ui/HoverBubble.vue'
 
@@ -16,12 +16,14 @@ withDefaults(
     color?: string
     showTooltip?: boolean
     variant?: IconButtonVariant
+    size?: IconButtonSize
   }>(),
   {
     tone: 'neutral',
     color: '',
     showTooltip: true,
-    variant: 'standard'
+    variant: 'standard',
+    size: 'inline'
   }
 )
 
@@ -74,6 +76,7 @@ const buttonAttrs = computed(() => {
       :class="[icon]"
       :data-tone="tone"
       :data-variant="variant"
+      :data-size="size"
       :style="{ color }"
     >
       <AppIcon
@@ -113,6 +116,22 @@ const buttonAttrs = computed(() => {
   &:disabled {
     cursor: not-allowed;
     opacity: var(--md-sys-state-disabled-content-opacity);
+  }
+
+  &:focus-visible {
+    outline: var(--wg-focus-ring-width) solid var(--wg-focus-ring-color);
+    outline-offset: var(--wg-focus-ring-offset);
+  }
+
+  /* 图标随按钮档位取 16/20/24 三档：行内 36→20、紧凑 32→16、页面级 40→24 */
+  &[data-size='compact'] {
+    --wg-icon-action-button-size: var(--wg-icon-action-button-size-compact);
+    --wg-icon-action-button-icon-size: var(--wg-icon-action-button-icon-size-compact);
+  }
+
+  &[data-size='page'] {
+    --wg-icon-action-button-size: var(--wg-icon-action-button-size-page);
+    --wg-icon-action-button-icon-size: var(--wg-icon-action-button-icon-size-page);
   }
 
   /* 图标名兜底色，放在变体之前，变体样式可覆盖。 */

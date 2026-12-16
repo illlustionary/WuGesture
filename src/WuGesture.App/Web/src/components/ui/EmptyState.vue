@@ -47,13 +47,13 @@ withDefaults(
 .empty-state {
   display: grid;
   gap: var(--wg-list-empty-gap);
-  border: var(--wg-list-border-width) dashed var(--wg-list-empty-border-color);
+  border: var(--wg-list-empty-border-width) solid var(--wg-list-empty-border-color);
   border-radius: var(--wg-list-empty-radius);
   background: var(--wg-list-empty-background);
   color: var(--wg-list-empty-color);
 }
 
-/* 表格/列表内嵌的大面板空态：虚线描边、透明底、居中标题与说明。 */
+/* 表格/列表内嵌的大面板空态：无描边纯色块、居中标题与说明。 */
 .empty-state--panel {
   align-content: center;
   justify-items: center;
@@ -63,7 +63,7 @@ withDefaults(
   text-align: center;
 }
 
-/* 卡片内的紧凑空态：浅容器底色，内容居中；只有单行说明时保持较矮的上下内边距。 */
+/* 卡片内的紧凑空态：浅容器底色、无描边，内容居中；只有单行说明时保持较矮的上下内边距。 */
 .empty-state--compact {
   place-items: center;
   min-height: var(--wg-list-empty-compact-min-height);

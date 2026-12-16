@@ -3,10 +3,12 @@ import { computed, ref } from 'vue'
 import AppShell from '@/components/layout/AppShell.vue'
 import GestureRuleList from '@/components/gesture/GestureRuleList.vue'
 import SearchField from '@/components/form/SearchField.vue'
-import IconActionButton from '@/components/ui/IconActionButton.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import RulesSection from '@/components/rules/RulesSection.vue'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
 import { SCOPE_KINDS } from '@/constants/gestureEditorOptions'
+import { formatListCount } from '@/utils/listCount'
 import { matchesSearchQuery, normalizeSearchQuery } from '@/utils/listSearch'
 
 const rulesStore = useGestureEditorContext()
@@ -28,6 +30,14 @@ const filteredRules = computed(() => {
     )
   )
 })
+// 卡片头不再重复「手势列表」：页面标题已是「全局手势」，这里只给计数摘要（过滤时显示「显示 M / N 条手势」）。
+const ruleCountSummary = computed(() =>
+  formatListCount({
+    total: rulesStore.globalRules.length,
+    shown: filteredRules.value.length,
+    unit: '条手势'
+  })
+)
 </script>
 
 <template>
@@ -37,18 +47,22 @@ const filteredRules = computed(() => {
     layout-class="page-shell__grid--single page-shell__grid--editor"
   >
     <template #actions>
-      <IconActionButton
-        icon="add"
-        label="添加规则"
+      <AppButton
         variant="filled"
         @click="rulesStore.openAddRule(scopeKind)"
-      />
+      >
+        <template #leading>
+          <AppIcon name="add" />
+        </template>
+        添加手势
+      </AppButton>
     </template>
 
     <template #right>
       <section class="rules-panel">
         <RulesSection
-          title="手势列表"
+          title=""
+          :summary="ruleCountSummary"
           flex
         >
           <template #actions>

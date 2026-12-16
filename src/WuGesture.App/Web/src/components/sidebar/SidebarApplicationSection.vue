@@ -87,6 +87,7 @@ watch(
           ><IconActionButton
             icon="add"
             label="新增"
+            size="compact"
             :show-tooltip="false"
             class="sidebar-group__action"
             @click="emit('open-picker')"
@@ -133,6 +134,7 @@ watch(
             <IconActionButton
               icon="delete"
               label="删除程序"
+              size="compact"
               class="sidebar-child__delete"
               @click="emit('delete', item.name)"
             />
