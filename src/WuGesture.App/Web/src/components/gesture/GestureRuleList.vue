@@ -69,8 +69,14 @@ function emitRename(rule: RuleRow, event: Event) {
 </script>
 
 <template>
-  <div class="gesture-table">
-    <header class="gesture-table__head">
+  <div
+    class="gesture-table"
+    data-list-table
+  >
+    <header
+      class="gesture-table__head"
+      data-list-head
+    >
       <span class="gesture-table__head-name">名称</span>
       <span class="gesture">手势</span>
       <span class="gesture-table__head-command">命令</span>
@@ -105,12 +111,18 @@ function emitRename(rule: RuleRow, event: Event) {
               v-if="gestureSegments(rule).length > 0"
               class="gesture-pattern-button__keys"
             >
-              <span class="keycap keycap--subtle keycap--mouse">
+              <span
+                class="keycap keycap--subtle keycap--mouse"
+                data-gesture-part="trigger"
+              >
                 {{ mouseButtonLabel(rule) }}
               </span>
               <template v-if="modifierButtonLabels(rule).length > 0">
                 <span class="gesture-pattern-button__plus">+</span>
-                <span class="keycap keycap--subtle keycap--mouse">
+                <span
+                  class="keycap keycap--subtle keycap--mouse"
+                  data-gesture-part="modifier"
+                >
                   {{ modifierButtonLabels(rule).join(' + ') }}
                 </span>
               </template>
@@ -118,6 +130,7 @@ function emitRename(rule: RuleRow, event: Event) {
                 v-for="(segment, index) in gestureSegments(rule)"
                 :key="`${rule.id}-${segment.value}-${index}`"
                 class="keycap"
+                :data-gesture-part="segment.isWheel ? 'wheel' : segment.isDirection ? 'direction' : 'text'"
               >
                 <template v-if="segment.isWheel">
                   <span class="gesture-pattern-button__wheel-text">滚轮</span>
@@ -157,6 +170,7 @@ function emitRename(rule: RuleRow, event: Event) {
           <button
             type="button"
             class="gesture-table__cell command-button"
+            data-list-command
             @click.stop="emit('edit', rule.id)"
           >
             <ActionCommandLabel

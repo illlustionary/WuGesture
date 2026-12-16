@@ -204,8 +204,14 @@ function scopeLabel(rule) {
             />
           </template>
 
-          <div class="action-table">
-            <header class="action-table__head">
+          <div
+            class="action-table"
+            data-list-table
+          >
+            <header
+              class="action-table__head"
+              data-list-head
+            >
               <span class="action-table__head-name">名称</span>
               <span class="action-table__head-command">命令</span>
               <span class="action-table__head-usage">引用</span>
@@ -234,6 +240,7 @@ function scopeLabel(rule) {
                   <button
                     type="button"
                     class="action-table__cell command-button"
+                    data-list-command
                     @click="openEdit(action)"
                   >
                     <ActionCommandLabel

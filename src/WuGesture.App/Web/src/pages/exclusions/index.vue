@@ -48,6 +48,7 @@ function toggleDisableEdgeActions(application) {
           <section
             v-if="exclusionsStore.hasExclusions"
             class="exclusion-list"
+            data-list-stack
           >
             <article
               v-for="({ application, icon, fallbackGlyph }, index) in exclusionsStore.exclusionsWithIcons"

@@ -9,3 +9,4 @@
 // 5. 新增纯令牌风格：新建本目录 `_<id>.scss`、在下方 `@use`、在 `theme/uiStyles.ts` 注册一项；
 //    组件与 C# 白名单均无需改动。
 @use 'default';
+@use 'expressive';

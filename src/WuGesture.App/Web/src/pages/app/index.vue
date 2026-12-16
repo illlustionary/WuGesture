@@ -103,6 +103,7 @@ const orderedCategories = computed({
             v-else
             v-model="orderedCategories"
             class="category-order-list"
+            data-list-stack
             :animation="150"
             ghost-class="category-order-item--ghost"
           >

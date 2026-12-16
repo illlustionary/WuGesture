@@ -17,6 +17,8 @@ import {
   type AppliedAppearance
 } from '@/theme/applyScheme'
 import { normalizeHexColor, type ColorSource, type ThemeMode } from '@/theme/scheme'
+import { applyUiStyle } from '@/theme/applyUiStyle'
+import { normalizeUiStyle, UI_STYLES, type UiStyleDefinition } from '@/theme/uiStyles'
 import PalettePresetGrid from './components/PalettePresetGrid.vue'
 import ThemePreview from './components/ThemePreview.vue'
 
@@ -53,8 +55,11 @@ const applied = ref<AppliedAppearance>(resolveAppearance(draft.appearance))
 const hexInput = ref(String(draft.appearance.seedColor ?? DEFAULT_SEED_COLOR))
 const isDark = computed(() => isDarkForMode(draft.appearance.theme))
 const systemAccent = computed(() => String(draft.appearance.systemAccent ?? '').trim())
+const selectedUiStyleId = computed(() => normalizeUiStyle(draft.appearance.uiStyle))
+const activeUiStyle = computed(() => UI_STYLES.find(style => style.id === selectedUiStyleId.value) ?? UI_STYLES[0])
 const themeRowRef = ref<HTMLElement | null>(null)
 const sourceRowRef = ref<HTMLElement | null>(null)
+const styleRowRef = ref<HTMLElement | null>(null)
 let appearanceFrame = 0
 let appliedSignature = ''
 let colorDragging = false
@@ -147,6 +152,13 @@ function selectPreset(preset: ThemePreset) {
   saveAppearance()
 }
 
+/** 切换界面风格：立即写入 data-ui-style 与缓存，再持久化草稿；色板不需要重算。 */
+function selectUiStyle(style: UiStyleDefinition) {
+  draft.appearance.uiStyle = style.id
+  applyUiStyle(style.id)
+  saveAppearance()
+}
+
 /** radiogroup 的 roving tabindex：方向键循环、Home/End 跳到首尾，选中和焦点同步。 */
 function resolveRadioIndex(event: KeyboardEvent, index: number, total: number): number | null {
   if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
@@ -188,6 +200,17 @@ function handleSourceKeydown(event: KeyboardEvent, index: number) {
   event.preventDefault()
   selectSource(SOURCE_OPTIONS[nextIndex].value)
   focusRadio(sourceRowRef.value, nextIndex)
+}
+
+function handleStyleKeydown(event: KeyboardEvent, index: number) {
+  const nextIndex = resolveRadioIndex(event, index, UI_STYLES.length)
+  if (nextIndex === null) {
+    return
+  }
+
+  event.preventDefault()
+  selectUiStyle(UI_STYLES[nextIndex])
+  focusRadio(styleRowRef.value, nextIndex)
 }
 
 function onColorInput(event: Event) {
@@ -232,7 +255,7 @@ watch(
 <template>
   <AppShell
     title="外观"
-    description="选择明暗模式、配色来源和种子色；自绘标题栏与托盘菜单会跟随同一套色板。"
+    description="选择明暗模式、配色来源和界面风格；自绘标题栏与托盘菜单会跟随同一套色板。"
     layout-class="page-shell__grid--single"
   >
     <template #right>
@@ -348,6 +371,33 @@ watch(
         </SettingsSectionCard>
 
         <SettingsSectionCard
+          title="界面风格"
+          note="界面风格只改变卡片形状、列表密度与强调色用法，不改变明暗模式和配色来源；选择会随配置一起保存、导入导出和 WebDAV 同步。"
+        >
+          <div
+            ref="styleRowRef"
+            class="theme-option-row"
+            role="radiogroup"
+            aria-label="界面风格"
+          >
+            <AppButton
+              v-for="(style, index) in UI_STYLES"
+              :key="style.id"
+              :variant="selectedUiStyleId === style.id ? 'filled' : 'outlined'"
+              role="radio"
+              :aria-checked="selectedUiStyleId === style.id"
+              :tabindex="selectedUiStyleId === style.id ? 0 : -1"
+              :title="style.description"
+              @click="selectUiStyle(style)"
+              @keydown="handleStyleKeydown($event, index)"
+            >
+              {{ style.label }}
+            </AppButton>
+          </div>
+          <p class="theme-style-note">{{ activeUiStyle.description }}</p>
+        </SettingsSectionCard>
+
+        <SettingsSectionCard
           title="实时预览"
           note="预览使用当前色板，与标题栏、侧栏、按钮和提示条的实际颜色一致。"
         >
@@ -370,6 +420,13 @@ watch(
 
 .theme-source-panel {
   margin-top: var(--md-sys-spacing-md);
+}
+
+.theme-style-note {
+  margin-top: var(--md-sys-spacing-md);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line-height);
 }
 
 .theme-custom {

@@ -171,9 +171,9 @@
   border-radius: var(--wg-list-inline-field-radius);
   background: transparent;
   color: var(--wg-list-inline-field-color);
-  font-size: var(--md-sys-typescale-body-medium-size);
-  line-height: var(--md-sys-typescale-body-medium-line-height);
-  font-weight: var(--md-sys-typescale-label-large-weight);
+  font-size: var(--wg-list-inline-field-font-size);
+  line-height: var(--wg-list-inline-field-line-height);
+  font-weight: var(--wg-list-inline-field-font-weight);
   text-align: left;
   transition:
     border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),

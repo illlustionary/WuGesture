@@ -171,6 +171,7 @@ describe('界面设置规范化', () => {
   it('界面风格只接受已注册 id，空白和大小写归一化，未知值回退 default', () => {
     expect(normalizeAppearanceSettings({}).uiStyle).toBe('default')
     expect(normalizeAppearanceSettings({ uiStyle: ' DEFAULT ' }).uiStyle).toBe('default')
+    expect(normalizeAppearanceSettings({ uiStyle: ' EXPRESSIVE ' }).uiStyle).toBe('expressive')
     expect(normalizeAppearanceSettings({ uiStyle: 'unknown-style' }).uiStyle).toBe('default')
     expect(normalizeAppearanceSettings({ uiStyle: 42 }).uiStyle).toBe('default')
   })

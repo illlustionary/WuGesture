@@ -5,7 +5,7 @@
  * 前端注册表是判定风格 id 是否合法的唯一来源：宿主只做宽松格式校验，未注册的 id
  * （旧配置、手动编辑、尚未实现的风格）在这里统一回落 `default`。
  *
- * 新增「纯令牌风格」三步（组件零改动）：
+ * 新增「风格」三步（纯令牌可零组件改动；需要新视觉钩子时给节点补 `data-*` 属性）：
  * 1. 新建 `src/styles/ui-styles/_<id>.scss`，只在 `:root[data-ui-style='<id>']` 下覆盖 `--wg-*`
  *    语义变量（必要时少量 `--md-sys-*`），或用 `[data-ui-style='<id>'] [data-list-row]` 等
  *    data-* 钩子选择器补充，不得覆盖组件内部 class；
@@ -35,7 +35,7 @@ export interface UiStyleDefinition {
   readonly stylesheet: string
 }
 
-/** 已实现的界面风格注册表；当前只有基线 `default`。 */
+/** 已实现的界面风格注册表：基线 `default` 与圆润卡片/胶囊节奏的 `expressive`。 */
 export const UI_STYLES: readonly UiStyleDefinition[] = Object.freeze([
   Object.freeze({
     id: DEFAULT_UI_STYLE,
@@ -43,6 +43,12 @@ export const UI_STYLES: readonly UiStyleDefinition[] = Object.freeze([
     description: '基线风格：沿用 MD3 令牌与列表/布局语义变量的默认取值。',
     base: true,
     stylesheet: '_default.scss'
+  }),
+  Object.freeze({
+    id: 'expressive',
+    label: 'Expressive 胶囊',
+    description: '圆润卡片与胶囊节奏：去描边的 24px 区块卡、16px 行磁贴、彩色手势徽章，危险操作后置显示。',
+    stylesheet: '_expressive.scss'
   })
 ])
 

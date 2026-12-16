@@ -33,6 +33,15 @@ describe('UI_STYLES 注册表', () => {
     expect(baseline?.base).toBe(true)
   })
 
+  it('注册 expressive 风格且不标记为 base', () => {
+    const expressive = UI_STYLES.find(style => style.id === 'expressive')
+    expect(expressive).toBeDefined()
+    expect(expressive?.base).toBeFalsy()
+    expect(expressive?.stylesheet).toBe('_expressive.scss')
+    expect(expressive?.label.trim().length).toBeGreaterThan(0)
+    expect(expressive?.description.trim().length).toBeGreaterThan(0)
+  })
+
   it('注册表与 ui-styles/_index.scss 的 @use 列表保持同步', () => {
     for (const style of UI_STYLES) {
       expect(uiStylesIndex, style.id).toContain(`@use '${style.id}';`)
@@ -55,7 +64,9 @@ describe('normalizeUiStyle', () => {
   it('去除首尾空白并忽略大小写', () => {
     expect(normalizeUiStyle(' default ')).toBe(DEFAULT_UI_STYLE)
     expect(normalizeUiStyle('DEFAULT')).toBe(DEFAULT_UI_STYLE)
+    expect(normalizeUiStyle(' Expressive ')).toBe('expressive')
     expect(isUiStyleId(' Default ')).toBe(true)
+    expect(isUiStyleId('expressive')).toBe(true)
     expect(isUiStyleId('unknown-style')).toBe(false)
   })
 })

@@ -19,7 +19,7 @@ export const DEFAULT_UI_SETTINGS = {
     colorSource: 'preset',
     seedColor: '#529EF1',
     schemeVariant: 'tonalSpot',
-    // 界面风格注册表 id（theme/uiStyles.ts）；当前只有基线 default。
+    // 界面风格注册表 id（theme/uiStyles.ts）；当前注册 default 与 expressive，默认仍为基线 default。
     uiStyle: 'default',
     // 仅运行时存在：宿主下发的 Windows 强调色，不写入配置文件。
     systemAccent: '',
