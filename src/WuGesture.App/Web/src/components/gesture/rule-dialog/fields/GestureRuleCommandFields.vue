@@ -72,11 +72,11 @@ const actionTypeOptions = ACTION_TYPE_OPTIONS
 </template>
 
 <style scoped lang="scss">
+/* 命令区改为纯留白分组，不再使用顶部 1px 分隔线。 */
 .gesture-rule-command-fields {
   display: grid;
   gap: var(--md-sys-spacing-md);
   padding-top: var(--md-sys-spacing-lg);
-  border-top: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 60%, transparent);
 }
 
 .gesture-rule-command-fields__title {

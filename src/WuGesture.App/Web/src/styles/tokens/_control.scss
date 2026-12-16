@@ -57,9 +57,16 @@
   --wg-field-line-height: var(--md-sys-typescale-body-large-line-height);
   --wg-field-focus-ring: inset 0 0 0 1px var(--md-sys-color-primary);
   --wg-field-option-height: var(--wg-field-height);
+  /* 下拉浮层：默认无描边、8 圆角、surface-container，选项连续行 + 实色 hover；
+     Expressive 覆盖为 higher 圆角、highest 表面与 16px 圆角磁贴项。 */
   --wg-field-menu-radius: var(--md-sys-shape-corner-small);
   --wg-field-menu-surface: var(--md-sys-color-surface-container);
-  --wg-field-menu-item-hover: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  --wg-field-menu-padding: var(--md-sys-spacing-sm) 0;
+  --wg-field-menu-gap: 0px;
+  --wg-field-option-radius: var(--md-sys-shape-corner-none);
+  --wg-field-menu-item-hover: var(--md-sys-color-surface-container-high);
+  --wg-field-menu-item-selected-surface: var(--md-sys-color-secondary-container);
+  --wg-field-menu-item-selected-color: var(--md-sys-color-on-secondary-container);
 
   /* 复选框 / 开关 */
   --wg-checkbox-size: 18px;
@@ -75,13 +82,14 @@
   --wg-switch-thumb-checked-inset: 20px;
   --wg-switch-thumb-pressed-inset: 16px;
 
-  /* 弹窗基础尺度：圆角 28、内边距 24、正文与底栏间距走 token */
+  /* 弹窗基础尺度：圆角 28、内边距 24、无描边、surface-container-high 面板 + level3 阴影；
+     正文与底栏间距走 token，内部区块与选项行用色块/实色状态分层。 */
   --wg-dialog-width: min(480px, 100%);
   --wg-dialog-max-height: calc(100vh - var(--md-sys-spacing-3xl));
   --wg-dialog-radius: var(--md-sys-shape-corner-extra-large);
   --wg-dialog-padding: var(--md-sys-spacing-xl);
-  --wg-dialog-border-width: 1px;
-  --wg-dialog-border-color: var(--md-sys-color-outline-variant);
+  --wg-dialog-border-width: 0px;
+  --wg-dialog-border-color: transparent;
   --wg-dialog-surface: var(--md-sys-color-surface-container-high);
   --wg-dialog-scrim: color-mix(in srgb, var(--md-sys-color-scrim) 32%, transparent);
   --wg-dialog-scrim-subtle: color-mix(in srgb, var(--md-sys-color-scrim) 12%, transparent);
@@ -92,6 +100,31 @@
   --wg-dialog-actions-gap: var(--md-sys-spacing-sm);
   --wg-dialog-actions-margin-top: var(--md-sys-spacing-xl);
   --wg-dialog-close-color: var(--md-sys-color-on-surface-variant);
+
+  /* 弹窗内部区块（帮助分区、更新日志、欢迎插图、程序字段、参数列表等）：
+     surface-container 色块 + 16px 圆角，不用 1px 描边与分隔线。 */
+  --wg-dialog-block-surface: var(--md-sys-color-surface-container);
+  --wg-dialog-block-surface-low: var(--md-sys-color-surface-container-low);
+  --wg-dialog-block-radius: var(--md-sys-shape-corner-large);
+  --wg-dialog-block-padding-block: var(--md-sys-spacing-md);
+  --wg-dialog-block-padding-inline: var(--md-sys-spacing-lg);
+  --wg-dialog-block-gap: var(--md-sys-spacing-md);
+
+  /* 弹窗/选择器内列表与选项行：默认连续行、无分割线；面板为 container-high，
+     hover 取实色 container-highest 形成一阶，选中/键盘高亮用 secondary-container。 */
+  --wg-dialog-option-min-height: var(--md-sys-size-row-single);
+  --wg-dialog-option-radius: var(--md-sys-shape-corner-small);
+  --wg-dialog-option-gap: 0px;
+  --wg-dialog-option-padding-block: var(--md-sys-spacing-sm);
+  --wg-dialog-option-padding-inline: var(--md-sys-spacing-md);
+  --wg-dialog-option-surface: transparent;
+  --wg-dialog-option-hover-surface: var(--md-sys-color-surface-container-highest);
+  --wg-dialog-option-active-surface: var(--md-sys-color-secondary-container);
+  --wg-dialog-option-active-color: var(--md-sys-color-on-secondary-container);
+
+  /* 提示气泡（HoverBubble）：反色表面、无描边 */
+  --wg-tooltip-radius: var(--md-sys-shape-corner-extra-small);
+  --wg-tooltip-padding: 5px 8px;
 
   /* 全局细滚动条 */
   --wg-scrollbar-size: 6px;

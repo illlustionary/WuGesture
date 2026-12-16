@@ -349,9 +349,9 @@ function updateMenuPosition() {
   position: fixed;
   z-index: 30;
   display: grid;
-  gap: 0;
+  gap: var(--wg-field-menu-gap);
   max-height: min(240px, 45vh);
-  padding: var(--md-sys-spacing-sm) 0;
+  padding: var(--wg-field-menu-padding);
   overflow-y: auto;
   border-radius: var(--wg-field-menu-radius);
   background: var(--wg-field-menu-surface);
@@ -367,19 +367,22 @@ function updateMenuPosition() {
   min-height: var(--wg-field-option-height);
   padding: 0 var(--wg-field-padding-inline);
   border: 0;
-  border-radius: var(--md-sys-shape-corner-none);
+  border-radius: var(--wg-field-option-radius);
   background: transparent;
   color: var(--md-sys-color-on-surface);
   text-align: left;
   cursor: pointer;
+  transition:
+    background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
   &.is-active {
     background: var(--wg-field-menu-item-hover);
   }
 
   &.is-selected {
-    background: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
+    background: var(--wg-field-menu-item-selected-surface);
+    color: var(--wg-field-menu-item-selected-color);
   }
 
   &:disabled {

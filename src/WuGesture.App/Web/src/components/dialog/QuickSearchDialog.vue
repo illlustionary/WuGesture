@@ -329,10 +329,11 @@ function handleKeydown(event: KeyboardEvent) {
 
 .quick-search-group {
   display: grid;
-  gap: var(--md-sys-spacing-xs);
+  gap: var(--wg-dialog-option-gap);
 
   h3 {
-    margin: 0 0 var(--md-sys-spacing-xs);
+    margin: 0;
+    padding: var(--md-sys-spacing-xs) var(--wg-dialog-option-padding-inline);
     color: var(--md-sys-color-on-surface-variant);
     font-size: var(--md-sys-typescale-label-medium-size);
     line-height: var(--md-sys-typescale-label-medium-line-height);
@@ -344,17 +345,20 @@ function handleKeydown(event: KeyboardEvent) {
   display: grid;
   gap: 2px;
   width: 100%;
-  padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-md);
+  min-height: var(--wg-dialog-option-min-height);
+  padding: var(--wg-dialog-option-padding-block) var(--wg-dialog-option-padding-inline);
   border: 0;
-  border-radius: var(--md-sys-shape-corner-small);
-  background: transparent;
+  border-radius: var(--wg-dialog-option-radius);
+  background: var(--wg-dialog-option-surface);
   color: var(--md-sys-color-on-surface);
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+  transition:
+    background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
   &:hover {
-    background: var(--md-sys-color-surface-container);
+    background: var(--wg-dialog-option-hover-surface);
   }
 
   &:focus-visible {
@@ -363,11 +367,11 @@ function handleKeydown(event: KeyboardEvent) {
   }
 
   &.is-highlighted {
-    background: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
+    background: var(--wg-dialog-option-active-surface);
+    color: var(--wg-dialog-option-active-color);
 
     span {
-      color: var(--md-sys-color-on-secondary-container);
+      color: var(--wg-dialog-option-active-color);
     }
   }
 

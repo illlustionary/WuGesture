@@ -194,7 +194,7 @@ function choose(program: ProgramPickerItem | undefined) {
 }
 
 :deep(.program-picker-dialog .picker-shell__results) {
-  gap: 2px;
+  gap: var(--wg-dialog-option-gap);
   max-height: min(56vh, 480px);
   padding: var(--md-sys-spacing-sm);
 }
@@ -203,20 +203,21 @@ function choose(program: ProgramPickerItem | undefined) {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: var(--md-sys-spacing-md);
-  min-height: var(--md-sys-size-row-single);
-  padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-md);
+  min-height: var(--wg-dialog-option-min-height);
+  padding: var(--wg-dialog-option-padding-block) var(--wg-dialog-option-padding-inline);
   align-items: center;
   border: 0;
-  border-radius: var(--md-sys-shape-corner-small);
-  background: transparent;
+  border-radius: var(--wg-dialog-option-radius);
+  background: var(--wg-dialog-option-surface);
   color: var(--md-sys-color-on-surface);
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+  transition:
+    background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
-  &:hover:not(:disabled),
-  &.is-highlighted:not(:disabled) {
-    background: var(--md-sys-color-surface-container-high);
+  &:hover:not(:disabled) {
+    background: var(--wg-dialog-option-hover-surface);
   }
 
   &:focus-visible {
@@ -224,8 +225,19 @@ function choose(program: ProgramPickerItem | undefined) {
     outline-offset: var(--wg-focus-ring-offset-inset);
   }
 
-  &.is-selected {
-    background: var(--md-sys-color-secondary-container);
+  &.is-highlighted:not(:disabled),
+  &.is-selected:not(:disabled) {
+    background: var(--wg-dialog-option-active-surface);
+    color: var(--wg-dialog-option-active-color);
+
+    .program-picker__text strong,
+    .program-picker__text span {
+      color: var(--wg-dialog-option-active-color);
+    }
+  }
+
+  &.is-selected:not(:disabled) .program-picker__check {
+    color: inherit;
   }
 
   &.is-disabled {

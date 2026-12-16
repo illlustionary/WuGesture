@@ -123,17 +123,16 @@ const emit = defineEmits<{
 
 .help-dialog__body {
   display: grid;
-  gap: var(--md-sys-spacing-lg);
+  gap: var(--wg-dialog-block-gap);
 }
 
+/* 分区改用 surface-container 色块 + 16px 圆角分组，不再用 1px 底边分隔。 */
 .help-dialog__section {
   display: grid;
   gap: var(--md-sys-spacing-sm);
-
-  &:not(:last-child) {
-    padding-bottom: var(--md-sys-spacing-lg);
-    border-bottom: 1px solid var(--md-sys-color-outline-variant);
-  }
+  padding: var(--wg-dialog-block-padding-block) var(--wg-dialog-block-padding-inline);
+  border-radius: var(--wg-dialog-block-radius);
+  background: var(--wg-dialog-block-surface);
 
   h4 {
     color: var(--md-sys-color-on-surface);
@@ -164,9 +163,9 @@ const emit = defineEmits<{
 }
 
 .help-dialog__section details {
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-surface-container);
+  border: 0;
+  border-radius: var(--wg-dialog-block-radius);
+  background: var(--wg-dialog-block-surface-low);
 
   summary {
     padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-md);

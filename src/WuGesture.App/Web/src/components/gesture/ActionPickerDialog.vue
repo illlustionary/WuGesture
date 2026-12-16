@@ -223,11 +223,6 @@ function writeRecentIds(ids: string[]) {
           v-for="(group, groupIndex) in groups"
           :key="group.name || `group-${groupIndex}`"
         >
-          <div
-            v-if="groupIndex > 0"
-            class="action-picker__divider"
-            role="separator"
-          />
           <section
             v-if="group.items.length > 0 || group.name"
             class="action-picker__group"
@@ -296,23 +291,17 @@ function writeRecentIds(ids: string[]) {
 }
 
 :deep(.action-picker-dialog .picker-shell__results) {
-  gap: var(--md-sys-spacing-xs);
+  gap: var(--md-sys-spacing-md);
   max-height: min(60vh, 520px);
   padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-sm) var(--md-sys-spacing-md);
 }
 
-.action-picker__divider {
-  height: 1px;
-  margin: var(--md-sys-spacing-xs) var(--md-sys-spacing-sm);
-  background: var(--md-sys-color-outline-variant);
-}
-
 .action-picker__group {
   display: grid;
-  gap: 2px;
+  gap: var(--wg-dialog-option-gap);
 
   h3 {
-    margin: var(--md-sys-spacing-xs) var(--md-sys-spacing-sm);
+    margin: var(--md-sys-spacing-xs) var(--wg-dialog-option-padding-inline);
     color: var(--md-sys-color-on-surface-variant);
     font-size: var(--md-sys-typescale-label-medium-size);
     line-height: var(--md-sys-typescale-label-medium-line-height);
@@ -326,18 +315,20 @@ function writeRecentIds(ids: string[]) {
   justify-content: space-between;
   gap: var(--md-sys-spacing-sm);
   width: 100%;
-  min-height: var(--md-sys-size-row-single);
-  padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-md);
+  min-height: var(--wg-dialog-option-min-height);
+  padding: var(--wg-dialog-option-padding-block) var(--wg-dialog-option-padding-inline);
   border: 0;
-  border-radius: var(--md-sys-shape-corner-small);
-  background: transparent;
+  border-radius: var(--wg-dialog-option-radius);
+  background: var(--wg-dialog-option-surface);
   color: var(--md-sys-color-on-surface);
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+  transition:
+    background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
   &:hover {
-    background: var(--md-sys-color-surface-container);
+    background: var(--wg-dialog-option-hover-surface);
   }
 
   &:focus-visible {
@@ -345,17 +336,18 @@ function writeRecentIds(ids: string[]) {
     outline-offset: var(--wg-focus-ring-offset-inset);
   }
 
-  &.is-highlighted {
-    background: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
+  &.is-highlighted,
+  &.is-selected {
+    background: var(--wg-dialog-option-active-surface);
+    color: var(--wg-dialog-option-active-color);
 
     .action-picker__item-text span {
-      color: var(--md-sys-color-on-secondary-container);
+      color: var(--wg-dialog-option-active-color);
     }
   }
 
   &.is-selected .action-picker__check {
-    color: var(--md-sys-color-primary);
+    color: inherit;
   }
 }
 

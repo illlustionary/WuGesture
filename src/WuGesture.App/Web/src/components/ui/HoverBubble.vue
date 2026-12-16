@@ -231,8 +231,8 @@ onBeforeUnmount(() => {
   position: fixed;
   z-index: 40;
   display: inline-flex;
-  padding: 5px 8px;
-  border-radius: var(--md-sys-shape-corner-extra-small);
+  padding: var(--wg-tooltip-padding);
+  border-radius: var(--wg-tooltip-radius);
   background-color: var(--md-sys-color-inverse-surface);
   box-shadow: var(--md-sys-elevation-level2);
   color: var(--md-sys-color-inverse-on-surface);

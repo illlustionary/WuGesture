@@ -195,8 +195,8 @@
   /* 程序项「路径缺失」角标 */
   --wg-row-badge-size: 14px;
   --wg-row-badge-offset: -4px;
-  --wg-row-badge-border-width: 1px;
-  --wg-row-badge-border-color: var(--md-sys-color-surface-container-lowest);
+  --wg-row-badge-border-width: 0px;
+  --wg-row-badge-border-color: transparent;
   --wg-row-badge-radius: var(--md-sys-shape-corner-full);
   --wg-row-badge-surface: var(--md-sys-color-warning-container);
   --wg-row-badge-color: var(--md-sys-color-on-warning-container);

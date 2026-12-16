@@ -84,7 +84,7 @@ const description = computed(() => `「${actionName.value}」共被 ${props.item
 
 .action-usage__list {
   display: grid;
-  gap: 2px;
+  gap: var(--wg-dialog-option-gap);
 }
 
 .action-usage__item {
@@ -93,18 +93,18 @@ const description = computed(() => `「${actionName.value}」共被 ${props.item
   justify-content: space-between;
   gap: var(--md-sys-spacing-sm);
   width: 100%;
-  min-height: var(--md-sys-size-row-single);
-  padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-md);
+  min-height: var(--wg-dialog-option-min-height);
+  padding: var(--wg-dialog-option-padding-block) var(--wg-dialog-option-padding-inline);
   border: 0;
-  border-radius: var(--md-sys-shape-corner-small);
-  background: transparent;
+  border-radius: var(--wg-dialog-option-radius);
+  background: var(--wg-dialog-option-surface);
   color: var(--md-sys-color-on-surface);
   text-align: left;
   cursor: pointer;
   transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
   &:hover {
-    background: var(--md-sys-color-surface-container);
+    background: var(--wg-dialog-option-hover-surface);
   }
 
   &:focus-visible {

@@ -96,6 +96,43 @@
   --wg-shell-padding-inline: var(--md-sys-spacing-2xl);
   --wg-shell-header-gap: var(--md-sys-spacing-xl);
 
+  /* 弹窗：32px 胶囊圆角、28px 留白与更舒展的 head/正文/底栏间距，保留 level3 阴影与无描边外壳 */
+  --wg-expressive-radius-dialog: 32px;
+  --wg-dialog-radius: var(--wg-expressive-radius-dialog);
+  --wg-dialog-padding: 28px;
+  --wg-dialog-max-height: calc(100vh - var(--md-sys-spacing-2xl));
+  --wg-dialog-backdrop-padding: var(--md-sys-spacing-2xl);
+  --wg-dialog-head-gap: var(--md-sys-spacing-lg);
+  --wg-dialog-description-gap: var(--md-sys-spacing-xs);
+  --wg-dialog-body-gap: var(--md-sys-spacing-xl);
+  --wg-dialog-actions-gap: var(--md-sys-spacing-md);
+  --wg-dialog-actions-margin-top: 28px;
+
+  /* 弹窗内部色块：16px 圆角、更宽松的上下/左右留白（帮助分区、日志、欢迎插图、程序字段等） */
+  --wg-dialog-block-padding-block: var(--md-sys-spacing-lg);
+  --wg-dialog-block-padding-inline: var(--md-sys-spacing-xl);
+  --wg-dialog-block-gap: var(--md-sys-spacing-lg);
+
+  /* 弹窗/选择器行：60 高、16px 圆角磁贴行 + 8px 间距，hover 升 container-highest，选中/高亮 secondary-container */
+  --wg-dialog-option-min-height: 60px;
+  --wg-dialog-option-radius: var(--wg-expressive-radius-tile);
+  --wg-dialog-option-gap: var(--md-sys-spacing-sm);
+  --wg-dialog-option-padding-block: var(--md-sys-spacing-sm);
+  --wg-dialog-option-padding-inline: var(--md-sys-spacing-lg);
+  --wg-dialog-option-surface: var(--md-sys-color-surface-container);
+
+  /* 下拉浮层：16px 圆角、highest 表面、内缩 8px 的 16px 圆角磁贴项，hover 降为 container-high */
+  --wg-field-menu-radius: var(--wg-expressive-radius-tile);
+  --wg-field-menu-surface: var(--md-sys-color-surface-container-highest);
+  --wg-field-menu-padding: var(--md-sys-spacing-sm);
+  --wg-field-menu-gap: 2px;
+  --wg-field-option-radius: var(--wg-expressive-radius-tile);
+  --wg-field-menu-item-hover: var(--md-sys-color-surface-container-high);
+
+  /* 提示气泡：跟随胶囊圆角放大到 12px */
+  --wg-tooltip-radius: var(--md-sys-shape-corner-medium);
+  --wg-tooltip-padding: 6px 12px;
+
   /* 侧栏：surface-container 层次、隐藏分隔线（保留 1px 宽度给搜索框聚焦描边）、激活项 primary-container 胶囊 */
   --wg-sidebar-surface: var(--md-sys-color-surface-container);
   --wg-sidebar-border-color: transparent;

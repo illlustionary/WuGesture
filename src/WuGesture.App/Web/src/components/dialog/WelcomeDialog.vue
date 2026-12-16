@@ -391,10 +391,10 @@ function previous() {
 .welcome-dialog__visual {
   display: grid;
   place-items: center;
-  padding: var(--md-sys-spacing-sm);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-medium);
-  background: var(--md-sys-color-surface-container);
+  padding: var(--md-sys-spacing-md);
+  border: 0;
+  border-radius: var(--wg-dialog-block-radius);
+  background: var(--wg-dialog-block-surface);
 
   svg {
     width: 100%;

@@ -254,7 +254,7 @@ const appRenameDraftModel = computed({
 <style scoped lang="scss">
 .picker-options {
   display: grid;
-  gap: var(--md-sys-spacing-md);
+  gap: var(--wg-dialog-option-gap);
 }
 
 .picker-option {
@@ -262,21 +262,22 @@ const appRenameDraftModel = computed({
   align-items: center;
   gap: var(--md-sys-spacing-md);
   width: 100%;
-  padding: var(--md-sys-spacing-lg);
+  min-height: var(--wg-dialog-option-min-height);
+  padding: var(--wg-dialog-option-padding-block) var(--wg-dialog-option-padding-inline);
   text-align: left;
   border: 0;
-  border-radius: var(--md-sys-shape-corner-large);
-  background: transparent;
+  border-radius: var(--wg-dialog-option-radius);
+  background: var(--wg-dialog-option-surface);
   color: var(--md-sys-color-on-surface);
   transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
   &:hover {
-    background: var(--wg-control-hover-surface);
+    background: var(--wg-dialog-option-hover-surface);
   }
 
   &:active {
-    /* MD3 pressed 10%：状态令牌是数字，无法直接用于 color-mix 百分比，这里写入等值淡色。 */
-    background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
+    /* MD3 pressed 10%：在实色 hover 表面上叠加等值淡色。 */
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, var(--wg-dialog-option-hover-surface));
   }
 
   &:focus-visible {

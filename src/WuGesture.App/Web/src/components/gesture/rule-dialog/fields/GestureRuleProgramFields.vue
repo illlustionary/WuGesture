@@ -168,9 +168,9 @@ function removeArgument(index) {
 
 .gesture-rule-program-fields__row {
   display: grid;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-surface-container);
+  border: 0;
+  border-radius: var(--wg-dialog-block-radius);
+  background: var(--wg-dialog-block-surface);
 }
 
 .gesture-rule-program-fields__program-row {
@@ -180,7 +180,8 @@ function removeArgument(index) {
 .gesture-rule-program-fields__picker-row {
   grid-template-columns: 1fr auto;
   min-height: var(--wg-field-height);
-  padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-md) var(--md-sys-spacing-sm) var(--md-sys-spacing-lg);
+  padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-sm) var(--md-sys-spacing-sm)
+    var(--wg-dialog-block-padding-inline);
   align-items: center;
 }
 
@@ -192,6 +193,7 @@ function removeArgument(index) {
 
 .gesture-rule-program-fields__program {
   overflow: hidden;
+  border-radius: inherit;
 }
 
 .gesture-rule-program-fields__empty {
@@ -212,7 +214,8 @@ function removeArgument(index) {
 .gesture-rule-program-fields__argument-row {
   gap: var(--md-sys-spacing-md);
   min-height: var(--wg-field-height);
-  padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-md) var(--md-sys-spacing-sm) var(--md-sys-spacing-lg);
+  padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-sm) var(--md-sys-spacing-sm)
+    var(--wg-dialog-block-padding-inline);
   align-items: center;
 }
 
@@ -223,9 +226,8 @@ function removeArgument(index) {
   align-items: center;
 }
 
+/* 输入框保留标准字段外观（40 高 / 1px 描边 / 8 圆角），不再在色块内抹掉描边。 */
 .gesture-rule-program-fields__argument-control .scope-input {
-  border-color: transparent;
-  background: transparent;
   display: block;
   flex: 1;
 }
@@ -244,11 +246,11 @@ function removeArgument(index) {
   display: grid;
   gap: var(--md-sys-spacing-sm);
   min-height: var(--wg-field-height);
-  padding: var(--md-sys-spacing-md) var(--md-sys-spacing-lg);
+  padding: var(--wg-dialog-block-padding-block) var(--wg-dialog-block-padding-inline);
   align-content: center;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-surface-container);
+  border: 0;
+  border-radius: var(--wg-dialog-block-radius);
+  background: var(--wg-dialog-block-surface);
 }
 
 .gesture-rule-program-fields__arguments {
@@ -284,7 +286,7 @@ function removeArgument(index) {
 }
 
 :deep(.gesture-rule-program-fields__program .app-list__item) {
-  border-radius: var(--md-sys-shape-corner-none);
+  border-radius: inherit;
 }
 
 @media (max-width: 560px) {

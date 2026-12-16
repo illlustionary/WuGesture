@@ -221,11 +221,11 @@ const assetSize = computed(() => {
 .update-dialog__notes {
   max-height: 220px;
   margin-top: var(--md-sys-spacing-md);
-  padding: var(--md-sys-spacing-md);
+  padding: var(--wg-dialog-block-padding-block) var(--wg-dialog-block-padding-inline);
   overflow: auto;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-surface-container);
+  border: 0;
+  border-radius: var(--wg-dialog-block-radius);
+  background: var(--wg-dialog-block-surface);
   color: var(--md-sys-color-on-surface);
   font-family: inherit;
   font-size: var(--md-sys-typescale-body-small-size);
