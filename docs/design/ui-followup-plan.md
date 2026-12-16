@@ -19,7 +19,7 @@
 | 8 | 界面密度选项（宽松 / 默认 / 紧凑） | 非优先 | 延后 | 移至最后，待 UI 重构完成后再做 |
 | 9 | 便携模式 | P2 | 待办/未排期 | 默认不开启；切换后数据保存在程序所在目录，见第 9 节 |
 | 10 | 未匹配手势时保留轨迹（开关） | P2 | 暂留（待办，不立即实施） | 默认开启；未匹配到任何手势时松手后轨迹淡出，与匹配到手势走同一逻辑；关闭保持现状；开关位于「设置 → 轨迹线」，见第 10 节 |
-| 11 | Bug：启动时显示配置窗口出现闪烁 | P2 | 待修复 | 勾选「启动时显示配置窗口」时，主窗口在配置界面加载完成前就出现，产生闪烁/白屏；期望与从托盘打开一致，见第 11 节 |
+| 11 | Bug：启动时显示配置窗口出现闪烁 | P2 | 已完成 | 修复 `Application.Run` 首帧过早显示主窗口：启动时拦截首次显示并保持窗口隐藏，等 WebView 页面 `ui-ready`（超时兜底）后复用托盘恢复路径显示窗口，背景启动不变；新增 `StartupWindowPolicy` 单测，见第 11 节 |
 
 ## 1. 弹窗与选择器浮层主题化（P1）
 
@@ -149,12 +149,18 @@
   - 与手势预览、录制态、滚轮修饰手势的边界：录制态不适用；手势预览及滚轮修饰手势场景是否同样保留待确认。
 - 状态：暂留（待办，不立即实施）；用户确认先保留在计划中，本轮不改代码行为。
 
-## 11. Bug：启动时显示配置窗口出现闪烁（P2，待修复）
+## 11. Bug：启动时显示配置窗口出现闪烁（P2，已完成）
 
 - 现象：应用启动时若勾选「启动时显示配置窗口」（`showConfigWindowOnLaunch`），主窗口在配置界面尚未加载完成时就出现，产生窗口闪烁/白屏。
 - 期望：与从托盘打开窗口一致——配置界面加载完成后再显示窗口，不闪烁。
-- 方向（待实施时确认）：复用托盘打开路径（加载/就绪后再 Show）；启动阶段先隐藏窗口，待 WebView 就绪后再显示；不改启动模式/UAC/托盘相关逻辑。
-- 状态：仅登记，本轮不改代码。
+- 根因：普通启动/更新重启时 `Application.Run(form)` 会在 `Load` 之前/返回时把窗体设为可见并调用原生 `ShowWindow`；旧实现在 `OnLoad` 里才用启动动画遮住窗体（`HideWindowBehindStartupAnimation`），随后再排一次 `BeginInvoke` 隐藏，但首次显示已经发生，DWM 会先合成一帧空白的白色/主题色窗口，表现为闪烁/白屏。启动画面与 `ui-ready` 等待逻辑本身没有问题。
+- 修复（2026-12-16）：
+  - 新增纯逻辑 `Application/StartupWindowPolicy.cs`：`ShouldHideConfigWindowOnLaunch`（保留开机自启/关闭显示/更新重启的原有判定）、`ShouldWaitForWebUiBeforeReveal`（需要显示配置窗口的启动必须等 UI 就绪）、`ShouldSuppressShow`（就绪前拦截显示请求）。
+  - `MainForm` 的 `waitForWebUiBeforeReveal` 为 true 时重写 `SetVisibleCore`：拦截 `Application.Run` 的首次显示，只创建隐藏句柄并通过 `BeginInvoke` 启动初始化；`OnLoad` 与启动初始化共用一次性入口，避免重复初始化。
+  - 启动初始化保留 `BootSplashForm` 启动动画、`EnsureWebViewAsync`（WebView2 首次导航 + 等待 `ui-ready`）与 8 秒 `WebUiReadyTimeout` 超时兜底；`RevealConfigurationWindow` 放行并 `Show()` 窗口，与托盘恢复走同一条“就绪后再显示”路径；超时或无 `ui-ready` 时仍会显示，不会永久隐藏。
+  - 未勾选「启动时显示配置窗口」或开机自启的后台启动保持原有 `HideStartupWindow` 托盘行为不变；移除失效的 `HideWindowBehindStartupAnimation`。
+  - 新增后端单测 `tests/WuGesture.App.Tests/Application/StartupWindowPolicyTests.cs`，覆盖后台启动/更新重启判定、等待 UI 就绪判定与显示拦截放行逻辑。
+- 状态：已完成。
 
 ## 其它低优先遗留（来自此前批次）
 

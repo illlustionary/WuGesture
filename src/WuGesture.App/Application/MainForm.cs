@@ -23,6 +23,7 @@ public sealed partial class MainForm : Form
     private readonly bool startHiddenToTray;
     private readonly bool isUpdateRestart;
     private readonly bool isScheduledLaunch;
+    private readonly bool waitForWebUiBeforeReveal;
     private readonly WebViewHost webViewHost;
     private readonly WindowAppearance windowAppearance;
     private readonly TrayMenuController trayMenuController;
@@ -45,6 +46,8 @@ public sealed partial class MainForm : Form
     private bool isHiddenToTray;
     private bool isUserPaused;
     private bool isEditorPaused;
+    private bool startupShowAllowed;
+    private bool initializationStarted;
     private bool? appliedLaunchAtStartup;
     private bool hasWebUiLoaded;
     private bool hasPostedUpdateCompleted;
@@ -103,8 +106,11 @@ public sealed partial class MainForm : Form
         AppLogger.Information("MainForm", "config-loaded", "Loaded the local gesture configuration.");
         // The first launch after an update always opens the settings window on the About page so the user can
         // see that the new version is installed, regardless of the auto-start and window settings.
-        hideConfigWindowOnLaunch = !isUpdateRestart && (startHiddenToTray ||
-            !loadedConfig.Config.UiSettings.AppBehavior.ShowConfigWindowOnLaunch);
+        hideConfigWindowOnLaunch = StartupWindowPolicy.ShouldHideConfigWindowOnLaunch(
+            isUpdateRestart,
+            startHiddenToTray,
+            loadedConfig.Config.UiSettings.AppBehavior.ShowConfigWindowOnLaunch);
+        waitForWebUiBeforeReveal = StartupWindowPolicy.ShouldWaitForWebUiBeforeReveal(hideConfigWindowOnLaunch);
         elevationLauncher = new ElevationLauncher(startHiddenToTray, hideConfigWindowOnLaunch, isUpdateRestart, isScheduledLaunch, RequestClose);
         Text = AppIdentity.DisplayName;
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application;
@@ -151,7 +157,23 @@ public sealed partial class MainForm : Form
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
     }
 
-    private async void OnLoad(object? sender, EventArgs e)
+    private void OnLoad(object? sender, EventArgs e)
+    {
+        StartInitialization();
+    }
+
+    private void StartInitialization()
+    {
+        if (initializationStarted)
+        {
+            return;
+        }
+
+        initializationStarted = true;
+        _ = RunInitializationAsync();
+    }
+
+    private async Task RunInitializationAsync()
     {
         try
         {
@@ -159,7 +181,7 @@ public sealed partial class MainForm : Form
         }
         catch (Exception exception)
         {
-            // async void: an unhandled exception here would terminate the process with no UI at all.
+            // Fire-and-forget: an unhandled exception here would terminate the process with no UI at all.
             AppLogger.Error(
                 "MainForm",
                 "initialization-failed",
@@ -209,14 +231,9 @@ public sealed partial class MainForm : Form
 
         if (!hideConfigWindowOnLaunch)
         {
-            // 重建 WebView2 时窗口先藏起来，只在屏幕上保留启动动画；等页面画好再把窗口露出来，
-            // 这样不会先闪一下空白的主题色窗口。动画没起来时保持旧行为，窗口照常显示。
+            // 普通启动/更新重启时窗口在页面就绪前一直保持隐藏（见 SetVisibleCore），屏幕上只显示启动动画；
+            // 等页面画好后再与托盘恢复走同一条路径显示窗口，这样不会先闪一下空白的主题色窗口。
             var splash = webViewHost.IsReady ? null : ShowBootSplash();
-            if (splash is not null)
-            {
-                HideWindowBehindStartupAnimation();
-            }
-
             var pendingSplash = await EnsureWebViewAsync(splash);
             if (!CanUseUi())
             {
@@ -802,6 +819,9 @@ public sealed partial class MainForm : Form
             return;
         }
 
+        // 普通启动在页面就绪前拦截了首次 Show()，这里放行，之后托盘恢复/单实例唤醒照常显示窗口。
+        startupShowAllowed = true;
+
         if (!Visible)
         {
             Show();
@@ -867,21 +887,6 @@ public sealed partial class MainForm : Form
             CancellationToken.None,
             TaskContinuationOptions.OnlyOnFaulted,
             TaskScheduler.Default);
-    }
-
-    /// <summary>在 Application.Run 首次显示窗口之前把它藏起来，连一帧空白的主题色窗口都不要画出来。</summary>
-    private void HideWindowBehindStartupAnimation()
-    {
-        ForceHideWindow();
-        // Application.Run 会在 Load 返回后才完成 Show；消息队列里的这步会在第一帧绘制之前再藏一次，
-        // 即使运行时的 ShowWindow 覆盖了上面那次 Hide 也来得及。
-        BeginInvokeSafe(() =>
-        {
-            if (CanUseUi())
-            {
-                ForceHideWindow();
-            }
-        });
     }
 
     /// <summary>等页面自己上报 <c>ui-ready</c>，超时后无论结果如何都让启动动画正常收尾。</summary>

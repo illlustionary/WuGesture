@@ -21,6 +21,29 @@ public sealed partial class MainForm
         }
     }
 
+    /// <summary>
+    /// Keeps the startup window hidden until the configuration UI is ready. Application.Run normally makes
+    /// the form visible (and DWM composites a blank frame) before WebView2 has painted anything; swallowing
+    /// that first show request and starting initialization while still hidden lets startup reuse the same
+    /// "reveal after ui-ready" path as restoring from the tray. Background startup is unchanged.
+    /// </summary>
+    protected override void SetVisibleCore(bool value)
+    {
+        if (value && StartupWindowPolicy.ShouldSuppressShow(waitForWebUiBeforeReveal, startupShowAllowed))
+        {
+            if (!IsHandleCreated)
+            {
+                CreateHandle();
+            }
+
+            base.SetVisibleCore(false);
+            BeginInvokeSafe(StartInitialization);
+            return;
+        }
+
+        base.SetVisibleCore(value);
+    }
+
     protected override void OnDpiChanged(DpiChangedEventArgs e)
     {
         base.OnDpiChanged(e);
