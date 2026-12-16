@@ -92,6 +92,9 @@ function commit() {
           placeholder="选择目标窗口"
           @change="commit"
         />
+        <p class="app-behavior-settings__hint">
+          手势动作作用在哪个窗口：“起始窗口”是开始手势时鼠标所在的窗口；“当前窗口”是手势结束时的前台窗口。
+        </p>
       </SettingsField>
       <SettingsField
         label="托盘隐藏后的配置界面"
