@@ -1,0 +1,15 @@
+<Project>
+
+  <!--
+    Microsoft.Web.WebView2 的 NuGet targets 会无条件为 .NET 5+ 项目添加 WPF 程序集引用，
+    但本项目只使用 WinForms/Core；该 WPF 程序集引用 WindowsBase 5.0，与 .NET 10 引用程序集的
+    WindowsBase 4.0 冲突并触发 MSB3277。这里在解析程序集引用前移除这个未使用的引用。
+  -->
+  <Target Name="RemoveUnusedWebView2WpfReference" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <_UnusedWebView2WpfReference Include="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+      <Reference Remove="@(_UnusedWebView2WpfReference)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

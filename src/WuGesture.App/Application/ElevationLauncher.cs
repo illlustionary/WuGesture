@@ -11,7 +11,6 @@ namespace WuGesture.App;
 /// </summary>
 internal sealed class ElevationLauncher
 {
-    private const int Win32ErrorCancelled = 1223;
     private readonly bool startHiddenToTray;
     private readonly bool suppressDialogs;
     private readonly bool isUpdateRestart;
@@ -155,7 +154,7 @@ internal sealed class ElevationLauncher
             requestClose();
             return true;
         }
-        catch (Win32Exception exception) when (exception.NativeErrorCode == Win32ErrorCancelled)
+        catch (Win32Exception exception) when (exception.NativeErrorCode == NativeErrors.Cancelled)
         {
             AppLogger.Information("ElevationLauncher", "elevation-cancelled", "The user cancelled the UAC prompt; the app will not start.");
             AbortStartup(

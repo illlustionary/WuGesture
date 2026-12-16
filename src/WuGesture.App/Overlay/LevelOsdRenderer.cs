@@ -5,26 +5,22 @@ namespace WuGesture.App;
 
 internal sealed class LevelOsdRenderer : IDisposable
 {
-    private const int FadeFrameIntervalMs = 16;
-
-    private readonly System.Windows.Forms.Timer displayTimer = new();
-    private readonly System.Windows.Forms.Timer fadeTimer = new() { Interval = FadeFrameIntervalMs };
-    private readonly Action requestRedraw;
-    private readonly Action requestHide;
+    private readonly OverlayFadeController fadeController;
     private readonly FadeOverlaySurface fadeSurface = new();
     private LevelOsdUiSettings settings = new();
     private LevelOsdKind kind = LevelOsdKind.Volume;
     private Point anchor;
     private int value;
     private bool muted;
-    private long fadeStartedAt;
 
     public LevelOsdRenderer(Action requestRedraw, Action requestHide)
     {
-        this.requestRedraw = requestRedraw;
-        this.requestHide = requestHide;
-        displayTimer.Tick += OnDisplayTimerTick;
-        fadeTimer.Tick += OnFadeTimerTick;
+        fadeController = new OverlayFadeController(
+            () => HasOsd,
+            () => settings.FadeDurationMs,
+            opacity => Opacity = opacity,
+            requestRedraw,
+            requestHide);
         ApplySettings(settings);
     }
 
@@ -49,7 +45,7 @@ internal sealed class LevelOsdRenderer : IDisposable
             return false;
         }
 
-        StopTimers();
+        fadeController.Stop();
         kind = request.Kind;
         // 只保证非负；音量读数理论上可能超过 100%，此时仍按高音量图标显示并保留真实数值。
         value = Math.Max(0, request.Value);
@@ -57,8 +53,7 @@ internal sealed class LevelOsdRenderer : IDisposable
         anchor = Cursor.Position;
         Opacity = 255;
         HasOsd = true;
-        displayTimer.Interval = Math.Max(1, settings.DisplayDurationMs);
-        displayTimer.Start();
+        fadeController.ScheduleAutoHide(settings.DisplayDurationMs);
         return true;
     }
 
@@ -69,7 +64,7 @@ internal sealed class LevelOsdRenderer : IDisposable
             return false;
         }
 
-        StopTimers();
+        fadeController.Stop();
         HasOsd = false;
         Opacity = 255;
         return true;
@@ -92,11 +87,11 @@ internal sealed class LevelOsdRenderer : IDisposable
         var surfaceBounds = Rectangle.Inflate(value, 2, 2);
         fadeSurface.Draw(graphics, surfaceBounds, Opacity, surfaceGraphics =>
         {
-            using var backgroundPath = RoundedRect(value, settings.CornerRadius);
-            using var backgroundBrush = new SolidBrush(WithConfiguredOpacity(
+            using var backgroundPath = OverlayGeometry.RoundedRect(value, settings.CornerRadius);
+            using var backgroundBrush = new SolidBrush(OverlayColor.WithConfiguredOpacity(
                 GestureColorParser.Parse(settings.BackgroundColor, Color.FromArgb(40, 40, 44)),
                 settings.BackgroundOpacity));
-            using var borderPen = new Pen(WithConfiguredOpacity(Color.FromArgb(50, 120, 120, 120), 100), 1);
+            using var borderPen = new Pen(OverlayColor.WithConfiguredOpacity(Color.FromArgb(50, 120, 120, 120), 100), 1);
             surfaceGraphics.FillPath(backgroundBrush, backgroundPath);
             surfaceGraphics.DrawPath(borderPen, backgroundPath);
             DrawIcon(surfaceGraphics, layout.IconBounds);
@@ -107,11 +102,7 @@ internal sealed class LevelOsdRenderer : IDisposable
 
     public void Dispose()
     {
-        StopTimers();
-        displayTimer.Tick -= OnDisplayTimerTick;
-        displayTimer.Dispose();
-        fadeTimer.Tick -= OnFadeTimerTick;
-        fadeTimer.Dispose();
+        fadeController.Dispose();
         fadeSurface.Dispose();
     }
 
@@ -190,8 +181,8 @@ internal sealed class LevelOsdRenderer : IDisposable
     private void DrawTrack(Graphics graphics, (Rectangle IconBounds, Rectangle TrackBounds, RectangleF TextBounds) layout)
     {
         var track = layout.TrackBounds;
-        using var trackPath = RoundedRect(track, track.Height / 2f);
-        using var trackBrush = new SolidBrush(WithConfiguredOpacity(
+        using var trackPath = OverlayGeometry.RoundedRect(track, track.Height / 2f);
+        using var trackBrush = new SolidBrush(OverlayColor.WithConfiguredOpacity(
             GestureColorParser.Parse(settings.TrackColor, Color.FromArgb(70, 70, 70)),
             100));
         graphics.FillPath(trackBrush, trackPath);
@@ -204,14 +195,14 @@ internal sealed class LevelOsdRenderer : IDisposable
 
         fillWidth = Math.Max(track.Height, fillWidth);
         var fill = new Rectangle(track.Left, track.Top, fillWidth, track.Height);
-        using var fillPath = RoundedRect(fill, track.Height / 2f);
+        using var fillPath = OverlayGeometry.RoundedRect(fill, track.Height / 2f);
         var accent = GestureColorParser.Parse(
             kind == LevelOsdKind.Volume ? settings.VolumeColor : settings.BrightnessColor,
             kind == LevelOsdKind.Volume ? Color.FromArgb(100, 200, 255) : Color.FromArgb(255, 200, 40));
         using var fillBrush = new LinearGradientBrush(
             fill,
-            WithConfiguredOpacity(accent, 100),
-            WithConfiguredOpacity(Lighten(accent), 100),
+            OverlayColor.WithConfiguredOpacity(accent, 100),
+            OverlayColor.WithConfiguredOpacity(Lighten(accent), 100),
             LinearGradientMode.Horizontal);
         graphics.FillPath(fillBrush, fillPath);
     }
@@ -220,7 +211,7 @@ internal sealed class LevelOsdRenderer : IDisposable
     {
         var scale = Math.Min(settings.Width / 210d, settings.Height / 190d);
         using var font = new Font("Segoe UI", Math.Max(9f, (float)(13 * scale)), FontStyle.Regular);
-        using var brush = new SolidBrush(WithConfiguredOpacity(
+        using var brush = new SolidBrush(OverlayColor.WithConfiguredOpacity(
             GestureColorParser.Parse(settings.TextColor, Color.FromArgb(220, 220, 220)),
             100));
         using var format = new StringFormat
@@ -238,7 +229,7 @@ internal sealed class LevelOsdRenderer : IDisposable
             return;
         }
 
-        var color = WithConfiguredOpacity(
+        var color = OverlayColor.WithConfiguredOpacity(
             GestureColorParser.Parse(settings.TextColor, Color.FromArgb(220, 220, 220)),
             100);
         var scale = bounds.Width / 24f;
@@ -363,51 +354,6 @@ internal sealed class LevelOsdRenderer : IDisposable
             bounds.Top + (y * scale));
     }
 
-    private void OnDisplayTimerTick(object? sender, EventArgs e)
-    {
-        displayTimer.Stop();
-        if (!HasOsd || settings.FadeDurationMs <= 0)
-        {
-            requestHide();
-            return;
-        }
-
-        fadeStartedAt = Environment.TickCount64;
-        fadeTimer.Start();
-    }
-
-    private void OnFadeTimerTick(object? sender, EventArgs e)
-    {
-        if (!HasOsd)
-        {
-            requestHide();
-            return;
-        }
-
-        var elapsed = Environment.TickCount64 - fadeStartedAt;
-        var progress = Math.Min(1d, elapsed / (double)settings.FadeDurationMs);
-        Opacity = (byte)Math.Round(255d * (1d - progress));
-        requestRedraw();
-
-        if (progress >= 1d)
-        {
-            requestHide();
-        }
-    }
-
-    private void StopTimers()
-    {
-        displayTimer.Stop();
-        fadeTimer.Stop();
-    }
-
-    private static Color WithConfiguredOpacity(Color color, int configuredOpacity)
-    {
-        var configuredAlpha = Math.Clamp(configuredOpacity, 0, 100) / 100d;
-        var alpha = (int)Math.Round(color.A * configuredAlpha);
-        return Color.FromArgb(alpha, color.R, color.G, color.B);
-    }
-
     private static Color Lighten(Color color)
     {
         return Color.FromArgb(
@@ -443,27 +389,4 @@ internal sealed class LevelOsdRenderer : IDisposable
     }
 
     private static bool IsFeatureEnabled(bool? enabled) => enabled != false;
-
-    private static GraphicsPath RoundedRect(Rectangle rect, float radius)
-    {
-        var path = new GraphicsPath();
-        if (radius <= 0)
-        {
-            path.AddRectangle(rect);
-            return path;
-        }
-
-        radius = Math.Min(radius, Math.Min(rect.Width, rect.Height) / 2f);
-        var diameter = radius * 2;
-        var arc = new RectangleF(rect.X, rect.Y, diameter, diameter);
-        path.AddArc(arc, 180, 90);
-        arc.X = rect.Right - diameter;
-        path.AddArc(arc, 270, 90);
-        arc.Y = rect.Bottom - diameter;
-        path.AddArc(arc, 0, 90);
-        arc.X = rect.Left;
-        path.AddArc(arc, 90, 90);
-        path.CloseFigure();
-        return path;
-    }
 }

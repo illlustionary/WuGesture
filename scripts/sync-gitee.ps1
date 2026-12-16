@@ -6,42 +6,27 @@
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "common.ps1")
 
-$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$rootDir = Split-Path -Parent $scriptDir
+$rootDir = Get-WuGestureRepoRoot
 
 Push-Location $rootDir
 try {
-    git remote get-url $Remote 2>$null | Out-Null
-    if ($LASTEXITCODE -ne 0) {
-        throw "Git remote '$Remote' does not exist. Add it first: git remote add $Remote <gitee-repository-url>"
-    }
+    Invoke-NativeCommand -Command git -Arguments @("remote", "get-url", $Remote) -ErrorMessage "Git remote '$Remote' does not exist. Add it first: git remote add $Remote <gitee-repository-url>" | Out-Null
 
     Write-Host "Fetching $Upstream/$Branch for comparison"
-    git fetch $Upstream $Branch --quiet
-    if ($LASTEXITCODE -ne 0) {
-        throw "Unable to fetch $Branch from $Upstream, so local commits cannot be verified against GitHub."
-    }
+    Invoke-NativeCommand -Command git -Arguments @("fetch", $Upstream, $Branch, "--quiet") -ErrorMessage "Unable to fetch $Branch from $Upstream, so local commits cannot be verified against GitHub."
 
-    $localCommit = (git rev-parse "refs/heads/$Branch").Trim()
-    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($localCommit)) {
-        throw "Local branch $Branch does not exist."
-    }
+    $localCommit = (Invoke-NativeCommand -Command git -Arguments @("rev-parse", "refs/heads/$Branch") -ErrorMessage "Local branch $Branch does not exist.").Trim()
 
-    $upstreamCommit = (git rev-parse --verify "refs/remotes/$Upstream/$Branch" 2>$null).Trim()
-    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($upstreamCommit)) {
-        throw "Unable to resolve $Upstream/$Branch, so local commits cannot be verified against GitHub."
-    }
+    $upstreamCommit = (Invoke-NativeCommand -Command git -Arguments @("rev-parse", "--verify", "refs/remotes/$Upstream/$Branch") -ErrorMessage "Unable to resolve $Upstream/$Branch, so local commits cannot be verified against GitHub.").Trim()
 
     if ($localCommit -ne $upstreamCommit) {
         throw "Local $Branch is at $localCommit but $Upstream/$Branch is at $upstreamCommit. Push $Branch to $Upstream before syncing Gitee."
     }
 
     Write-Host "Pushing $Branch to $Remote"
-    git push $Remote "refs/heads/${Branch}:refs/heads/$Branch"
-    if ($LASTEXITCODE -ne 0) {
-        throw "Failed to push $Branch to $Remote. If Gitee has commits that GitHub does not, resolve them manually instead of force pushing."
-    }
+    Invoke-NativeCommand -Command git -Arguments @("push", $Remote, "refs/heads/${Branch}:refs/heads/$Branch") -ErrorMessage "Failed to push $Branch to $Remote. If Gitee has commits that GitHub does not, resolve them manually instead of force pushing."
 
     if ($SkipTags) {
         Write-Host "Skipping tag sync (-SkipTags)."
@@ -55,10 +40,7 @@ try {
                     "refs/tags/${tag}:refs/tags/$tag"
                 })
             Write-Host ("Pushing tags: " + ($tags -join ", "))
-            git push $Remote @refspecs
-            if ($LASTEXITCODE -ne 0) {
-                throw "Failed to push tags to $Remote. If a tag points to a different commit on Gitee, resolve it manually."
-            }
+            Invoke-NativeCommand -Command git -Arguments (@("push", $Remote) + $refspecs) -ErrorMessage "Failed to push tags to $Remote. If a tag points to a different commit on Gitee, resolve it manually."
         }
     }
 

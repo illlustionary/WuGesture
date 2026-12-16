@@ -5,6 +5,7 @@ import {
   normalizeBrightnessOperation,
   normalizeMouseButton,
   normalizeModifierButtons,
+  normalizeProgramArguments,
   normalizeVolumeOperation,
   normalizeWheelModifier,
   normalizeWindowOperation,
@@ -120,8 +121,4 @@ export function createEmptyGestureDraft() {
     programIcon: '',
     programMissing: false
   }
-}
-
-function normalizeProgramArguments(argumentsList) {
-  return (Array.isArray(argumentsList) ? argumentsList : []).map(value => String(value ?? '').trim()).filter(Boolean)
 }

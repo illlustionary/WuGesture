@@ -1,6 +1,6 @@
 using System.Threading;
 
-namespace WuGesture.App.GestureEngine;
+namespace WuGesture.App;
 
 internal enum LevelOsdKind
 {

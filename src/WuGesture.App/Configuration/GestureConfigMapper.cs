@@ -1,7 +1,7 @@
 using System.Windows.Forms;
-using WuGesture.App.Configuration;
+using WuGesture.App.GestureEngine;
 
-namespace WuGesture.App.GestureEngine;
+namespace WuGesture.App.Configuration;
 
 public static class GestureConfigMapper
 {

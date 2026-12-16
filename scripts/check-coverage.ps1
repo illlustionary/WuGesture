@@ -1,10 +1,16 @@
 ﻿param(
     [string]$ResultsDirectory = "artifacts/test-results",
-    [double]$MinimumLineRate = 23.0,
-    [double]$MinimumBranchRate = 21.0
+    [double]$MinimumLineRate = 42.0,
+    [double]$MinimumBranchRate = 41.0
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "common.ps1")
+
+$repoRoot = Get-WuGestureRepoRoot
+if (-not [System.IO.Path]::IsPathRooted($ResultsDirectory)) {
+    $ResultsDirectory = Join-Path $repoRoot $ResultsDirectory
+}
 
 $allReports = @(Get-ChildItem -LiteralPath $ResultsDirectory -Recurse -Filter coverage.cobertura.xml -ErrorAction SilentlyContinue)
 

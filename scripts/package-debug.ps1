@@ -3,9 +3,10 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "common.ps1")
 
-$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$rootDir = Split-Path -Parent $scriptDir
+$scriptDir = $PSScriptRoot
+$rootDir = Get-WuGestureRepoRoot
 
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
     $OutputPath = Join-Path $rootDir "artifacts\debug"
@@ -14,11 +15,7 @@ if ([string]::IsNullOrWhiteSpace($OutputPath)) {
 $publishDirectory = Join-Path $OutputPath "WuGesture"
 $archivePath = Join-Path $OutputPath "WuGesture-debug-windows-x64.zip"
 
-if (Test-Path $OutputPath) {
-    Remove-Item -LiteralPath $OutputPath -Recurse -Force
-}
-
-New-Item -ItemType Directory -Path $OutputPath | Out-Null
+Reset-WuGestureDirectory -Path $OutputPath
 
 & (Join-Path $scriptDir "publish-app.ps1") -Configuration Debug -OutputPath $publishDirectory -RuntimeIdentifier "win-x64"
 Compress-Archive -LiteralPath $publishDirectory -DestinationPath $archivePath -CompressionLevel Optimal -Force

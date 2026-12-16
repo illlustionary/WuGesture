@@ -1,5 +1,3 @@
-using System.Runtime.InteropServices;
-
 namespace WuGesture.App.GestureEngine;
 
 public sealed class ApplicationExclusionMatcher
@@ -26,7 +24,7 @@ public sealed class ApplicationExclusionMatcher
             return false;
         }
 
-        return IsGestureExcluded(GetForegroundWindow());
+        return IsGestureExcluded(NativeMethods.GetForegroundWindow());
     }
 
     public bool IsGestureExcluded(IntPtr window)
@@ -47,7 +45,7 @@ public sealed class ApplicationExclusionMatcher
             return false;
         }
 
-        return TryGetApplication(GetForegroundWindow(), hasPathRules, out var appName, out var appPath) &&
+        return TryGetApplication(NativeMethods.GetForegroundWindow(), hasPathRules, out var appName, out var appPath) &&
             applications.Any(application => application.DisableEdgeActions && IsMatch(application, appName, appPath));
     }
 
@@ -97,6 +95,4 @@ public sealed class ApplicationExclusionMatcher
         return appName.Length > 0 || appPath.Length > 0;
     }
 
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetForegroundWindow();
 }

@@ -11,10 +11,7 @@ internal static class GestureStartDiagnostics
     private const string LogFileName = "gesture-start-latency.log";
     private const string FallbackErrorLogFileName = "WuGesture-gesture-diagnostics-error.log";
     private static readonly ConcurrentQueue<GestureDiagnosticSample> pendingSamples = new();
-    private static readonly string logDirectory = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        AppIdentity.AppDataFolderName,
-        "diagnostics");
+    private static readonly string logDirectory = AppPaths.GetLocalAppDataPath("diagnostics");
     private static int flushScheduled;
 
     public static void ReportServiceStarted()

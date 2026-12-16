@@ -1,6 +1,6 @@
 using System.Drawing;
 
-namespace WuGesture.App.GestureEngine;
+namespace WuGesture.App.Configuration;
 
 public sealed class GestureUiSettings
 {

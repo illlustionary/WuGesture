@@ -29,14 +29,29 @@ internal static class AppIdentity
         return Application.ExecutablePath;
     }
 
+#if DEBUG
+    // Debug builds follow the latest published release (UpdateService.CheckAsync) so a local working copy
+    // never offers to update itself. Before the feed answers, and when it cannot be reached, the reported
+    // version is 0.0.0.
+    private static Version currentVersion = new(0, 0, 0);
+
+    public static void SetRuntimeVersion(Version version)
+    {
+        currentVersion = version;
+    }
+#else
+    private static readonly Version currentVersion =
+        typeof(AppIdentity).Assembly.GetName().Version ?? new Version(0, 0, 0);
+#endif
+
+    public static Version GetVersion()
+    {
+        return currentVersion;
+    }
+
     public static string GetDisplayVersion()
     {
-        var version = typeof(AppIdentity).Assembly.GetName().Version;
-        if (version is null)
-        {
-            return "v0.0.0";
-        }
-
+        var version = GetVersion();
         return version.Build >= 0
             ? $"v{version.Major}.{version.Minor}.{version.Build}"
             : $"v{version.Major}.{version.Minor}";

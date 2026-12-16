@@ -1,6 +1,7 @@
 using WuGesture.App;
+using WuGesture.App.GestureEngine;
 
-namespace WuGesture.App.GestureEngine;
+namespace WuGesture.App.Configuration;
 
 internal static class GestureConfigNormalizer
 {

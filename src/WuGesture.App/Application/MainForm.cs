@@ -24,6 +24,7 @@ public sealed partial class MainForm : Form
     private readonly bool isUpdateRestart;
     private readonly bool isScheduledLaunch;
     private readonly WebViewHost webViewHost;
+    private readonly WindowAppearance windowAppearance;
     private readonly TrayMenuController trayMenuController;
     private readonly ElevationLauncher elevationLauncher;
     private readonly WebMessageRouter webMessageRouter;
@@ -63,10 +64,12 @@ public sealed partial class MainForm : Form
         this.startHiddenToTray = startHiddenToTray;
         this.isUpdateRestart = isUpdateRestart;
         this.isScheduledLaunch = isScheduledLaunch;
+        titleBar = new TitleBarController(this);
         ConfigureTitleBarPainting();
         var contentHost = CreateContentHost();
         ApplyTitleBarMetrics();
         webViewHost = new WebViewHost(this, contentHost, CanUseUi, HandleWebMessage);
+        windowAppearance = new WindowAppearance(this, webViewHost, () => trayMenuController);
         configurationCoordinator = new ConfigurationCoordinator(
             () => loadedConfig,
             config =>
@@ -106,7 +109,7 @@ public sealed partial class MainForm : Form
         Text = AppIdentity.DisplayName;
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application;
         FormBorderStyle = FormBorderStyle.Sizable;
-        ApplyWindowTheme(loadedConfig.Config.UiSettings.Appearance);
+        windowAppearance.Apply(loadedConfig.Config.UiSettings.Appearance);
         StartPosition = FormStartPosition.Manual;
         var initialDpi = GetInitialDpi();
         ApplyMinimumWindowSize(initialDpi);
@@ -600,7 +603,7 @@ public sealed partial class MainForm : Form
             // A suspended host keeps the whole UI in memory, so wake it before the window becomes visible;
             // otherwise the first frames would paint the frozen page and then jump.
             webViewHost.Resume();
-            ApplyWindowTheme(loadedConfig?.Config.UiSettings.Appearance ?? new AppearanceUiSettings());
+            windowAppearance.Apply(loadedConfig?.Config.UiSettings.Appearance ?? new AppearanceUiSettings());
 
             // Restore the taskbar button while the window is still hidden. The WinForms setter recreates the
             // window handle, which must never happen while a retained WebView2 controller is parented to it,
@@ -804,7 +807,7 @@ public sealed partial class MainForm : Form
             Show();
         }
 
-        if (WindowState == FormWindowState.Minimized || IsIconic(Handle))
+        if (WindowState == FormWindowState.Minimized || NativeMethods.IsIconic(Handle))
         {
             RestoreAndActivateWindow();
         }
@@ -996,12 +999,7 @@ public sealed partial class MainForm : Form
             return;
         }
 
-        var payload = JsonSerializer.Serialize(new
-        {
-            type = WebViewMessageTypes.EdgeActionFailed,
-            action = e.ActionName,
-            error = e.Exception.Message
-        });
+        var payload = WebViewOutboundPayloadFactory.EdgeActionFailed(e.ActionName, e.Exception.Message);
 
         TryPostWebMessage(payload);
     }
@@ -1019,23 +1017,14 @@ public sealed partial class MainForm : Form
             return;
         }
 
-        var payload = JsonSerializer.Serialize(new
-        {
-            type = WebViewMessageTypes.HotkeyRecorded,
-            requestId = e.RequestId,
-            keys = e.Keys
-        });
+        var payload = WebViewOutboundPayloadFactory.HotkeyRecorded(e.RequestId, e.Keys);
 
         TryPostWebMessage(payload);
     }
 
     private void PostStatus(string status)
     {
-        var payload = JsonSerializer.Serialize(new
-        {
-            type = WebViewMessageTypes.Status,
-            status
-        });
+        var payload = WebViewOutboundPayloadFactory.Status(status);
 
         TryPostWebMessage(payload);
     }
@@ -1102,12 +1091,7 @@ public sealed partial class MainForm : Form
             "MainForm",
             "update-completed",
             $"Showing the About page after the update restart (current version: {version}).");
-        TryPostWebMessage(JsonSerializer.Serialize(new
-        {
-            type = WebViewMessageTypes.UpdateCompleted,
-            version,
-            message = $"已更新到 {version}。"
-        }));
+        TryPostWebMessage(WebViewOutboundPayloadFactory.UpdateCompleted(version));
     }
 
     private Dictionary<string, Action<string>> CreateWebMessageHandlers()
@@ -1254,26 +1238,14 @@ public sealed partial class MainForm : Form
             AppLogger.Warning("MainForm", "configuration-operation-failed", $"Configuration operation failed: {operation}.");
         }
 
-        var payload = JsonSerializer.Serialize(new
-        {
-            type = WebViewMessageTypes.ConfigResult,
-            success,
-            message,
-            operation
-        });
+        var payload = WebViewOutboundPayloadFactory.ConfigResult(success, message, operation);
 
         TryPostWebMessage(payload);
     }
 
     private void PostWebDavResult(string operation, bool success, string message)
     {
-        var payload = JsonSerializer.Serialize(new
-        {
-            type = WebViewMessageTypes.WebDavResult,
-            operation,
-            success,
-            message
-        });
+        var payload = WebViewOutboundPayloadFactory.WebDavResult(operation, success, message);
 
         TryPostWebMessage(payload);
     }
@@ -1324,12 +1296,7 @@ public sealed partial class MainForm : Form
     {
         // Autosave runs on every edit. Re-applying an unchanged theme resets the DWM caption colours and the
         // title bar repaint for no reason, so compare first.
-        var appearanceSignature = AppearanceSignature(uiSettings.Appearance);
-        if (!string.Equals(appearanceSignature, appliedAppearanceSignature, StringComparison.Ordinal))
-        {
-            appliedAppearanceSignature = appearanceSignature;
-            ApplyWindowTheme(uiSettings.Appearance);
-        }
+        windowAppearance.ApplyIfChanged(uiSettings.Appearance);
 
         gestureService?.ApplyGestureSensitivity(uiSettings.GestureSensitivity);
         gestureService?.UpdateEdgeClickThickness(uiSettings.AppBehavior.EdgeClickThickness);

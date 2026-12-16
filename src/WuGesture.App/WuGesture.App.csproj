@@ -13,7 +13,6 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <NoWarn>$(NoWarn);MSB3277</NoWarn>
     <AssemblyName>WuGesture</AssemblyName>
     <Version>1.1.11</Version>
     <Title>WuGesture</Title>
@@ -35,6 +34,10 @@
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <OutputPath>..\..\artifacts\release\WuGesture\</OutputPath>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="WuGesture.App.Configuration" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />

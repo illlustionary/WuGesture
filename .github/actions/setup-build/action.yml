@@ -1,0 +1,50 @@
+name: Setup build environment
+description: 安装 .NET SDK、Node.js 和 pnpm（带缓存），并还原前端依赖。
+
+inputs:
+  dotnet-version:
+    description: .NET SDK 版本
+    required: false
+    default: "10.0.x"
+  node-version:
+    description: Node.js 版本
+    required: false
+    default: "22"
+  pnpm-version:
+    description: pnpm 版本
+    required: false
+    default: "12.18.0"
+
+runs:
+  using: composite
+  steps:
+    - name: Set up .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: ${{ inputs.dotnet-version }}
+
+    # 仓库没有启用 packages.lock.json，按工程文件哈希缓存 NuGet 全局包目录。
+    - name: Cache NuGet packages
+      uses: actions/cache@v4
+      with:
+        path: ~/.nuget/packages
+        key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'global.json') }}
+        restore-keys: |
+          nuget-${{ runner.os }}-
+
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v4
+      with:
+        version: ${{ inputs.pnpm-version }}
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: pnpm
+        cache-dependency-path: src/WuGesture.App/Web/pnpm-lock.yaml
+
+    - name: Install frontend dependencies
+      shell: pwsh
+      working-directory: src/WuGesture.App/Web
+      run: pnpm install --frozen-lockfile

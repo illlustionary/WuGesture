@@ -143,7 +143,7 @@ public sealed class ApplicationTargetPickerForm : Form
             Hide();
 
             var windowHandle = WindowFromPoint(cursorPosition);
-            var rootWindowHandle = GetAncestor(windowHandle, GetAncestorRoot);
+            var rootWindowHandle = NativeMethods.GetAncestor(windowHandle, NativeMethods.GetAncestorRoot);
             if (rootWindowHandle == IntPtr.Zero)
             {
                 Complete(DialogResult.Cancel);
@@ -206,11 +206,13 @@ public sealed class ApplicationTargetPickerForm : Form
 
     private PickedApplication ResolveApplication(IntPtr windowHandle)
     {
-        GetWindowThreadProcessId(windowHandle, out var processId);
-        if (processId <= 0 || processId == currentProcessId)
+        _ = NativeMethods.GetWindowThreadProcessId(windowHandle, out var processIdValue);
+        if (processIdValue == 0 || processIdValue == (uint)currentProcessId)
         {
             throw new InvalidOperationException("未能读取目标窗口进程。");
         }
+
+        var processId = (int)processIdValue;
 
         var processName = "";
         try
@@ -261,7 +263,6 @@ public sealed class ApplicationTargetPickerForm : Form
     private static readonly IntPtr WmMouseMove = new(0x0200);
     private static readonly IntPtr WmLButtonUp = new(0x0202);
     private const uint ProcessQueryLimitedInformation = 0x1000;
-    private const uint GetAncestorRoot = 2;
 
     private delegate IntPtr LowLevelMouseProc(int nCode, IntPtr wParam, IntPtr lParam);
 
@@ -292,12 +293,6 @@ public sealed class ApplicationTargetPickerForm : Form
 
     [DllImport("user32.dll")]
     private static extern IntPtr WindowFromPoint(Point point);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetAncestor(IntPtr hwnd, uint gaFlags);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out int processId);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern IntPtr OpenProcess(uint dwDesiredAccess, bool bInheritHandle, int dwProcessId);

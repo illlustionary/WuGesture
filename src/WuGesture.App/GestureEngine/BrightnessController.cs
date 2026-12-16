@@ -5,12 +5,16 @@ using System.Runtime.InteropServices;
 
 namespace WuGesture.App.GestureEngine;
 
+/// <summary>
+/// 系统亮度控制：DDC/CI → WMI → Gamma 三段回退。
+/// 静态缓存只在 <see cref="BrightnessAdjustmentQueue"/> 的串行工作循环中读写，本身不是线程安全的；
+/// 如果将来从其他线程调用或增加缓存失效入口，必须先加锁或把状态移入队列。
+/// </summary>
 internal static class BrightnessController
 {
     private const uint MonitorDefaultToPrimary = 1;
     private static bool? ddcAvailable;
     private static IntPtr cachedPhysicalMonitor;
-    private static IntPtr cachedMonitorForCleanup;
     private static bool? wmiAvailable;
     private static bool? gammaAvailable;
     private static int lastGammaBrightness = 100;
@@ -91,34 +95,6 @@ internal static class BrightnessController
         }
     }
 
-    public static void InvalidateCache()
-    {
-        RestoreOriginalGamma();
-
-        if (cachedPhysicalMonitor != IntPtr.Zero)
-        {
-            try
-            {
-                var monitors = new PhysicalMonitor[1];
-                monitors[0].Handle = cachedPhysicalMonitor;
-                monitors[0].Description = "";
-                DestroyPhysicalMonitors(1, monitors);
-            }
-            catch
-            {
-            }
-        }
-
-        cachedPhysicalMonitor = IntPtr.Zero;
-        cachedMonitorForCleanup = IntPtr.Zero;
-        ddcAvailable = null;
-        wmiAvailable = null;
-        gammaAvailable = null;
-        ddcMinBrightness = 0;
-        ddcMaxBrightness = 0;
-        lastGammaBrightness = 100;
-    }
-
     private static bool TryInitDdc()
     {
         if (ddcAvailable.HasValue)
@@ -152,7 +128,6 @@ internal static class BrightnessController
             {
                 GetMonitorBrightness(monitors[0].Handle, out ddcMinBrightness, out _, out ddcMaxBrightness);
                 cachedPhysicalMonitor = monitors[0].Handle;
-                cachedMonitorForCleanup = monitor;
             }
 
             for (var i = ok ? 1 : 0; i < monitors.Length; i++)
@@ -241,7 +216,7 @@ internal static class BrightnessController
             }
 
             var ok = GetDeviceGammaRamp(dc, out var ramp);
-            ReleaseDC(IntPtr.Zero, dc);
+            _ = ReleaseDC(IntPtr.Zero, dc);
             if (ok)
             {
                 originalGammaRamp = ramp;
@@ -287,7 +262,7 @@ internal static class BrightnessController
         }
 
         SetDeviceGammaRamp(dc, ref ramp);
-        ReleaseDC(IntPtr.Zero, dc);
+        _ = ReleaseDC(IntPtr.Zero, dc);
     }
 
     private static void RestoreOriginalGamma()
@@ -302,7 +277,7 @@ internal static class BrightnessController
         if (dc != IntPtr.Zero)
         {
             SetDeviceGammaRamp(dc, ref ramp);
-            ReleaseDC(IntPtr.Zero, dc);
+            _ = ReleaseDC(IntPtr.Zero, dc);
         }
 
         originalGammaRamp = null;

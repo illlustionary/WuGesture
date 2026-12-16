@@ -5,6 +5,7 @@ import {
   normalizeBrightnessOperation,
   normalizeMouseButton,
   normalizeModifierButtons,
+  normalizeProgramArguments,
   normalizeVolumeOperation,
   normalizeWheelModifier,
   normalizeWindowOperation,
@@ -14,6 +15,7 @@ import {
 import { getActionLabel, getGestureMnemonic } from '@/utils/gestureEditorFormatters'
 import { formatHotkeyKeysText } from '@/utils/hotkeyFormatter'
 import { createEmptyGestureDraft } from '@/utils/gestureEditorViewModels'
+import { buildGestureRuleIdentity } from '@/utils/gestureEditorRuleIdentity'
 import { isActionCommandEmpty } from '@/utils/gestureActionLibrary'
 
 export function useGestureRuleEditor({
@@ -130,57 +132,41 @@ export function useGestureRuleEditor({
     const actionName = getActionName(draft)
     draft.actionName = actionName
     const actionId = actionLibrary.resolveActionForBinding(draft, actionName)
+    const values = {
+      actionId,
+      actionName,
+      patternText: toPatternText(pattern),
+      wheelModifier,
+      executeOnWheel,
+      mouseButton,
+      modifierButtons,
+      keysText: draft.keysText,
+      actionType,
+      windowOperation: normalizeWindowOperation(draft.windowOperation),
+      volumeOperation: normalizeVolumeOperation(draft.volumeOperation),
+      brightnessOperation: normalizeBrightnessOperation(draft.brightnessOperation),
+      amount: normalizeAmount(draft.amount),
+      programPath: String(draft.programPath ?? '').trim(),
+      programArguments: normalizeProgramArguments(draft.programArguments),
+      programName: String(draft.programName ?? '').trim(),
+      programIcon: String(draft.programIcon ?? '').trim(),
+      programMissing: Boolean(draft.programMissing)
+    }
 
-    let rule = null
     if (state.gestureEditorMode === 'edit') {
-      rule = state.rules.find(item => item.id === state.gestureEditorRuleId)
+      const rule = state.rules.find(item => item.id === state.gestureEditorRuleId)
       if (!rule) {
         return false
       }
+
+      Object.assign(rule, values)
     } else {
-      rule = createRule(state.gestureEditorScopeKind, state.gestureEditorScopeName, {
-        actionId,
-        actionName,
-        patternText: toPatternText(pattern),
-        wheelModifier,
-        executeOnWheel,
-        mouseButton,
-        modifierButtons,
-        keysText: draft.keysText,
-        actionType,
-        windowOperation: normalizeWindowOperation(draft.windowOperation),
-        volumeOperation: normalizeVolumeOperation(draft.volumeOperation),
-        brightnessOperation: normalizeBrightnessOperation(draft.brightnessOperation),
-        amount: normalizeAmount(draft.amount),
-        programPath: String(draft.programPath ?? '').trim(),
-        programArguments: normalizeProgramArguments(draft.programArguments),
-        programName: String(draft.programName ?? '').trim(),
-        programIcon: String(draft.programIcon ?? '').trim(),
-        programMissing: Boolean(draft.programMissing)
-      })
+      const rule = createRule(state.gestureEditorScopeKind, state.gestureEditorScopeName, values)
       state.rules.push(rule)
       state.gestureEditorRuleId = rule.id
       state.gestureEditorMode = 'edit'
     }
 
-    rule.actionName = actionName
-    rule.actionId = actionId
-    rule.patternText = toPatternText(pattern)
-    rule.wheelModifier = wheelModifier
-    rule.executeOnWheel = executeOnWheel
-    rule.mouseButton = mouseButton
-    rule.modifierButtons = modifierButtons
-    rule.keysText = draft.keysText
-    rule.actionType = actionType
-    rule.windowOperation = normalizeWindowOperation(draft.windowOperation)
-    rule.volumeOperation = normalizeVolumeOperation(draft.volumeOperation)
-    rule.brightnessOperation = normalizeBrightnessOperation(draft.brightnessOperation)
-    rule.amount = normalizeAmount(draft.amount)
-    rule.programPath = String(draft.programPath ?? '').trim()
-    rule.programArguments = normalizeProgramArguments(draft.programArguments)
-    rule.programName = String(draft.programName ?? '').trim()
-    rule.programIcon = String(draft.programIcon ?? '').trim()
-    rule.programMissing = Boolean(draft.programMissing)
     scheduleSaveRules()
 
     return true
@@ -413,36 +399,18 @@ export function useGestureRuleEditor({
   }
 
   function findDuplicateGestureRule({ pattern, mouseButton, modifierButtons, wheelModifier }) {
-    const scopeKind = state.gestureEditorScopeKind
-    const scopeName = state.gestureEditorScopeName
-    const patternText = toPatternText(pattern)
-    const normalizedMouseButton = normalizeMouseButton(mouseButton)
-    const normalizedModifierButtons = normalizeModifierButtons(modifierButtons, normalizedMouseButton)
-    const normalizedWheelModifier = normalizeWheelModifier(wheelModifier)
-
-    return state.rules.find(rule => {
-      if (rule.id === state.gestureEditorRuleId) {
-        return false
-      }
-
-      if (rule.scopeKind !== scopeKind || rule.scopeName !== scopeName) {
-        return false
-      }
-
-      if (normalizeMouseButton(rule.mouseButton) !== normalizedMouseButton) {
-        return false
-      }
-
-      const ruleModifierButtons = normalizeModifierButtons(rule.modifierButtons, normalizedMouseButton)
-      if (ruleModifierButtons.join(',') !== normalizedModifierButtons.join(',')) {
-        return false
-      }
-
-      return (
-        toPatternText(parsePattern(rule.patternText)) === patternText &&
-        normalizeWheelModifier(rule.wheelModifier) === normalizedWheelModifier
-      )
+    const identity = buildGestureRuleIdentity({
+      scopeKind: state.gestureEditorScopeKind,
+      scopeName: state.gestureEditorScopeName,
+      mouseButton,
+      modifierButtons,
+      patternText: toPatternText(pattern),
+      wheelModifier
     })
+
+    return state.rules.find(
+      rule => rule.id !== state.gestureEditorRuleId && buildGestureRuleIdentity(rule) === identity
+    )
   }
 
   function getActionName(source) {
@@ -481,10 +449,4 @@ export function useGestureRuleEditor({
     stopRecording,
     updateRuleActionName
   }
-}
-
-function normalizeProgramArguments(argumentsList) {
-  return (Array.isArray(argumentsList) ? argumentsList : [])
-    .map(argument => String(argument ?? '').trim())
-    .filter(Boolean)
 }

@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace WuGesture.App.GestureEngine;
+namespace WuGesture.App.Configuration;
 
 /// <summary>
 /// Keeps the top-level action library and the action references on gesture rules / edge actions in

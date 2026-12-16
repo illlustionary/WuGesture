@@ -1,7 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Text;
-using System.Text.Json;
 using WuGesture.App.GestureEngine;
 using WuGesture.App.Updater;
 
@@ -293,8 +291,7 @@ internal sealed class UpdateCoordinator : IDisposable
                 "UpdateCoordinator",
                 "update-available",
                 $"Version {result.Release.TagName} is available from {result.Release.Source}.");
-            availableRelease = result.Release;
-            pendingPrompt = true;
+            StageAvailableRelease(result.Release);
             TryPostPrompt(manual);
             return;
         }
@@ -304,6 +301,23 @@ internal sealed class UpdateCoordinator : IDisposable
         {
             PostNone(result.CurrentVersion);
         }
+#if DEBUG
+        else
+        {
+            // Debug builds adopt the newest published version, so the About page must follow the
+            // automatic check as well instead of staying at the initial v0.0.0.
+            PostNone(result.CurrentVersion);
+        }
+#endif
+    }
+
+    /// <summary>
+    /// 记录待提示的更新版本。检查结果和测试都走这里，避免测试通过反射直接写私有字段。
+    /// </summary>
+    internal void StageAvailableRelease(UpdateReleaseInfo release)
+    {
+        availableRelease = release;
+        pendingPrompt = true;
     }
 
     private void TryPostPrompt(bool manual)
@@ -362,73 +376,51 @@ internal sealed class UpdateCoordinator : IDisposable
 
     private void PostAvailable(UpdateReleaseInfo release, bool manual)
     {
-        PostMessage(new
-        {
-            type = WebViewMessageTypes.UpdateAvailable,
-            currentVersion = UpdateService.GetCurrentDisplayVersion(),
-            latestVersion = release.TagName,
-            source = release.Source,
-            preferredSource = getSettings()?.Source ?? UpdateSources.Gitee,
-            notes = TruncateNotes(release.Notes),
-            publishedAt = release.PublishedAt?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            htmlUrl = release.HtmlUrl,
-            assetName = release.Asset.Name,
-            assetSize = release.Asset.Size,
-            manual
-        });
+        PostMessage(WebViewOutboundPayloadFactory.UpdateAvailable(
+            UpdateService.GetCurrentDisplayVersion(),
+            release.TagName,
+            release.Source,
+            getSettings()?.Source ?? UpdateSources.Gitee,
+            TruncateNotes(release.Notes),
+            release.PublishedAt?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            release.HtmlUrl,
+            release.Asset.Name,
+            release.Asset.Size,
+            manual));
     }
 
     private void PostNone(string currentVersion)
     {
-        PostMessage(new
-        {
-            type = WebViewMessageTypes.UpdateNone,
-            currentVersion
-        });
+        PostMessage(WebViewOutboundPayloadFactory.UpdateNone(currentVersion));
     }
 
     private void PostError(string message)
     {
-        PostMessage(new
-        {
-            type = WebViewMessageTypes.UpdateError,
-            message
-        });
+        PostMessage(WebViewOutboundPayloadFactory.UpdateError(message));
     }
 
     private void PostProgress(UpdateProgress progress)
     {
-        PostMessage(new
-        {
-            type = WebViewMessageTypes.UpdateProgress,
-            phase = progress.Phase,
-            percent = progress.Percent,
-            receivedBytes = progress.ReceivedBytes,
-            totalBytes = progress.TotalBytes
-        });
+        PostMessage(WebViewOutboundPayloadFactory.UpdateProgress(
+            progress.Phase,
+            progress.Percent,
+            progress.ReceivedBytes,
+            progress.TotalBytes));
     }
 
     private void PostFailed(string message)
     {
-        PostMessage(new
-        {
-            type = WebViewMessageTypes.UpdateFailed,
-            message
-        });
+        PostMessage(WebViewOutboundPayloadFactory.UpdateFailed(message));
     }
 
     private void PostRestarting()
     {
-        PostMessage(new
-        {
-            type = WebViewMessageTypes.UpdateRestarting,
-            message = "更新已准备就绪，WuGesture 正在重启。"
-        });
+        PostMessage(WebViewOutboundPayloadFactory.UpdateRestarting());
     }
 
-    private void PostMessage(object payload)
+    private void PostMessage(string payload)
     {
-        postMessage(JsonSerializer.Serialize(payload));
+        postMessage(payload);
     }
 
     private static string TruncateNotes(string notes)
@@ -450,52 +442,6 @@ internal sealed class UpdateCoordinator : IDisposable
                 !string.Equals(argument, AppIdentity.ElevatedRelaunchArgument, StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(argument, AppIdentity.UpdateRestartArgument, StringComparison.OrdinalIgnoreCase))
             .ToArray();
-        return string.Join(' ', arguments.Select(QuoteArgument));
-    }
-
-    /// <summary>
-    /// Quotes one argument with the Windows command-line rules so a path containing spaces or quotes survives
-    /// the restart hand-off: backslashes are doubled before a quote and at the end of the argument.
-    /// </summary>
-    internal static string QuoteArgument(string argument)
-    {
-        if (argument.Length == 0)
-        {
-            return "\"\"";
-        }
-
-        if (argument.IndexOfAny([' ', '\t', '"']) < 0)
-        {
-            return argument;
-        }
-
-        var builder = new StringBuilder(argument.Length + 2);
-        builder.Append('"');
-        var backslashes = 0;
-        foreach (var character in argument)
-        {
-            if (character == '\\')
-            {
-                backslashes++;
-                continue;
-            }
-
-            if (character == '"')
-            {
-                builder.Append('\\', (backslashes * 2) + 1);
-                builder.Append('"');
-            }
-            else
-            {
-                builder.Append('\\', backslashes);
-                builder.Append(character);
-            }
-
-            backslashes = 0;
-        }
-
-        builder.Append('\\', backslashes * 2);
-        builder.Append('"');
-        return builder.ToString();
+        return CommandLineQuoting.Join(arguments);
     }
 }

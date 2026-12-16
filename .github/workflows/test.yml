@@ -14,24 +14,8 @@ jobs:
       - name: Check out code
         uses: actions/checkout@v7
 
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: "10.0.x"
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 12.18.0
-
-      - name: Install frontend dependencies
-        working-directory: src/WuGesture.App/Web
-        run: pnpm install --frozen-lockfile
+      - name: Set up build environment
+        uses: ./.github/actions/setup-build
 
       - name: Check frontend formatting
         working-directory: src/WuGesture.App/Web
@@ -53,11 +37,11 @@ jobs:
         run: dotnet format WuGesture.slnx --verify-no-changes --verbosity minimal
 
       - name: Run tests with coverage
-        run: dotnet test WuGesture.slnx --nologo --no-build --collect:"XPlat Code Coverage" --results-directory artifacts/test-results
+        run: dotnet test WuGesture.slnx --nologo --no-build --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory artifacts/test-results
 
       - name: Check coverage floor
         shell: pwsh
-        run: ./scripts/check-coverage.ps1 -MinimumLineRate 23 -MinimumBranchRate 21
+        run: ./scripts/check-coverage.ps1 -MinimumLineRate 42 -MinimumBranchRate 41
 
       - name: Upload test results
         if: always()

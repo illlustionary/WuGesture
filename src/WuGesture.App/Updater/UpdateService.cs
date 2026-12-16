@@ -21,7 +21,6 @@ internal sealed class UpdateService
     private const string UpdaterScriptFileName = "apply-update.ps1";
     private const string UpdaterScriptResourceName = "WuGesture.App.Updater.apply-update.ps1";
     private const string UpdatesFolderName = "updates";
-    private const int Win32ErrorCancelled = 1223;
     private static readonly TimeSpan ApiTimeout = TimeSpan.FromSeconds(15);
     private static readonly Regex PackageAssetPattern = new(
         @"^WuGesture-v?\d+(\.\d+){1,3}-windows-x64\.zip$",
@@ -34,10 +33,7 @@ internal sealed class UpdateService
 
     public static string GetUpdatesRoot()
     {
-        return Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            AppIdentity.AppDataFolderName,
-            UpdatesFolderName);
+        return AppPaths.GetLocalAppDataPath(UpdatesFolderName);
     }
 
     public static string GetInstallDirectory()
@@ -47,7 +43,7 @@ internal sealed class UpdateService
 
     public static Version GetCurrentVersion()
     {
-        return typeof(UpdateService).Assembly.GetName().Version ?? new Version(0, 0, 0);
+        return AppIdentity.GetVersion();
     }
 
     public static string GetCurrentDisplayVersion()
@@ -57,7 +53,6 @@ internal sealed class UpdateService
 
     public async Task<UpdateCheckResult> CheckAsync(string? preferredSource, CancellationToken cancellationToken)
     {
-        var currentVersion = GetCurrentVersion();
         var errors = new List<string>();
         UpdateReleaseInfo? bestRelease = null;
         Version? bestVersion = null;
@@ -112,11 +107,18 @@ internal sealed class UpdateService
                 errors.Count > 0 ? string.Join("；", errors) : "无法获取最新版本信息。");
         }
 
+#if DEBUG
+        // Debug builds follow the newest published release: adopt it as the running version so a local
+        // working copy never offers to update itself. When the feed is unreachable the version stays 0.0.0.
+        AppIdentity.SetRuntimeVersion(bestVersion);
+        return new UpdateCheckResult(false, GetCurrentDisplayVersion(), null, null);
+#else
         return new UpdateCheckResult(
-            IsNewerVersion(currentVersion, bestVersion),
+            IsNewerVersion(GetCurrentVersion(), bestVersion),
             GetCurrentDisplayVersion(),
             bestRelease,
             null);
+#endif
     }
 
     public async Task<string> DownloadAsync(
@@ -227,14 +229,9 @@ internal sealed class UpdateService
 
         var scriptPath = Path.Combine(workDirectory, UpdaterScriptFileName);
         ExtractUpdaterScript(scriptPath);
-        var logsDirectory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            AppIdentity.AppDataFolderName,
-            "logs");
-        Directory.CreateDirectory(logsDirectory);
+        var logsDirectory = AppPaths.GetLocalAppDataDirectory("logs");
         var logPath = Path.Combine(logsDirectory, $"update-{DateTime.Now:yyyyMMddHHmmss}.log");
-        var arguments = string.Join(
-            ' ',
+        var arguments = CommandLineQuoting.Join(
             new[]
             {
                 "-NoProfile",
@@ -247,7 +244,7 @@ internal sealed class UpdateService
                 "-BackupDir", backupDirectory,
                 "-LaunchArguments", launchArguments ?? "",
                 "-LogPath", logPath
-            }.Select(QuoteArgument));
+            });
 
         var startInfo = new ProcessStartInfo
         {
@@ -268,7 +265,7 @@ internal sealed class UpdateService
             using var process = Process.Start(startInfo)
                 ?? throw new InvalidOperationException("无法启动更新程序。");
         }
-        catch (Win32Exception exception) when (exception.NativeErrorCode == Win32ErrorCancelled)
+        catch (Win32Exception exception) when (exception.NativeErrorCode == NativeErrors.Cancelled)
         {
             throw new OperationCanceledException("已取消管理员授权，更新没有开始。");
         }
@@ -307,10 +304,7 @@ internal sealed class UpdateService
                 TryDeleteDirectory(directory, backupCutoff);
             }
 
-            var logsDirectory = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                AppIdentity.AppDataFolderName,
-                "logs");
+            var logsDirectory = AppPaths.GetLocalAppDataPath("logs");
             if (Directory.Exists(logsDirectory))
             {
                 var logCutoff = DateTime.UtcNow.AddDays(-7);
@@ -494,7 +488,7 @@ internal sealed class UpdateService
         return document.RootElement.Clone();
     }
 
-    private static UpdateReleaseInfo? ParseRelease(JsonElement element, UpdateSourceDefinition source)
+    internal static UpdateReleaseInfo? ParseRelease(JsonElement element, UpdateSourceDefinition source)
     {
         if (element.ValueKind != JsonValueKind.Object)
         {
@@ -612,12 +606,21 @@ internal sealed class UpdateService
         return File.Exists(Path.Combine(stagingRoot, ExecutableName)) ? stagingRoot : null;
     }
 
-    private static async Task VerifyChecksumAsync(
+    private static Task VerifyChecksumAsync(
         UpdateReleaseInfo release,
         string packagePath,
         CancellationToken cancellationToken)
     {
-        var expectedHash = ParseChecksumFromNotes(release.Notes, release.Asset.Name);
+        return VerifyPackageChecksumAsync(packagePath, release.Notes, release.Asset.Name, cancellationToken);
+    }
+
+    internal static async Task VerifyPackageChecksumAsync(
+        string packagePath,
+        string? notes,
+        string assetName,
+        CancellationToken cancellationToken)
+    {
+        var expectedHash = ParseChecksumFromNotes(notes, assetName);
         if (string.IsNullOrWhiteSpace(expectedHash))
         {
             TryDeleteFile(packagePath);
@@ -672,11 +675,6 @@ internal sealed class UpdateService
         };
         client.DefaultRequestHeaders.UserAgent.ParseAdd($"WuGesture/{GetCurrentDisplayVersion()}");
         return client;
-    }
-
-    private static string QuoteArgument(string value)
-    {
-        return $"\"{value.Replace("\"", "\\\"")}\"";
     }
 
     private static string? GetString(JsonElement element, string propertyName)

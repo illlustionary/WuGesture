@@ -25,7 +25,7 @@ public sealed class ActionExecutor
     private const int WmClose = 0x0010;
     private const int WmKeyDown = 0x0100;
     private const int WmKeyUp = 0x0101;
-    private const uint GetAncestorRoot = 2;
+
     private static readonly IntPtr HwndTopMost = new(-1);
     private static readonly IntPtr HwndNoTopMost = new(-2);
 
@@ -36,7 +36,7 @@ public sealed class ActionExecutor
     {
         if (targetWindow == IntPtr.Zero && useCurrentWindowWhenTargetMissing)
         {
-            targetWindow = GetForegroundWindow();
+            targetWindow = NativeMethods.GetForegroundWindow();
         }
 
         switch (rule.Action)
@@ -131,7 +131,7 @@ public sealed class ActionExecutor
     {
         if (!HotkeyDeliveryPolicy.CanPostToTarget(action) ||
             targetWindow == IntPtr.Zero ||
-            !IsWindow(targetWindow))
+            !NativeMethods.IsWindow(targetWindow))
         {
             return false;
         }
@@ -165,7 +165,7 @@ public sealed class ActionExecutor
     /// </summary>
     private static IntPtr ResolveKeyMessageWindow(IntPtr targetWindow)
     {
-        var threadId = GetWindowThreadProcessId(targetWindow, out _);
+        var threadId = NativeMethods.GetWindowThreadProcessId(targetWindow, out _);
         if (threadId == 0)
         {
             return targetWindow;
@@ -177,7 +177,7 @@ public sealed class ActionExecutor
             return targetWindow;
         }
 
-        return GetAncestor(info.FocusWindow, GetAncestorRoot) == targetWindow
+        return NativeMethods.GetAncestor(info.FocusWindow, NativeMethods.GetAncestorRoot) == targetWindow
             ? info.FocusWindow
             : targetWindow;
     }
@@ -196,10 +196,10 @@ public sealed class ActionExecutor
     {
         if (targetWindow == IntPtr.Zero && useCurrentWindowWhenTargetMissing)
         {
-            targetWindow = GetForegroundWindow();
+            targetWindow = NativeMethods.GetForegroundWindow();
         }
 
-        if (targetWindow == IntPtr.Zero || !IsWindow(targetWindow))
+        if (targetWindow == IntPtr.Zero || !NativeMethods.IsWindow(targetWindow))
         {
             return;
         }
@@ -215,10 +215,10 @@ public sealed class ActionExecutor
                 ToggleTopMost(targetWindow);
                 break;
             case WindowControlOperation.ToggleMaximize:
-                ShowWindow(targetWindow, IsZoomed(targetWindow) ? SwRestore : SwMaximize);
+                NativeMethods.ShowWindow(targetWindow, NativeMethods.IsZoomed(targetWindow) ? SwRestore : SwMaximize);
                 break;
             case WindowControlOperation.Minimize:
-                ShowWindow(targetWindow, SwMinimize);
+                NativeMethods.ShowWindow(targetWindow, SwMinimize);
                 break;
             case WindowControlOperation.Close:
                 PostMessage(targetWindow, WmClose, IntPtr.Zero, IntPtr.Zero);
@@ -338,7 +338,7 @@ public sealed class ActionExecutor
     {
         var style = GetWindowLong(targetWindow, GwlExStyle);
         var isTopMost = (style & WsExTopMost) != 0;
-        SetWindowPos(
+        NativeMethods.SetWindowPos(
             targetWindow,
             isTopMost ? HwndNoTopMost : HwndTopMost,
             0,
@@ -378,7 +378,7 @@ public sealed class ActionExecutor
     {
         if (targetWindow != IntPtr.Zero)
         {
-            var threadId = GetWindowThreadProcessId(targetWindow, out _);
+            var threadId = NativeMethods.GetWindowThreadProcessId(targetWindow, out _);
             if (threadId != 0)
             {
                 var layout = GetKeyboardLayout(threadId);
@@ -445,41 +445,13 @@ public sealed class ActionExecutor
     private static extern IntPtr GetKeyboardLayout(uint idThread);
 
     [DllImport("user32.dll")]
-    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
-
-    [DllImport("user32.dll")]
-    private static extern bool IsWindow(IntPtr hWnd);
-
-    [DllImport("user32.dll")]
-    private static extern bool IsZoomed(IntPtr hWnd);
-
-    [DllImport("user32.dll")]
-    private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-
-    [DllImport("user32.dll")]
     private static extern bool PostMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetAncestor(IntPtr hWnd, uint gaFlags);
 
     [DllImport("user32.dll")]
     private static extern bool GetGUIThreadInfo(uint idThread, ref GuiThreadInfo info);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool SetWindowPos(
-        IntPtr hWnd,
-        IntPtr hWndInsertAfter,
-        int x,
-        int y,
-        int cx,
-        int cy,
-        uint flags);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetForegroundWindow();
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Input

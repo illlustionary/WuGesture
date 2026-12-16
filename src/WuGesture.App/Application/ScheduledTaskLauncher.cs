@@ -372,7 +372,7 @@ internal static class ScheduledTaskLauncher
             TryWaitForExit(process, TimeSpan.FromSeconds(60));
             return true;
         }
-        catch (Win32Exception exception) when (exception.NativeErrorCode == Win32ErrorCancelled)
+        catch (Win32Exception exception) when (exception.NativeErrorCode == NativeErrors.Cancelled)
         {
             failure = "你取消了管理员权限请求，启动模式未改变。";
             AppLogger.Information("ScheduledTaskLauncher", "task-elevation-cancelled", failure);
@@ -479,8 +479,6 @@ internal static class ScheduledTaskLauncher
             .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .FirstOrDefault() ?? "";
     }
-
-    private const int Win32ErrorCancelled = 1223;
 
     private readonly record struct SchTasksResult(int ExitCode, string Output, string Error);
 }

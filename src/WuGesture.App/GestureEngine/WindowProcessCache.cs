@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 
 namespace WuGesture.App.GestureEngine;
 
@@ -26,24 +25,25 @@ internal static class WindowProcessCache
             return false;
         }
 
-        GetWindowThreadProcessId(window, out var processId);
-        if (processId <= 0)
+        _ = NativeMethods.GetWindowThreadProcessId(window, out var processId);
+        if (processId == 0)
         {
             return false;
         }
 
+        var pid = (int)processId;
         var capturedAt = Stopwatch.GetTimestamp();
-        if (TryGetCached(window, processId, includeExecutablePath, capturedAt, out info))
+        if (TryGetCached(window, pid, includeExecutablePath, capturedAt, out info))
         {
             return true;
         }
 
-        if (!ProcessImageQuery.TryGetIdentity(processId, out var processName, out var executablePath))
+        if (!ProcessImageQuery.TryGetIdentity(pid, out var processName, out var executablePath))
         {
             return false;
         }
 
-        info = new WindowProcessInfo(processId, processName, executablePath);
+        info = new WindowProcessInfo(pid, processName, executablePath);
         Remember(window, info, capturedAt);
         if (!includeExecutablePath)
         {
@@ -51,6 +51,15 @@ internal static class WindowProcessCache
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// 只取进程名（不查询可执行文件路径）的便捷入口；手势起始、排除项和窗口控制判定共用。
+    /// 查询失败时返回空字符串，调用方按“无法判定”处理。
+    /// </summary>
+    public static string GetProcessName(IntPtr window)
+    {
+        return TryGet(window, includeExecutablePath: false, out var info) ? info.ProcessName : string.Empty;
     }
 
     private static bool TryGetCached(
@@ -138,7 +147,4 @@ internal static class WindowProcessCache
     }
 
     private readonly record struct Entry(int ProcessId, string ProcessName, string ExecutablePath, long CapturedAt);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern uint GetWindowThreadProcessId(IntPtr window, out int processId);
 }

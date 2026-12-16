@@ -7,9 +7,10 @@
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "common.ps1")
 
 $archive = Get-Item -LiteralPath $ArchivePath
-$expectedVersion = $Version.TrimStart('v').Split('-')[0]
+$expectedVersion = ConvertTo-WuGestureVersion -Version $Version -WithoutPrerelease
 
 $expectedEntries = @(
     "WuGesture/WuGesture.exe",

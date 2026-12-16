@@ -15,10 +15,7 @@ internal enum StartupHandoffFlags
 /// </summary>
 internal static class StartupHandoff
 {
-    private static string MarkerPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        AppIdentity.AppDataFolderName,
-        "pending-startup");
+    private static string MarkerPath => AppPaths.GetLocalAppDataPath("pending-startup");
 
     public static void Mark(StartupHandoffFlags flags)
     {

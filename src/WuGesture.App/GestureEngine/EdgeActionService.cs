@@ -12,6 +12,7 @@ public sealed class EdgeActionService : IDisposable
     private readonly object stateLock = new();
     private readonly MouseHook mouseHook = new();
     private readonly ActionExecutor actionExecutor = new();
+    private readonly EdgeActionExecutor edgeActionExecutor;
     private readonly ApplicationExclusionMatcher exclusionMatcher = new();
     private readonly ManualResetEventSlim mousePollStop = new(initialState: true);
     private readonly object wheelQueueLock = new();
@@ -22,7 +23,7 @@ public sealed class EdgeActionService : IDisposable
     private EdgeLocation activeFrictionEdge = EdgeLocation.None;
     private readonly FrictionTracker frictionTracker = new();
     private Thread? mousePollThread;
-    private long lastPollFailureLogTimestamp;
+    private readonly ThrottledLogGate pollFailureLogGate = new();
     private bool started;
     private volatile bool paused;
     private bool disableEdgeActionsInFullscreen;
@@ -34,6 +35,7 @@ public sealed class EdgeActionService : IDisposable
     public EdgeActionService(IEnumerable<EdgeActionConfig> actions)
     {
         this.actions = EdgeActionConfigNormalizer.Normalize(actions);
+        edgeActionExecutor = new EdgeActionExecutor(actionExecutor);
     }
 
     public event EventHandler<EdgeActionFailedEventArgs>? EdgeActionFailed;
@@ -222,14 +224,7 @@ public sealed class EdgeActionService : IDisposable
 
     private void LogPollFailure(Exception exception)
     {
-        var now = Stopwatch.GetTimestamp();
-        var previous = Volatile.Read(ref lastPollFailureLogTimestamp);
-        if (previous != 0 && Stopwatch.GetElapsedTime(previous, now) < PollFailureLogInterval)
-        {
-            return;
-        }
-
-        if (Interlocked.CompareExchange(ref lastPollFailureLogTimestamp, now, previous) != previous)
+        if (!pollFailureLogGate.TryAcquire(Stopwatch.GetTimestamp(), PollFailureLogInterval))
         {
             return;
         }
@@ -414,31 +409,18 @@ public sealed class EdgeActionService : IDisposable
 
     private void ExecuteCore(EdgeActionConfig config)
     {
-        var action = GestureConfigMapper.ToAction(config.Action);
-        if (action is null)
+        if (disposed)
         {
             return;
         }
 
-        try
+        if (edgeActionExecutor.TryExecute(config, out var actionName, out var error) || error is null)
         {
-            if (disposed)
-            {
-                return;
-            }
+            return;
+        }
 
-            var actionName = EdgeActionNameFormatter.GetDisplayName(config);
-            actionExecutor.Execute(
-                new GestureRule([], GestureConfigContract.Scopes.Global, actionName, action),
-                IntPtr.Zero,
-                useCurrentWindowWhenTargetMissing: true);
-        }
-        catch (Exception exception)
-        {
-            var actionName = EdgeActionNameFormatter.GetDisplayName(config);
-            AppLogger.Error("EdgeActionService", "action-failed", $"Edge action failed: {actionName}.", exception);
-            Post(() => EdgeActionFailed?.Invoke(this, new EdgeActionFailedEventArgs(actionName, exception)));
-        }
+        AppLogger.Error("EdgeActionService", "action-failed", $"Edge action failed: {actionName}.", error);
+        Post(() => EdgeActionFailed?.Invoke(this, new EdgeActionFailedEventArgs(actionName, error)));
     }
 
     private void EnqueueWheelAction(EdgeActionConfig config)
@@ -501,14 +483,7 @@ public sealed class EdgeActionService : IDisposable
 
     private void Post(Action action)
     {
-        var context = synchronizationContext;
-        if (context is null)
-        {
-            action();
-            return;
-        }
-
-        context.Post(_ => action(), null);
+        UiThreadDispatcher.Post(synchronizationContext, action);
     }
 
     private bool IsDisabledInFullscreen()
@@ -552,7 +527,7 @@ public sealed class EdgeActionService : IDisposable
 
     private static bool TryGetCursorPosition(out Point position)
     {
-        if (GetCursorPos(out var point))
+        if (NativeMethods.GetCursorPos(out var point))
         {
             position = new Point(point.X, point.Y);
             return true;
@@ -564,16 +539,6 @@ public sealed class EdgeActionService : IDisposable
 
     [DllImport("user32.dll")]
     private static extern short GetAsyncKeyState(int vKey);
-
-    [DllImport("user32.dll")]
-    private static extern bool GetCursorPos(out NativePoint point);
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct NativePoint
-    {
-        public int X;
-        public int Y;
-    }
 
     private sealed class WheelActionWorkItem
     {

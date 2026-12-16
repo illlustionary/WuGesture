@@ -3,7 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using WuGesture.App;
 
-namespace WuGesture.App.GestureEngine;
+namespace WuGesture.App.Configuration;
 
 public sealed class WebDavConfigSyncService
 {

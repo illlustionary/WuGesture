@@ -326,7 +326,7 @@ internal sealed class BootSplashForm : Form
         var memoryDc = NativeMethods.CreateCompatibleDC(screenDc);
         if (memoryDc == IntPtr.Zero)
         {
-            NativeMethods.ReleaseDC(IntPtr.Zero, screenDc);
+            _ = NativeMethods.ReleaseDC(IntPtr.Zero, screenDc);
             return false;
         }
 
@@ -379,7 +379,7 @@ internal sealed class BootSplashForm : Form
             }
 
             NativeMethods.DeleteDC(memoryDc);
-            NativeMethods.ReleaseDC(IntPtr.Zero, screenDc);
+            _ = NativeMethods.ReleaseDC(IntPtr.Zero, screenDc);
         }
     }
 

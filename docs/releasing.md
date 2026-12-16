@@ -55,13 +55,13 @@ cmd /c "pnpm test"
 # 在仓库根目录执行
 dotnet build WuGesture.slnx --nologo -warnaserror
 dotnet format WuGesture.slnx --verify-no-changes
-dotnet test WuGesture.slnx --no-build --collect:"XPlat Code Coverage" --results-directory artifacts\test-results
+dotnet test WuGesture.slnx --no-build --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory artifacts\test-results
 .\scripts\check-coverage.ps1
 ```
 
 开发与门禁命令默认使用 PowerShell 7（`pwsh`），不要再用 Windows PowerShell 5.1（`powershell.exe`）：5.1 会按 GBK 解析 UTF-8 脚本，含中文路径时容易乱码并静默跑错目录。例外是应用运行时的更新器（updater），它仍固定调用系统自带的 `powershell.exe` 5.1，以兼容未安装 PowerShell 7 的用户，不要改成 `pwsh`。pnpm 命令则始终用 `cmd /c "..."` 调用。
 
-覆盖率下限由 `scripts\check-coverage.ps1` 的默认值（行 23%、分支 21%）与 `.github/workflows/test.yml` 的显式参数（同样是 23% / 21%）共同确定；脚本只比较最新一批报告（10 分钟窗口）并要求同批次每份报告都达标，补测试后应同步上调，避免门禁随代码增长而失效。标签指向的提交如果编译失败或测试不通过，GitHub 和 Gitee 都不会产生新的发行版；此时需要修复代码后删除并重建标签（本仓库的 GitHub 远程为 `origin`，其他远程名按你的配置替换）：
+覆盖率统计使用仓库根目录的 `coverlet.runsettings`，显式排除 WinForms 窗体、WebView2 宿主、覆盖层渲染、低级 hook 和系统硬件/Shell 原生封装等 UI/原生壳层，避免这些难以单测的代码稀释真实分母。覆盖率下限由 `scripts\check-coverage.ps1` 的默认值（行 42%、分支 41%）与 `.github/workflows/test.yml` 的显式参数（同样是 42% / 41%）共同确定；脚本只比较最新一批报告（10 分钟窗口）并要求同批次每份报告都达标，补测试后应同步上调，避免门禁随代码增长而失效。标签指向的提交如果编译失败或测试不通过，GitHub 和 Gitee 都不会产生新的发行版；此时需要修复代码后删除并重建标签（本仓库的 GitHub 远程为 `origin`，其他远程名按你的配置替换）：
 
 ```pwsh
 git tag -d vX.Y.Z
@@ -88,7 +88,7 @@ git push origin :refs/tags/vX.Y.Z
 - `GITEE_REPOSITORY`：Gitee 仓库路径，例如 `<your-gitee-name>/WuGesture`。
 - `GITEE_TOKEN`：拥有仓库写入权限的 Gitee 私人令牌。
 
-两个 secret 都已配置时，工作流会镜像 `main` 和发行标签到 Gitee，并发布相同的 ZIP 附件和更新说明（含 SHA256 校验行）。未配置时，Gitee 同步会被跳过，GitHub Release 不受影响。
+两个 secret 都已配置时，工作流会镜像 `main` 和发行标签到 Gitee，并发布相同的 ZIP 附件和更新说明（含 SHA256 校验行）。未配置时，Gitee 同步会被跳过，GitHub Release 不受影响。令牌只在这两个 Gitee 步骤的步骤级环境变量中注入，检出、依赖安装和打包步骤无法读取；git 推送使用该步骤内生效的临时 `GIT_CONFIG_*` 认证头，不会把令牌写入 remote URL、命令行参数或 `.git/config`。
 
 ### 本地同步提交
 

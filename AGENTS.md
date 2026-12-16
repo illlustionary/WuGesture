@@ -17,7 +17,7 @@
    # 在仓库根目录执行
    dotnet build WuGesture.slnx --nologo -warnaserror
    dotnet format WuGesture.slnx --verify-no-changes
-   dotnet test WuGesture.slnx --no-build --collect:"XPlat Code Coverage" --results-directory artifacts\test-results
+   dotnet test WuGesture.slnx --no-build --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory artifacts\test-results
    .\scripts\check-coverage.ps1
    ```
    本机 PowerShell 执行策略禁止运行 `pnpm.ps1`，pnpm 命令一律用 `cmd /c "..."` 调用。标签一旦推送就会触发发行流水线，门禁失败只能删除远程标签再重建，所以不要跳过这一步；只跑 `dotnet build` 不足以发现前端 Prettier、类型和测试问题。

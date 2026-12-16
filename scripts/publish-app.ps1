@@ -7,14 +7,13 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "common.ps1")
 
-$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$rootDir = Split-Path -Parent $scriptDir
-$projectPath = Join-Path $rootDir "src\WuGesture.App\WuGesture.App.csproj"
+$projectPath = Join-Path (Get-WuGestureRepoRoot) "src\WuGesture.App\WuGesture.App.csproj"
 $webView2RuntimeIdentifier = if ([string]::IsNullOrWhiteSpace($RuntimeIdentifier)) { "win-x64" } else { $RuntimeIdentifier }
 
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
-    $OutputPath = Join-Path $rootDir "artifacts\publish\WuGesture"
+    $OutputPath = Join-Path (Get-WuGestureRepoRoot) "artifacts\publish\WuGesture"
 }
 
 $runningProcess = @(Get-Process -Name "WuGesture" -ErrorAction SilentlyContinue)
@@ -30,11 +29,7 @@ Write-Host "Configuration: $Configuration"
 Write-Host "Output: $OutputPath"
 Write-Host "WebView2 runtime: $webView2RuntimeIdentifier"
 
-if (Test-Path $OutputPath) {
-    Get-ChildItem -Path $OutputPath -Force | Remove-Item -Recurse -Force
-} else {
-    New-Item -ItemType Directory -Path $OutputPath | Out-Null
-}
+Reset-WuGestureDirectory -Path $OutputPath -KeepRoot
 
 $publishArguments = @(
     "publish",
@@ -55,10 +50,7 @@ if (-not [string]::IsNullOrWhiteSpace($RuntimeIdentifier)) {
     }
 }
 
-dotnet @publishArguments
-if ($LASTEXITCODE -ne 0) {
-    throw "dotnet publish failed with exit code $LASTEXITCODE."
-}
+Invoke-NativeCommand -Command dotnet -Arguments $publishArguments -ErrorMessage "dotnet publish failed with exit code {0}."
 
 $webEntryPath = Join-Path $OutputPath "Web\index.html"
 if (-not (Test-Path $webEntryPath)) {

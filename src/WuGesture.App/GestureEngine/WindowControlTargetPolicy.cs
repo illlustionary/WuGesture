@@ -10,31 +10,52 @@ namespace WuGesture.App.GestureEngine;
 /// <item>隐藏窗口、被 DWM 遮蔽的窗口（其他虚拟桌面、挂起的 UWP 应用）；</item>
 /// <item>属于 Shell 宿主进程的窗口（explorer 的文件夹窗口除外）。</item>
 /// </list>
-/// 判定规则在 <see cref="ShellUiWindowHeuristics"/> 中，这里只负责 Win32 句柄和进程查询。
+/// 判定规则在 <see cref="ShellUiWindowHeuristics"/> 中；Win32 查询通过委托注入，便于单元测试。
 /// </summary>
 internal static class WindowControlTargetPolicy
 {
-    private const uint GetAncestorRoot = 2;
-    private const uint GetWindowOwner = 4;
     private const int MaximumRelatedWindows = 32;
     private const int DwmWindowAttributeCloaked = 14;
 
     public static bool IsWindowControlTarget(IntPtr window)
     {
-        if (window == IntPtr.Zero || !IsWindow(window))
+        return IsWindowControlTarget(
+            window,
+            NativeMethods.IsWindow,
+            hwnd => NativeMethods.GetAncestor(hwnd, NativeMethods.GetAncestorRoot),
+            NativeMethods.IsWindowVisible,
+            IsCloaked,
+            hwnd => GetWindow(hwnd, NativeMethods.GetWindowOwner),
+            NativeMethods.GetWindowClassName,
+            WindowProcessCache.GetProcessName,
+            DesktopWindowClassifier.IsDesktopSurface);
+    }
+
+    public static bool IsWindowControlTarget(
+        IntPtr window,
+        Func<IntPtr, bool> isWindow,
+        Func<IntPtr, IntPtr> rootWindow,
+        Func<IntPtr, bool> isVisible,
+        Func<IntPtr, bool> isCloaked,
+        Func<IntPtr, IntPtr> ownerWindow,
+        Func<IntPtr, string> windowClassName,
+        Func<IntPtr, string> processName,
+        Func<IntPtr, bool> isDesktopSurface)
+    {
+        if (window == IntPtr.Zero || !isWindow(window))
         {
             return false;
         }
 
         // Work with the top-level window: child controls (for example the CoreWindow inside a
         // UWP ApplicationFrameWindow) must not be mistaken for a Shell surface.
-        var root = GetAncestor(window, GetAncestorRoot);
+        var root = rootWindow(window);
         if (root == IntPtr.Zero)
         {
             return false;
         }
 
-        if (!ShellUiWindowHeuristics.IsInteractableWindow(IsWindowVisible(root), IsCloaked(root)))
+        if (!ShellUiWindowHeuristics.IsInteractableWindow(isVisible(root), isCloaked(root)))
         {
             return false;
         }
@@ -42,10 +63,10 @@ internal static class WindowControlTargetPolicy
         var visited = new HashSet<IntPtr>();
         for (var current = root;
              current != IntPtr.Zero && visited.Count < MaximumRelatedWindows && visited.Add(current);
-             current = GetWindow(current, GetWindowOwner))
+             current = ownerWindow(current))
         {
-            if (DesktopWindowClassifier.IsDesktopSurface(current) ||
-                ShellUiWindowHeuristics.IsShellUiWindow(GetWindowClassName(current), GetWindowProcessName(current)))
+            if (isDesktopSurface(current) ||
+                ShellUiWindowHeuristics.IsShellUiWindow(windowClassName(current), processName(current)))
             {
                 return false;
             }
@@ -60,34 +81,8 @@ internal static class WindowControlTargetPolicy
                cloaked != 0;
     }
 
-    private static string GetWindowProcessName(IntPtr window)
-    {
-        return WindowProcessCache.TryGet(window, includeExecutablePath: false, out var info)
-            ? info.ProcessName
-            : string.Empty;
-    }
-
-    private static string GetWindowClassName(IntPtr window)
-    {
-        var buffer = new char[256];
-        var length = GetClassName(window, buffer, buffer.Length);
-        return length > 0 ? new string(buffer, 0, length) : string.Empty;
-    }
-
-    [DllImport("user32.dll")]
-    private static extern bool IsWindow(IntPtr hWnd);
-
-    [DllImport("user32.dll")]
-    private static extern bool IsWindowVisible(IntPtr hWnd);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetAncestor(IntPtr hwnd, uint gaFlags);
-
     [DllImport("user32.dll")]
     private static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern int GetClassName(IntPtr hWnd, char[] lpClassName, int nMaxCount);
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);

@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
+using WuGesture.App.GestureEngine;
 
-namespace WuGesture.App.GestureEngine;
+namespace WuGesture.App.Configuration;
 
 public sealed class GestureConfig
 {

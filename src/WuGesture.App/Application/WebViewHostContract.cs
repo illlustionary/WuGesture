@@ -21,9 +21,6 @@ internal static class WebViewHostContract
     /// </summary>
     public static string ResolveUserDataFolder()
     {
-        return Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            AppIdentity.AppDataFolderName,
-            UserDataFolderName);
+        return AppPaths.GetLocalAppDataPath(UserDataFolderName);
     }
 }

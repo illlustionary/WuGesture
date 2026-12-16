@@ -93,6 +93,11 @@ export function useGestureUpdater({ state, setMessage, webView }) {
       state.updateInfo = null
       state.updateProgress = 0
       state.updatePhase = ''
+      // The host reports the version it compared against; in Debug builds that is the newest release,
+      // so keep the about page/sidebar footer in sync with it.
+      if (message.currentVersion) {
+        state.appVersion = message.currentVersion
+      }
       if (manualCheck) {
         setMessage('当前已是最新版本。', 'success')
       }

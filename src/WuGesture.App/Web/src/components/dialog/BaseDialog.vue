@@ -26,6 +26,7 @@ const props = withDefaults(
     title: string
     description?: string
     titleId: string
+    showHead?: boolean
     showClose?: boolean
     closeOnMask?: boolean
     showActions?: boolean
@@ -39,6 +40,7 @@ const props = withDefaults(
   }>(),
   {
     description: '',
+    showHead: true,
     showClose: false,
     closeOnMask: true,
     showActions: true,
@@ -239,7 +241,10 @@ function closeFromMask(event: PointerEvent) {
         tabindex="-1"
         @keydown.esc.prevent="emit('close')"
       >
-        <header class="base-dialog__head">
+        <header
+          v-if="showHead"
+          class="base-dialog__head"
+        >
           <div class="base-dialog__heading">
             <h3 :id="titleId">{{ title }}</h3>
             <p v-if="description">{{ description }}</p>

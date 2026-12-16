@@ -32,12 +32,17 @@ dotnet_style_qualification_for_method = false:silent
 dotnet_style_qualification_for_event = false:silent
 dotnet_style_readonly_field = true:suggestion
 
-# 以下规则属于设计/性能建议，暂不作为构建警告，避免一次性改动大量既有代码。
-dotnet_diagnostic.CA1725.severity = suggestion
-dotnet_diagnostic.CA1806.severity = suggestion
+# 正确性与一致性规则保持构建警告：参数名要与基类/接口一致，Win32/方法返回值不能静默丢弃。
+dotnet_diagnostic.CA1725.severity = warning
+dotnet_diagnostic.CA1806.severity = warning
+# 以下规则属于设计/性能建议，降级为 suggestion 并逐条说明原因，避免一次性机械改动大量既有代码。
+# CA1822：大量成员改为 static 会扩散到公开/内部 API 与调用点，收益仅是提示性性能优化。
 dotnet_diagnostic.CA1822.severity = suggestion
+# CA1838：现有 StringBuilder P/Invoke 已稳定工作，迁移到字符缓冲区需逐个重写互操作签名与测试。
 dotnet_diagnostic.CA1838.severity = suggestion
+# CA1859：为性能把接口返回类型收窄为具体类型会降低抽象可读性，收益有限。
 dotnet_diagnostic.CA1859.severity = suggestion
+# CA1861：常量数组参数的微优化只在热点调用中才有意义，目前未发现明显性能问题。
 dotnet_diagnostic.CA1861.severity = suggestion
 
 # 测试方法使用下划线命名，便于按被测行为分组。

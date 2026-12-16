@@ -1,24 +1,19 @@
-using System.Drawing.Drawing2D;
 using WuGesture.App.GestureEngine;
 
 namespace WuGesture.App;
 
 internal sealed class GestureHintRenderer : IDisposable
 {
-    private const int FadeFrameIntervalMs = 16;
     private const int HorizontalPadding = 28;
     private const int MinimumWidth = 240;
 
-    private readonly System.Windows.Forms.Timer displayTimer = new();
-    private readonly System.Windows.Forms.Timer fadeTimer = new() { Interval = FadeFrameIntervalMs };
+    private readonly OverlayFadeController fadeController;
     private readonly StringFormat textFormat = new()
     {
         Alignment = StringAlignment.Center,
         LineAlignment = StringAlignment.Center,
         FormatFlags = StringFormatFlags.NoWrap | StringFormatFlags.NoClip
     };
-    private readonly Action requestRedraw;
-    private readonly Action requestHide;
     private readonly FadeOverlaySurface fadeSurface = new();
     private GestureHintUiSettings settings = new();
     private Font? font;
@@ -27,20 +22,21 @@ internal sealed class GestureHintRenderer : IDisposable
     private Color borderColor;
     private string title = "";
     private Point anchor;
-    private long fadeStartedAt;
 
     public GestureHintRenderer(Action requestRedraw, Action requestHide)
     {
-        this.requestRedraw = requestRedraw;
-        this.requestHide = requestHide;
-        displayTimer.Tick += OnDisplayTimerTick;
-        fadeTimer.Tick += OnFadeTimerTick;
+        fadeController = new OverlayFadeController(
+            () => HasHint,
+            () => settings.FadeDurationMs,
+            opacity => Opacity = opacity,
+            requestRedraw,
+            requestHide);
         ApplySettings(settings);
     }
 
     public bool HasHint { get; private set; }
 
-    public bool IsTiming => displayTimer.Enabled || fadeTimer.Enabled;
+    public bool IsTiming => fadeController.IsTiming;
 
     public byte Opacity { get; private set; } = 255;
 
@@ -57,13 +53,13 @@ internal sealed class GestureHintRenderer : IDisposable
         var baseBackgroundColor = GestureColorParser.Parse(settings.BackgroundColor, Color.FromArgb(18, 24, 31));
         font = CreateFont(settings.FontFamily, settings.FontSize);
         textColor = GestureColorParser.Parse(settings.TextColor, Color.White);
-        backgroundColor = ApplyOpacity(baseBackgroundColor, ClampOpacity(settings.BackgroundOpacity));
+        backgroundColor = OverlayColor.ApplyOpacity(baseBackgroundColor, OverlayColor.ClampOpacity(settings.BackgroundOpacity));
         borderColor = Color.FromArgb(90, 255, 255, 255);
     }
 
     public void Show(string ruleName, Point value, bool autoHide)
     {
-        StopTimers();
+        fadeController.Stop();
         Opacity = 255;
         title = string.IsNullOrWhiteSpace(ruleName) ? "已触发" : ruleName;
         anchor = value;
@@ -77,25 +73,23 @@ internal sealed class GestureHintRenderer : IDisposable
 
     public bool TryExtendAutoHide()
     {
-        if (!HasHint || !displayTimer.Enabled || fadeTimer.Enabled)
+        if (!HasHint || !fadeController.IsAutoHideScheduled || fadeController.IsFading)
         {
             return false;
         }
 
-        displayTimer.Stop();
-        ScheduleAutoHide();
+        fadeController.RestartAutoHide(settings.DisplayDurationMs);
         return true;
     }
 
     public void ScheduleAutoHide()
     {
-        if (!HasHint || IsTiming)
+        if (!HasHint || fadeController.IsTiming)
         {
             return;
         }
 
-        displayTimer.Interval = Math.Max(1, settings.DisplayDurationMs);
-        displayTimer.Start();
+        fadeController.ScheduleAutoHide(settings.DisplayDurationMs);
     }
 
     public bool Clear()
@@ -105,7 +99,7 @@ internal sealed class GestureHintRenderer : IDisposable
             return false;
         }
 
-        StopTimers();
+        fadeController.Stop();
         HasHint = false;
         Opacity = 255;
         title = "";
@@ -131,7 +125,7 @@ internal sealed class GestureHintRenderer : IDisposable
         var surfaceBounds = Rectangle.Inflate(bounds, 2, 2);
         fadeSurface.Draw(graphics, surfaceBounds, Opacity, surfaceGraphics =>
         {
-            using var bubblePath = RoundedRect(bounds, Math.Min(Math.Min(bounds.Width, bounds.Height) / 2f, Math.Max(0f, settings.CornerRadius)));
+            using var bubblePath = OverlayGeometry.RoundedRect(bounds, Math.Min(Math.Min(bounds.Width, bounds.Height) / 2f, Math.Max(0f, settings.CornerRadius)));
             using var backgroundBrush = new SolidBrush(backgroundColor);
             using var borderPen = new Pen(borderColor, 1.1f);
             surfaceGraphics.FillPath(backgroundBrush, bubblePath);
@@ -150,11 +144,7 @@ internal sealed class GestureHintRenderer : IDisposable
 
     public void Dispose()
     {
-        StopTimers();
-        displayTimer.Tick -= OnDisplayTimerTick;
-        displayTimer.Dispose();
-        fadeTimer.Tick -= OnFadeTimerTick;
-        fadeTimer.Dispose();
+        fadeController.Dispose();
         textFormat.Dispose();
         font?.Dispose();
         fadeSurface.Dispose();
@@ -182,81 +172,10 @@ internal sealed class GestureHintRenderer : IDisposable
             height);
     }
 
-    private void OnDisplayTimerTick(object? sender, EventArgs e)
-    {
-        displayTimer.Stop();
-        if (!HasHint || settings.FadeDurationMs <= 0)
-        {
-            requestHide();
-            return;
-        }
-
-        fadeStartedAt = Environment.TickCount64;
-        fadeTimer.Start();
-    }
-
-    private void OnFadeTimerTick(object? sender, EventArgs e)
-    {
-        if (!HasHint)
-        {
-            requestHide();
-            return;
-        }
-
-        var elapsed = Environment.TickCount64 - fadeStartedAt;
-        var progress = Math.Min(1d, elapsed / (double)settings.FadeDurationMs);
-        Opacity = (byte)Math.Round(255d * (1d - progress));
-        requestRedraw();
-
-        if (progress >= 1d)
-        {
-            requestHide();
-        }
-    }
-
-    private void StopTimers()
-    {
-        displayTimer.Stop();
-        fadeTimer.Stop();
-    }
-
-    private static Color ApplyOpacity(Color color, byte opacity)
-    {
-        return Color.FromArgb(opacity, color.R, color.G, color.B);
-    }
-
-    private static byte ClampOpacity(int value)
-    {
-        var scaled = (int)Math.Round(value * 255d / 100d);
-        return (byte)Math.Max(0, Math.Min(255, scaled));
-    }
-
     private static int ResolvePercent(int size, int percent, int min, int max)
     {
         var value = (int)Math.Round(size * Math.Max(0, percent) / 100d);
         return Math.Max(min, Math.Min(max, value));
-    }
-
-    private static GraphicsPath RoundedRect(Rectangle rect, float radius)
-    {
-        var path = new GraphicsPath();
-        if (radius <= 0)
-        {
-            path.AddRectangle(rect);
-            return path;
-        }
-
-        var diameter = radius * 2;
-        var arc = new RectangleF(rect.X, rect.Y, diameter, diameter);
-        path.AddArc(arc, 180, 90);
-        arc.X = rect.Right - diameter;
-        path.AddArc(arc, 270, 90);
-        arc.Y = rect.Bottom - diameter;
-        path.AddArc(arc, 0, 90);
-        arc.X = rect.Left;
-        path.AddArc(arc, 90, 90);
-        path.CloseFigure();
-        return path;
     }
 
     private static Font CreateFont(string? familyName, float size)

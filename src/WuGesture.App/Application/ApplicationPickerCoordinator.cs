@@ -150,15 +150,12 @@ internal sealed class ApplicationPickerCoordinator
 
     private void PostApplicationSelected(string requestId, string name, string displayName, string path, string category)
     {
-        postJson(JsonSerializer.Serialize(new
-        {
-            type = WebViewMessageTypes.ApplicationSelected,
+        postJson(WebViewOutboundPayloadFactory.ApplicationSelected(
             requestId,
             name,
             displayName,
             path,
             category,
-            icon = ApplicationIconDataUrl.FromPath(path)
-        }));
+            ApplicationIconDataUrl.FromPath(path)));
     }
 }

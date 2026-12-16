@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
-import BaseDialog from '@/components/dialog/BaseDialog.vue'
+import { computed, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import PickerShell from '@/components/picker/PickerShell.vue'
+import { normalizePickerQuery, usePickerList } from '@/composables/usePickerList'
 import { getActionLabel } from '@/utils/gestureEditorFormatters'
 
 export interface ActionPickerAction {
@@ -45,13 +46,11 @@ const emit = defineEmits<{
 const RECENT_STORAGE_KEY = 'wugesture.action-picker.recent'
 const RECENT_LIMIT = 5
 
-const query = ref('')
-const input = ref<HTMLInputElement | null>(null)
-const results = ref<HTMLElement | null>(null)
-const highlightedIndex = ref(0)
+const shell = ref<InstanceType<typeof PickerShell> | null>(null)
 const recentIds = ref<string[]>(readRecentIds())
+const query = ref('')
+const normalizedQuery = computed(() => normalizePickerQuery(query.value))
 
-const normalizedQuery = computed(() => query.value.trim().toLocaleLowerCase())
 const actionMap = computed(() => new Map(props.actions.map(action => [action.id, action])))
 const recentActions = computed(() =>
   recentIds.value
@@ -103,38 +102,31 @@ const groups = computed<PickerGroup[]>(() => {
   ]
 })
 
-const flatItems = computed(() => groups.value.flatMap(group => group.items))
-const highlightedItem = computed(() => flatItems.value[highlightedIndex.value] ?? null)
-const activeDescendant = computed(() => (highlightedItem.value ? optionId(highlightedItem.value) : undefined))
+const flatItems = computed<PickerItem[]>(() => groups.value.flatMap(group => group.items))
 
-watch(
-  () => props.open,
-  open => {
-    if (!open) {
-      query.value = ''
-      highlightedIndex.value = 0
-      return
-    }
-
+const { activeDescendant, handleKeydown, highlightAt, highlightedIndex, optionId } = usePickerList<PickerItem>({
+  open: () => props.open,
+  query,
+  items: flatItems,
+  idPrefix: 'action-picker-option',
+  initialIndex: list => selectedHighlightIndex(list),
+  queryResetIndex: (value, list) => (value ? firstActionIndex(list) : 0),
+  refreshOnOpen: () => {
     recentIds.value = readRecentIds()
-    highlightedIndex.value = selectedHighlightIndex()
-    nextTick(() => input.value?.focus())
   },
-  { immediate: true }
-)
-
-watch(normalizedQuery, () => {
-  // 输入搜索词后默认高亮第一个真实动作，避免回车直接命中首项“新建动作”。
-  highlightedIndex.value = normalizedQuery.value ? firstActionIndex() : 0
+  getInputEl: () => shell.value?.inputEl ?? null,
+  getResultsEl: () => shell.value?.resultsEl ?? null,
+  onChoose: item => choose(item)
 })
 
-function selectedHighlightIndex() {
-  const index = flatItems.value.findIndex(item => item.action?.id === props.selectedId)
+function selectedHighlightIndex(list: PickerItem[]) {
+  const index = list.findIndex(item => item.action?.id === props.selectedId)
   return index >= 0 ? index : 0
 }
 
-function firstActionIndex() {
-  const index = flatItems.value.findIndex(item => item.action)
+function firstActionIndex(list: PickerItem[]) {
+  // 输入搜索词后默认高亮第一个真实动作，避免回车直接命中首项“新建动作”。
+  const index = list.findIndex(item => item.action)
   return index >= 0 ? index : 0
 }
 
@@ -154,45 +146,6 @@ function itemIndex(item: PickerItem) {
   return flatItems.value.indexOf(item)
 }
 
-function optionId(item: PickerItem) {
-  return `action-picker-option-${itemIndex(item)}`
-}
-
-function setHighlightedIndex(index: number) {
-  highlightedIndex.value = index
-
-  nextTick(() => {
-    const item = flatItems.value[index]
-
-    if (item) {
-      results.value?.querySelector(`#${optionId(item)}`)?.scrollIntoView({ block: 'nearest' })
-    }
-  })
-}
-
-function moveHighlight(step: number) {
-  const count = flatItems.value.length
-
-  if (!count) {
-    highlightedIndex.value = -1
-    return
-  }
-
-  const current = highlightedIndex.value
-  const next = current < 0 ? (step > 0 ? 0 : count - 1) : (current + step + count) % count
-  setHighlightedIndex(next)
-}
-
-function highlightItem(item: PickerItem) {
-  const index = itemIndex(item)
-
-  if (index < 0 || index === highlightedIndex.value) {
-    return
-  }
-
-  setHighlightedIndex(index)
-}
-
 function choose(item: PickerItem) {
   if (!item) {
     return
@@ -205,40 +158,6 @@ function choose(item: PickerItem) {
 
   rememberRecent(item.action.id)
   emit('select', item.action)
-}
-
-function handleKeydown(event: KeyboardEvent) {
-  // 输入法组词时方向键和回车交给输入法处理。
-  if (event.isComposing) {
-    return
-  }
-
-  if (event.target !== input.value) {
-    return
-  }
-
-  if (event.key === 'ArrowDown') {
-    event.preventDefault()
-    moveHighlight(1)
-    return
-  }
-
-  if (event.key === 'ArrowUp') {
-    event.preventDefault()
-    moveHighlight(-1)
-    return
-  }
-
-  if (event.key === 'Enter') {
-    const item = highlightedItem.value
-
-    if (!item) {
-      return
-    }
-
-    event.preventDefault()
-    choose(item)
-  }
 }
 
 function rememberRecent(actionId: string) {
@@ -279,46 +198,27 @@ function writeRecentIds(ids: string[]) {
 
 <template>
   <div class="action-picker">
-    <BaseDialog
+    <PickerShell
+      ref="shell"
       :open="open"
       title="选择动作"
       title-id="action-picker-title"
+      :show-head="false"
       :show-close="false"
-      :show-actions="false"
       backdrop-class="action-picker-backdrop"
       panel-class="action-picker-dialog"
+      :query="query"
+      placeholder="搜索动作或新建..."
+      search-label="搜索动作"
+      results-id="action-picker-results"
+      listbox-label="动作列表"
+      :active-descendant="activeDescendant"
+      :results="flatItems"
+      @update:query="query = $event"
+      @keydown="handleKeydown"
       @close="close"
     >
-      <div class="action-picker__search">
-        <AppIcon
-          name="search"
-          class="action-picker__search-icon"
-          aria-hidden="true"
-        />
-        <input
-          ref="input"
-          v-model="query"
-          class="action-picker__input"
-          type="search"
-          placeholder="搜索动作或新建..."
-          aria-label="搜索动作"
-          role="combobox"
-          aria-autocomplete="list"
-          aria-controls="action-picker-results"
-          aria-expanded="true"
-          :aria-activedescendant="activeDescendant"
-          @keydown="handleKeydown"
-        />
-        <span class="action-picker__esc">Esc</span>
-      </div>
-
-      <div
-        id="action-picker-results"
-        ref="results"
-        class="action-picker__results"
-        role="listbox"
-        aria-label="动作列表"
-      >
+      <template #results>
         <template
           v-for="(group, groupIndex) in groups"
           :key="group.name || `group-${groupIndex}`"
@@ -342,7 +242,7 @@ function writeRecentIds(ids: string[]) {
             </h3>
             <button
               v-for="item in group.items"
-              :id="optionId(item)"
+              :id="optionId(itemIndex(item))"
               :key="item.key"
               type="button"
               class="action-picker__item"
@@ -354,7 +254,7 @@ function writeRecentIds(ids: string[]) {
               role="option"
               :aria-selected="highlightedIndex === itemIndex(item)"
               @click="choose(item)"
-              @mouseenter="highlightItem(item)"
+              @mouseenter="highlightAt(itemIndex(item))"
             >
               <span class="action-picker__item-text">
                 <strong>{{ item.title }}</strong>
@@ -375,8 +275,8 @@ function writeRecentIds(ids: string[]) {
             </p>
           </section>
         </template>
-      </div>
-    </BaseDialog>
+      </template>
+    </PickerShell>
   </div>
 </template>
 
@@ -395,65 +295,9 @@ function writeRecentIds(ids: string[]) {
   overflow: hidden;
 }
 
-:deep(.action-picker-dialog .base-dialog__head) {
-  display: none;
-}
-
-:deep(.action-picker-dialog .base-dialog__body) {
-  min-height: 0;
-  margin-top: 0;
-  overflow: hidden;
-}
-
-.action-picker__search {
-  display: flex;
-  align-items: center;
-  gap: var(--md-sys-spacing-sm);
-  min-height: 56px;
-  padding: 0 var(--md-sys-spacing-lg);
-  border-bottom: 1px solid var(--md-sys-color-outline-variant);
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.action-picker__search-icon {
-  flex: 0 0 auto;
-  width: 20px;
-  height: 20px;
-}
-
-.action-picker__input {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--md-sys-color-on-surface);
-  font-size: var(--md-sys-typescale-body-large-size);
-  line-height: var(--md-sys-typescale-body-large-line-height);
-
-  &::placeholder {
-    color: var(--md-sys-color-on-surface-variant);
-  }
-}
-
-.action-picker__esc {
-  flex: 0 0 auto;
-  padding: 2px 6px;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-extra-small);
-  color: var(--md-sys-color-on-surface-variant);
-  font-size: var(--md-sys-typescale-label-small-size);
-  line-height: var(--md-sys-typescale-label-small-line-height);
-}
-
-.action-picker__results {
-  display: grid;
+:deep(.action-picker-dialog .picker-shell__results) {
   gap: var(--md-sys-spacing-xs);
   max-height: min(60vh, 520px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
   padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-sm) var(--md-sys-spacing-md);
 }
 

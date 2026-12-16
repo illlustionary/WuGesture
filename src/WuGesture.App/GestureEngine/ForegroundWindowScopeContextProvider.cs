@@ -1,12 +1,10 @@
-using System.Runtime.InteropServices;
-
 namespace WuGesture.App.GestureEngine;
 
 public sealed class ForegroundWindowScopeContextProvider : IGestureScopeContextProvider
 {
     public GestureScopeContext GetCurrentContext()
     {
-        return GetContextForWindow(GetForegroundWindow());
+        return GetContextForWindow(NativeMethods.GetForegroundWindow());
     }
 
     public GestureScopeContext GetContextForWindow(IntPtr window)
@@ -21,6 +19,4 @@ public sealed class ForegroundWindowScopeContextProvider : IGestureScopeContextP
             : GestureScopeContext.Empty;
     }
 
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetForegroundWindow();
 }

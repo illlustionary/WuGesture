@@ -16,10 +16,8 @@ internal sealed class WindowStateStore
         WriteIndented = true
     };
 
-    private readonly string filePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        AppIdentity.AppDataFolderName,
-        ConfigStorageContract.WindowStateFileName);
+    private readonly string filePath =
+        AppPaths.GetRoamingAppDataPath(ConfigStorageContract.WindowStateFileName);
 
     public static int Scale(int logicalPixels, int dpi)
     {

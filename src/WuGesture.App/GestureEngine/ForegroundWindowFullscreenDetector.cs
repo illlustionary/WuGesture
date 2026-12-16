@@ -1,6 +1,5 @@
 using System.Drawing;
 using System.Runtime.InteropServices;
-using System.Text;
 
 namespace WuGesture.App.GestureEngine;
 
@@ -10,11 +9,11 @@ public static class ForegroundWindowFullscreenDetector
 
     public static bool IsFullscreenForegroundWindow()
     {
-        var foregroundWindow = GetForegroundWindow();
+        var foregroundWindow = NativeMethods.GetForegroundWindow();
         if (foregroundWindow == IntPtr.Zero ||
-            !IsWindow(foregroundWindow) ||
-            !IsWindowVisible(foregroundWindow) ||
-            IsIconic(foregroundWindow) ||
+            !NativeMethods.IsWindow(foregroundWindow) ||
+            !NativeMethods.IsWindowVisible(foregroundWindow) ||
+            NativeMethods.IsIconic(foregroundWindow) ||
             IsCurrentProcessWindow(foregroundWindow) ||
             IsShellWindow(foregroundWindow))
         {
@@ -55,7 +54,7 @@ public static class ForegroundWindowFullscreenDetector
             return false;
         }
 
-        return FullscreenWindowHeuristics.IsFullscreenWithoutMaximizeChrome(windowInfo.Style, IsZoomed(foregroundWindow));
+        return FullscreenWindowHeuristics.IsFullscreenWithoutMaximizeChrome(windowInfo.Style, NativeMethods.IsZoomed(foregroundWindow));
     }
 
     private static Rectangle ToRectangle(Rect rect)
@@ -65,35 +64,15 @@ public static class ForegroundWindowFullscreenDetector
 
     private static bool IsCurrentProcessWindow(IntPtr window)
     {
-        return GetWindowThreadProcessId(window, out var processId) != 0 &&
-               processId == Environment.ProcessId;
+        return NativeMethods.GetWindowThreadProcessId(window, out var processId) != 0 &&
+               processId == (uint)Environment.ProcessId;
     }
 
     private static bool IsShellWindow(IntPtr window)
     {
-        var className = new StringBuilder(256);
-        if (GetClassName(window, className, className.Capacity) == 0)
-        {
-            return false;
-        }
-
-        return className.ToString() is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "Progman" or "WorkerW";
+        return NativeMethods.GetWindowClassName(window) is
+            "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "Progman" or "WorkerW";
     }
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetForegroundWindow();
-
-    [DllImport("user32.dll")]
-    private static extern bool IsWindow(IntPtr hWnd);
-
-    [DllImport("user32.dll")]
-    private static extern bool IsWindowVisible(IntPtr hWnd);
-
-    [DllImport("user32.dll")]
-    private static extern bool IsIconic(IntPtr hWnd);
-
-    [DllImport("user32.dll")]
-    private static extern bool IsZoomed(IntPtr hWnd);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool GetWindowInfo(IntPtr hWnd, ref WindowInfo windowInfo);
@@ -103,12 +82,6 @@ public static class ForegroundWindowFullscreenDetector
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo monitorInfo);
-
-    [DllImport("user32.dll")]
-    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out int processId);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern int GetClassName(IntPtr hWnd, StringBuilder className, int maxCount);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct WindowInfo

@@ -1,0 +1,203 @@
+using System.Text.Json;
+
+namespace WuGesture.App;
+
+/// <summary>
+/// 宿主发往 WebView 的出站消息工厂：除结构复杂的 <c>rules</c> 载荷仍由
+/// <see cref="WebViewRulesPayloadFactory"/> 生成外，状态、录制结果、配置结果、更新进度等消息统一在这里
+/// 构造，字段名与前端 <c>WEBVIEW_MESSAGE_TYPES</c> 契约保持一致，避免调用方各自手写匿名对象导致漂移。
+/// </summary>
+internal static class WebViewOutboundPayloadFactory
+{
+    public static string EdgeActionFailed(string actionName, string error)
+    {
+        return Serialize(new
+        {
+            type = WebViewMessageTypes.EdgeActionFailed,
+            action = actionName,
+            error
+        });
+    }
+
+    public static string HotkeyRecorded(string requestId, IReadOnlyList<string> keys)
+    {
+        return Serialize(new
+        {
+            type = WebViewMessageTypes.HotkeyRecorded,
+            requestId,
+            keys
+        });
+    }
+
+    public static string Status(string status)
+    {
+        return Serialize(new
+        {
+            type = WebViewMessageTypes.Status,
+            status
+        });
+    }
+
+    public static string UpdateCompleted(string version)
+    {
+        return Serialize(new
+        {
+            type = WebViewMessageTypes.UpdateCompleted,
+            version,
+            message = $"已更新到 {version}。"
+        });
+    }
+
+    public static string ConfigResult(bool success, string message, string operation)
+    {
+        return Serialize(new
+        {
+            type = WebViewMessageTypes.ConfigResult,
+            success,
+            message,
+            operation
+        });
+    }
+
+    public static string WebDavResult(string operation, bool success, string message)
+    {
+        return Serialize(new
+        {
+            type = WebViewMessageTypes.WebDavResult,
+            operation,
+            success,
+            message
+        });
+    }
+
+    public static string ApplicationSelected(
+        string requestId,
+        string name,
+        string displayName,
+        string path,
+        string category,
+        string icon)
+    {
+        return Serialize(new
+        {
+            type = WebViewMessageTypes.ApplicationSelected,
+            requestId,
+            name,
+            displayName,
+            path,
+            category,
+            icon
+        });
+    }
+
+    public static string GestureRecorded(
+        string requestId,
+        string button,
+        IReadOnlyList<string> modifiers,
+        IReadOnlyList<string> pattern)
+    {
+        return Serialize(new
+        {
+            type = WebViewMessageTypes.GestureRecorded,
+            requestId,
+            button,
+            modifiers,
+            pattern
+        });
+    }
+
+    public static string GestureActionFailed(
+        IReadOnlyList<string> pattern,
+        string actionName,
+        string error)
+    {
+        return Serialize(new
+        {
+            type = WebViewMessageTypes.GestureActionFailed,
+            pattern,
+            action = actionName,
+            error
+        });
+    }
+
+    public static string UpdateAvailable(
+        string currentVersion,
+        string latestVersion,
+        string source,
+        string preferredSource,
+        string notes,
+        string? publishedAt,
+        string htmlUrl,
+        string assetName,
+        long assetSize,
+        bool manual)
+    {
+        return Serialize(new
+        {
+            type = WebViewMessageTypes.UpdateAvailable,
+            currentVersion,
+            latestVersion,
+            source,
+            preferredSource,
+            notes,
+            publishedAt,
+            htmlUrl,
+            assetName,
+            assetSize,
+            manual
+        });
+    }
+
+    public static string UpdateNone(string currentVersion)
+    {
+        return Serialize(new
+        {
+            type = WebViewMessageTypes.UpdateNone,
+            currentVersion
+        });
+    }
+
+    public static string UpdateError(string message)
+    {
+        return Serialize(new
+        {
+            type = WebViewMessageTypes.UpdateError,
+            message
+        });
+    }
+
+    public static string UpdateProgress(string phase, int percent, long receivedBytes, long totalBytes)
+    {
+        return Serialize(new
+        {
+            type = WebViewMessageTypes.UpdateProgress,
+            phase,
+            percent,
+            receivedBytes,
+            totalBytes
+        });
+    }
+
+    public static string UpdateFailed(string message)
+    {
+        return Serialize(new
+        {
+            type = WebViewMessageTypes.UpdateFailed,
+            message
+        });
+    }
+
+    public static string UpdateRestarting()
+    {
+        return Serialize(new
+        {
+            type = WebViewMessageTypes.UpdateRestarting,
+            message = "更新已准备就绪，WuGesture 正在重启。"
+        });
+    }
+
+    private static string Serialize<T>(T payload)
+    {
+        return JsonSerializer.Serialize(payload);
+    }
+}

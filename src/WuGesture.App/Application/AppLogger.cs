@@ -93,11 +93,7 @@ internal sealed class AppLogWriter : IDisposable
 
     internal static AppLogWriter CreateDefault()
     {
-        var directory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            AppIdentity.AppDataFolderName,
-            "logs");
-        return new AppLogWriter(directory);
+        return new AppLogWriter(AppPaths.GetLocalAppDataDirectory("logs"));
     }
 
     internal void Write(AppLogLevel level, string source, string eventName, string message, Exception? exception = null)

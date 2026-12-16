@@ -1,4 +1,4 @@
-namespace WuGesture.App.GestureEngine;
+namespace WuGesture.App.Configuration;
 
 /// <summary>
 /// A configuration problem that prevents the application from starting safely. The message is written for

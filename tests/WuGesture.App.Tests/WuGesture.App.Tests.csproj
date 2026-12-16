@@ -6,7 +6,6 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <IsPackable>false</IsPackable>
-    <NoWarn>$(NoWarn);MSB3277</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -24,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\WuGesture.App\WuGesture.App.csproj" />
+    <Using Include="WuGesture.App.Configuration" />
   </ItemGroup>
 
 </Project>

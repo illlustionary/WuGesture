@@ -26,7 +26,13 @@ D:\Desktop\一些项目\WuGesture
 ├─ .editorconfig
 ├─ .prettierrc.json
 ├─ Directory.Build.props
+├─ Directory.Build.targets
+├─ coverlet.runsettings
+├─ global.json
 ├─ .github
+│  ├─ actions
+│  │  └─ setup-build
+│  │     └─ action.yml
 │  ├─ dependabot.yml
 │  └─ workflows
 │     ├─ ci.yml
@@ -40,6 +46,7 @@ D:\Desktop\一些项目\WuGesture
 │  │  ├─ gesture-button-modifier-plan.md
 │  │  └─ md3-redesign-plan.md
 │  ├─ images
+│  ├─ refactor-plan.md
 │  ├─ review-findings.md
 │  └─ releasing.md
 ├─ PROJECT_STRUCTURE.md
@@ -56,6 +63,12 @@ D:\Desktop\一些项目\WuGesture
 │     └─ Web
 └─ tests
    └─ WuGesture.App.Tests
+      ├─ Application
+      ├─ Configuration
+      ├─ Contracts
+      ├─ GestureEngine
+      ├─ Overlay
+      └─ Updater
 ```
 
 根目录重要文件：
@@ -65,6 +78,7 @@ D:\Desktop\一些项目\WuGesture
 - `docs\architecture.md`：面向开发者的架构说明和 WebView2 集成概览。
 - `docs\releasing.md`：面向维护者的本地发布和自动发行流程。
 - `docs\review-findings.md`：2026-11-17 全项目审查的历史归档表，记录分级、状态、决策与修复顺序；大部分问题已修复，保留作为历史记录和决策依据。
+- `docs\refactor-plan.md`：2026-12-14 代码质量整改计划（分批清单、已完成范围、未排期项、验证命令）；第 1 批已随提交 `a122e3f` 完成，第 2–4 批待办。
 - `docs\design\md3-redesign-plan.md`：配置界面 Material Design 3 重构与多主题/动态配色的实施计划书（目标、令牌、组件规范、配置扩展、阶段与验收）；阶段 0–7 已实施，保留作为设计决策、中文密度偏差与 TypeScript 迁移策略（附录 D）的依据。
 - `docs\design\gesture-button-modifier-plan.md`：鼠标键修饰与全键拦截的实施计划书（触发键/修饰键模型、吞键矩阵、配置契约、改动清单、UI 文案与验收）；已实施，保留作为吞键矩阵和 D1–D7 决策记录。
 - `docs\design\assets\stage7\`：阶段 7 的静态走查产物——`icon-compare.html`（19 个图标新旧对比 × 14/16/18/20/24px × 浅/深）、`palette-gallery.html`（8 套配色 × 浅/深组件取样）和复现说明。
@@ -72,11 +86,13 @@ D:\Desktop\一些项目\WuGesture
 - `PROJECT_STRUCTURE.md`：本项目地图。
 - `AGENTS.md`：后续会话的代理指令。
 - `.gitignore`：忽略构建输出、WebView2 运行时缓存、IDE 状态和发布产物。
-- `.editorconfig`：C# / Web / 脚本的仓库级缩进与代码风格约定，并把暂不强制的一批分析器规则降级为建议。
+- `.editorconfig`：C# / Web / 脚本的仓库级缩进与代码风格约定；正确性/一致性规则 `CA1725`、`CA1806` 保持构建警告，`CA1822`、`CA1838`、`CA1859`、`CA1861` 作为设计/性能建议降级为 `suggestion` 并逐条注明原因，测试目录另行放开 `CA1707` 以下划线命名测试方法。
 - `Directory.Build.props`：所有 .NET 工程共用的构建属性，启用 .NET 推荐分析器规则、确定性输出，并在 CI 中开启 `ContinuousIntegrationBuild`。
+- `global.json`：固定本仓库使用的 .NET SDK（10.0.403，`rollForward: latestFeature`），避免不同机器和 CI 使用不一致的 SDK 特性。
 - `.prettierrc.json`：Web 前端的仓库级 Prettier 格式规则；VS Code 与命令行格式化共用此文件。
 - `.github\workflows\ci.yml`：每次推送到 `main`、提交 PR 或手动触发时调用 `test.yml`。
-- `.github\workflows\test.yml`：`workflow_call` 测试流程，是构建、格式检查和单元测试的唯一实现；日常 CI 与发行门禁都调用它。
+- `.github\workflows\test.yml`：`workflow_call` 测试流程，是构建、格式检查和单元测试的唯一实现；日常 CI 与发行门禁都调用它。环境准备（.NET / Node.js / pnpm 版本、NuGet 与 pnpm 缓存、前端依赖安装）委托给 `setup-build` composite action。
+- `.github\actions\setup-build\action.yml`：composite action，集中声明 .NET SDK、Node.js 和 pnpm 版本（输入默认值），配置 NuGet 全局包与 pnpm store 缓存并执行 `pnpm install --frozen-lockfile`，供 `test.yml` 和 `release.yml` 复用。
 - `.github\workflows\release.yml`：`v*` 标签触发的打包与发行流程；先跑 `test.yml`，通过后才打包并发布。
 
 ## 桌面应用
@@ -96,9 +112,11 @@ src\WuGesture.App
 启动流程：
 
 - `Program.cs` 会在 .NET Host 成功启动后检查 WebView2 Runtime，缺少时显示官方下载引导；随后通过命名互斥体保证单实例运行。配置不可读取、配置目录不可写或配置版本高于当前支持版本时，会在创建主窗口前弹出说明并退出，其他启动异常也会记录日志并提示。再次启动时不会创建第二个实例，而是先将前台切换权限授予已运行实例，再通知它在 UI 线程弹出并激活配置窗口，且等待该 UI 操作通过命名自动重置事件确认或超时后才退出。已有且可见的配置窗口收到单实例唤醒时，会临时关联当前前台线程的输入队列后激活，并在完成后立即解除关联；没有配置窗口时则保持普通启动与恢复流程，避免使用短暂置顶造成焦点回退。开机自启动会带 `--startup` 内部参数，始终只启动后台服务并驻留托盘，不打开配置窗口；普通启动是否显示配置窗口由应用行为设置控制，默认显示。更新替换成功后的重启会带 `--updated` 内部参数，此时无论开机自启动还是“启动时显示配置窗口”如何设置，都会显示配置窗口，并在 Web 界面就绪后通知前端切到“关于&更新”页，让用户确认新版本已经装好。带 `--exit` 内部参数启动时不会创建任何界面，而是通过命名事件请求已运行实例走正常退出流程（收起托盘、释放 WebView2）；这条路径在读取配置和提权重启之前就返回，所以普通权限进程也能关闭以管理员身份运行的实例，请求方会等待目标实例确认或超时后退出。`--task-create` / `--task-delete` 两个提权辅助模式在创建任何界面、读取配置或获取单实例互斥体之前执行：它们根据自身路径创建或删除计划任务后立即退出，供普通权限实例通过一次 UAC 完成任务注册。`--task-handover <pid>` 是计划任务重启的交接进程：先等待旧实例退出（最多 15 秒），再触发计划任务，避免任务实例与单实例互斥体竞争。由任务启动的实例带 `--scheduled-launch`，因为任务动作不能携带其他参数，旧实例会先把“是否后台启动”“是否为更新重启”写入 `%LocalAppData%\WuGesture\pending-startup`，新实例读取后删除。
-- `MainForm.cs` 会在首次显示前加载配置并决定是否后台启动，以避免后台启动时短暂绘制主窗口；普通启动会在 WebView2 的首次导航完成后显示配置窗口。窗口仍在屏幕上（普通显示或最小化到任务栏）且 WebView2 仍然存活时，托盘恢复和单实例唤醒只做置顶激活：不切换透明度、不改任务栏按钮、不重建 WebView2，因此双击托盘不会出现“关闭再打开”的闪烁；隐藏到托盘期间 WebView2 若按应用行为策略挂起，恢复时先恢复控制器可见并唤醒浏览器，DOM、路由和 Vue 状态原样保留，不会重新加载；窗口已隐藏到托盘且 WebView2 已被释放时，窗口保持隐藏，先在屏幕中央显示无边框、逐像素透明且置顶的启动动画（`BootSplashForm.cs`，按 `Resources/wu.svg` 的几何绘制圆环描边、Wu 字母写入和金色三角错峰弹出），在隐藏窗口中挂载 WebView2，让页面在后台完成加载和绘制；页面在配置与初始路由就绪后回发 `ui-ready`（隐藏窗口的动画帧可能被节流，所以前端另有短超时兜底），宿主这时才把窗口显示到动画下方、留 220 ms 让页面画出第一帧，再等入场动画播完（1.2 秒）并淡出 0.52 秒后关闭，因此重建过程中不会出现空白的主题色窗口；挂起恢复或已经就绪的窗口不会显示动画；恢复路径不再改 `Opacity`（否则窗口带 `WS_EX_LAYERED`，而 WebView2 不支持在分层窗口中托管），也不再把 `ShowInTaskbar` 先关后开（该属性会重建窗口句柄，必须在 WebView2 宿主存活之前完成）。窗口真正还原（托盘恢复回调或 `Resize` 退出最小化）时会补发启动期间缓存的更新提示，因此后台启动、排期检查先于打开配置窗口的更新弹窗不会丢失。后台启动则继续隐藏。更新重启（`--updated`）会忽略隐藏启动和“启动时显示配置窗口”设置，先显示配置窗口，并在首次 `get-status` 之后发送一次 `update-completed` 消息，前端据此打开“关于&更新”页并提示已更新到的版本。关闭到托盘会在收到关闭信号时直接同步隐藏窗体，不再先最小化：Alt+Tab/任务视图打开时，最小化会让窗体留在切换器的窗口快照里，释放切换键后 Shell 可能在 WebView2 已释放的情况下把它还原成一个空白的配置窗口。隐藏后按 `uiSettings.appBehavior.webViewRelease` 处理配置宿主：`immediate` 立即释放 WebView2，`5m`/`10m`/`30m`/`custom`（`1`–`1440` 分钟）先挂起宿主并在计时结束后释放，`never` 保持挂起直到退出；挂起期间浏览器进程被冻结，工作集实测可从约 346 MB 降到约 15 MB，释放逻辑仍在计时器里调用 `DisposeWebView` 并回收浏览器进程，因此“省内存”和“秒开”冲突时由用户自己选择。窗口进入托盘隐藏状态后，任何来自 Shell 的外部显示请求（`WM_SHOWWINDOW`）都会被拒绝并在消息队列中再次隐藏，避免留下空白窗口；只有托盘恢复/单实例唤醒路径会先清除隐藏标记，再唤醒或重建 WebView2 并显示窗口。最小化到任务栏则保留现有配置窗口。主窗口使用宿主自绘的标题栏（`MainForm.Chrome.cs`）：`WM_NCCALCSIZE` 只把客户区向上扩展到盖住系统标题栏，保留原生左右/下缩放边框和窗口阴影，标题条直接绘制在窗体客户区而不是子控件里，因此拖动、双击最大化、Aero Snap、系统菜单和 Windows 11 最大化按钮的贴靠布局仍由系统处理。标题条显示应用图标和 `WuGesture`，右侧自绘最小化/最大化/关闭按钮，活动/非活动状态和悬停都有对应配色；这三个按钮只负责绘制和 `WM_NCHITTEST` 命中（返回 `HTMINBUTTON`/`HTMAXBUTTON`/`HTCLOSE`），按下时只记录按下的按钮并捕获鼠标，真正的动作在 `WM_NCLBUTTONUP`/`WM_LBUTTONUP` 时执行，且必须与按下的按钮一致：因此鼠标按下不触发，按住后移出按钮再释放也不触发，只有在该按钮上释放才执行；颜色与文字色取自 `uiSettings.appearance` 的 `lightTitleBarColor`/`darkTitleBarColor` 等字段（前端按当前色板的 `surface` / `onSurface` 回写），所以 Windows 10 与 Windows 11 表现一致（旧的 `DWMWA_CAPTION_COLOR` 方案只在 Windows 11 生效，Windows 10 会退回系统白条）。窗口句柄创建和托盘恢复前都会从 `gestures.json` 的 `uiSettings.appearance` 解析当前应用主题，同时设置窗体底色、标题条配色，并在 WebView2 导航前设置相同的默认底色与浅深主题标记。该文件负责生命周期、配置/服务装配、应用行为和 WebView 业务消息，托盘图标、提权重启、消息路由、配置保存/重载/导入导出/WebDAV 同步以及应用选择/窗口拾取/打开程序目录分别委托给 `TrayMenuController`、`ElevationLauncher`、`WebMessageRouter`、`ConfigurationCoordinator` 和 `ApplicationPickerCoordinator`，也会把配置里的 `uiSettings` 应用到轨迹窗、提示窗和应用行为，并在任一覆盖层启用时预热透明轨迹窗；显示设置变化、系统恢复或透明层原生呈现失败时，会在 UI 线程重建覆盖层资源。主窗口和托盘显示名为 `WuGesture`。启动模式支持“普通启动”“管理员启动”“跳过 UAC 管理员启动”三种：普通启动不请求提权；管理员启动每次都用 `runas` 重启自身；跳过 UAC 管理员启动则在首次启用时创建一个 `HighestAvailable` + `InteractiveToken` 的计划任务（任务动作固定为当前 `WuGesture.exe` 加固定参数 `--scheduled-launch`），之后启动只触发该任务，不再弹出 UAC。启用时若当前不是管理员会弹出一次 UAC 来创建任务，切回其他模式时应用本身已由该任务提权，删除任务通常不再提示；任务创建或删除失败会保留原启动模式并通过 Snackbar 提示原因。选择“管理员启动”时，`MainForm` 会在服务启动前用 `runas` 重启自身并以新实例接管；用户在 UAC 提示中取消或提权启动失败时不会降级为普通权限运行，而是提示原因后直接退出，开机自启动的后台实例则只记录日志并退出，不弹出阻塞登录的对话框。
-- `MainForm.Windowing.cs`：`MainForm` 的窗口状态持久化、系统原生最小化/还原、主题色解析和单实例唤醒时的前置激活；缩放边框、贴靠和窗口阴影仍由 Windows 提供。`ApplyUiSettings` 会先比较外观签名（含系统明暗偏好），设置未变化时跳过 DWM 标题栏配色与 WebView2 默认底色的重复应用，避免每次自动保存都触发标题栏重绘。
-- `MainForm.Chrome.cs`：自绘标题栏的窗口消息处理和绘制（`WM_NCCALCSIZE`、`WM_NCHITTEST`、`WM_NCMOUSEMOVE`、`WM_NCMOUSELEAVE`、`WM_NCLBUTTONDOWN`、`WM_NCACTIVATE`），负责图标/标题/最小化/最大化/关闭按钮、悬停与活动状态配色、顶部缩放热区和 Windows 11 窗口边框配色。标题条画在窗体客户区内，不使用子控件，以便系统继续处理拖动、贴靠和双击最大化。窗体开启 `OptimizedDoubleBuffer` + `AllPaintingInWmPaint`，整条标题条一次离屏合成后再提交，避免“先擦背景、再画图标/标题/按钮”之间被系统合成出空白标题条（WebView2 占用消息循环时表现为整条标题栏闪烁）；悬停变化只失效悬停切换涉及的两个按钮矩形，并在 `WM_NCMOUSEMOVE` 里请求 `WM_NCMOUSELEAVE`，让鼠标离开窗口后悬停高亮能可靠复位。
+- `MainForm.cs` 会在首次显示前加载配置并决定是否后台启动，以避免后台启动时短暂绘制主窗口；普通启动会在 WebView2 的首次导航完成后显示配置窗口。窗口仍在屏幕上（普通显示或最小化到任务栏）且 WebView2 仍然存活时，托盘恢复和单实例唤醒只做置顶激活：不切换透明度、不改任务栏按钮、不重建 WebView2，因此双击托盘不会出现“关闭再打开”的闪烁；隐藏到托盘期间 WebView2 若按应用行为策略挂起，恢复时先恢复控制器可见并唤醒浏览器，DOM、路由和 Vue 状态原样保留，不会重新加载；窗口已隐藏到托盘且 WebView2 已被释放时，窗口保持隐藏，先在屏幕中央显示无边框、逐像素透明且置顶的启动动画（`BootSplashForm.cs`，按 `Resources/wu.svg` 的几何绘制圆环描边、Wu 字母写入和金色三角错峰弹出），在隐藏窗口中挂载 WebView2，让页面在后台完成加载和绘制；页面在配置与初始路由就绪后回发 `ui-ready`（隐藏窗口的动画帧可能被节流，所以前端另有短超时兜底），宿主这时才把窗口显示到动画下方、留 220 ms 让页面画出第一帧，再等入场动画播完（1.2 秒）并淡出 0.52 秒后关闭，因此重建过程中不会出现空白的主题色窗口；挂起恢复或已经就绪的窗口不会显示动画；恢复路径不再改 `Opacity`（否则窗口带 `WS_EX_LAYERED`，而 WebView2 不支持在分层窗口中托管），也不再把 `ShowInTaskbar` 先关后开（该属性会重建窗口句柄，必须在 WebView2 宿主存活之前完成）。窗口真正还原（托盘恢复回调或 `Resize` 退出最小化）时会补发启动期间缓存的更新提示，因此后台启动、排期检查先于打开配置窗口的更新弹窗不会丢失。后台启动则继续隐藏。更新重启（`--updated`）会忽略隐藏启动和“启动时显示配置窗口”设置，先显示配置窗口，并在首次 `get-status` 之后发送一次 `update-completed` 消息，前端据此打开“关于&更新”页并提示已更新到的版本。关闭到托盘会在收到关闭信号时直接同步隐藏窗体，不再先最小化：Alt+Tab/任务视图打开时，最小化会让窗体留在切换器的窗口快照里，释放切换键后 Shell 可能在 WebView2 已释放的情况下把它还原成一个空白的配置窗口。隐藏后按 `uiSettings.appBehavior.webViewRelease` 处理配置宿主：`immediate` 立即释放 WebView2，`5m`/`10m`/`30m`/`custom`（`1`–`1440` 分钟）先挂起宿主并在计时结束后释放，`never` 保持挂起直到退出；挂起期间浏览器进程被冻结，工作集实测可从约 346 MB 降到约 15 MB，释放逻辑仍在计时器里调用 `DisposeWebView` 并回收浏览器进程，因此“省内存”和“秒开”冲突时由用户自己选择。窗口进入托盘隐藏状态后，任何来自 Shell 的外部显示请求（`WM_SHOWWINDOW`）都会被拒绝并在消息队列中再次隐藏，避免留下空白窗口；只有托盘恢复/单实例唤醒路径会先清除隐藏标记，再唤醒或重建 WebView2 并显示窗口。最小化到任务栏则保留现有配置窗口。主窗口使用宿主自绘的标题栏（`TitleBarController`，窗体侧接线见 `MainForm.Chrome.cs`）：`WM_NCCALCSIZE` 只把客户区向上扩展到盖住系统标题栏，保留原生左右/下缩放边框和窗口阴影，标题条直接绘制在窗体客户区而不是子控件里，因此拖动、双击最大化、Aero Snap、系统菜单和 Windows 11 最大化按钮的贴靠布局仍由系统处理。标题条显示应用图标和 `WuGesture`，右侧自绘最小化/最大化/关闭按钮，活动/非活动状态和悬停都有对应配色；这三个按钮只负责绘制和 `WM_NCHITTEST` 命中（返回 `HTMINBUTTON`/`HTMAXBUTTON`/`HTCLOSE`），按下时只记录按下的按钮并捕获鼠标，真正的动作在 `WM_NCLBUTTONUP`/`WM_LBUTTONUP` 时执行，且必须与按下的按钮一致：因此鼠标按下不触发，按住后移出按钮再释放也不触发，只有在该按钮上释放才执行；颜色与文字色取自 `uiSettings.appearance` 的 `lightTitleBarColor`/`darkTitleBarColor` 等字段（前端按当前色板的 `surface` / `onSurface` 回写），所以 Windows 10 与 Windows 11 表现一致（旧的 `DWMWA_CAPTION_COLOR` 方案只在 Windows 11 生效，Windows 10 会退回系统白条）。窗口句柄创建和托盘恢复前都会从 `gestures.json` 的 `uiSettings.appearance` 解析当前应用主题，同时设置窗体底色、标题条配色，并在 WebView2 导航前设置相同的默认底色与浅深主题标记。该文件负责生命周期、配置/服务装配、应用行为和 WebView 业务消息，托盘图标、提权重启、消息路由、配置保存/重载/导入导出/WebDAV 同步以及应用选择/窗口拾取/打开程序目录分别委托给 `TrayMenuController`、`ElevationLauncher`、`WebMessageRouter`、`ConfigurationCoordinator` 和 `ApplicationPickerCoordinator`，也会把配置里的 `uiSettings` 应用到轨迹窗、提示窗和应用行为，并在任一覆盖层启用时预热透明轨迹窗；显示设置变化、系统恢复或透明层原生呈现失败时，会在 UI 线程重建覆盖层资源。主窗口和托盘显示名为 `WuGesture`。启动模式支持“普通启动”“管理员启动”“跳过 UAC 管理员启动”三种：普通启动不请求提权；管理员启动每次都用 `runas` 重启自身；跳过 UAC 管理员启动则在首次启用时创建一个 `HighestAvailable` + `InteractiveToken` 的计划任务（任务动作固定为当前 `WuGesture.exe` 加固定参数 `--scheduled-launch`），之后启动只触发该任务，不再弹出 UAC。启用时若当前不是管理员会弹出一次 UAC 来创建任务，切回其他模式时应用本身已由该任务提权，删除任务通常不再提示；任务创建或删除失败会保留原启动模式并通过 Snackbar 提示原因。选择“管理员启动”时，`MainForm` 会在服务启动前用 `runas` 重启自身并以新实例接管；用户在 UAC 提示中取消或提权启动失败时不会降级为普通权限运行，而是提示原因后直接退出，开机自启动的后台实例则只记录日志并退出，不弹出阻塞登录的对话框。
+- `MainForm.Windowing.cs`：`MainForm` 的窗口状态持久化、系统原生最小化/还原、单实例唤醒时的前置激活和托盘隐藏保护；缩放边框、贴靠和窗口阴影仍由 Windows 提供。外观解析已移到 `WindowAppearance`，这里只在句柄创建、系统主题变化和恢复窗口时触发应用。
+- `MainForm.Chrome.cs`：自绘标题栏的窗体侧接线：把绘制、命中测试和窗口消息转给 `TitleBarController`，只保留必须由 `Form` 自身处理的 `WM_NCCALCSIZE` 基类调用和托盘隐藏时的 `WM_SHOWWINDOW` 拒绝逻辑。窗体开启 `OptimizedDoubleBuffer` + `AllPaintingInWmPaint`，整条标题条一次离屏合成后再提交，避免“先擦背景、再画图标/标题/按钮”之间被系统合成出空白标题条（WebView2 占用消息循环时表现为整条标题栏闪烁）。
+- `TitleBarController.cs`：自绘标题栏本身，持有颜色、字体、悬停/按下状态和鼠标捕获，负责图标/标题/最小化/最大化/关闭按钮绘制、按钮命中（返回 `HTMINBUTTON`/`HTMAXBUTTON`/`HTCLOSE`）、顶部缩放热区、活动/非活动配色、`WM_NCCALCSIZE` 客户区扩展和 Windows 11 窗口边框配色。按钮按下只记录并按需捕获鼠标，真正的动作在 `WM_NCLBUTTONUP`/`WM_LBUTTONUP` 且仍位于同一按钮上时执行；悬停变化只失效涉及的两个按钮矩形，并在 `WM_NCMOUSEMOVE` 里请求 `WM_NCMOUSELEAVE`，让鼠标离开窗口后高亮可靠复位。
+- `WindowAppearance.cs`：把 `uiSettings.appearance` 解析成标题栏/边框配色和深浅色标记，依次同步托盘菜单、窗体底色、WebView2 首帧底色与自绘标题栏（每个颜色独立回退），并保留“外观签名（含系统明暗偏好）未变就跳过”的短路，避免自动保存的每次编辑都重设 DWM 属性并重绘标题栏。
 - `TitleBarLayout.cs`：标题栏的纯几何计算（按钮从右到左排列、点击命中、图标与标题可用区域、按 DPI 缩放），不依赖窗口句柄，便于单元测试。
 - `BootSplashForm.cs`：WebView2 重建期间显示的启动动画窗口。无边框、逐像素透明（`WS_EX_LAYERED` + `UpdateLayeredWindow`，圆角边缘不会像 `TransparencyKey` 那样出现锯齿），并带 `WS_EX_NOACTIVATE`/`WS_EX_TOOLWINDOW`/`WS_EX_TRANSPARENT`，不抢焦点、不吃鼠标、不进任务栏和 Alt+Tab；动画期间主窗口是隐藏的，所以它不设 `Owner` 而是自己保持置顶，否则会跟着隐藏的父窗口一起看不见。主窗口在页面就绪后显示到它下方，`System.Windows.Forms.Timer` 驱动逐帧重绘，入场动画播完（`BootSplashAnimation.IntroDurationMs`，1.2 秒）并收到收尾信号后再淡出（0.52 秒）关闭，窗口被收进托盘或程序退出时立即关闭。
 - `BootSplashAnimation.cs`：启动动画的时间轴、缓动和淡出进度计算，都是纯函数，便于单测。
@@ -106,10 +124,15 @@ src\WuGesture.App
 - `CloseRequestPolicy.cs`：判断 `FormClosing` 的原因是否属于外部关闭请求。WinForms 只把标题栏按钮和 Alt+F4 报为 `UserClosing`，其他 `WM_CLOSE`（鼠标手势“关闭窗口”、自动化工具、任务管理器）都报为 `TaskManagerClosing`；两者都按关闭按钮行为处理，系统关机和 `Application.Exit` 仍然真正退出。
 - `TrayVisibilityPolicy.cs`：判断关闭到托盘时的隐藏时机，以及窗口隐藏到托盘后是否应拒绝 Alt+Tab、任务视图等 Shell 发来的外部显示请求；两个判定都做成纯函数，避免“关闭后又弹出一个没有 WebView2 的空窗口”。
 - `AppLogger.cs`：应用级结构化 JSONL 日志。`Program.cs` 会在入口初始化它，以记录启动/退出、单实例 IPC（包括第二个实例的转发失败）、WebView2 Runtime 版本和未处理异常；配置操作、WebView 宿主及动作失败也会记录。日志异步批量写入 `%LocalAppData%\WuGesture\logs\application-YYYYMMDD.log`，单文件达到 2MB 时保留一份 `.previous` 轮转日志，保留最近 7 天；队列满时会生成丢弃标记，写入失败时回退到 `%TEMP%\WuGesture-application-log-error.log`。日志不记录配置 JSON、WebDAV 凭据或 WebView 消息正文。
-- `WebViewHost.cs`：负责 WebView2 控件的创建、销毁、虚拟主机映射、导航和消息事件订阅；导航前使用宿主提供的默认底色和浅深主题标记，避免配置窗口重建时客户端区域按白色首帧绘制；入站消息仍同步交由 `MainForm` 的业务处理器执行，宿主不存在时出站消息直接丢弃。只有 `https://appassets.wugesture.invalid` 下的页面可以投递消息：入站消息会校验 `Source`（虚拟主机名固定落在 RFC 6761 保留的 `.invalid` 下，第三方永远无法注册同名站点；映射若意外缺失，导航只会失败而不会落到外部站点），离开该主机的导航一律取消并交给默认浏览器，新窗口请求也只做外部打开；控件同时关闭外部拖放，避免把文件或链接拖进窗口后导航到其他来源。WebView2 使用显式创建的 `CoreWebView2Environment`，profile 固定放在 `%LocalAppData%\WuGesture\WebView2`（不再放在 exe 旁边，安装目录可能只读、发布脚本也会清空输出目录）；`ready`/`disposed` 日志会记录浏览器进程号，释放后 3 秒内仍未退出的浏览器进程会被回收，保证关闭到托盘后不残留 Chromium 进程；挂起/恢复通过 `TrySuspendAsync` / `Resume` 实现，`suspended`/`resumed`/`suspend-unsupported`/`suspend-skipped` 会记录到日志。WebView2 要求控制器 `IsVisible == false` 才能挂起，而隐藏父窗体不会同步这个标志，因此挂起前会通过 WinForms 控件的私有控制器字段显式隐藏 Web 内容，拿不到控制器时只记录 `suspend-unsupported` 并让宿主保持存活；挂起期间产生的出站消息（例如托盘暂停状态、规则刷新）最多缓存 16 条，恢复后按顺序补发，避免恢复后显示过期状态。Release 构建关闭 DevTools、默认右键菜单、浏览器快捷键和缩放，避免配置界面被误刷新或缩放。
+- `AppPaths.cs`：集中 `%LocalAppData%\WuGesture` 和 `%AppData%\WuGesture` 两个根目录，日志、WebView2 profile、诊断日志、启动交接标记、窗口状态、手势配置和更新缓存都从这里取路径，避免各模块重复拼 `Environment.SpecialFolder` 和目录名。
+- `NativeMethods.cs`：多模块共用的 Win32 声明（前台窗口、窗口线程/进程号、光标位置、`GetAncestor`、窗口类名和常用窗口状态/显示/置顶查询），并统一 `GetWindowThreadProcessId` 的 `uint` 进程号；只有单个模块使用的 hook、GDI、分层窗口和 SendInput 声明仍留在各自文件。
+- `NativeErrors.cs`：集中 Win32 错误码（当前为 `ERROR_CANCELLED = 1223`），提权 UAC 取消和更新脚本取消共用同一常量。
+- `CommandLineQuoting.cs`：按 Windows 命令行规则（`CommandLineToArgvW`）给参数加引号，更新重启参数和更新脚本命令行共用这一份实现，含尾随反斜杠和无空格参数的保真处理。
+- `WebViewHost.cs`：负责 WebView2 控件的创建、销毁、虚拟主机映射、导航和消息事件订阅；导航前使用宿主提供的默认底色和浅深主题标记，避免配置窗口重建时客户端区域按白色首帧绘制；入站消息仍同步交由 `MainForm` 的业务处理器执行，宿主不存在时出站消息直接丢弃。只有 `https://appassets.wugesture.invalid` 下的页面可以投递消息：入站消息会校验 `Source`（虚拟主机名固定落在 RFC 6761 保留的 `.invalid` 下，第三方永远无法注册同名站点；映射若意外缺失，导航只会失败而不会落到外部站点），离开该主机的导航一律取消并交给默认浏览器，新窗口请求也只做外部打开；控件同时关闭外部拖放，避免把文件或链接拖进窗口后导航到其他来源。WebView2 使用显式创建的 `CoreWebView2Environment`，profile 固定放在 `%LocalAppData%\WuGesture\WebView2`（不再放在 exe 旁边，安装目录可能只读、发布脚本也会清空输出目录）；`ready`/`disposed` 日志会记录浏览器进程号，释放后 3 秒内仍未退出的浏览器进程会被回收，保证关闭到托盘后不残留 Chromium 进程；挂起/恢复通过 `TrySuspendAsync` / `Resume` 实现，`suspended`/`resumed`/`suspend-unsupported`/`suspend-skipped` 会记录到日志。WebView2 要求控制器 `IsVisible == false` 才能挂起，而隐藏父窗体不会同步这个标志，因此挂起前会通过 WinForms 控件的私有控制器字段显式隐藏 Web 内容，拿不到控制器时只记录 `suspend-unsupported` 并让宿主保持存活；挂起期间产生的出站消息（例如托盘暂停状态、规则刷新）最多缓存 16 条，恢复后按顺序补发，避免恢复后显示过期状态。Release 构建关闭 DevTools、默认右键菜单、浏览器快捷键和缩放，避免配置界面被误刷新或缩放。2026-12-16 评估过把创建/销毁、挂起/恢复和消息订阅整体抽为 `WebViewLifetime`：当前调用方只有 `MainForm`，生命周期直接依赖 WinForms `WebView2` 与窗口线程，仅搬移代码不提升可测性且缺少生命周期自动化测试，决定暂缓整体抽取；后续如需拆分，优先抽浏览器进程回收和挂起消息缓冲队列两个低风险小块。
 - `WebViewMessageDtos.cs`：集中 WebView 入站消息 DTO，并提供所有处理器共用的 `WebMessageJson.Options`（大小写不敏感），避免宿主和协调器各自维护一份序列化设置。
+- `WebViewOutboundPayloadFactory.cs`：集中构造所有非 `rules` 出站消息——状态、录制结果、配置/WebDAV 结果、应用选择结果、边缘/手势失败通知以及更新可用/无更新/进度/失败/重启/完成通知；调用方只传业务字段，字段名与前端 `WEBVIEW_MESSAGE_TYPES` 契约保持一致。
 - `WebViewMessageTypes.cs`：桌面宿主侧 WebView 入站/出站消息类型常量，前端对应常量见 Web 子项目的 `gestureEditorOptions.js`。
-- `WebViewRulesPayloadFactory.cs`：把已加载的手势配置转换为 WebView `rules` 消息 payload；其中 `appVersion` 提供程序集版本给配置界面，`keyDisplayNames` 下发当前键盘布局的“配置键名 → 可读文本”映射（供快捷键悬停预览，不写入配置），`actions` 下发动作库（`id`、`name`、命令字段和程序图标/缺失状态），规则和边缘操作的下发项都带 `actionId` 并保留解析后的扁平命令字段，`uiSettings.appearance` 将明暗模式、配色来源、种子色、调色板变体和运行态 `systemAccent`（宿主读取的 Windows 强调色）传给前端，`uiSettings.onboarding` 下发首次引导完成标记，应用程序和排除项的运行态消息项会补充应用图标 PNG data URL。
+- `WebViewRulesPayloadFactory.cs`：把已加载的手势配置转换为 WebView `rules` 消息 payload；其中 `appVersion` 提供当前版本给配置界面（Release 为程序集版本，Debug 初始为 `v0.0.0`，查到远端发行版后切换为该版本），`keyDisplayNames` 下发当前键盘布局的“配置键名 → 可读文本”映射（供快捷键悬停预览，不写入配置），`actions` 下发动作库（`id`、`name`、命令字段和程序图标/缺失状态），规则和边缘操作的下发项都带 `actionId` 并保留解析后的扁平命令字段，`uiSettings.appearance` 将明暗模式、配色来源、种子色、调色板变体和运行态 `systemAccent`（宿主读取的 Windows 强调色）传给前端，`uiSettings.onboarding` 下发首次引导完成标记，应用程序和排除项的运行态消息项会补充应用图标 PNG data URL。
 - `ApplicationIconDataUrl.cs`：从可执行文件提取图标并转换为 WebView 可用的 PNG data URL；按可执行文件路径 + 文件长度 + 最后写入时间缓存结果（最多 128 项，溢出整体清空），避免每次 `rules` payload 都重新解码所有已配置程序和排除项的图标。
 - `WebMessageRouter.cs`：解析 WebView 入站消息并按 `type` 分发到 `MainForm` 提供的处理器字典；字符串消息交给状态查询回调，未知类型只记一条警告，JSON 解析失败或处理器抛异常时统一记录 `message-failed` 日志并回调失败处理，避免坏消息穿透到 WinForms 消息循环。
 - `TrayMenuController.cs`：持有通知区图标、右键菜单和暂停图标（用 `DestroyIcon` 释放临时 HICON），对外只暴露“打开配置 / 暂停 / 退出”三个动作、`SetPaused` 和 `ApplyAppearance`，`MainForm` 不再直接操作托盘资源。暂停图标由 `CreatePausedIcon` 在内存中生成：用 `ColorMatrix` 按亮度权重灰度化后整体压暗到 `PausedIconBrightness`（0.75），连白色圆环一起变灰，保证 16 px 托盘尺寸下也能明显看出已暂停；正常帧仍取 `Icon.ExtractAssociatedIcon` 的应用图标。右键菜单使用 `TrayMenuRenderer` 自绘、按主配置 `uiSettings.appearance`（含 `system` 解析）切换浅/深配色，并用 `seedColor` 作为强调色，在 `Opened`/`SizeChanged` 时用圆角 `Region` 裁剪窗外形；菜单字号、内边距和分隔线高度都按主屏 DPI 缩放，暂停项用强调色圆点代替默认勾选框。
@@ -122,14 +145,14 @@ src\WuGesture.App
 - `ApplicationPickerCoordinator.cs`：处理“选择应用程序”“拾取窗口”“打开程序目录”三条 WebView 消息；文件对话框和窗口拾取都使用宿主提供的 owner，窗口拾取的光标颜色按配置主题（未显式指定时读系统偏好）解析，失败统一通过回执回调上报。
 - `ApplicationTargetPickerForm.cs`：窗口拾取阶段的全屏透明取景窗体，通过临时低级鼠标 hook 跟踪光标下的窗口，按主题色绘制准星，并在完成或取消时返回 `PickedApplication` 或错误信息。
 - `UpdateCoordinator.cs`：进程启动时（仅一次）按 `uiSettings.update` 的开关和更新源检查最新发行版，并把结果、下载进度和失败原因转发给设置页/更新弹窗；检查按版本号比较两个源的发行版并取较高者，开始下载前再次确认更新包版本高于当前版本，避免回退安装。下载、解压和启动更新脚本都在后台线程完成，只有需要退出换文件时才回到 UI 线程关闭主窗体。重启时沿用原启动参数并去掉 `--elevated-relaunch` 和上一次的 `--updated`；真正替换成功后由更新脚本追加 `--updated`，回滚重启则不带该参数。配置界面完成首次 `get-status` 前、窗口隐藏/最小化或 WebView2 已释放时先缓存提示（记录 `update-prompt-deferred` 原因），等前端监听器就绪、WebView2 重建并真正还原窗口后再补发（记录 `update-prompt-posted`）。因此后台启动的自动检查结果不会因为“启动时没打开配置窗口”而丢失。
-- `Updater\UpdateService.cs`：查询 Gitee/GitHub Release API、按版本号挑选 `WuGesture-v<版本>-windows-x64.zip`、下载到 `%LocalAppData%\WuGesture\updates`、从发行说明读取 `SHA256 (<ZIP 文件名>): <哈希>` 校验 ZIP、解压并检查 `WuGesture.exe` 与 `Web\index.html`；缺少哈希、哈希不匹配或校验异常都会删除下载包并中止更新。
+- `Updater\UpdateService.cs`：查询 Gitee/GitHub Release API、按版本号挑选 `WuGesture-v<版本>-windows-x64.zip`、下载到 `%LocalAppData%\WuGesture\updates`、从发行说明读取 `SHA256 (<ZIP 文件名>): <哈希>` 校验 ZIP、解压并检查 `WuGesture.exe` 与 `Web\index.html`；缺少哈希、哈希不匹配或校验异常都会删除下载包并中止更新。更新脚本的命令行参数统一经 `CommandLineQuoting` 加引号。Debug 构建查到远端最新版后把它设为当前版本并始终返回“无更新”，查询失败则保持版本 `0.0.0`；Release 仍按程序集版本比较。
 - `Updater\UpdateModels.cs`：更新检查、下载进度、失败原因和发行说明的数据模型。
 - `Updater\UpdateSources.cs`：Gitee / GitHub 两个更新源的 ID、显示名、API 基址和发行页地址，并负责来源归一化。
 - `Updater\apply-update.ps1`：内置的独立替换脚本；等待旧进程退出、备份安装目录、移入新版本并重启，失败时回滚到备份，安装目录不可写时通过 UAC 启动。
 - `SystemTheme.cs`：读取 Windows 的“应用模式”偏好，供系统标题栏配色、窗口拾取光标和托盘菜单主题共用，避免同一判断分散在多处。
 - `WindowsAccentColor.cs`：读取系统强调色（DWM `ColorizationColor`）供前端“跟随 Windows 强调色”使用；结果缓存 2 秒，读取被策略阻止时回退到 `#529EF1`。
 - `WindowStateStore.cs`：负责配置窗口位置、尺寸和最大化状态的读写、校验与屏幕边界规范化。默认/最小尺寸按 DIP 定义（1280×720），通过 `Scale(logical, dpi)` 按 `dpi/96` 换算成物理像素，再用目标显示器工作区夹取；`TryLoad` 按保存坐标所在显示器取工作区，副屏保存的位置不会被拉回主屏。`GetMinimumSize` 返回的尺寸不会超过工作区，避免小屏 + 高缩放下最小尺寸比屏幕还大。
-- `AppIdentity.cs` 集中应用显示名、AppData 子目录、自启动注册表值、单实例 IPC（唤醒/退出）的请求与确认事件名和内部启动参数（`--startup`、`--elevated-relaunch`、`--updated`、`--exit`、`--scheduled-launch`、`--task-create`、`--task-delete`、`--task-handover`）；开机自启动、管理员重启和计划任务都直接调用当前 `WuGesture.exe`。
+- `AppIdentity.cs` 集中应用显示名、AppData 子目录、自启动注册表值、单实例 IPC（唤醒/退出）的请求与确认事件名和内部启动参数（`--startup`、`--elevated-relaunch`、`--updated`、`--exit`、`--scheduled-launch`、`--task-create`、`--task-delete`、`--task-handover`）；开机自启动、管理员重启和计划任务都直接调用当前 `WuGesture.exe`。它也是当前版本的唯一来源：Release 读程序集版本，Debug 初始为 `0.0.0`，`UpdateService.CheckAsync` 取到远端最新版后通过 `SetRuntimeVersion` 覆盖，使本地调试版永远显示/认为自己是远端最新版，不会弹出自我更新。
 - `WebViewHostContract.cs` 集中 WebView2 虚拟主机、入口 URL、宿主输出目录中的 Web 前端路径片段和 WebView2 profile 目录名，并负责把 profile 目录解析到 `%LocalAppData%\WuGesture\WebView2`。
 - 配置窗口默认/最小尺寸为 1280×720 **DIP**，构造时用 `GetDpiForSystem()`（已创建句柄时用 `DeviceDpi`）换算出物理像素，并在 `OnDpiChanged` 里按新 DPI 和当前显示器工作区刷新 `MinimumSize`；进程通过 csproj 的 `ApplicationHighDpiMode=PerMonitorV2` 声明 Per-Monitor V2，运行时修改显示缩放会产生真正的 `WM_DPICHANGED`，而不是让 DWM 位图拉伸整个窗口（SystemAware 下配置窗口与全屏覆盖层都会错位、残影）。首次启动以该尺寸（必要时夹到工作区）居中显示，关闭窗口时会保存窗口位置、大小和最大化状态，恢复时把小于当前最小尺寸（含 0×0）的历史尺寸提升到最小尺寸而不是拒绝。窗口按设置选择隐藏到托盘、最小化到任务栏或直接退出；标题栏关闭按钮、Alt+F4 和外部 `WM_CLOSE`（鼠标手势“关闭窗口”、自动化工具、任务管理器）走同一套判定，只有设置为“退出应用”或系统关机/`Application.Exit` 才结束进程。隐藏到托盘会在收到关闭信号时直接同步隐藏配置界面、回收浏览器进程（或按“托盘隐藏后的配置界面”设置先挂起、超时再释放），不经过系统最小化，避免 Alt+Tab/任务视图在切换键释放时还原出 WebView2 已释放的空白窗口；托盘恢复时挂起的宿主只做唤醒，已释放的宿主才重建（若窗口还在屏幕上、WebView2 未释放且未挂起，则只置顶激活，不再重建）。释放与回收结果会写入 `hidden-to-tray`、`disposed` 和 `browser-process-exited` / `browser-process-reclaimed` 日志；隐藏后被 Shell 再次请求显示时会记录 `hidden-window-rehidden` 并拒绝该请求，因此不会留下空白的配置窗口。通过托盘菜单“退出”始终会真正释放后台手势服务并结束进程。
 - 托盘菜单提供“打开配置”、“暂停 WuGesture”和“退出”；菜单为自绘圆角样式并跟随配置界面主题（浅色/深色/跟随系统），不再使用系统默认灰色下拉框。暂停项会暂停手势识别和边缘操作，但保留后台进程和配置界面。暂停时仅系统托盘图标切换为灰度 + 54% 不透明度（与配置页侧栏暂停态的品牌图标一致），并在托盘提示文字中标记“已暂停”，任务栏窗口图标不变。
@@ -163,7 +186,18 @@ src\WuGesture.App\GestureEngine
 - `MouseHook.cs`：低级全局鼠标钩子，处理左/右/中键的按下与抬起、鼠标移动、垂直滚轮和横向滚轮；在独立的高优先级后台消息线程中安装和接收回调，服务层再按需要把 UI 工作投递回 WinForms 线程，避免前台窗口/WebView 消息阻塞全局输入 hook 链；回调耗时超过 10ms 时按每秒最多一条记录 `slow-hook-callback` 警告，用于发现重新引入的阻塞调用。
 - `KeyboardShortcutRecorder.cs`：低级键盘 hook，用于配置界面录制快捷键并吞掉录制期间的原生键盘事件；录制完成、取消或释放时立即卸载 hook，下次开始录制才重新安装，避免录制过一次后全系统按键都要经过 UI 线程。
 - `HotkeyDisplayFormatter.cs`：把配置里保存的 Windows 虚拟键名（`Oem6`、`D1`、`NumPad3` 等）转换成界面和提示使用的可读键名；固定表覆盖修饰键、数字、小键盘、特殊键和方向键，OEM 键优先按当前键盘布局用 `GetKeyNameText` 解析、美式布局静态表兜底；运行时手势/边缘提示、动作失败通知和 WebView `keyDisplayNames` 映射共用这一份逻辑。
-- `GestureService.cs`：接入左/右/中键、移动和滚轮低级 hook，协调会话、识别器、匹配器和执行器，并向 UI 发送事件；先按下的右键/中键作为触发键，触发后按下的其他鼠标键作为粘滞修饰写入 `activeModifiers`，规则匹配、滚轮、录制和结束都携带该集合；手势捕获门控交给 `GestureCaptureGate` 的后台快照，hook 线程只在快照缺失、过期或窗口不匹配时回退到一次同步判定；跟踪中的轨迹进度只保留尚未处理的最新一帧，避免快速移动堆积 WinForms UI 队列，松键和最终识别事件仍按原顺序投递；命中手势会先完成提示，再将快捷键、窗口控制和运行程序动作顺序投递到后台队列，避免动作执行阻塞桌面反馈；`start-window` 的目标前置和快捷键注入在同一个后台任务中完成，音量/亮度继续在原线程执行；快捷键动作注入前会确认目标应用窗口已在前台，必要时尝试激活并等待约 150ms；如果当前前台本身已被最小化（例如 `SW_MINIMIZE` 后仍占据前台的 UWP `ApplicationFrameHost` 窗口）或属于 Shell UI，则不再空等；激活不成功时，单个无修饰键（Escape、Enter、方向键等）改用 `PostMessage(WM_KEYDOWN/WM_KEYUP)` 直接投递给目标窗口并记录 `hotkey-posted-to-target`，组合键仍记录 `hotkey-target-not-foreground` 并跳过，避免按键落入错误窗口；也支持录制会话，把识别结果（含触发键和修饰键）回传给前端。滚轮事件在按住手势键期间一律被吞掉（与 WGestures 一致，避免滚动目标应用），按 120 的物理刻度累计；每一格把滚轮上/下作为修饰符与当前方向路径和鼠标键修饰集合一起匹配，匹配后冻结方向路径，连续规则立即执行、单次规则在松键时执行，单次事件最多触发 5 格；滚动期间轨迹和提示保持显示，滚轮方向切换时提示立即更新并跟随最新路径末端。手势起始因排除项或全屏拦截而提前返回时会复位滚轮捕获，避免按住手势键滚动时输入被吞掉。边缘点击也由 `GestureService` 处理：左键在 hook 线程先交给 `GestureInputCapture` 判断是否作为手势修饰键，未命中时若按下点位于可配置宽度（1–16 物理像素、默认 5）的屏幕边缘热区则吞掉 down/up，松键位移不超过 6px 才执行对应边的左键动作；右/中键沿用已有手势会话，小位移松键分支在 6px 内改执行边缘点击，否则照常重放原生点击。边缘点击复用边缘操作的分组排除、全屏禁用、录制暂停和休眠恢复抑制门控，但使用 `disableEdgeActions` 排除开关。动作失败通过 `EdgeActionFailed` 事件上报。边缘点击按下提示也由该服务通过 `EdgeClickHintShown` / `EdgeClickHintCompleted` / `EdgeClickHintCleared` 事件驱动：左键在命中边缘点击并吞下按下后立即请求显示，右/中键在会话开始且仍在边缘热区时请求初始提示；位移超过 6px、滚轮、取消、录制或提示开关不允许时清除。提示名优先取动作名称，其次命令摘要，最后回退到触发描述。
+- `GestureService.cs`：手势服务的门面与生命周期——安装/卸载左/右/中键、移动和滚轮低级 hook，先按下的右键/中键作为触发键，把钩子事件按顺序投递到解析线程，并转发配置变更（匹配器、灵敏度、排除应用、全屏/桌面禁用、目标窗口模式、暂停、录制、边缘点击设置）；同时把边缘点击事件和跟踪控制器的会话、录制、预览、进度与失败事件转发给 UI，并持有只供覆盖层判断新旧会话的 `HasNewerSession`。会话状态机与规则执行见 `GestureTrackingController.cs`，钩子线程抓取门控见 `GestureCapturePolicy.cs`。
+- `GestureTrackingController.cs`：跟踪中会话的状态机与事件编排——开始跟踪与起始诊断、移动采样、粘滞修饰、滚轮累计与整格处理、预览/进度发布、取消、松键后的录制回传、小位移边缘点击回退、规则匹配与动作派发（滚轮与松键规则共用 `ActionDispatcher`）；所有可变状态只在解析线程读写，轨迹进度只保留最新一帧、松键和最终识别事件按原顺序投递，录制结果携带触发键和修饰键回传前端；滚轮连续规则立即执行、单次规则松键执行，滚动期间轨迹与提示保持显示。滚轮累计、整格切分、方向切换余量复位和方向路径冻结仍由 `WheelGestureController` 负责。
+- `GestureCapturePolicy.cs`：钩子/采集门线程侧的手势门控策略与 volatile 配置快照——解析光标下的目标窗口（`start-window` 按 `WindowFromPoint` 取根窗口，`current-window` 取前台窗口），按排除应用、桌面禁用和全屏禁用判断是否禁止手势，持有并启停 `GestureCaptureGate`；与解析线程的 `GestureSessionPolicy` 各自保留一份配置副本，维持拆分前“钩子即时生效、解析队列顺序生效”的双份语义。
+- `GestureSessionPolicy.cs`：解析线程侧的目标与禁用策略，以及 `GestureExecutionContext` 模型——按目标窗口模式解析起始窗口、作用域上下文和排除项，判断全屏/桌面是否禁用手势；配置由 UI 线程经解析队列顺序写入。
+- `GestureSessionFeedback.cs`：会话反馈事件的发布通道——预览命中、预览清除和进度变化的 UI 线程投递与释放校验，以及跟踪进度只保留尚未处理的最新一帧的合并节流；进度去重和预览状态仍由 `GestureSession` 持有。
+- `EdgeActionExecutor.cs`：边缘点击动作的共享执行核心，把边缘动作配置转换成运行时规则后交给 `ActionExecutor`（目标窗口缺失时使用当前窗口）；手势服务和边缘操作服务各自保留日志键与失败事件。
+- `EdgeClickHintPublisher.cs`：边缘点击提示的“显示 / 完成 / 清除”状态机，锁内推进版本号后把事件投递到 UI 线程；只有状态真的变化时才推进版本号，迟到事件不会覆盖新状态。
+- `ActionDispatcher.cs`：滚轮规则和松键规则共用的派发器——解析目标窗口、拒绝桌面/Shell 窗口控制目标、把快捷键/窗口控制/运行程序投递到后台串行队列，或在 start-window 模式下先激活再执行；快捷键注入前确认目标在前台（约 150ms），失败时回退为直接投递单键并记录诊断；执行结果用 `ActionDispatchResult` 带回目标检查/前台激活时间戳和诊断字符串。
+- `EdgeClickController.cs`：边缘点击的完整状态机——点击绑定归一化与热区匹配、左键按下即吞并显示提示、右/中键抬手判定、6px 位移容差、提示显示/完成/清除、执行与失败事件；门控组合了暂停、录制、休眠恢复抑制、边缘动作排除开关和全屏禁用。
+- `WheelGestureController.cs`：滚轮手势的可变状态——按 120 刻度累计并切出整格（单次最多 5 格）、方向切换时清空余量、第一次命中滚轮规则时冻结方向路径、记录单次规则待松键执行的动作；识别、规则匹配、预览和执行仍由 `GestureTrackingController` 负责。
+- `ThrottledLogGate.cs`：限频日志开关（先 `Volatile.Read` 快检、再 CAS 抢占），供鼠标钩子、手势捕获门控和边缘轮询复用同一套“每个间隔最多一条”模板。
+- `UiThreadDispatcher.cs`：把工作投递到抓取到的 UI 同步上下文，没有上下文（测试宿主或服务未启动）时同步执行，手势服务和边缘操作服务共用。
 - `GestureStartDiagnostics.cs`：异步记录诊断启动标记、每次手势起始分段耗时、首条有效移动到轨迹首帧提交的分段耗时，以及命中规则后从松键到 UI 反馈和动作完成的分段耗时；日志位于 `%LocalAppData%\WuGesture\diagnostics\gesture-start-latency.log`，单文件达到 1MB 时保留上一份轮转日志，主日志写入失败时会把错误写入 `%TEMP%\WuGesture-gesture-diagnostics-error.log`。
 - `GestureSession.cs`：保存单次手势的 `Tracking -> Completing -> Idle` 生命周期、会话编号、轨迹和预览/进度缓存。松键后会先固化旧会话的 UI/动作快照并立即回到 `Idle`，因此下一笔不等待最终覆盖层收尾；旧会话的视觉回调会在已有更新会话时被丢弃。跟踪中按下触发键之外的鼠标键会作为粘滞修饰加入当前会话，不会取消旧会话；只有触发键抬起后重新按下才会开始下一笔，被替换旧按键迟到的抬起事件仍会被吞掉。只要会话消费过滚轮就把 `HasWheelActivity` 置位，松键时据此跳过一次“小位移重放点击”的回退。`PreviewActionName`/`PreviewSessionId` 记录当前可见提示，`TryBeginPreview` 只在规则名变化时返回 true，清空提示后同一规则可以重新显示，避免重复滚轮格或移动刷新时重复渲染相同提示。
 - `GestureFeedbackCoordinator.cs`：订阅手势 UI 事件，在 UI 线程按会话编号过滤陈旧更新，负责轨迹/提示覆盖层及手势相关 WebView 消息；`MainForm` 仅提供配置和宿主资源回调。滚轮修饰期间记录当前提示规则名，并在进度更新时把提示锚点跟随最新轨迹末端，避免滚动中提示停留在旧位置。边缘点击提示的显示、完成和清除也在这里转成覆盖层调用，与手势预览共用同一提示泡泡。边缘滚动提示由 `EdgeActionService` 的 `EdgeScrollHintRequested` 事件驱动：同一名称、同一锚点连续触发时只重置自动隐藏计时器，不重绘气泡；名称或锚点变化时才重新显示；`edgeScrollHintEnabled`、局部 `hintEnabled` 与音量/亮度 OSD 开关共同决定是否显示。
@@ -200,12 +234,19 @@ src\WuGesture.App\GestureEngine
 - `GestureDirection.cs`：8 方向枚举。
 - `GestureWheelDirection.cs`：滚轮修饰方向枚举（`Up` / `Down`）。
 - `GestureRule.cs`：运行时规则以及快捷键、窗口、音量、亮度和程序动作模型；`WheelModifier` 非空时表示该规则需要方向路径 + 滚轮修饰共同匹配，`ExecuteOnWheel` 控制每格连续执行还是松键执行一次。
-- `MouseTrailForm.cs`：全虚拟桌面的透明分层覆盖窗，负责窗口生命周期、鼠标穿透、DIB/HDC 缓冲和画面提交；启动后预热窗口句柄、DIB/HDC 缓冲和全透明分层位图，但空闲时保持隐藏，避免覆盖自动隐藏任务栏；重新显示时直接提交实际脏区域，不重新创建图形资源或清空整个虚拟桌面。新轨迹接管旧提示时会合并两者脏矩形后一次清除、重绘和提交，提示和 OSD 淡出帧也只重绘自身区域；命中手势结束时同样按旧轨迹与提示范围处理，避免重复更新整个虚拟桌面。首次 `UpdateLayeredWindow` 提交失败会记录 Win32 错误、窗口状态和缓存/当前虚拟屏幕信息，并通知主窗体异步重建整套覆盖层资源。即使轨迹线关闭，提示仍可单独使用此覆盖层显示。覆盖层只在创建时是 `TopMost`，又因为 `WS_EX_NOACTIVATE` 永不激活，所以在 topmost 层内不会自行上浮；因此每笔新手势开始绘制、提示或 OSD 首次显示时会用 `SetWindowPos(HWND_TOPMOST, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)` 把它重新插到 topmost 层顶部，避免晚于覆盖层创建、随后变成 topmost 的窗口（例如更新完立刻启动的程序）长期压在覆盖层之上；每次手势最多调用一次，不移动、不缩放、不激活、不触发重绘。覆盖层在构造时缓存虚拟屏矩形和对应尺寸的 DIB，因此显示缩放变化时必须重建整套资源：`MainForm.OnDpiChanged` 直接调度覆盖层恢复，覆盖层自身收到 `WM_DPICHANGED` 时也通过 `ScreenGeometryChanged` 通知主窗体（覆盖层横跨整个虚拟屏，只有它所在的那块显示器会收到该消息）。
+- `MouseTrailForm.cs`：全虚拟桌面的透明分层覆盖窗，负责窗口生命周期、鼠标穿透、渲染编排和画面提交；DIB/HDC 后台缓冲、整窗/脏矩形提交和资源释放委托给 `LayeredOverlaySurface`。启动后预热窗口句柄、缓冲和全透明分层位图，但空闲时保持隐藏，避免覆盖自动隐藏任务栏；重新显示时直接提交实际脏区域，不重新创建图形资源或清空整个虚拟桌面。新轨迹接管旧提示时会合并两者脏矩形后一次清除、重绘和提交，提示和 OSD 淡出帧也只重绘自身区域；命中手势结束时同样按旧轨迹与提示范围处理，避免重复更新整个虚拟桌面。首次 `UpdateLayeredWindow` 提交失败会记录 Win32 错误、窗口状态和缓存/当前虚拟屏幕信息，并通知主窗体异步重建整套覆盖层资源。即使轨迹线关闭，提示仍可单独使用此覆盖层显示。覆盖层只在创建时是 `TopMost`，又因为 `WS_EX_NOACTIVATE` 永不激活，所以在 topmost 层内不会自行上浮；因此每笔新手势开始绘制、提示或 OSD 首次显示时会用 `SetWindowPos(HWND_TOPMOST, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)` 把它重新插到 topmost 层顶部，避免晚于覆盖层创建、随后变成 topmost 的窗口（例如更新完立刻启动的程序）长期压在覆盖层之上；每次手势最多调用一次，不移动、不缩放、不激活、不触发重绘。覆盖层在构造时缓存虚拟屏矩形和对应尺寸的 DIB，因此显示缩放变化时必须重建整套资源：`MainForm.OnDpiChanged` 直接调度覆盖层恢复，覆盖层自身收到 `WM_DPICHANGED` 时也通过 `ScreenGeometryChanged` 通知主窗体（覆盖层横跨整个虚拟屏，只有它所在的那块显示器会收到该消息）。
 - `MouseTrailRenderer.cs`：管理手势路径、轨迹画笔和增量轨迹绘制。
-- `GestureHintRenderer.cs`：管理规则命中提示的样式、尺寸定位、显示/淡出计时和同层绘制；手势松键时预览提示立即按配置开始自动关闭，最终提示无缝接续预览并按同一配置重新计时，避免最终识别回调延后时提示停留。`TryExtendAutoHide` 供连续边缘滚动在名称和锚点未变时只重置停留计时器，不触发重绘。
-- `OsdIconLibrary.cs`：从 `Resources\Osd\*.svg` 嵌入资源解析 OSD 图标并缓存 `GraphicsPath`；只支持 path（M/L/H/V/C/S/Q/T/A/Z）、line、polyline、polygon、rect、circle、ellipse 和 fill/stroke/stroke-width/stroke-linecap/stroke-linejoin 继承，不支持 CSS、渐变、transform 等。音量按 0 或静音、1–33、34–66、>66（含超过 100 的值）选择四态图标，`currentColor` 在绘制时替换为 OSD 文字色；资源缺失或解析失败时返回 false，由调用方回退到手绘图标并记录一次日志。
-- `LevelOsdRenderer.cs`：管理音量/亮度 OSD 的图标、轨道、数值、位置、显示/淡出计时和同层绘制；音量图标优先通过 `OsdIconLibrary` 绘制四态 SVG，失败时回退到手绘喇叭；亮度图标暂时仍按 24×24 逻辑网格用 GDI+ 手绘。图标颜色跟随 OSD 文字色，不再依赖嵌入 PNG。
+- `GestureHintRenderer.cs`：管理规则命中提示的样式、尺寸定位、显示/淡出计时和同层绘制；手势松键时预览提示立即按配置开始自动关闭，最终提示无缝接续预览并按同一配置重新计时，避免最终识别回调延后时提示停留。`TryExtendAutoHide` 供连续边缘滚动在名称和锚点未变时只重置停留计时器，不触发重绘。淡出计时委托 `OverlayFadeController`，圆角路径与颜色/透明度换算使用 `OverlayGeometry` / `OverlayColor`。
+- `OsdIconLibrary.cs`：从 `Resources\Osd\*.svg` 嵌入资源加载 OSD 图标并缓存 `GraphicsPath`，按图标族内容包围盒统一缩放后绘制；音量按 0 或静音、1–33、34–66、>66（含超过 100 的值）选择四态图标，`currentColor` 在绘制时替换为 OSD 文字色；资源缺失或解析失败时返回 false，由调用方回退到手绘图标并记录一次日志。
+- `OsdSvgParser.cs`：把 OSD 图标使用的有限 SVG 子集（path、line、polyline、polygon、rect、circle、ellipse 与 fill/stroke 继承）解析成 `OsdIcon`；不支持 CSS、渐变、transform 等，遇到非法输入抛 `FormatException` 交由 `OsdIconLibrary` 记录并缓存失败。
+- `SvgPathParser.cs`：SVG path 数据解析器，支持 M/L/H/V/C/S/Q/T/A/Z 及相对命令，弧线按不超过 90° 的贝塞尔段近似。
+- `OsdIcon.cs`：OSD 图标模型与绘制单元——`OsdIcon`（视口、形状、含描边的内容包围盒）、`OsdShape`（填充/描边绘制）、`SvgStyle`、`OsdPaint` 和图标名常量。
+- `LevelOsdRenderer.cs`：管理音量/亮度 OSD 的图标、轨道、数值、位置、显示/淡出计时和同层绘制；音量图标优先通过 `OsdIconLibrary` 绘制四态 SVG，失败时回退到手绘喇叭；亮度图标暂时仍按 24×24 逻辑网格用 GDI+ 手绘。图标颜色跟随 OSD 文字色，不再依赖嵌入 PNG。淡出计时、圆角路径和颜色/透明度换算与提示气泡共用 `OverlayFadeController` / `OverlayGeometry` / `OverlayColor`。
 - `FadeOverlaySurface.cs`：把带淡出透明度的内容先绘制到预乘 alpha 的离屏位图，再合成到共享分层窗口缓冲区，使文字抗锯齿不受透明黑底影响。
+- `LayeredOverlaySurface.cs`：分层覆盖窗口的 DIB 后台缓冲——创建屏幕 DC、内存 DC、32 位 DIB 和 `Graphics`，提供整窗 `UpdateLayeredWindow` / 脏矩形 `UpdateLayeredWindowIndirect` 提交，并在释放时恢复旧位图、删除 DIB/DC；提交失败返回 Win32 错误码和 API 名，由 `MouseTrailForm` 负责日志和重建通知。
+- `OverlayFadeController.cs`：覆盖层共用的“显示时长 → 淡出”计时模板，先运行显示计时器，到点后按 16ms 帧推进淡出 alpha，内容存在性和淡出时长由持有者提供；提示气泡和 OSD 共用这一套时序。
+- `OverlayColor.cs`：覆盖层共用的颜色/透明度换算——0–100 配置值转 0–255 alpha、覆盖 alpha，以及在当前颜色自带 alpha 基础上按配置百分比缩放。
+- `OverlayGeometry.cs`：覆盖层共用的圆角矩形路径，半径按短边一半夹取，半径为 0 时退化为直角矩形。
 - 运行时窗体会从配置里的 `uiSettings` 读取并应用轨迹颜色、线宽、未激活/激活透明度、提示泡泡外观和显示/淡出时长，以及音量/亮度 OSD 的显示时长、尺寸、圆角和位置。三个渲染器独立维护内容和淡出 alpha，任一层结束都不会清空其他层。
 
 手势流水线：
@@ -339,7 +380,7 @@ src\WuGesture.App\Web\PROJECT_STRUCTURE.md
 
 宿主集成：
 
-- 配置界面由 WebView2 承载：桌面宿主通过虚拟主机 `https://appassets.wugesture.invalid/` 加载宿主输出目录中的 `Web`；窗口使用宿主自绘标题栏（`MainForm.Chrome.cs`），标题为 `WuGesture`。界面结构、侧栏和页面交互见 Web 子项目文档。
+- 配置界面由 WebView2 承载：桌面宿主通过虚拟主机 `https://appassets.wugesture.invalid/` 加载宿主输出目录中的 `Web`；窗口使用宿主自绘标题栏（`TitleBarController`，窗体侧接线见 `MainForm.Chrome.cs`），标题为 `WuGesture`。界面结构、侧栏和页面交互见 Web 子项目文档。
 - `Web/index.html` 只保留铺满窗口的 `#app` 和主题背景色：Vue 挂载前的空窗期由宿主进程的透明启动动画（`BootSplashForm.cs`）负责，页面本身不再内联骨架或旋转弧。`Web/src/App.vue` 在配置和初始路由都就绪、并且浏览器画出一帧后向宿主发送 `ui-ready`，宿主据此显示主窗口并让动画收尾；宿主重建 WebView2 时窗口是隐藏的，rAF 可能被节流，所以前端同时挂了一个 200 ms 的兜底定时器，不会因为等不到帧而卡住。
 - 手势列表和动作库名称列共用全局类 `.inline-name-field`（`styles/_components.scss`）：透明背景、悬停填充 `surface-container-highest`、聚焦时底部 2px 主色下划线；组件只保留各自的列宽约束。
 - 前端主题引擎（`Web/src/theme/scheme.ts`）以 seed 生成浅/深两套 MD3 角色色板并注入 `<style id="md-scheme">`，首屏使用 `localStorage` 缓存（色板和明暗模式分开缓存），挂载前先套用上次的模式，避免深色配置首屏闪白；宿主配置到达前不按默认值改写 `data-theme`。切换明暗只翻转 `data-theme`，切换配色只替换样式文本。自定义取色器的 `input` 事件只更新草稿，每帧最多重算一次色板且不写缓存，关闭取色器时才补写缓存并持久化。前端在配置加载后把标题栏四个颜色字段回写为色板的 `surface` / `onSurface`，宿主保存配置时同步更新标题栏、WebView 默认底色和托盘菜单。
@@ -355,14 +396,26 @@ src\WuGesture.App\Web\PROJECT_STRUCTURE.md
 
 ```text
 tests\WuGesture.App.Tests
+├─ Application       # 宿主、协调器、WebView 消息与配置操作测试
+├─ Configuration     # 配置存储、归一化、映射、动作库与调度器测试
+├─ Contracts         # 前后端共享契约快照测试
+├─ GestureEngine     # 识别、捕获、匹配、策略与窗口控制测试
+├─ Overlay           # OSD 图标解析测试
+├─ Updater           # 更新服务测试
+├─ GlobalUsings.cs
+├─ TemporaryDirectory.cs
+└─ TestData.cs
 ```
 
-`WuGesture.slnx` 包含桌面应用工程与 xUnit 测试工程。测试工程通过 `InternalsVisibleTo` 访问需要覆盖的内部纯逻辑，不直接驱动全局鼠标 hook、窗口前置或 WebView2；启用 `UseWindowsForms` 只是为了引用 `CloseReason` 等平台类型，测试本身不创建窗口。
+`WuGesture.slnx` 包含桌面应用工程与 xUnit 测试工程。测试工程通过 `InternalsVisibleTo` 访问需要覆盖的内部纯逻辑，不直接驱动全局鼠标 hook、窗口前置或 WebView2；启用 `UseWindowsForms` 只是为了引用 `CloseReason` 等平台类型，测试本身不创建窗口。应用与测试工程都在 csproj 通过 `<Using Include="WuGesture.App.Configuration" />` 全局引入配置命名空间，对应 `Configuration/` 目录的 `WuGesture.App.Configuration` 命名空间。`Directory.Build.targets` 在解析程序集引用前移除 WebView2 包无条件附带、但项目未使用的 WPF 程序集引用，避免其引用的 WindowsBase 5.0 与 .NET 10 引用程序集冲突（MSB3277）。
 
 当前单元测试覆盖：
 
 - `GestureRecognizer`：有效移动距离、单笔 8 方向、多笔首段归一化和灵敏度。
 - `GestureSession` / `GestureInputCapture`：会话生命周期、进度去重、捕获与吞键状态、触发键/粘滞修饰/预按键、暂停中断和迟到抬键。
+- `WindowControlTargetPolicy` / `ConfigurationCoordinator` / `UpdateService`：可注入 Win32 查询的窗口控制目标判定（Shell 类与宿主进程、explorer 文件夹白名单、属主链、桌面/遮蔽）、配置保存/重载/导出/WebDAV 失败路径、发布信息解析与更新包 SHA256 校验。
+- `WebViewOutboundPayloadFactory` / `WebViewHost` 守护：出站消息字段形状（状态、录制、配置/WebDAV 结果、应用选择、更新状态）与 `WebView2._coreWebView2Controller` 私有字段名；配置协调器与界面默认值契约见下一条。
+- 前后端共享契约：后端 `UiContractConsistencyTests` 与前端 `constants\uiContract.test.js` 读取同一份 `Web\src\constants\uiContract.snapshot.json`，校验 WebView 消息类型、配置枚举、界面数值边界和 `uiDefaults` 默认值；后端边界同时通过 `GestureConfigNormalizer.Normalize` 的上下界裁剪行为验证，默认值差异（`appearance.systemAccent` 仅前端运行时存在、`sidebar.collapsed` 前后端默认不同）在测试中显式记录。
 - `FrictionTracker`：摩擦边方向反转计数、步进阈值、移动超时和触发重置条件。
 - `GestureConfigNormalizer`：缺失分区补全、参数裁剪、分类去重、触发键/修饰键规范化、滚轮修饰裁剪与非法值回退、无滚轮修饰时重置触发方式、UI 数值收敛、颜色规范化、排除项清理，以及动作库提升和 `actionId` 引用修复；`webViewRelease` 已知取值保留、未知取值回退 `immediate`、`webViewReleaseMinutes` 夹到 1–1440。
 - `GestureConfigMapper`：规则/动作映射、无效动作丢弃、程序参数裁剪、音量步进收敛、触发键/修饰键往返转换、方向路径 + 滚轮修饰/触发方式往返转换。
@@ -372,7 +425,8 @@ tests\WuGesture.App.Tests
 - `AppLogWriter`：异步 JSONL 写入、轮转、保留和队列溢出标记。
 - `WebViewRulesPayloadFactory`：`rules` 消息的配置映射、动作库 `actions[]`、`actionId` 引用、应用图标、应用版本和 `keyDisplayNames` 可读键名映射字段。
 - `WebViewHost`：入站消息来源只接受映射的配置主机（`https://appassets.wugesture.invalid`），拒绝其他主机、http、file/about 和空来源。
-- `UpdateCoordinator`：更新提示在窗口最小化或 WebView 未就绪时延迟并在恢复后只提示一次；重启命令行参数按 Windows 规则加引号，保留含空格和引号的参数。
+- `UpdateCoordinator`：更新提示在窗口最小化或 WebView 未就绪时延迟并在恢复后只提示一次。
+- `CommandLineQuoting`：重启命令行参数按 Windows 规则加引号，保留含空格、引号和尾随反斜杠的参数。
 - `WebMessageRouter`：按类型分发、状态查询字符串、未知类型忽略、坏 JSON 与处理器异常被兜底且不影响后续消息。
 - `CloseRequestPolicy`：标题栏/Alt+F4 与外部 `WM_CLOSE`（手势“关闭窗口”、任务管理器）都视为外部关闭请求，系统关机、`Application.Exit` 和其他系统原因不拦截。
 - `TrayVisibilityPolicy`：关闭到托盘只隐藏一次、关闭过程中不再隐藏；隐藏到托盘后只有在“不是托盘恢复、也不是真正退出”的情况下才拒绝 Shell 的外部显示请求。
@@ -382,18 +436,19 @@ tests\WuGesture.App.Tests
 - `ConfigWriteScheduler`：连续入队只落最后一次配置、`Flush` 等待写盘完成、`Dispose` 在退出前写出挂起的配置。
 - `ScheduledTaskLauncher`：计划任务 XML 的最高权限/交互令牌/空触发器/固定命令行/无执行时限，注册命令路径的大小写不敏感比较，以及空 XML、损坏 XML、缺少命令时的状态判定。
 - `ConfigurationCoordinator`：编辑器消息到 `GestureConfig` 的全字段映射、缺省分区按空列表处理、`uiSettings` 缺失时保留磁盘上的设置。
-- `ProgramActionTests`：程序动作的路径/参数归一化、空路径忽略、`.exe` 非 Shell 启动参数构造，以及文档/脚本走 Shell 打开时的参数补引号。
-- `UpdateService`：发行标签解析与版本比较、Windows x64 更新包筛选（排除 debug/预发行包）、从发行说明解析 ZIP 的 SHA256、ZIP 路径穿越防护和更新源归一化。
+- `ProgramActionMappingTests`：程序动作的路径/参数归一化、空路径忽略、`.exe` 非 Shell 启动参数构造，以及文档/脚本走 Shell 打开时的参数补引号。
+- `UpdateService`：发行标签解析与版本比较、Windows x64 更新包筛选（排除 debug/预发行包）、发布信息解析与字段回退、从发行说明解析 ZIP 的 SHA256、更新包哈希匹配/缺失/不匹配时的保留或删除、ZIP 路径穿越防护和更新源归一化。
 - `ApplicationExclusionMatcher`：排除项路径优先/进程名回退匹配、忽略大小写、空规则、去目录去扩展名的身份归一化。
 - `EdgeActionConfigNormalizer`：缺 trigger/location 的项丢弃、四类边缘操作都保留 `program` 动作、边缘点击归一化鼠标键并清空滚轮方向、摩擦边/滚轮/边缘点击非法位置回退、四角操作保持原样、`hintEnabled` 三态原样保留。
 - `ConfiguredScopeContextProvider`：应用名到分类的映射、忽略大小写、分类裁剪去重、未知应用保持原上下文、重复配置后写覆盖前写。
 - `FullscreenWindowHeuristics`：窗口覆盖显示器的边界容差、负坐标副屏、标题栏样式和带边框最大化窗口判定。
 - `ActionExecutorHotkeyTests`：常见按键的扫描码补全、方向键和右 Ctrl/Alt 的扩展键标志，以及不同字母不被映射到同一扫描码。
 - `HotkeyDeliveryPolicyTests`：单键降级投递的准入判断、前台不可恢复状态（最小化/Shell UI）、`WM_KEYDOWN`/`WM_KEYUP` 的 `lParam` 构造和稳定日志标记。
-- `ProcessIdentityQueryTests`：通过 `OpenProcess` + `QueryFullProcessImageNameW` 读取当前进程身份、无效 PID 返回失败，以及 `WindowProcessCache` 对空窗口返回失败。
+- `ProcessQueryTests`：通过 `OpenProcess` + `QueryFullProcessImageNameW` 读取当前进程身份、无效 PID 返回失败，以及 `WindowProcessCache` 对空窗口返回失败/空进程名。
 - `DesktopSurfaceWalker`：桌面外壳类识别、父窗口/属主窗口遍历、`root`/`rootOwner` 入口、循环链终止和 32 个关联窗口上限。
 - `ShellUiWindowHeuristics`：Shell 窗口类识别（任务视图、Alt+Tab 切换器、任务栏、开始菜单、搜索等）、Shell 宿主进程识别、explorer 文件夹窗口与对话框放行、未知 explorer 窗口按 Shell UI 拦截、可见/未遮蔽判定以及大小写不敏感匹配。
 - `OsdIconLibrary`：四个音量 SVG 嵌入资源的解析与绘制、0/1–33/34–66/>66 的图标分档（含负值和超过 100 的值）、`currentColor` 换色、未知图标回退，以及 path 的绝对/相对/H/V/Z 命令和椭圆弧近似。
+- 测试公共夹具：`TemporaryDirectory` 统一配置存储、后台写盘和日志写入测试的临时目录创建与清理；`TestData` 集中配置构造——`Config` / `ConfigWithEdgeActions` / `ConfigWithUi` / `Loaded` 负责配置骨架，`Hotkey` / `Volume` / `Window` / `Program` 负责内联动作，`Rule` / `Edge` 负责全局作用域和右键触发的规则、边缘动作默认值，需要非法原始值（null 列表、空白路径、未知类型）的用例仍直接写对象初始化器；`UpdateCoordinator.StageAvailableRelease` 是检查结果和测试共用的“记录待提示版本”入口，测试不再通过反射写私有字段。`WebViewRulesPayloadFactoryTests` 只保留载荷工厂用例，配置归一化用例归 `GestureConfigNormalizerTests`。
 
 - 前端 `gestureEditorNormalizers`（Vitest）：枚举回退、数值收敛、作用域解析、排除项进程名归一化和去重、边缘操作合并与边缘点击鼠标键、边缘点击/滚动提示三态与全局开关、感应宽度收敛、启动模式白名单和旧布尔字段迁移。
 - 前端 `gestureEditorPayloads`：规则/动作/程序/边缘操作（含边缘点击按键、程序参数与提示三态）/UI 设置（含边缘点击/滚动提示开关）到配置 payload 的映射、分类去重和 WebDAV 签名。
@@ -401,8 +456,9 @@ tests\WuGesture.App.Tests
 - 前端 `gestureEditorCollections`：分类/程序侧栏条目的计数合并、空名称过滤和名称排序。
 - 前端 `gestureEditorRuntimeMessages`：动作失败文案拼接、空值回退和 5 秒去重窗口。
 - 前端 `gestureDirectionSegments` / `gestureEditorOptions` / `useGestureConfigPersistence`：方向箭头与滚轮片段旋转、边缘动作类型选项分层（四类边缘操作都继承独立基类并支持打开文件/程序）、边缘操作关闭弹窗时立即保存和本地保护解除时机。
+- 前端 `usePickerList` / `gestureEditorContext`：动作选择器与已有程序选择器共用的高亮环绕、跳过禁用项、输入法组词早退、搜索重置与 `aria-activedescendant`；手势编辑器上下文的单例状态引用稳定与 facade 键集合。
 
-测试工程引用 `coverlet.collector`，可以用 `dotnet test --collect:"XPlat Code Coverage"` 生成 cobertura 覆盖率报告；CI 会把报告作为构建产物上传，并用 `scripts\check-coverage.ps1` 校验行/分支覆盖率不低于当前下限（行 23%、分支 21%），防止覆盖率悄悄回退。补测试后应同步上调该脚本里的下限。当前覆盖率集中在纯逻辑模块，钩子和动作执行仍然没有自动化覆盖；前端纯逻辑由 Web 子项目的 Vitest 测试覆盖，详见 `src\WuGesture.App\Web\PROJECT_STRUCTURE.md`。
+测试工程引用 `coverlet.collector`，覆盖率采集使用仓库根目录的 `coverlet.runsettings` 并生成 cobertura 报告：配置显式排除了 WinForms 窗体、WebView2 宿主、覆盖层渲染、低级 hook 和系统硬件/Shell 原生封装等 UI/原生壳层，纯策略、解析器和核心模型保留在统计分母中；CI 会把报告作为构建产物上传，并用 `scripts\check-coverage.ps1` 校验行/分支覆盖率不低于当前下限（行 42%、分支 41%），防止覆盖率悄悄回退。补测试后应同步上调该脚本里的下限。当前覆盖率集中在纯逻辑模块，钩子和动作执行仍然没有自动化覆盖；前端纯逻辑由 Web 子项目的 Vitest 测试覆盖，详见 `src\WuGesture.App\Web\PROJECT_STRUCTURE.md`。
 
 ## 构建与发布
 
@@ -435,14 +491,14 @@ dotnet test WuGesture.slnx
 带覆盖率报告：
 
 ```powershell
-dotnet test WuGesture.slnx --collect:"XPlat Code Coverage" --results-directory artifacts\test-results
+dotnet test WuGesture.slnx --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory artifacts\test-results
 ```
 
 持续集成：
 
-- `.github\workflows\test.yml` 是共享的测试流程：用 `pnpm/action-setup` 固定 pnpm 版本、安装前端依赖、检查 Prettier 格式、运行前端 TypeScript 类型检查（`pnpm typecheck`，含 `constants`/`utils` 的 JS 检查）、运行前端 Vitest 测试、用 `dotnet build -warnaserror` 构建（分析器警告即失败）、用 `dotnet format --verify-no-changes` 检查 C# 格式、运行带覆盖率的测试，再用 `scripts\check-coverage.ps1` 校验覆盖率下限（23% 行 / 21% 分支）并上传报告。
+- `.github\workflows\test.yml` 是共享的测试流程：通过 `.github\actions\setup-build` 安装 .NET / Node.js / pnpm（带 NuGet 与 pnpm 缓存）并还原前端依赖，然后检查 Prettier 格式、运行前端 TypeScript 类型检查（`pnpm typecheck`，含 `constants`/`utils` 的 JS 检查）、运行前端 Vitest 测试、用 `dotnet build -warnaserror` 构建（分析器警告即失败）、用 `dotnet format --verify-no-changes` 检查 C# 格式、运行带覆盖率的测试（`--settings coverlet.runsettings`），再用 `scripts\check-coverage.ps1` 校验覆盖率下限（42% 行 / 41% 分支）并上传报告。
 - `.github\workflows\ci.yml` 在推送到 `main`、提交 PR 或手动触发时调用 `test.yml`，用于日常反馈。
-- `.github\workflows\release.yml` 在 `v*` 标签上先调用 `test.yml`，测试失败时不会打包、不会创建 Release；失败后需要修复代码、删除标签并重新打标签。
+- `.github\workflows\release.yml` 在 `v*` 标签上先调用 `test.yml`，测试失败时不会打包、不会创建 Release；失败后需要修复代码、删除标签并重新打标签。发行 job 有 45 分钟超时，环境准备同样复用 `setup-build`。
 - `.github\dependabot.yml` 每周分组检查 NuGet、前端 npm 和 GitHub Actions 的依赖更新；依赖 PR 会走同一套测试流程。
 - CI 与发布流程共用 `Directory.Build.props` 中的分析器配置；该文件只在 CI 中开启 `ContinuousIntegrationBuild`，本地构建保持原有速度。
 - C# 格式统一由 `dotnet format` 维护；提交前可运行 `dotnet format WuGesture.slnx` 自动修复，`--verify-no-changes` 用于只检查不修改。
@@ -457,14 +513,16 @@ dotnet test WuGesture.slnx --collect:"XPlat Code Coverage" --results-directory a
 
 自动发行：
 
+- `scripts\common.ps1`：`scripts` 目录下各脚本共享的辅助函数——仓库根目录推导、清空/重建输出目录、发行版本号规范化（去 `v` 前缀、可选去预发布后缀）和原生命令退出码检查；`Updater\apply-update.ps1` 需要兼容 Windows PowerShell 5.1，不引用它。
 - `scripts\generate-app-icon.ps1`：从 `Resources\wu.svg` 生成多尺寸 `wu.ico`。用 Windows 自带的 Microsoft Edge 无头模式渲染 1024px 母图（Chromium 无头窗口小于约 200px 时不会按窗口尺寸排版，所以先渲染大图再高质量缩小），16–64px 写成 32bpp DIB 帧、128/256px 写成 PNG 帧；只在修改品牌图标时手动运行，不参与 `dotnet build`。
 - `scripts\publish-app.ps1`：发布应用目录的通用步骤，负责关闭运行实例、执行 `dotnet publish`、校验直接构建到输出目录的 Web 前端产物，并复制 `WebView2Loader.dll`；它会将同一个应用目录同时传给 `dotnet publish -o` 和 MSBuild `OutputPath`，避免常规编译产物落到其他目录。
 - `scripts\verify-package.ps1`：校验发行 ZIP 的完整性——必需文件（`WuGesture.exe`、`Web\index.html`、`WebView2Loader.dll`、WebView2 程序集等）齐全、`Web\index.html` 引用的哈希资源都存在、没有混入 `node_modules` 或 `*.test.*` / `*.spec.*`，并核对 `WuGesture.exe` 文件版本与标签版本一致。`package-release.ps1` 打包后会自动调用它，校验失败时不会继续发布。
-- `scripts\check-coverage.ps1`：校验行/分支覆盖率不低于脚本内的下限（行 23%、分支 21%），只比较最新一批（10 分钟窗口）的 `coverage.cobertura.xml`，同批次每份报告都必须达标，供 CI 阻止覆盖率回退；可用 `-MinimumLineRate` / `-MinimumBranchRate` 临时覆盖。
+- `scripts\check-coverage.ps1`：校验行/分支覆盖率不低于脚本内的下限（行 42%、分支 41%），只比较最新一批（10 分钟窗口）的 `coverage.cobertura.xml`，同批次每份报告都必须达标，供 CI 阻止覆盖率回退；可用 `-MinimumLineRate` / `-MinimumBranchRate` 临时覆盖。
+- `coverlet.runsettings`：覆盖率采集配置，指定 cobertura 输出并通过 `ExcludeByFile` 显式排除 UI/原生壳层文件（WinForms 窗体、WebView2 宿主、覆盖层渲染、低级 hook、硬件/Shell 原生封装和生成代码），测试与 CI 命令统一通过 `--settings coverlet.runsettings` 使用它。
 - `scripts\package-debug.ps1`：无需参数，调用 `publish-app.ps1` 生成 Debug `win-x64` 发布目录和 `WuGesture-debug-windows-x64.zip`。
 - `scripts\package-release.ps1`：基于已创建的 `v*` Git 标签生成 framework-dependent `win-x64` 发布目录、版本化 ZIP 包和从相邻标签之间提交整理的 `RELEASE_NOTES.md`；ZIP 内的根目录固定为 `WuGesture`，而 ZIP 文件名保留版本号，ZIP 的 SHA256 以 `SHA256 (<ZIP 文件名>): <哈希>` 一行写入更新说明末尾，应用内更新直接读取发行说明校验，不再下载单独的校验文件。发行包不包含 .NET，缺少 .NET 10 Desktop Runtime 时由 .NET Host 显示系统安装提示。本地运行且打包、校验、更新说明全部成功后会自动调用 `sync-gitee.ps1` 同步 Gitee（GitHub Actions 中自动跳过，可用 `-SkipGiteeSync` 关闭）。
 - `scripts\sync-gitee.ps1`：本地 Gitee 镜像脚本，先 `git fetch origin main` 并要求本地 `main` 与 `origin/main` 一致，然后把 `main` 和所有 `v*` 标签以普通 `push` 推送到 Gitee（默认远程 `gitee-origin`，可用 `-Remote` / `-Branch` / `-Upstream` / `-SkipTags` 调整）；分叉时直接报错，不会强制覆盖 Gitee 历史。
-- `.github\workflows\release.yml`：GitHub 收到 `v*` 标签后先运行共享测试流程 `test.yml`，通过后才构建发行包、创建 GitHub Release 并只上传 ZIP；已存在发行版时会覆盖附件并同步刷新更新说明，保证说明里的 SHA256 与新 ZIP 一致。配置 `GITEE_REPOSITORY` 和 `GITEE_TOKEN` secrets 后，会镜像 `main` 和标签到 Gitee，并将相同的附件和更新说明发布至 Gitee。
+- `.github\workflows\release.yml`：GitHub 收到 `v*` 标签后先运行共享测试流程 `test.yml`，通过后才构建发行包、创建 GitHub Release 并只上传 ZIP；已存在发行版时会覆盖附件并同步刷新更新说明，保证说明里的 SHA256 与新 ZIP 一致。工作流顶层权限为 `contents: read`，只有 release job 拥有 `contents: write`。配置 `GITEE_REPOSITORY` 和 `GITEE_TOKEN` secrets 后，会镜像 `main` 和标签到 Gitee，并将相同的附件和更新说明发布至 Gitee；两个 Gitee secret 只注入到最后两个 Gitee 步骤的步骤级环境变量，checkout、依赖安装和打包步骤拿不到令牌，git push 通过临时 `GIT_CONFIG_*` 认证头访问远端，不把令牌写入 remote URL、命令行参数或 `.git/config`。
 - `scripts\upload-gitee-release.ps1`：由 GitHub Actions 调用 Gitee API 创建发行版并上传 ZIP 附件；令牌只通过工作流 secret 传入，不存入仓库。
 
 默认发布输出：

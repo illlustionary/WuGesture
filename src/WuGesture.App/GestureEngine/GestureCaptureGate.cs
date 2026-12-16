@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Drawing;
-using System.Runtime.InteropServices;
 
 namespace WuGesture.App.GestureEngine;
 
@@ -23,7 +22,7 @@ internal sealed class GestureCaptureGate
     private Snapshot? snapshot;
     private ManualResetEventSlim? stopEvent;
     private Thread? thread;
-    private long lastFailureLogTimestamp;
+    private readonly ThrottledLogGate failureLogGate = new();
 
     public GestureCaptureGate(Func<Point, IntPtr> resolveWindow, Func<IntPtr, bool> isBlocked)
     {
@@ -125,7 +124,7 @@ internal sealed class GestureCaptureGate
     {
         try
         {
-            if (!GetCursorPos(out var cursor))
+            if (!NativeMethods.GetCursorPos(out var cursor))
             {
                 // A failed call leaves the point zeroed, which would resolve the desktop instead of the
                 // window under the pointer. Keep the previous snapshot until the input desktop is back.
@@ -149,14 +148,7 @@ internal sealed class GestureCaptureGate
 
     private void LogFailure(Exception exception)
     {
-        var now = Stopwatch.GetTimestamp();
-        var previous = Volatile.Read(ref lastFailureLogTimestamp);
-        if (previous != 0 && Stopwatch.GetElapsedTime(previous, now) < FailureLogInterval)
-        {
-            return;
-        }
-
-        if (Interlocked.CompareExchange(ref lastFailureLogTimestamp, now, previous) != previous)
+        if (!failureLogGate.TryAcquire(Stopwatch.GetTimestamp(), FailureLogInterval))
         {
             return;
         }
@@ -169,15 +161,4 @@ internal sealed class GestureCaptureGate
     }
 
     private sealed record Snapshot(IntPtr Window, bool Blocked, long CapturedAt);
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct NativePoint
-    {
-        public int X;
-        public int Y;
-    }
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetCursorPos(out NativePoint point);
 }

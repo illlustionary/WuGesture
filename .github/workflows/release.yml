@@ -6,7 +6,7 @@ on:
       - "v*"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   # 标签不会触发 ci.yml，所以发行流水线必须自己验证一次；测试失败时不会打包或发布。
@@ -16,33 +16,20 @@ jobs:
   release:
     needs: test
     runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
     env:
-      GITEE_REPOSITORY: ${{ secrets.GITEE_REPOSITORY }}
-      GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+      # 只暴露“是否已配置”的布尔值，真正的 Gitee 凭据只注入到最后两个发布步骤。
+      HAS_GITEE: ${{ secrets.GITEE_REPOSITORY != '' && secrets.GITEE_TOKEN != '' }}
     steps:
       - name: Check out release tag
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: "10.0.x"
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 12.18.0
-
-      - name: Install frontend dependencies
-        working-directory: src/WuGesture.App/Web
-        run: pnpm install --frozen-lockfile
+      - name: Set up build environment
+        uses: ./.github/actions/setup-build
 
       - name: Create release package
         shell: pwsh
@@ -64,17 +51,30 @@ jobs:
           }
 
       - name: Mirror code and tag to Gitee
-        if: ${{ env.GITEE_REPOSITORY != '' && env.GITEE_TOKEN != '' }}
+        if: ${{ env.HAS_GITEE == 'true' }}
         shell: pwsh
+        env:
+          GITEE_REPOSITORY: ${{ secrets.GITEE_REPOSITORY }}
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
         run: |
-          git remote add gitee "https://oauth2:$env:GITEE_TOKEN@gitee.com/$env:GITEE_REPOSITORY.git"
+          # 用短期进程配置注入认证头，避免把令牌写进 remote URL、命令行参数或 .git/config。
+          $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("oauth2:$env:GITEE_TOKEN"))
+          Remove-Item Env:GITEE_TOKEN
+          $env:GIT_TERMINAL_PROMPT = '0'
+          $env:GIT_CONFIG_COUNT = '1'
+          $env:GIT_CONFIG_KEY_0 = 'http.https://gitee.com/.extraheader'
+          $env:GIT_CONFIG_VALUE_0 = "AUTHORIZATION: basic $basic"
+          $remote = "https://gitee.com/$env:GITEE_REPOSITORY.git"
           # 镜像仓库只做单向同步，历史被重写后仍需强制推送。
-          git push --force gitee "${env:GITHUB_SHA}:refs/heads/main"
-          git push --force gitee "refs/tags/${env:GITHUB_REF_NAME}:refs/tags/${env:GITHUB_REF_NAME}"
+          git push --force $remote "${env:GITHUB_SHA}:refs/heads/main"
+          git push --force $remote "refs/tags/${env:GITHUB_REF_NAME}:refs/tags/${env:GITHUB_REF_NAME}"
 
       - name: Create Gitee release
-        if: ${{ env.GITEE_REPOSITORY != '' && env.GITEE_TOKEN != '' }}
+        if: ${{ env.HAS_GITEE == 'true' }}
         shell: pwsh
+        env:
+          GITEE_REPOSITORY: ${{ secrets.GITEE_REPOSITORY }}
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
         run: |
           $archive = Get-ChildItem artifacts/release/*.zip | Select-Object -First 1
           ./scripts/upload-gitee-release.ps1 -Repository $env:GITEE_REPOSITORY -Token $env:GITEE_TOKEN -Version $env:GITHUB_REF_NAME -NotesPath artifacts/release/RELEASE_NOTES.md -AssetPath @($archive.FullName) -TargetCommitish $env:GITHUB_SHA

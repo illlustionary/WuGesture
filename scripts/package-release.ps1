@@ -7,10 +7,11 @@
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "common.ps1")
 
-$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$rootDir = Split-Path -Parent $scriptDir
-$packageVersion = $Version.Substring(1)
+$scriptDir = $PSScriptRoot
+$rootDir = Get-WuGestureRepoRoot
+$packageVersion = ConvertTo-WuGestureVersion -Version $Version
 
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
     $OutputPath = Join-Path $rootDir "artifacts\release"
@@ -20,11 +21,7 @@ $publishDirectory = Join-Path $OutputPath "WuGesture"
 $archivePath = Join-Path $OutputPath "WuGesture-$Version-windows-x64.zip"
 $notesPath = Join-Path $OutputPath "RELEASE_NOTES.md"
 
-if (Test-Path $OutputPath) {
-    Remove-Item -LiteralPath $OutputPath -Recurse -Force
-}
-
-New-Item -ItemType Directory -Path $OutputPath | Out-Null
+Reset-WuGestureDirectory -Path $OutputPath
 
 & (Join-Path $scriptDir "publish-app.ps1") -Configuration Release -OutputPath $publishDirectory -Version $packageVersion -RuntimeIdentifier "win-x64"
 
@@ -37,10 +34,7 @@ if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($previousTag)) {
     $notesHeader = "## 更新内容"
 }
 
-$changes = @(git log $commitRange --pretty=format:"- %s (%h)")
-if ($LASTEXITCODE -ne 0) {
-    throw "Unable to generate release notes from Git tag $Version. Create and push the tag before packaging."
-}
+$changes = @(Invoke-NativeCommand -Command git -Arguments @("log", $commitRange, "--pretty=format:- %s (%h)") -ErrorMessage "Unable to generate release notes from Git tag $Version. Create and push the tag before packaging.")
 
 if ($changes.Count -eq 0) {
     $changes = @("- 首个自动发布版本。")

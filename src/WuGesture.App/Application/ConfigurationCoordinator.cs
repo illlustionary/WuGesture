@@ -13,7 +13,7 @@ internal sealed class ConfigurationCoordinator : IDisposable
 {
     private static readonly TimeSpan PendingWriteTimeout = TimeSpan.FromSeconds(5);
 
-    private readonly GestureConfigStore configStore = new();
+    private readonly GestureConfigStore configStore;
     private readonly ConfigWriteScheduler writeScheduler;
     private readonly WebDavConfigSyncService webDavConfigSyncService = new();
     private readonly Func<LoadedGestureConfig?> getConfig;
@@ -32,8 +32,10 @@ internal sealed class ConfigurationCoordinator : IDisposable
         Action<bool, string, string> postConfigResult,
         Action<string, bool, string> postWebDavResult,
         Func<IWin32Window?> getDialogOwner,
-        Action<Action>? dispatch = null)
+        Action<Action>? dispatch = null,
+        GestureConfigStore? configStore = null)
     {
+        this.configStore = configStore ?? new GestureConfigStore();
         this.getConfig = getConfig;
         this.applyConfig = applyConfig;
         this.postRules = postRules;
@@ -41,7 +43,7 @@ internal sealed class ConfigurationCoordinator : IDisposable
         this.postWebDavResult = postWebDavResult;
         this.getDialogOwner = getDialogOwner;
         writeScheduler = new ConfigWriteScheduler(
-            configStore,
+            this.configStore,
             dispatch ?? (action => action()),
             OnConfigWriteCompleted);
     }
@@ -118,15 +120,58 @@ internal sealed class ConfigurationCoordinator : IDisposable
 
     public void Save(string json)
     {
-        try
+        RunConfigOperation("save", "保存配置失败", () =>
         {
             var loaded = configStore.Prepare(ReadConfig(json));
             Interlocked.Exchange(ref pendingTaskFailure, ApplyConfig(loaded));
             writeScheduler.Enqueue(loaded.Config);
+        });
+    }
+
+    /// <summary>
+    /// Runs one configuration operation with the shared failure handling: log the exception once and report
+    /// the same user-facing prefix for every entry point.
+    /// </summary>
+    private void RunConfigOperation(string operation, string failurePrefix, Action body)
+    {
+        try
+        {
+            body();
         }
         catch (Exception exception)
         {
-            postConfigResult(false, $"保存配置失败：{exception.Message}", "save");
+            AppLogger.Warning(
+                "ConfigurationCoordinator",
+                $"{operation}-failed",
+                $"Configuration operation '{operation}' failed.",
+                exception);
+            postConfigResult(false, $"{failurePrefix}：{exception.Message}", operation);
+        }
+    }
+
+    /// <summary>
+    /// WebDAV calls are fire-and-forget from the WebView message loop, so their continuation must contain
+    /// every exception. An <c>async void</c> method would let a post-await failure escape to the
+    /// synchronization context and terminate the process.
+    /// </summary>
+    private void RunWebDavOperation(string operation, Func<Task> body)
+    {
+        _ = RunAsync();
+
+        async Task RunAsync()
+        {
+            try
+            {
+                await body();
+            }
+            catch (Exception exception)
+            {
+                AppLogger.Error(
+                    "ConfigurationCoordinator",
+                    $"{operation}-failed",
+                    $"WebDAV operation '{operation}' failed unexpectedly.",
+                    exception);
+            }
         }
     }
 
@@ -169,7 +214,7 @@ internal sealed class ConfigurationCoordinator : IDisposable
 
     public void Reload()
     {
-        try
+        RunConfigOperation("reload", "重新加载本地配置失败", () =>
         {
             if (!TryFlushPendingWrites("reload"))
             {
@@ -179,16 +224,12 @@ internal sealed class ConfigurationCoordinator : IDisposable
             var taskFailure = ApplyConfig(configStore.LoadOrCreate());
             postRules();
             PostConfigApplied("本地配置已重新加载。", taskFailure, "reload");
-        }
-        catch (Exception exception)
-        {
-            postConfigResult(false, $"重新加载本地配置失败：{exception.Message}", "reload");
-        }
+        });
     }
 
     public void Reset()
     {
-        try
+        RunConfigOperation("reset", "恢复默认配置失败", () =>
         {
             if (!TryFlushPendingWrites("reset"))
             {
@@ -198,16 +239,12 @@ internal sealed class ConfigurationCoordinator : IDisposable
             var taskFailure = ApplyConfig(configStore.ResetToDefaults());
             postRules();
             PostConfigApplied("默认配置已恢复。", taskFailure, "reset");
-        }
-        catch (Exception exception)
-        {
-            postConfigResult(false, $"恢复默认配置失败：{exception.Message}", "reset");
-        }
+        });
     }
 
     public void Export(string json)
     {
-        try
+        RunConfigOperation("export", "导出配置失败", () =>
         {
             if (!TryFlushPendingWrites("export"))
             {
@@ -235,16 +272,12 @@ internal sealed class ConfigurationCoordinator : IDisposable
             File.WriteAllText(dialog.FileName, BuildExportDocument(File.ReadAllText(saved.FilePath)));
             postRules();
             PostConfigApplied("配置已导出（不含 WebDAV 口令）。", taskFailure, "export");
-        }
-        catch (Exception exception)
-        {
-            postConfigResult(false, $"导出配置失败：{exception.Message}", "export");
-        }
+        });
     }
 
     public void Import()
     {
-        try
+        RunConfigOperation("import", "导入配置失败", () =>
         {
             using var dialog = new OpenFileDialog
             {
@@ -279,93 +312,98 @@ internal sealed class ConfigurationCoordinator : IDisposable
             var taskFailure = ApplyConfig(configStore.SaveJsonAndLoad(File.ReadAllText(dialog.FileName)));
             postRules();
             PostConfigApplied("配置已导入。", taskFailure, "import");
-        }
-        catch (Exception exception)
-        {
-            postConfigResult(false, $"导入配置失败：{exception.Message}", "import");
-        }
+        });
     }
 
-    public async void TestWebDavConnection(string json)
+    public void TestWebDavConnection(string json)
     {
-        try
+        RunWebDavOperation("test", async () =>
         {
-            var settings = ReadWebDavSettings(json);
-            await webDavConfigSyncService.TestConnectionAsync(settings);
-            postWebDavResult("test", true, "WebDAV 连接测试成功。可以备份或恢复配置。");
-        }
-        catch (Exception exception)
-        {
-            postWebDavResult("test", false, $"WebDAV 连接测试失败：{exception.Message}");
-        }
+            try
+            {
+                var settings = ReadWebDavSettings(json);
+                await webDavConfigSyncService.TestConnectionAsync(settings);
+                postWebDavResult("test", true, "WebDAV 连接测试成功。可以备份或恢复配置。");
+            }
+            catch (Exception exception)
+            {
+                postWebDavResult("test", false, $"WebDAV 连接测试失败：{exception.Message}");
+            }
+        });
     }
 
-    public async void SaveToWebDav(string json)
+    public void SaveToWebDav(string json)
     {
-        var localConfigSaved = false;
-
-        try
+        RunWebDavOperation("save", async () =>
         {
-            if (!writeScheduler.Flush(PendingWriteTimeout))
-            {
-                postWebDavResult("save", false, "上一个保存仍在写入磁盘，请稍后重试。");
-                return;
-            }
+            var localConfigSaved = false;
 
-            var saved = configStore.SaveAndLoad(ReadConfig(json));
-            var taskFailure = ApplyConfig(saved);
-            localConfigSaved = true;
-            await webDavConfigSyncService.UploadAsync(saved.FilePath, saved.Config.UiSettings.WebDav);
+            try
+            {
+                if (!writeScheduler.Flush(PendingWriteTimeout))
+                {
+                    postWebDavResult("save", false, "上一个保存仍在写入磁盘，请稍后重试。");
+                    return;
+                }
 
-            postRules();
-            if (taskFailure is null)
-            {
-                postWebDavResult("save", true, "当前配置已备份到 WebDAV。");
+                var saved = configStore.SaveAndLoad(ReadConfig(json));
+                var taskFailure = ApplyConfig(saved);
+                localConfigSaved = true;
+                await webDavConfigSyncService.UploadAsync(saved.FilePath, saved.Config.UiSettings.WebDav);
+
+                postRules();
+                if (taskFailure is null)
+                {
+                    postWebDavResult("save", true, "当前配置已备份到 WebDAV。");
+                }
+                else
+                {
+                    postWebDavResult("save", false, $"当前配置已备份到 WebDAV，但启动模式未能生效：{taskFailure}");
+                }
             }
-            else
+            catch (Exception exception)
             {
-                postWebDavResult("save", false, $"当前配置已备份到 WebDAV，但启动模式未能生效：{taskFailure}");
+                postWebDavResult(
+                    "save",
+                    false,
+                    localConfigSaved
+                        ? $"本地配置已保存，但备份到 WebDAV 失败：{exception.Message}"
+                        : $"备份到 WebDAV 失败：{exception.Message}");
             }
-        }
-        catch (Exception exception)
-        {
-            postWebDavResult(
-                "save",
-                false,
-                localConfigSaved
-                    ? $"本地配置已保存，但备份到 WebDAV 失败：{exception.Message}"
-                    : $"备份到 WebDAV 失败：{exception.Message}");
-        }
+        });
     }
 
-    public async void RestoreFromWebDav(string json)
+    public void RestoreFromWebDav(string json)
     {
-        try
+        RunWebDavOperation("restore", async () =>
         {
-            var settings = ReadWebDavSettings(json);
-            var downloadedJson = await webDavConfigSyncService.DownloadAsync(settings);
-            if (!writeScheduler.Flush(PendingWriteTimeout))
+            try
             {
-                postWebDavResult("restore", false, "上一个保存仍在写入磁盘，请稍后重试。");
-                return;
-            }
+                var settings = ReadWebDavSettings(json);
+                var downloadedJson = await webDavConfigSyncService.DownloadAsync(settings);
+                if (!writeScheduler.Flush(PendingWriteTimeout))
+                {
+                    postWebDavResult("restore", false, "上一个保存仍在写入磁盘，请稍后重试。");
+                    return;
+                }
 
-            var taskFailure = ApplyConfig(configStore.SaveJsonAndLoad(downloadedJson, settings));
+                var taskFailure = ApplyConfig(configStore.SaveJsonAndLoad(downloadedJson, settings));
 
-            postRules();
-            if (taskFailure is null)
-            {
-                postWebDavResult("restore", true, "已从 WebDAV 恢复本地配置。");
+                postRules();
+                if (taskFailure is null)
+                {
+                    postWebDavResult("restore", true, "已从 WebDAV 恢复本地配置。");
+                }
+                else
+                {
+                    postWebDavResult("restore", false, $"已从 WebDAV 恢复本地配置，但启动模式未能生效：{taskFailure}");
+                }
             }
-            else
+            catch (Exception exception)
             {
-                postWebDavResult("restore", false, $"已从 WebDAV 恢复本地配置，但启动模式未能生效：{taskFailure}");
+                postWebDavResult("restore", false, $"从 WebDAV 恢复配置失败：{exception.Message}");
             }
-        }
-        catch (Exception exception)
-        {
-            postWebDavResult("restore", false, $"从 WebDAV 恢复配置失败：{exception.Message}");
-        }
+        });
     }
 
     /// <summary>

@@ -14,9 +14,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'common.ps1')
 Add-Type -AssemblyName System.Drawing
 
-$repoRoot = Split-Path -Parent $PSScriptRoot
+$repoRoot = Get-WuGestureRepoRoot
 if (-not $SvgPath) { $SvgPath = Join-Path $repoRoot 'src\WuGesture.App\Resources\wu.svg' }
 if (-not $IcoPath) { $IcoPath = Join-Path $repoRoot 'src\WuGesture.App\Resources\wu.ico' }
 

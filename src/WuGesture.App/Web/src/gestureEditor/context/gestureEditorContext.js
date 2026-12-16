@@ -1,4 +1,4 @@
-import { computed, proxyRefs, reactive, ref } from 'vue'
+import { computed, proxyRefs } from 'vue'
 import {
   BRIGHTNESS_OPERATIONS,
   EDGE_LOCATIONS,
@@ -7,30 +7,13 @@ import {
   WEBVIEW_MESSAGE_TYPES,
   WINDOW_OPERATIONS
 } from '@/constants/gestureEditorOptions'
-import { DEFAULT_UI_SETTINGS } from '@/constants/gestureEditorUiDefaults'
-import { PREVIEW_APPLICATIONS, PREVIEW_RULES } from '@/constants/gestureEditorBrowserPreviewData'
-import {
-  createDefaultUiSettings,
-  isSameApplicationIdentity,
-  normalizeExcludedApplication,
-  normalizeExcludedApplications,
-  normalizeActions,
-  normalizeEdgeActions,
-  normalizeUiSettings
-} from '@/utils/gestureEditorNormalizers'
 import { getActionLabel, getEdgeActionLabel, getGestureMnemonic } from '@/utils/gestureEditorFormatters'
-import { createMessageDeduplicator, formatActionFailureMessage } from '@/utils/gestureEditorRuntimeMessages'
+import { createMessageDeduplicator } from '@/utils/gestureEditorRuntimeMessages'
 import {
   collectAppItems as collectAppItemsFromState,
   collectCategoryItems as collectCategoryItemsFromState
 } from '@/utils/gestureEditorCollections'
-import {
-  createEmptyGestureDraft,
-  createRuleModel,
-  toViewApplication,
-  toViewRule as toViewRuleModel
-} from '@/utils/gestureEditorViewModels'
-import { useGestureEditorApplicationPicker } from '@/gestureEditor/modules/useGestureEditorApplicationPicker'
+import { createRuleModel, toViewRule as toViewRuleModel } from '@/utils/gestureEditorViewModels'
 import { useGestureActionLibrary } from '@/gestureEditor/modules/useGestureActionLibrary'
 import { useCategoryApplications } from '@/gestureEditor/modules/useCategoryApplications'
 import { useGestureApplications } from '@/gestureEditor/modules/useGestureApplications'
@@ -40,58 +23,11 @@ import { useGestureEditorWebViewBridge } from '@/gestureEditor/modules/useGestur
 import { useGestureRuleEditor } from '@/gestureEditor/modules/useGestureRuleEditor'
 import { useGestureScopes } from '@/gestureEditor/modules/useGestureScopes'
 import { useGestureUpdater } from '@/gestureEditor/modules/useGestureUpdater'
-
-const state = reactive({
-  statusText: '启动中',
-  statusState: 'idle',
-  appVersion: 'v0.0.0',
-  configPath: '读取中',
-  configMessage: '',
-  configMessageState: 'idle',
-  // 主机配置到达前 state 里只是默认值，首次引导必须等这个标记为 true 再判断，否则会先弹一次。
-  hostConfigLoaded: false,
-  rules: [],
-  actions: [],
-  applications: [],
-  categories: [],
-  edgeActions: [],
-  uiSettings: createDefaultUiSettings(),
-  // 主机下发的键名 → 可读文本映射，仅用于展示，不参与保存。
-  keyDisplayNames: {},
-  nextId: 1,
-  selectedCategory: '',
-  selectedApp: '',
-  applicationPickerOpen: false,
-  applicationPickerCategory: '',
-  applicationPickerScopeKind: '',
-  applicationPickerTarget: 'scope',
-  pendingActionRemoval: null,
-  recordingHotkeyTarget: null,
-  recordingHotkeyRequestId: '',
-  gestureEditorOpen: false,
-  gestureEditorMode: 'add',
-  gestureEditorRuleId: '',
-  gestureEditorScopeKind: SCOPE_KINDS.global,
-  gestureEditorScopeName: '',
-  gestureDraft: createEmptyGestureDraft(),
-  gestureRecognitionMessage: '',
-  gestureRecordingActive: false,
-  gestureRecordingRequestId: '',
-  webDavOperation: '',
-  webDavTestState: 'idle',
-  webDavTestedSignature: '',
-  updateChecking: false,
-  updateStatus: 'idle',
-  updateInfo: null,
-  updateProgress: 0,
-  updatePhase: '',
-  updateError: '',
-  updateDialogOpen: false
-})
-
-const activeScope = ref(SCOPE_KINDS.global)
-const initialized = ref(false)
-let autoSaveTimer = 0
+import { createRequestId, createRuleId, getRuleIdentity } from './editorIds'
+import { activeScope, editorState as state, getAutoSaveTimer, initialized, setAutoSaveTimer } from './editorState'
+import { useEditorApplicationFlow } from './useEditorApplicationFlow'
+import { useEditorConfigBridge } from './useEditorConfigBridge'
+import { useEditorExclusions } from './useEditorExclusions'
 
 const notifications = useGestureEditorNotifications({
   state
@@ -103,11 +39,9 @@ const shouldShowActionFailure = createMessageDeduplicator()
 const webView = useGestureEditorWebViewBridge({ notifications })
 
 const persistenceActions = useGestureConfigPersistence({
-  getAutoSaveTimer: () => autoSaveTimer,
+  getAutoSaveTimer,
   initialized,
-  setAutoSaveTimer: timer => {
-    autoSaveTimer = timer
-  },
+  setAutoSaveTimer,
   setConfigResultMessage,
   setMessage,
   state,
@@ -136,9 +70,8 @@ const {
   updateEdgeAction
 } = persistenceActions
 
+// useGestureScopes 的回调里延迟引用 scopeActions.getRulesByKind，声明必须先于它的使用。
 let scopeActions
-let applicationPickerContext = null
-let edgeProgramDraft = null
 
 const actionLibrary = useGestureActionLibrary({
   state,
@@ -256,12 +189,42 @@ const {
   updateRuleActionName
 } = ruleEditorActions
 
-const applicationPicker = useGestureEditorApplicationPicker({
+const {
+  addExcludedApplication,
+  confirmPendingActionRemoval,
+  dismissPendingActionRemoval,
+  removeExcludedApplication,
+  updateExcludedApplication
+} = useEditorExclusions({
   state,
-  closeApplicationPickerState,
-  createRequestId,
+  removeAction,
+  saveRules,
+  setMessage
+})
+
+const {
+  addSelectedApplication,
+  closeApplicationPicker,
+  openApplicationFolder,
+  openApplicationPicker,
+  openEdgeProgramPicker,
+  openExcludedApplicationPicker,
+  openProgramPicker,
+  pickApplicationWindow,
+  selectApplication,
+  selectExistingApplication
+} = useEditorApplicationFlow({
+  state,
   notifications,
-  webView
+  webView,
+  createRequestId,
+  ensureApplication,
+  getScopeItems,
+  setSelectedName,
+  createRule,
+  applySelectedProgram,
+  addExcludedApplication,
+  scheduleSaveRules
 })
 
 const {
@@ -279,6 +242,24 @@ const {
   webView
 })
 
+const { initialize, notifyUiReady, toggleUserPaused } = useEditorConfigBridge({
+  state,
+  initialized,
+  webView,
+  notifications,
+  shouldShowActionFailure,
+  getRuleIdentity,
+  toViewRule,
+  ensureSelection,
+  shouldPreserveLocalEdgeActions,
+  handleConfigResult,
+  handleWebDavResult,
+  addSelectedApplication,
+  applyRecordedGesture,
+  applyRecordedHotkey,
+  handleUpdateMessage
+})
+
 export function useGestureEditorContext() {
   const globalRules = computed(() => getRulesForScope(SCOPE_KINDS.global))
   const categoryRules = computed(() => getRulesByKind(SCOPE_KINDS.category))
@@ -291,8 +272,15 @@ export function useGestureEditorContext() {
   const keyDisplayNames = computed(() => state.keyDisplayNames)
 
   return proxyRefs({
+    // 状态与生命周期
     state,
     activeScope,
+    initialize,
+    toggleUserPaused,
+    notifyUiReady,
+    keyDisplayNames,
+
+    // 作用域与规则列表
     globalRules,
     categoryRules,
     appRules,
@@ -300,15 +288,16 @@ export function useGestureEditorContext() {
     appItems,
     selectedScopeName,
     visibleRules,
-    keyDisplayNames,
-    actions,
-    initialize,
-    toggleUserPaused,
     setActiveScope,
     selectScope,
     getRulesForScope,
     getScopeItems,
     getSelectedName,
+    createScopeTarget,
+    renameSelectedScope,
+    deleteSelectedScope,
+
+    // 应用与分类管理
     getApplicationsForCategory,
     getCategoriesForApplication,
     getApplication,
@@ -318,6 +307,8 @@ export function useGestureEditorContext() {
     updateApplicationCategory,
     assignSelectedAppToCategory,
     removeAppFromCategory,
+
+    // 规则编辑
     addRule,
     removeRule,
     updateRuleActionName,
@@ -326,9 +317,16 @@ export function useGestureEditorContext() {
     closeGestureEditor,
     persistGestureEditor,
     saveGestureEditor,
-    createScopeTarget,
-    renameSelectedScope,
-    deleteSelectedScope,
+    startGestureRecording,
+    stopGestureRecording,
+    startRecording,
+    stopRecording,
+    isRecordingHotkey,
+    getGestureMnemonic,
+    getActionLabel: rule => getActionLabel(rule, state.keyDisplayNames),
+    getEdgeActionLabel,
+
+    // 应用选择流程
     openApplicationPicker,
     openProgramPicker,
     openEdgeProgramPicker,
@@ -341,20 +339,9 @@ export function useGestureEditorContext() {
     pendingActionRemoval: computed(() => state.pendingActionRemoval),
     confirmPendingActionRemoval,
     dismissPendingActionRemoval,
-    saveRules,
-    reloadRules,
-    resetRules,
-    updateEdgeAction,
-    updateExcludedApplication,
-    removeExcludedApplication,
-    startGestureRecording,
-    stopGestureRecording,
-    startRecording,
-    stopRecording,
-    isRecordingHotkey,
-    getGestureMnemonic,
-    getActionLabel: rule => getActionLabel(rule, state.keyDisplayNames),
-    getEdgeActionLabel,
+
+    // 动作库
+    actions,
     getActionById,
     getActionReferences,
     getActionUsageCount,
@@ -363,6 +350,14 @@ export function useGestureEditorContext() {
     resolveActionForBinding,
     saveAction,
     removeAction,
+
+    // 配置持久化与设置
+    saveRules,
+    reloadRules,
+    resetRules,
+    updateEdgeAction,
+    updateExcludedApplication,
+    removeExcludedApplication,
     getUiSettingsSnapshot,
     saveUiSettings,
     resetUiSettings,
@@ -373,9 +368,10 @@ export function useGestureEditorContext() {
     exportConfigToLocal,
     importConfigFromLocal,
     setMessage,
-    notifyUiReady,
     getWebDavSignature,
     isWebDavTested,
+
+    // 更新
     checkForUpdate,
     startUpdate,
     cancelUpdate,
@@ -383,352 +379,13 @@ export function useGestureEditorContext() {
     retryUpdate,
     openUpdateDialog,
     openReleasePage,
+
+    // 选项常量
     windowOperations: WINDOW_OPERATIONS,
     volumeOperations: VOLUME_OPERATIONS,
     brightnessOperations: BRIGHTNESS_OPERATIONS,
     edgeLocations: EDGE_LOCATIONS
   })
-}
-
-function initialize() {
-  if (initialized.value) {
-    return
-  }
-
-  initialized.value = true
-
-  if (!webView.isAvailable()) {
-    state.statusText = '浏览器预览'
-    state.statusState = 'idle'
-    state.configPath = '内置默认规则'
-    replaceConfig(PREVIEW_RULES, PREVIEW_APPLICATIONS, [], DEFAULT_UI_SETTINGS, [], [])
-    // 浏览器预览没有宿主，预览数据就是最终配置；标记为已加载，主题/引导等依赖它的逻辑才有机会执行。
-    state.hostConfigLoaded = true
-    return
-  }
-
-  webView.addMessageListener(event => {
-    handleMessage(event.data)
-  })
-  webView.postSilent(WEBVIEW_MESSAGE_TYPES.getStatus)
-}
-
-function handleMessage(message) {
-  if (message.type === WEBVIEW_MESSAGE_TYPES.status) {
-    if (message.status === 'running') {
-      state.statusText = '运行中'
-      state.statusState = 'running'
-    } else if (message.status === 'paused') {
-      state.statusText = '已暂停'
-      state.statusState = 'paused'
-    } else {
-      state.statusText = message.status
-      state.statusState = 'idle'
-    }
-    return
-  }
-
-  if (message.type === WEBVIEW_MESSAGE_TYPES.rules) {
-    state.appVersion = message.appVersion ?? 'v0.0.0'
-    state.configPath = message.configPath
-    state.keyDisplayNames = message.keyDisplayNames ?? {}
-    replaceConfig(
-      message.rules ?? [],
-      message.applications ?? [],
-      message.categories ?? [],
-      message.uiSettings ?? DEFAULT_UI_SETTINGS,
-      message.edgeActions ?? [],
-      message.actions ?? [],
-      { preserveEdgeActions: shouldPreserveLocalEdgeActions() }
-    )
-    state.hostConfigLoaded = true
-    return
-  }
-
-  if (message.type === WEBVIEW_MESSAGE_TYPES.configResult) {
-    handleConfigResult(message)
-    return
-  }
-
-  if (message.type === WEBVIEW_MESSAGE_TYPES.webDavResult) {
-    handleWebDavResult(message)
-    return
-  }
-
-  if (message.type === WEBVIEW_MESSAGE_TYPES.applicationSelected) {
-    addSelectedApplication(message)
-    return
-  }
-
-  if (message.type === WEBVIEW_MESSAGE_TYPES.gestureRecorded) {
-    applyRecordedGesture(message)
-    return
-  }
-
-  if (message.type === WEBVIEW_MESSAGE_TYPES.hotkeyRecorded) {
-    applyRecordedHotkey(message)
-    return
-  }
-
-  if (
-    message.type === WEBVIEW_MESSAGE_TYPES.gestureActionFailed ||
-    message.type === WEBVIEW_MESSAGE_TYPES.edgeActionFailed
-  ) {
-    const text = formatActionFailureMessage(message.action, message.error)
-    if (shouldShowActionFailure(text)) {
-      notifications.showToast(text, 'error')
-    }
-    return
-  }
-
-  if (
-    message.type === WEBVIEW_MESSAGE_TYPES.updateAvailable ||
-    message.type === WEBVIEW_MESSAGE_TYPES.updateNone ||
-    message.type === WEBVIEW_MESSAGE_TYPES.updateError ||
-    message.type === WEBVIEW_MESSAGE_TYPES.updateProgress ||
-    message.type === WEBVIEW_MESSAGE_TYPES.updateFailed ||
-    message.type === WEBVIEW_MESSAGE_TYPES.updateRestarting ||
-    message.type === WEBVIEW_MESSAGE_TYPES.updateCompleted
-  ) {
-    handleUpdateMessage(message)
-  }
-}
-
-function replaceConfig(
-  rules,
-  applications,
-  categories = [],
-  uiSettings = DEFAULT_UI_SETTINGS,
-  edgeActions = [],
-  actions = [],
-  options = {}
-) {
-  const currentRuleIds = new Map(state.rules.map(rule => [getRuleIdentity(rule), rule.id]))
-
-  state.rules = rules.map(sourceRule => {
-    const rule = toViewRule(sourceRule)
-    return {
-      ...rule,
-      id: currentRuleIds.get(getRuleIdentity(rule)) ?? rule.id
-    }
-  })
-  state.applications = applications.map(application => toViewApplication(application))
-  state.categories = [...new Set(categories.map(category => String(category ?? '').trim()).filter(Boolean))]
-  if (!options.preserveEdgeActions) {
-    state.edgeActions = normalizeEdgeActions(edgeActions)
-    // The host `rules` snapshot can lag behind an in-flight save that created a library entry;
-    // keeping the local library in that window prevents dangling `actionId` references.
-    state.actions = normalizeActions(actions)
-  }
-  state.uiSettings = normalizeUiSettings(uiSettings)
-  ensureSelection(SCOPE_KINDS.category)
-  ensureSelection(SCOPE_KINDS.app)
-}
-
-function openApplicationPicker(categoryName = '', scopeKind = SCOPE_KINDS.category) {
-  const normalizedScopeKind = scopeKind === SCOPE_KINDS.app ? SCOPE_KINDS.app : SCOPE_KINDS.category
-  applicationPickerContext = {
-    target: 'scope',
-    category: String(categoryName ?? '').trim(),
-    scopeKind: normalizedScopeKind
-  }
-  state.applicationPickerTarget = 'scope'
-  state.applicationPickerScopeKind = normalizedScopeKind
-  applicationPicker.open()
-}
-
-function openApplicationFolder(path) {
-  const normalizedPath = String(path ?? '').trim()
-  if (!normalizedPath) {
-    return
-  }
-
-  webView.postSilent({
-    type: WEBVIEW_MESSAGE_TYPES.openApplicationFolder,
-    path: normalizedPath
-  })
-}
-
-function openExcludedApplicationPicker() {
-  applicationPickerContext = { target: 'exclusion' }
-  state.applicationPickerTarget = 'exclusion'
-  state.applicationPickerScopeKind = ''
-  applicationPicker.open()
-}
-
-function openProgramPicker() {
-  edgeProgramDraft = null
-  applicationPickerContext = { target: 'program' }
-  state.applicationPickerTarget = 'program'
-  state.applicationPickerScopeKind = ''
-  applicationPicker.open()
-}
-
-/**
- * 边缘点击的「打开文件/程序」动作复用同一个应用选择器，但结果写回边缘动作草稿。
- */
-function openEdgeProgramPicker(draft) {
-  edgeProgramDraft = draft ?? null
-  applicationPickerContext = { target: 'program' }
-  state.applicationPickerTarget = 'program'
-  state.applicationPickerScopeKind = ''
-  applicationPicker.open()
-}
-
-function closeApplicationPicker() {
-  edgeProgramDraft = null
-  applicationPickerContext = null
-  applicationPicker.close()
-}
-
-function closeApplicationPickerState() {
-  state.applicationPickerOpen = false
-  state.applicationPickerCategory = ''
-  state.applicationPickerScopeKind = ''
-  state.applicationPickerTarget = 'scope'
-}
-
-function selectApplication() {
-  applicationPicker.selectApplication()
-}
-
-function pickApplicationWindow() {
-  applicationPicker.pickApplicationWindow()
-}
-
-function addSelectedApplication(message) {
-  const application = applicationPicker.takeSelectedApplication(message)
-  const selection = applicationPickerContext
-  applicationPickerContext = null
-  const targetDraft = edgeProgramDraft
-  edgeProgramDraft = null
-  commitSelectedApplication(application, selection, targetDraft)
-}
-
-/**
- * 复用应用选择弹窗的第三个入口：直接选择动作库/侧栏里已经添加过的程序，不再经过宿主文件选择器。
- */
-function selectExistingApplication(application) {
-  const selection = applicationPickerContext
-  applicationPickerContext = null
-  const targetDraft = edgeProgramDraft
-  edgeProgramDraft = null
-
-  if (!application || !selection) {
-    return
-  }
-
-  commitSelectedApplication(application, selection, targetDraft)
-  applicationPicker.close()
-}
-
-function commitSelectedApplication(application, selection, targetDraft = null) {
-  if (!application || !selection) {
-    return
-  }
-
-  if (selection.target === 'program') {
-    if (targetDraft) {
-      targetDraft.programPath = application.path
-      targetDraft.programName = application.displayName
-      targetDraft.programIcon = application.icon
-      targetDraft.programMissing = false
-    } else {
-      applySelectedProgram(application)
-    }
-    return
-  }
-
-  if (selection.target === 'exclusion') {
-    addExcludedApplication(application)
-    return
-  }
-
-  const scopedApplication = ensureApplication(application.name)
-  scopedApplication.displayName = application.displayName
-  scopedApplication.path = application.path
-  if (selection.category) {
-    scopedApplication.categories = scopedApplication.categories.filter(category => category !== selection.category)
-    scopedApplication.categories.push(selection.category)
-  }
-  scopedApplication.icon = application.icon
-
-  if (
-    selection.scopeKind === SCOPE_KINDS.app &&
-    !getScopeItems(SCOPE_KINDS.app).some(item => item.name === scopedApplication.name)
-  ) {
-    state.rules.push(createRule(SCOPE_KINDS.app, scopedApplication.name))
-  }
-
-  setSelectedName(SCOPE_KINDS.app, scopedApplication.name)
-  if (scopedApplication.categories.length > 0) {
-    setSelectedName(SCOPE_KINDS.category, scopedApplication.categories.at(-1))
-  }
-
-  notifications.show('已添加文件或程序。', 'success')
-  scheduleSaveRules()
-}
-
-function confirmPendingActionRemoval() {
-  const pending = state.pendingActionRemoval
-  state.pendingActionRemoval = null
-
-  if (!pending) {
-    return
-  }
-
-  if (removeAction(pending.actionId)) {
-    setMessage('已从动作库删除动作。', 'success')
-    return
-  }
-
-  setMessage('动作仍被其它位置引用，已保留。', 'error')
-}
-
-function dismissPendingActionRemoval() {
-  state.pendingActionRemoval = null
-}
-
-function addExcludedApplication(message) {
-  const exclusion = normalizeExcludedApplication(message)
-  if (!exclusion.name && !exclusion.path) {
-    return
-  }
-
-  const excludedApplications = state.uiSettings.appBehavior.excludedApplications
-  const existing = excludedApplications.find(item => isSameApplicationIdentity(item, exclusion))
-  if (existing) {
-    existing.name = exclusion.name || existing.name
-    existing.displayName = exclusion.displayName || existing.displayName
-    existing.path = exclusion.path || existing.path
-    existing.icon = exclusion.icon || existing.icon || ''
-  } else {
-    excludedApplications.push(exclusion)
-  }
-
-  saveRules({ notifyPreview: false })
-  setMessage('已添加排除项。', 'success')
-}
-
-function updateExcludedApplication(application, patch = {}) {
-  if (!application) {
-    return
-  }
-
-  Object.assign(application, patch)
-  const normalized = normalizeExcludedApplications(state.uiSettings.appBehavior.excludedApplications)
-  state.uiSettings.appBehavior.excludedApplications = normalized
-  saveRules({ notifyPreview: false })
-}
-
-function removeExcludedApplication(index) {
-  if (index < 0 || index >= state.uiSettings.appBehavior.excludedApplications.length) {
-    return
-  }
-
-  state.uiSettings.appBehavior.excludedApplications.splice(index, 1)
-  saveRules({ notifyPreview: false })
-  setMessage('已删除排除项。', 'success')
 }
 
 function setMessage(message, stateName = 'idle', options = {}) {
@@ -739,26 +396,8 @@ function setConfigResultMessage(message, success, notify) {
   notifications.showConfigResult(message, success, notify)
 }
 
-function postWebMessageSilently(message) {
-  webView.postSilent(message)
-}
-
-/**
- * 界面已经画好第一帧，通知宿主的启动动画可以收尾。
- */
-function notifyUiReady() {
-  webView.postSilent({ type: WEBVIEW_MESSAGE_TYPES.uiReady })
-}
-
-function toggleUserPaused() {
-  webView.postSilent({
-    type: WEBVIEW_MESSAGE_TYPES.setUserPaused,
-    paused: state.statusState !== 'paused'
-  })
-}
-
 function setGesturePaused(paused) {
-  postWebMessageSilently({
+  webView.postSilent({
     type: WEBVIEW_MESSAGE_TYPES.setGesturePaused,
     paused
   })
@@ -768,37 +407,10 @@ function toViewRule(rule) {
   return toViewRuleModel(rule, createRuleId(state.nextId++))
 }
 
-function getRuleIdentity(rule) {
-  return [
-    String(rule?.scopeKind ?? ''),
-    String(rule?.scopeName ?? ''),
-    String(rule?.mouseButton ?? ''),
-    Array.isArray(rule?.modifierButtons) ? [...rule.modifierButtons].map(String).sort().join(',') : '',
-    String(rule?.patternText ?? ''),
-    String(rule?.wheelModifier ?? '')
-  ].join('\u0000')
-}
-
 function createRule(scopeKind, scopeName, values = {}) {
   if (scopeKind === SCOPE_KINDS.app) {
     ensureApplication(scopeName)
   }
 
   return createRuleModel(scopeKind, scopeName, values, createRuleId(state.nextId++))
-}
-
-function createRuleId(seed) {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-
-  return `rule-${seed}-${Date.now()}-${Math.random().toString(16).slice(2)}`
-}
-
-function createRequestId() {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-
-  return `request-${Date.now()}-${Math.random().toString(16).slice(2)}`
 }

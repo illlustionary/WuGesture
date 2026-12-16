@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using WuGesture.App;
 
-namespace WuGesture.App.GestureEngine;
+namespace WuGesture.App.Configuration;
 
 public sealed class GestureConfigStore
 {
@@ -23,8 +23,7 @@ public sealed class GestureConfigStore
 
     private static string GetDefaultConfigPath()
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        return Path.Combine(appData, AppIdentity.AppDataFolderName, ConfigStorageContract.ConfigFileName);
+        return AppPaths.GetRoamingAppDataPath(ConfigStorageContract.ConfigFileName);
     }
 
     public LoadedGestureConfig LoadOrCreate()
@@ -400,10 +399,8 @@ public sealed class GestureConfigStore
 
     private static bool IsCompatibleValue(JsonNode defaults, JsonNode source)
     {
-        using var defaultDocument = JsonDocument.Parse(defaults.ToJsonString());
-        using var sourceDocument = JsonDocument.Parse(source.ToJsonString());
-        var defaultKind = defaultDocument.RootElement.ValueKind;
-        var sourceKind = sourceDocument.RootElement.ValueKind;
+        var defaultKind = defaults.GetValueKind();
+        var sourceKind = source.GetValueKind();
 
         return defaultKind == sourceKind ||
             ((defaultKind is JsonValueKind.True or JsonValueKind.False) &&

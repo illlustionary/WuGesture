@@ -1,6 +1,6 @@
 using System.Net.Http.Headers;
 
-namespace WuGesture.App.GestureEngine;
+namespace WuGesture.App.Configuration;
 
 internal static class WebDavProtocolContract
 {

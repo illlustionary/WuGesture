@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Text.Json;
 using WuGesture.App.GestureEngine;
 
 namespace WuGesture.App;
@@ -152,14 +151,11 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
             }
 
             getMouseTrailForm()?.HideTrail();
-            postWebMessage(JsonSerializer.Serialize(new
-            {
-                type = WebViewMessageTypes.GestureRecorded,
-                requestId = e.RequestId,
-                button = e.Button.ToString().ToLowerInvariant(),
-                modifiers = e.Modifiers.ToConfigNames(),
-                pattern = e.Pattern.Select(x => x.ToString()).ToArray()
-            }));
+            postWebMessage(WebViewOutboundPayloadFactory.GestureRecorded(
+                e.RequestId,
+                e.Button.ToString().ToLowerInvariant(),
+                e.Modifiers.ToConfigNames(),
+                e.Pattern.Select(x => x.ToString()).ToArray()));
         });
     }
 
@@ -167,13 +163,10 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
     {
         RunOnUi(() =>
         {
-            postWebMessage(JsonSerializer.Serialize(new
-            {
-                type = WebViewMessageTypes.GestureActionFailed,
-                pattern = e.Pattern.Select(x => x.ToString()).ToArray(),
-                action = e.ActionName,
-                error = e.Exception.Message
-            }));
+            postWebMessage(WebViewOutboundPayloadFactory.GestureActionFailed(
+                e.Pattern.Select(x => x.ToString()).ToArray(),
+                e.ActionName,
+                e.Exception.Message));
         });
     }
 

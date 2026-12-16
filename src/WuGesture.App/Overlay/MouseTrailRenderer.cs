@@ -33,12 +33,12 @@ internal sealed class MouseTrailRenderer : IDisposable
         var uiSettings = settings ?? new MouseTrailUiSettings();
         var inactivePathWidth = Math.Max(1f, uiSettings.InactiveThickness) * dpiFactor;
         var activePathWidth = Math.Max(1f, uiSettings.ActiveThickness) * dpiFactor;
-        var inactiveColor = ApplyOpacity(
+        var inactiveColor = OverlayColor.ApplyOpacity(
             GestureColorParser.Parse(uiSettings.InactiveColor, Color.FromArgb(255, 170, 170, 170)),
-            ClampOpacity(uiSettings.InactiveOpacity));
-        var activeColor = ApplyOpacity(
+            OverlayColor.ClampOpacity(uiSettings.InactiveOpacity));
+        var activeColor = OverlayColor.ApplyOpacity(
             GestureColorParser.Parse(uiSettings.ActiveColor, Color.SkyBlue),
-            ClampOpacity(uiSettings.ActiveOpacity));
+            OverlayColor.ClampOpacity(uiSettings.ActiveOpacity));
 
         inactivePen.Dispose();
         activePen.Dispose();
@@ -134,17 +134,6 @@ internal sealed class MouseTrailRenderer : IDisposable
         dirtyPen.Dispose();
         path.Dispose();
         dirtyPath.Dispose();
-    }
-
-    private static Color ApplyOpacity(Color color, byte opacity)
-    {
-        return Color.FromArgb(opacity, color.R, color.G, color.B);
-    }
-
-    private static byte ClampOpacity(int value)
-    {
-        var scaled = (int)Math.Round(value * 255d / 100d);
-        return (byte)Math.Max(0, Math.Min(255, scaled));
     }
 
     private static float DistanceSquared(PointF a, PointF b)

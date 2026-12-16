@@ -17,7 +17,8 @@ internal sealed class WebViewHost : IDisposable
     /// The WinForms wrapper keeps its controller private, and only updates <c>IsVisible</c> when the control
     /// itself changes visibility - hiding the parent form does not reach it. Suspending requires
     /// <c>IsVisible == false</c>, so the controller has to be reached through this field. When it is missing
-    /// the host simply stays alive while hidden instead of failing the hide path.
+    /// the host simply stays alive while hidden instead of failing the hide path. The private field name is
+    /// guarded by <c>WebViewHostReflectionGuardTests</c> so a WebView2 SDK upgrade that renames it fails fast.
     /// </summary>
     private static readonly FieldInfo? ControllerField = typeof(WebView2).GetField(
         "_coreWebView2Controller",

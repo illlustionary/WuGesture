@@ -1,4 +1,4 @@
-namespace WuGesture.App.GestureEngine;
+namespace WuGesture.App.Configuration;
 
 /// <summary>
 /// Serialises configuration writes on a dedicated background thread and collapses a burst of edits into a

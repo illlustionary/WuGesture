@@ -1,0 +1,331 @@
+using System.Text.Json;
+using WuGesture.App.GestureEngine;
+
+namespace WuGesture.App.Tests;
+
+public sealed class WebViewRulesPayloadFactoryTests
+{
+    [Fact]
+    public void Create_IncludesTheActionLibraryAndBindingReferences()
+    {
+        var loadedConfig = TestData.Loaded(DefaultGestureConfig.Create());
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(loadedConfig));
+
+        var actions = document.RootElement.GetProperty("actions");
+        Assert.True(actions.GetArrayLength() > 0);
+        var firstAction = actions[0];
+        Assert.False(string.IsNullOrWhiteSpace(firstAction.GetProperty("id").GetString()));
+        Assert.True(firstAction.TryGetProperty("type", out _));
+
+        var firstRule = document.RootElement.GetProperty("rules")[0];
+        Assert.False(string.IsNullOrWhiteSpace(firstRule.GetProperty("actionId").GetString()));
+
+        var firstEdgeAction = document.RootElement.GetProperty("edgeActions")[0];
+        Assert.False(string.IsNullOrWhiteSpace(firstEdgeAction.GetProperty("actionId").GetString()));
+    }
+
+    [Fact]
+    public void Create_DoesNotIncludeUnusedHostAppInfo()
+    {
+        var loadedConfig = TestData.Loaded(DefaultGestureConfig.Create());
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(loadedConfig));
+
+        Assert.Equal(WebViewMessageTypes.Rules, document.RootElement.GetProperty("type").GetString());
+        Assert.False(document.RootElement.TryGetProperty("appInfo", out _));
+    }
+
+    [Fact]
+    public void Create_IncludesKeyDisplayNames()
+    {
+        var loadedConfig = TestData.Loaded(DefaultGestureConfig.Create());
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(loadedConfig));
+
+        var keyDisplayNames = document.RootElement.GetProperty("keyDisplayNames");
+        Assert.Equal("Ctrl", keyDisplayNames.GetProperty("Control").GetString());
+    }
+
+    [Fact]
+    public void Create_IncludesApplicationVersion()
+    {
+        var loadedConfig = TestData.Loaded(DefaultGestureConfig.Create());
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(loadedConfig));
+
+        Assert.Equal(
+            AppIdentity.GetDisplayVersion(),
+            document.RootElement.GetProperty("appVersion").GetString());
+    }
+
+    [Fact]
+    public void Create_IncludesExplicitCategories()
+    {
+        var config = DefaultGestureConfig.Create();
+        config.Categories = ["浏览器"];
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+
+        Assert.Equal("浏览器", document.RootElement.GetProperty("categories")[0].GetString());
+    }
+
+    [Fact]
+    public void Create_IncludesNormalizedAppearanceTheme()
+    {
+        var config = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui => ui.Appearance.Theme = GestureConfigContract.AppearanceThemes.Dark));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+
+        Assert.Equal(
+            GestureConfigContract.AppearanceThemes.Dark,
+            document.RootElement
+                .GetProperty("uiSettings")
+                .GetProperty("appearance")
+                .GetProperty("theme")
+                .GetString());
+    }
+
+    [Fact]
+    public void Create_IncludesTitleBarConfiguration()
+    {
+        var config = GestureConfigNormalizer.Normalize(TestData.ConfigWithUi(ui =>
+        {
+            ui.Appearance.LightTitleBarColor = "#112233";
+            ui.Appearance.LightTitleBarTextColor = "#445566";
+            ui.Appearance.DarkTitleBarColor = "#778899";
+            ui.Appearance.DarkTitleBarTextColor = "#AABBCC";
+        }));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+        var uiSettings = document.RootElement.GetProperty("uiSettings");
+        var appearance = uiSettings.GetProperty("appearance");
+
+        Assert.Equal("#112233", appearance.GetProperty("lightTitleBarColor").GetString());
+        Assert.Equal("#445566", appearance.GetProperty("lightTitleBarTextColor").GetString());
+        Assert.Equal("#778899", appearance.GetProperty("darkTitleBarColor").GetString());
+        Assert.Equal("#AABBCC", appearance.GetProperty("darkTitleBarTextColor").GetString());
+    }
+
+    [Fact]
+    public void Create_IncludesAppearanceColorSourceAndSystemAccent()
+    {
+        var config = GestureConfigNormalizer.Normalize(TestData.ConfigWithUi(ui =>
+        {
+            ui.Appearance.ColorSource = GestureConfigContract.AppearanceColorSources.Custom;
+            ui.Appearance.SeedColor = "#009688";
+            ui.Appearance.SchemeVariant = GestureConfigContract.AppearanceSchemeVariants.Vibrant;
+        }));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config), "#123456"));
+        var appearance = document.RootElement
+            .GetProperty("uiSettings")
+            .GetProperty("appearance");
+
+        Assert.Equal(
+            GestureConfigContract.AppearanceColorSources.Custom,
+            appearance.GetProperty("colorSource").GetString());
+        Assert.Equal("#009688", appearance.GetProperty("seedColor").GetString());
+        Assert.Equal(
+            GestureConfigContract.AppearanceSchemeVariants.Vibrant,
+            appearance.GetProperty("schemeVariant").GetString());
+        Assert.Equal("#123456", appearance.GetProperty("systemAccent").GetString());
+    }
+
+    [Fact]
+    public void Create_IncludesSidebarCollapsedState()
+    {
+        var config = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui => ui.Sidebar.Collapsed = true));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+
+        Assert.True(
+            document.RootElement
+                .GetProperty("uiSettings")
+                .GetProperty("sidebar")
+                .GetProperty("collapsed")
+                .GetBoolean());
+    }
+
+    [Fact]
+    public void Create_IncludesWheelModifierAndTriggerModeForWheelRules()
+    {
+        var config = TestData.Config(TestData.Rule(
+            ["Up", "Right"],
+            TestData.Volume(GestureConfigContract.Operations.Increase),
+            actionName: "音量 +",
+            wheelModifier: GestureConfigContract.WheelDirections.Up,
+            executeOnWheel: true));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+
+        var rule = document.RootElement.GetProperty("rules")[0];
+        Assert.Equal(GestureConfigContract.WheelDirections.Up, rule.GetProperty("wheelModifier").GetString());
+        Assert.True(rule.GetProperty("executeOnWheel").GetBoolean());
+        Assert.Equal(["Up", "Right"], rule.GetProperty("pattern").EnumerateArray().Select(item => item.GetString()));
+    }
+
+    [Fact]
+    public void Create_KeepsHoldAndScrollRulesWithoutAPattern()
+    {
+        var config = TestData.Config(TestData.Rule(
+            [],
+            TestData.Volume(GestureConfigContract.Operations.Mute),
+            actionName: "静音",
+            wheelModifier: GestureConfigContract.WheelDirections.Down));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+
+        var rule = document.RootElement.GetProperty("rules")[0];
+        Assert.Equal(GestureConfigContract.WheelDirections.Down, rule.GetProperty("wheelModifier").GetString());
+        Assert.False(rule.GetProperty("executeOnWheel").GetBoolean());
+        Assert.Equal(0, rule.GetProperty("pattern").GetArrayLength());
+    }
+
+    [Fact]
+    public void Create_IncludesModifierButtons()
+    {
+        var config = TestData.Config(TestData.Rule(
+            ["Up"],
+            TestData.Hotkey("Control", "C"),
+            actionName: "修饰",
+            modifierButtons: [GestureConfigContract.MouseButtons.Left]));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+
+        var rule = document.RootElement.GetProperty("rules")[0];
+        Assert.Equal(
+            ["left"],
+            rule.GetProperty("modifierButtons").EnumerateArray().Select(item => item.GetString()));
+    }
+
+    [Fact]
+    public void Create_IncludesOnboardingState()
+    {
+        var config = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui => ui.Onboarding.WelcomeCompleted = true));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+
+        Assert.True(
+            document.RootElement
+                .GetProperty("uiSettings")
+                .GetProperty("onboarding")
+                .GetProperty("welcomeCompleted")
+                .GetBoolean());
+    }
+
+    [Fact]
+    public void Create_IncludesDesktopGestureDisableSetting()
+    {
+        var config = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui => ui.AppBehavior.DisableGesturesOnDesktop = true));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+
+        Assert.True(
+            document.RootElement
+                .GetProperty("uiSettings")
+                .GetProperty("appBehavior")
+                .GetProperty("disableGesturesOnDesktop")
+                .GetBoolean());
+    }
+
+    [Fact]
+    public void Create_IncludesEdgeClickThickness()
+    {
+        var config = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui => ui.AppBehavior.EdgeClickThickness = 9));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+
+        Assert.Equal(
+            9,
+            document.RootElement
+                .GetProperty("uiSettings")
+                .GetProperty("appBehavior")
+                .GetProperty("edgeClickThickness")
+                .GetInt32());
+    }
+
+    [Fact]
+    public void Create_IncludesEdgeClickHintSettings()
+    {
+        var config = TestData.ConfigWithEdgeActions(
+            TestData.Edge(
+                GestureConfigContract.EdgeTriggerTypes.Click,
+                GestureConfigContract.EdgeLocations.Right,
+                mouseButton: GestureConfigContract.MouseButtons.Right),
+            TestData.Edge(
+                GestureConfigContract.EdgeTriggerTypes.Click,
+                GestureConfigContract.EdgeLocations.Left,
+                mouseButton: GestureConfigContract.MouseButtons.Left,
+                hintEnabled: true));
+        config.UiSettings.AppBehavior.EdgeClickHintEnabled = false;
+        var normalized = GestureConfigNormalizer.Normalize(config);
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(normalized)));
+
+        Assert.False(
+            document.RootElement
+                .GetProperty("uiSettings")
+                .GetProperty("appBehavior")
+                .GetProperty("edgeClickHintEnabled")
+                .GetBoolean());
+        var actions = document.RootElement.GetProperty("edgeActions");
+        Assert.Equal(JsonValueKind.Null, actions[0].GetProperty("hintEnabled").ValueKind);
+        Assert.True(actions[1].GetProperty("hintEnabled").GetBoolean());
+    }
+
+    [Fact]
+    public void Create_IncludesEdgeScrollHintSettings()
+    {
+        var config = TestData.ConfigWithEdgeActions(
+            TestData.Edge(
+                GestureConfigContract.EdgeTriggerTypes.Wheel,
+                GestureConfigContract.EdgeLocations.Left,
+                wheelDirection: GestureConfigContract.WheelDirections.Up),
+            TestData.Edge(
+                GestureConfigContract.EdgeTriggerTypes.Wheel,
+                GestureConfigContract.EdgeLocations.Left,
+                wheelDirection: GestureConfigContract.WheelDirections.Down,
+                hintEnabled: false));
+        config.UiSettings.AppBehavior.EdgeScrollHintEnabled = false;
+        var normalized = GestureConfigNormalizer.Normalize(config);
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(normalized)));
+
+        Assert.False(
+            document.RootElement
+                .GetProperty("uiSettings")
+                .GetProperty("appBehavior")
+                .GetProperty("edgeScrollHintEnabled")
+                .GetBoolean());
+        var actions = document.RootElement.GetProperty("edgeActions");
+        Assert.Equal(JsonValueKind.Null, actions[0].GetProperty("hintEnabled").ValueKind);
+        Assert.False(actions[1].GetProperty("hintEnabled").GetBoolean());
+    }
+
+    [Fact]
+    public void Create_IncludesClickEdgeActionsWithMouseButtonAndProgram()
+    {
+        var config = TestData.ConfigWithEdgeActions(TestData.Edge(
+            GestureConfigContract.EdgeTriggerTypes.Click,
+            GestureConfigContract.EdgeLocations.Right,
+            TestData.Program(@"C:\Tools\a.exe", "--flag"),
+            mouseButton: GestureConfigContract.MouseButtons.Middle,
+            actionName: "任务视图"));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+
+        var action = document.RootElement.GetProperty("edgeActions")[0];
+        Assert.Equal("任务视图", action.GetProperty("actionName").GetString());
+        Assert.Equal(GestureConfigContract.MouseButtons.Middle, action.GetProperty("mouseButton").GetString());
+        Assert.Equal(@"C:\Tools\a.exe", action.GetProperty("action").GetProperty("path").GetString());
+        Assert.Equal(
+            ["--flag"],
+            action.GetProperty("action").GetProperty("arguments").EnumerateArray().Select(item => item.GetString()));
+    }
+}

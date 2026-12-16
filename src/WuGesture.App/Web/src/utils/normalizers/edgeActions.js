@@ -1,0 +1,105 @@
+import { EDGE_LOCATIONS, EDGE_TRIGGER_TYPES, MOUSE_BUTTONS, WHEEL_DIRECTIONS } from '@/constants/gestureEditorOptions'
+import { DEFAULT_EDGE_ACTIONS } from '@/constants/gestureEditorUiDefaults'
+import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
+import {
+  normalizeActionType,
+  normalizeBrightnessOperation,
+  normalizeProgramArguments,
+  normalizeVolumeOperation,
+  normalizeWindowOperation
+} from './actions.js'
+import { clampInteger, normalizeAmount } from './primitives.js'
+
+function normalizeOptionalBoolean(value) {
+  return value === true || value === false ? value : null
+}
+
+export function normalizeFrictionCount(value) {
+  return clampInteger(
+    value,
+    GESTURE_EDITOR_LIMITS.frictionCount.min,
+    GESTURE_EDITOR_LIMITS.frictionCount.max,
+    GESTURE_EDITOR_LIMITS.frictionCount.fallback
+  )
+}
+
+export function normalizeEdgeActions(edgeActions) {
+  const merged = new Map()
+  for (const action of DEFAULT_EDGE_ACTIONS) {
+    merged.set(getEdgeActionKey(action), { ...action })
+  }
+
+  for (const action of Array.isArray(edgeActions) ? edgeActions : []) {
+    const normalized = normalizeEdgeAction(action)
+    merged.set(getEdgeActionKey(normalized), normalized)
+  }
+
+  return [...merged.values()]
+}
+
+export function normalizeEdgeAction(action) {
+  const normalized = {
+    enabled: Boolean(action?.enabled ?? false),
+    triggerType: normalizeEdgeTriggerType(action?.triggerType),
+    location: '',
+    wheelDirection: '',
+    mouseButton: normalizeEdgeMouseButton(action?.mouseButton),
+    frictionCount: normalizeFrictionCount(action?.frictionCount),
+    actionName: String(action?.actionName ?? '').trim(),
+    actionId: String(action?.actionId ?? '').trim(),
+    hintEnabled: normalizeOptionalBoolean(action?.hintEnabled),
+    keysText: Array.isArray(action?.action?.keys)
+      ? action.action.keys.join(' + ')
+      : String(action?.keysText ?? '').trim(),
+    actionType: normalizeEdgeActionType(action?.action?.type ?? action?.actionType),
+    windowOperation: normalizeWindowOperation(action?.action?.operation ?? action?.windowOperation),
+    volumeOperation: normalizeVolumeOperation(action?.action?.operation ?? action?.volumeOperation),
+    brightnessOperation: normalizeBrightnessOperation(action?.action?.operation ?? action?.brightnessOperation),
+    amount: normalizeAmount(action?.action?.amount ?? action?.amount),
+    programPath: String(action?.action?.path ?? action?.programPath ?? '').trim(),
+    programName: String(action?.action?.programName ?? action?.programName ?? '').trim(),
+    programIcon: String(action?.action?.programIcon ?? action?.programIcon ?? '').trim(),
+    programMissing: Boolean(action?.action?.programMissing ?? action?.programMissing ?? false),
+    programArguments: normalizeProgramArguments(action?.action?.arguments ?? action?.programArguments)
+  }
+  normalized.location = normalizeEdgeLocation(action?.location, normalized.triggerType)
+  normalized.wheelDirection =
+    normalized.triggerType === EDGE_TRIGGER_TYPES.wheel ? normalizeWheelDirection(action?.wheelDirection) : ''
+  return normalized
+}
+
+function normalizeEdgeActionType(actionType) {
+  // 所有边缘操作都继承同一套动作类型，打开文件/程序不再按触发方式限制。
+  return normalizeActionType(actionType)
+}
+
+export function normalizeEdgeMouseButton(button) {
+  const normalized = String(button ?? '')
+    .trim()
+    .toLowerCase()
+  return Object.values(MOUSE_BUTTONS).includes(normalized) ? normalized : MOUSE_BUTTONS.left
+}
+
+export function normalizeEdgeActionInPlace(action) {
+  Object.assign(action, normalizeEdgeAction(action))
+}
+
+export function normalizeEdgeTriggerType(triggerType) {
+  const normalized = String(triggerType ?? '').toLowerCase()
+  return Object.values(EDGE_TRIGGER_TYPES).includes(normalized) ? normalized : EDGE_TRIGGER_TYPES.corner
+}
+
+export function normalizeEdgeLocation(location, triggerType) {
+  const locations = triggerType === EDGE_TRIGGER_TYPES.corner ? EDGE_LOCATIONS.corner : EDGE_LOCATIONS.edge
+  const normalized = String(location ?? '').trim()
+  return locations.some(item => item.value === normalized) ? normalized : locations[0].value
+}
+
+export function normalizeWheelDirection(direction) {
+  return String(direction ?? '').toLowerCase() === WHEEL_DIRECTIONS.down ? WHEEL_DIRECTIONS.down : WHEEL_DIRECTIONS.up
+}
+
+export function getEdgeActionKey(action) {
+  const base = `${action.triggerType}:${action.location}:${action.wheelDirection || ''}`
+  return action.triggerType === EDGE_TRIGGER_TYPES.click ? `${base}:${action.mouseButton || ''}` : base
+}

@@ -1,0 +1,44 @@
+using System.Text.Json;
+
+namespace WuGesture.App.Tests;
+
+public sealed class AppLoggerTests : IDisposable
+{
+    private readonly TemporaryDirectory temp = new("WuGesture.Tests");
+
+    [Fact]
+    public void Dispose_WritesStructuredEntries()
+    {
+        using var writer = new AppLogWriter(temp.Path, maximumLogSizeBytes: 1024, retainedDays: 7);
+        writer.Write(AppLogLevel.Error, "Tests", "write-failed", "Operation failed.", new InvalidOperationException("expected"));
+
+        writer.Dispose(TimeSpan.FromSeconds(2));
+
+        var logFile = Assert.Single(Directory.GetFiles(temp.Path, "application-*.log"));
+        using var document = JsonDocument.Parse(File.ReadAllText(logFile));
+        var root = document.RootElement;
+        Assert.Equal("Error", root.GetProperty("Level").GetString());
+        Assert.Equal("Tests", root.GetProperty("Source").GetString());
+        Assert.Equal("write-failed", root.GetProperty("EventName").GetString());
+        Assert.Equal(typeof(InvalidOperationException).FullName, root.GetProperty("ExceptionType").GetString());
+    }
+
+    [Fact]
+    public void Write_RotatesExistingLogAtConfiguredSize()
+    {
+        var logPath = Path.Combine(temp.Path, $"application-{DateTime.UtcNow:yyyyMMdd}.log");
+        File.WriteAllText(logPath, new string('x', 128));
+
+        using var writer = new AppLogWriter(temp.Path, maximumLogSizeBytes: 64, retainedDays: 7);
+        writer.Write(AppLogLevel.Information, "Tests", "rotated", "A new entry.");
+        writer.Dispose(TimeSpan.FromSeconds(2));
+
+        Assert.True(File.Exists(logPath + ".previous"));
+        Assert.Contains("rotated", File.ReadAllText(logPath));
+    }
+
+    public void Dispose()
+    {
+        temp.Dispose();
+    }
+}

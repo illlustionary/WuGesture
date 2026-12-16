@@ -22,7 +22,7 @@ public sealed class MouseHook : IDisposable
     private const int WmMouseHWheel = 0x020E;
     private const int SlowCallbackThresholdMilliseconds = 10;
     private static readonly TimeSpan SlowCallbackLogInterval = TimeSpan.FromSeconds(1);
-    private static long lastSlowCallbackLogTimestamp;
+    private static readonly ThrottledLogGate SlowCallbackLogGate = new();
 
     private readonly object lifecycleLock = new();
     private readonly LowLevelMouseProc proc;
@@ -280,14 +280,7 @@ public sealed class MouseHook : IDisposable
             return;
         }
 
-        var now = Stopwatch.GetTimestamp();
-        var previous = Volatile.Read(ref lastSlowCallbackLogTimestamp);
-        if (previous != 0 && Stopwatch.GetElapsedTime(previous, now) < SlowCallbackLogInterval)
-        {
-            return;
-        }
-
-        if (Interlocked.CompareExchange(ref lastSlowCallbackLogTimestamp, now, previous) != previous)
+        if (!SlowCallbackLogGate.TryAcquire(Stopwatch.GetTimestamp(), SlowCallbackLogInterval))
         {
             return;
         }
@@ -303,7 +296,7 @@ public sealed class MouseHook : IDisposable
     [StructLayout(LayoutKind.Sequential)]
     private readonly struct MouseHookStruct
     {
-        public readonly NativePoint Point;
+        public readonly NativeMethods.Point Point;
         public readonly uint MouseData;
         public readonly uint Flags;
         public readonly uint Time;
@@ -318,15 +311,8 @@ public sealed class MouseHook : IDisposable
         public UIntPtr WParam;
         public IntPtr LParam;
         public uint Time;
-        public NativePoint Point;
+        public NativeMethods.Point Point;
         public uint Private;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private readonly struct NativePoint
-    {
-        public readonly int X;
-        public readonly int Y;
     }
 
     [DllImport("user32.dll", SetLastError = true)]
