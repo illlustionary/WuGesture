@@ -1,4 +1,5 @@
 import { DEFAULT_UI_SETTINGS } from '@/constants/gestureEditorUiDefaults'
+import { ICON_VARIANT_PREFERENCES } from '@/constants/gestureEditorOptions'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
 import { normalizeUiStyle } from '@/theme/uiStyles'
 import { createEmptyOverlayPalette, OVERLAY_PALETTE_KEYS } from '@/theme/overlayPalette'
@@ -58,6 +59,9 @@ export function normalizeAppearanceSettings(settings) {
   const theme = String(settings?.theme ?? DEFAULT_UI_SETTINGS.appearance.theme).toLowerCase()
   const colorSource = String(settings?.colorSource ?? DEFAULT_UI_SETTINGS.appearance.colorSource).toLowerCase()
   const schemeVariant = String(settings?.schemeVariant ?? DEFAULT_UI_SETTINGS.appearance.schemeVariant).trim()
+  const iconVariant = String(settings?.iconVariant ?? DEFAULT_UI_SETTINGS.appearance.iconVariant)
+    .trim()
+    .toLowerCase()
   return {
     theme: ['system', 'light', 'dark'].includes(theme) ? theme : DEFAULT_UI_SETTINGS.appearance.theme,
     colorSource: ['preset', 'custom', 'system'].includes(colorSource)
@@ -69,6 +73,10 @@ export function normalizeAppearanceSettings(settings) {
       : DEFAULT_UI_SETTINGS.appearance.schemeVariant,
     // 界面风格只接受前端注册表里已实现的 id，未知值回落 default。
     uiStyle: normalizeUiStyle(settings?.uiStyle ?? DEFAULT_UI_SETTINGS.appearance.uiStyle),
+    // 图标风格偏好：auto 跟随界面风格，line / filled 手动覆盖；空白、大小写宽松处理，非法值回落 auto。
+    iconVariant: ICON_VARIANT_PREFERENCES.includes(iconVariant)
+      ? iconVariant
+      : DEFAULT_UI_SETTINGS.appearance.iconVariant,
     // 宿主读取的 Windows 强调色只参与前端配色，不写回配置文件。
     systemAccent: normalizeSeedColor(settings?.systemAccent, DEFAULT_UI_SETTINGS.appearance.systemAccent),
     lightTitleBarColor: normalizeColor(settings?.lightTitleBarColor, DEFAULT_UI_SETTINGS.appearance.lightTitleBarColor),

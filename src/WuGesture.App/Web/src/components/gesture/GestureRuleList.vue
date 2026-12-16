@@ -341,8 +341,6 @@ function emitRename(rule: RuleRow, event: Event) {
     display: block;
     width: var(--wg-list-arrow-size);
     height: var(--wg-list-arrow-size);
-    /* 24 网格缩到 16px 后描边只剩约 1.2px，这里单独加粗保证可辨。 */
-    stroke-width: var(--wg-list-arrow-stroke-width);
     transform: rotate(var(--gesture-arrow-rotation));
   }
 

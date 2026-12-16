@@ -60,7 +60,8 @@
     "appearanceColorSources": ["custom", "preset", "system"],
     "appearanceSchemeVariants": ["expressive", "monochrome", "neutral", "tonalSpot", "vibrant"],
     "updateSources": ["gitee", "github"],
-    "overlayAppearanceThemes": ["classic", "expressive", "fluent", "follow", "minimal"]
+    "overlayAppearanceThemes": ["classic", "expressive", "fluent", "follow", "minimal"],
+    "iconVariants": ["auto", "filled", "line"]
   },
   "limits": {
     "amount": { "min": 1, "max": 100 },
@@ -92,6 +93,7 @@
       "seedColor": "#529EF1",
       "schemeVariant": "tonalSpot",
       "uiStyle": "default",
+      "iconVariant": "auto",
       "lightTitleBarColor": "#FFFFFF",
       "lightTitleBarTextColor": "#16202B",
       "darkTitleBarColor": "#1B222B",

@@ -142,6 +142,17 @@ public static class GestureConfigContract
         public const string Default = "default";
     }
 
+    /// <summary>
+    /// 界面图标风格偏好：<see cref="Auto"/> 跟随界面风格（MD3 经典线性，Expressive / Fluent 填充），
+    /// <see cref="Line"/> / <see cref="Filled"/> 为手动覆盖，切换界面风格不改变手动选择。
+    /// </summary>
+    public static class IconVariants
+    {
+        public const string Auto = "auto";
+        public const string Line = "line";
+        public const string Filled = "filled";
+    }
+
     public static class UpdateSources
     {
         public const string Gitee = "gitee";

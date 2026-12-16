@@ -55,19 +55,22 @@ public sealed class GestureConfigStoreTests
 
         Assert.Equal(GestureConfigContract.AppearanceThemes.Dark, legacy.Config.UiSettings.Appearance.Theme);
         Assert.Equal(GestureConfigContract.AppearanceUiStyles.Default, legacy.Config.UiSettings.Appearance.UiStyle);
+        Assert.Equal(GestureConfigContract.IconVariants.Auto, legacy.Config.UiSettings.Appearance.IconVariant);
 
         var customPath = Path.Combine(directory.Path, "custom.json");
         File.WriteAllText(
             customPath,
-            "{\"schemaVersion\":1,\"uiSettings\":{\"appearance\":{\"uiStyle\":\"fluent\"}}}");
+            "{\"schemaVersion\":1,\"uiSettings\":{\"appearance\":{\"uiStyle\":\"fluent\",\"iconVariant\":\"filled\"}}}");
         var store = new GestureConfigStore(customPath);
 
         var loaded = store.LoadOrCreate();
         Assert.Equal("fluent", loaded.Config.UiSettings.Appearance.UiStyle);
+        Assert.Equal(GestureConfigContract.IconVariants.Filled, loaded.Config.UiSettings.Appearance.IconVariant);
 
         store.Save(loaded.Config);
         var reloaded = store.LoadOrCreate();
         Assert.Equal("fluent", reloaded.Config.UiSettings.Appearance.UiStyle);
+        Assert.Equal(GestureConfigContract.IconVariants.Filled, reloaded.Config.UiSettings.Appearance.IconVariant);
     }
 
     [Fact]

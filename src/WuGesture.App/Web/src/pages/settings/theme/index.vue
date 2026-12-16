@@ -19,6 +19,12 @@ import {
 import { normalizeHexColor, type ColorSource, type ThemeMode } from '@/theme/scheme'
 import { cloneOverlayPalette } from '@/theme/overlayPalette'
 import { applyUiStyle } from '@/theme/applyUiStyle'
+import {
+  applyIconVariantPreference,
+  normalizeIconVariantPreference,
+  resolveIconVariant,
+  type IconVariantPreference
+} from '@/theme/iconVariant'
 import { normalizeUiStyle, UI_STYLES, type UiStyleDefinition } from '@/theme/uiStyles'
 import PalettePresetGrid from './components/PalettePresetGrid.vue'
 import ThemePreview from './components/ThemePreview.vue'
@@ -47,6 +53,17 @@ const SOURCE_OPTIONS: readonly ColorSourceOption[] = [
   { value: 'system', label: '跟随系统', note: '使用 Windows 强调色' }
 ]
 
+interface IconVariantOption {
+  value: IconVariantPreference
+  label: string
+}
+
+const ICON_VARIANT_OPTIONS: readonly IconVariantOption[] = [
+  { value: 'auto', label: '跟随界面风格' },
+  { value: 'line', label: '线性' },
+  { value: 'filled', label: '填充' }
+]
+
 const HEX_PATTERN = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i
 
 const settingsStore = useGestureEditorContext()
@@ -58,9 +75,22 @@ const isDark = computed(() => isDarkForMode(draft.appearance.theme))
 const systemAccent = computed(() => String(draft.appearance.systemAccent ?? '').trim())
 const selectedUiStyleId = computed(() => normalizeUiStyle(draft.appearance.uiStyle))
 const activeUiStyle = computed(() => UI_STYLES.find(style => style.id === selectedUiStyleId.value) ?? UI_STYLES[0])
+const selectedIconVariant = computed<IconVariantPreference>(() =>
+  normalizeIconVariantPreference(draft.appearance.iconVariant)
+)
+const effectiveIconVariant = computed(() =>
+  resolveIconVariant(selectedUiStyleId.value, 'auto', selectedIconVariant.value)
+)
+const effectiveIconVariantLabel = computed(() => (effectiveIconVariant.value === 'filled' ? '填充' : '线性'))
+const iconVariantOptions = computed<readonly IconVariantOption[]>(() =>
+  ICON_VARIANT_OPTIONS.map(option =>
+    option.value === 'auto' ? { ...option, label: `跟随界面风格（当前：${effectiveIconVariantLabel.value}）` } : option
+  )
+)
 const themeRowRef = ref<HTMLElement | null>(null)
 const sourceRowRef = ref<HTMLElement | null>(null)
 const styleRowRef = ref<HTMLElement | null>(null)
+const iconVariantRowRef = ref<HTMLElement | null>(null)
 let appearanceFrame = 0
 let appliedSignature = ''
 let colorDragging = false
@@ -154,10 +184,17 @@ function selectPreset(preset: ThemePreset) {
   saveAppearance()
 }
 
-/** 切换界面风格：立即写入 data-ui-style 与缓存，再持久化草稿；色板不需要重算。 */
+/** 切换界面风格：立即写入 data-ui-style 与缓存，再持久化草稿；色板不需要重算，手动图标风格偏好保持不变。 */
 function selectUiStyle(style: UiStyleDefinition) {
   draft.appearance.uiStyle = style.id
   applyUiStyle(style.id)
+  saveAppearance()
+}
+
+/** 切换图标风格：立即同步响应式偏好与缓存，再持久化草稿；色板与界面风格不受影响。 */
+function selectIconVariant(option: IconVariantOption) {
+  draft.appearance.iconVariant = option.value
+  applyIconVariantPreference(option.value)
   saveAppearance()
 }
 
@@ -215,6 +252,17 @@ function handleStyleKeydown(event: KeyboardEvent, index: number) {
   focusRadio(styleRowRef.value, nextIndex)
 }
 
+function handleIconVariantKeydown(event: KeyboardEvent, index: number) {
+  const nextIndex = resolveRadioIndex(event, index, ICON_VARIANT_OPTIONS.length)
+  if (nextIndex === null) {
+    return
+  }
+
+  event.preventDefault()
+  selectIconVariant(ICON_VARIANT_OPTIONS[nextIndex])
+  focusRadio(iconVariantRowRef.value, nextIndex)
+}
+
 function onColorInput(event: Event) {
   colorDragging = true
   draft.appearance.colorSource = 'custom'
@@ -257,7 +305,7 @@ watch(
 <template>
   <AppShell
     title="主题&外观"
-    description="选择明暗模式、配色来源和界面风格；自绘标题栏与托盘菜单会跟随同一套色板。"
+    description="选择明暗模式、配色来源、界面风格和图标风格；自绘标题栏与托盘菜单会跟随同一套色板。"
     layout-class="page-shell__grid--single"
   >
     <template #right>
@@ -397,6 +445,32 @@ watch(
             </AppButton>
           </div>
           <p class="theme-style-note">{{ activeUiStyle.description }}</p>
+        </SettingsSectionCard>
+
+        <SettingsSectionCard
+          title="图标风格"
+          note="“跟随界面风格”会随界面风格自动切换（MD3 经典线性，Expressive 胶囊与 Fluent 轻量填充）；手动选择线性或填充后，切换界面风格不会改变图标风格，选回“跟随界面风格”即恢复联动。选择会随配置一起保存、导入导出和 WebDAV 同步。"
+        >
+          <div
+            ref="iconVariantRowRef"
+            class="theme-option-row"
+            role="radiogroup"
+            aria-label="图标风格"
+          >
+            <AppButton
+              v-for="(option, index) in iconVariantOptions"
+              :key="option.value"
+              :variant="selectedIconVariant === option.value ? 'filled' : 'outlined'"
+              role="radio"
+              :aria-checked="selectedIconVariant === option.value"
+              :tabindex="selectedIconVariant === option.value ? 0 : -1"
+              @click="selectIconVariant(option)"
+              @keydown="handleIconVariantKeydown($event, index)"
+            >
+              {{ option.label }}
+            </AppButton>
+          </div>
+          <p class="theme-style-note">当前实际生效：{{ effectiveIconVariantLabel }}。</p>
         </SettingsSectionCard>
 
         <SettingsSectionCard

@@ -1,19 +1,25 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
-import { appIcons } from '@/icons/appIcons'
+import { getAppIcon } from '@/icons/appIcons'
+import { resolveCurrentIconVariant, type IconVariantPreference } from '@/theme/iconVariant'
 
 const props = withDefaults(
   defineProps<{
     name: string
     size?: number | string
+    /** 图标变体：`auto` 跟随外观设置的图标风格（默认自动随界面风格联动），`line` / `filled` 显式覆盖。 */
+    variant?: IconVariantPreference
   }>(),
   {
-    size: 20
+    size: 20,
+    variant: 'auto'
   }
 )
 
-const icons = appIcons as unknown as Record<string, Component>
-const icon = computed(() => icons[props.name] ?? icons['circle-dashed'])
+const icon = computed<Component>(() => {
+  const variant = resolveCurrentIconVariant(props.variant)
+  return getAppIcon(props.name, variant) as unknown as Component
+})
 </script>
 
 <template>

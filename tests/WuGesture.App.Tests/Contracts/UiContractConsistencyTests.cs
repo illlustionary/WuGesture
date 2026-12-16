@@ -28,7 +28,8 @@ public sealed class UiContractConsistencyTests
         ("appearanceColorSources", typeof(GestureConfigContract.AppearanceColorSources)),
         ("appearanceSchemeVariants", typeof(GestureConfigContract.AppearanceSchemeVariants)),
         ("updateSources", typeof(GestureConfigContract.UpdateSources)),
-        ("overlayAppearanceThemes", typeof(GestureConfigContract.OverlayAppearanceThemes))
+        ("overlayAppearanceThemes", typeof(GestureConfigContract.OverlayAppearanceThemes)),
+        ("iconVariants", typeof(GestureConfigContract.IconVariants))
     ];
 
     private static readonly (string Key, Action<GestureUiSettings, int> Apply, Func<GestureUiSettings, int> Read)[] EnforcedLimits =

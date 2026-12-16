@@ -7,6 +7,12 @@ import {
   type AppliedAppearance
 } from '@/theme/applyScheme'
 import { applyCachedUiStyle, applyUiStyle } from '@/theme/applyUiStyle'
+import {
+  applyCachedIconVariant,
+  applyIconVariantPreference,
+  normalizeIconVariantPreference,
+  type IconVariantPreference
+} from '@/theme/iconVariant'
 import { normalizeUiStyle } from '@/theme/uiStyles'
 import { normalizeHexColor, normalizeThemeMode, type AppearanceInput, type ThemeMode } from '@/theme/scheme'
 import type { TitleBarColors } from '@/theme/scheme'
@@ -18,6 +24,8 @@ import { cloneOverlayPalette, overlayPaletteEquals } from '@/theme/overlayPalett
  * - 模式：`system` / `light` / `dark`，只切换 `data-theme`，浅深两套色板已经同时注入。
  * - 配色来源：预设 / 自定义 / 跟随 Windows 强调色，由 `applyScheme` 生成并写入 `<style id="md-scheme">`。
  * - 界面风格：`uiStyle` 只切换 `data-ui-style`，未知值由前端注册表回落 `default`。
+ * - 图标风格：`iconVariant` 是手动偏好（`auto` 跟随界面风格 / `line` / `filled`），与界面风格分开同步，
+ *   切换界面风格不会覆盖手动偏好。
  * - 生成色板后把标题栏前景/背景色和浮层主题色板回写到配置，宿主据此重绘自绘标题栏、托盘菜单与外部浮层。
  */
 
@@ -69,6 +77,8 @@ export function useAppearanceTheme(editor: AppearanceEditor) {
   // 首屏已由 main.js 套用宿主注入值或本地缓存，这里记录当前生效的风格和草稿初始值。
   const appliedUiStyle = ref<string>(applyCachedUiStyle())
   const initialUiStyle = normalizeUiStyle(appearance.value.uiStyle)
+  const appliedIconVariant = ref<IconVariantPreference>(applyCachedIconVariant())
+  const initialIconVariant = normalizeIconVariantPreference(appearance.value.iconVariant)
 
   function appearanceSignature(value: AppearanceInput): string {
     return [value.colorSource, value.seedColor, value.schemeVariant, value.systemAccent]
@@ -82,6 +92,18 @@ export function useAppearanceTheme(editor: AppearanceEditor) {
     }
 
     appliedUiStyle.value = applyUiStyle(appearance.value.uiStyle)
+  }
+
+  function refreshIconVariant(force = false) {
+    if (
+      !force &&
+      !editor.state.hostConfigLoaded &&
+      normalizeIconVariantPreference(appearance.value.iconVariant) === initialIconVariant
+    ) {
+      return
+    }
+
+    appliedIconVariant.value = applyIconVariantPreference(appearance.value.iconVariant)
   }
 
   function updateSystemTheme(event: MediaQueryListEvent) {
@@ -158,13 +180,20 @@ export function useAppearanceTheme(editor: AppearanceEditor) {
     { immediate: true }
   )
 
-  // 宿主配置到达后强制重算一次，避免缓存色板和当前配置不一致。
+  watch(
+    () => appearance.value.iconVariant,
+    () => refreshIconVariant(),
+    { immediate: true }
+  )
+
+  // 宿主配置到达后强制重算一次，避免缓存色板、界面风格和图标风格偏好与当前配置不一致。
   watch(
     () => editor.state.hostConfigLoaded,
     loaded => {
       if (loaded) {
         refreshScheme(true)
         refreshUiStyle(true)
+        refreshIconVariant(true)
       }
     }
   )
@@ -188,5 +217,5 @@ export function useAppearanceTheme(editor: AppearanceEditor) {
     systemThemeQuery.removeEventListener('change', updateSystemTheme)
   })
 
-  return { appliedScheme, appliedUiStyle, isDarkTheme, themeMode, cycleTheme }
+  return { appliedScheme, appliedUiStyle, appliedIconVariant, isDarkTheme, themeMode, cycleTheme }
 }

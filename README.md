@@ -128,7 +128,7 @@
 | — | 动作库 | 手势与边缘操作共享的动作，查看引用位置、内联改名 |
 | 边缘 | 触发角 / 摩擦边 / 边缘滚动 / 边缘点击 | 屏幕边缘的快捷操作 |
 | — | 排除项 | 不响应手势的程序，可单独关闭其边缘操作 |
-| 设置 | 外观&提示 | 主题&外观（浅色 / 深色 / 跟随系统，配色来源与调色板）、侧栏、轨迹线、手势提示、音量&亮度提示 |
+| 设置 | 外观&提示 | 主题&外观（浅色 / 深色 / 跟随系统，配色来源与调色板，MD3 经典 / Expressive 胶囊 / Fluent 轻量三套界面风格，线性与填充图标随风格切换）、侧栏、轨迹线、手势提示、音量&亮度提示 |
 | 设置 | 手势&行为 | 手势灵敏度、应用行为（启动方式、全屏行为） |
 | 设置 | 备份&恢复 | 导出、导入、WebDAV 备份与恢复、恢复默认 |
 | — | 关于&更新 | 版本、更新设置（更新源与自动检查）、发行说明、检查更新 |
@@ -336,7 +336,7 @@ git push origin vX.Y.Z
 
 ## 致谢
 
-- 界面图标基于 [Lucide](https://lucide.dev/)（ISC License）。
+- 界面图标基于 [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons)（MIT License，包含线性 Regular 与填充 Filled 两套，来源与图标对照见 `src/WuGesture.App/Web/src/assets/fluent/NOTICE.md`）。
 - 部分代码与实现思路参考了 [yingDev/WGestures](https://github.com/yingDev/WGestures)。
 - 配置界面使用 [Vue 3](https://vuejs.org/)、[Vite](https://vite.dev/) 与 [UnoCSS](https://unocss.dev/)。
 - 桌面宿主基于 WinForms 与 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/)。

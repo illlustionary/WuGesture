@@ -3,7 +3,7 @@
 > 创建日期：2026-12-16
 > 范围：配置界面（WebView）与宿主自绘浮层的后续 UI 优化，接续 `docs/design/md3-redesign-plan.md`。
 > 基线：默认风格「MD3 经典」与可选风格「Expressive 胶囊」「Fluent 轻量」已完成，界面风格注册表与 `--wg-*` 语义变量层已就绪。
-> 实施顺序（2026-12-16 调整）：用户确认把第 7 项提前到第 4 项之前，本次一并实现 Fluent 浮层造型；各项编号保持不变，最终顺序为 **1 → 2 → 3 → 7 → 4 → 5 → 6 → 8/9**。
+> 实施顺序（2026-12-16 调整）：用户确认把第 7 项提前到第 4 项之前，本次一并实现 Fluent 浮层造型；各项编号保持不变，最终顺序为 **1 → 2 → 3 → 7 → 4 → 5 → 6 → 8/9**。**UI 重构部分（第 1、2、3、7、4 项）已全部完成**，余下第 5/6/11 项 Bug 与第 8/9/10 项待办按需处理。
 
 ## 优先级总览
 
@@ -12,7 +12,7 @@
 | 1 | 弹窗与选择器浮层主题化 | P1 | 已完成 | 已提交 `4c0d9b2` |
 | 2 | 外部音量/亮度 OSD 与手势提示浮层样式与定位 | P1 | 已完成 | 默认跟随界面风格、可自定义外观、全屏拖拽定位；2a（外观/主题/偏移）与 2b（拖拽定位）均已实施 |
 | 3 | 内部配置项菜单结构调整 | P1 | 已完成 | 侧栏设置改为「外观&提示」「手势&行为」两个手风琴分组 + 「备份&恢复」「关于&更新」单页入口；更新设置迁入关于&更新，配置与 WebDAV 合并为备份&恢复并做旧路由重定向 |
-| 4 | UI 图标风格：增加填充（filled）图标 | P1 | 待实施 | UI 重构最后一项；排在 Fluent 风格之后实施，具体形式与第 7 节图标关系一并确认 |
+| 4 | UI 图标风格：增加填充（filled）图标 | P1 | 已完成 | 引入 Fluent UI System Icons（MIT）47 个图标 × Regular/Filled 两套；默认 `auto` 随界面风格联动（default 线性，expressive / fluent 填充），「主题&外观 > 图标风格」可手动切换为线性或填充并持久化（`appearance.iconVariant`），`AppIcon.variant` 可显式覆盖；UI 重构最后一项已完成 |
 | 5 | Bug：亮度调节只能调整系统亮度上限内的值 | P2 | 待分析 | 按最终顺序排在 UI 重构（7 → 4）之后，暂不分析 |
 | 6 | Bug：CustomSelect 下拉按 Esc 会冒泡关闭父弹窗 | P2 | 待修复 | 按最终顺序排在 UI 重构（7 → 4）之后；应只关闭下拉自身一层 |
 | 7 | Fluent 界面风格（静态 Fluent + Fluent 浮层造型；真 Mica 可选） | P2 | 已完成 | 已提前到第 4 项之前实施：静态 Fluent 风格 + Fluent 浮层造型；真 Mica 保留为可选后续，见第 7 节 |
@@ -72,27 +72,30 @@
 - 「备份&恢复」单页合并：`/settings/backup` 在同一页展示本地备份（导出、导入、恢复默认）与 WebDAV 备份（地址、路径、账号、密码、测试连接、保存到 WebDAV、从 WebDAV 恢复），保留全部现有行为与确认弹窗，草稿 flush/discard 语义不变；旧 `/settings/config`、`/settings/webdav` 重定向到 `/settings/backup`；`/settings` 默认重定向仍为 `mouse-trail`。
 - 同步更新侧栏/路由说明、结构文档（根 `PROJECT_STRUCTURE.md`、Web 子项目 `PROJECT_STRUCTURE.md`）、README 及相关测试（新增侧栏分组与设置路由重定向测试）。
 
-## 4. UI 图标风格：增加填充（filled）图标（P1，UI 重构最后一项）
+## 4. UI 图标风格：增加填充（filled）图标（P1，已完成，UI 重构最后一项）
 
-- 现状：界面图标当前统一为线性（stroke）风格，没有填充变体。
-- 需求：增加填充图标（filled）支持，作为 UI 重构的最后一项（第 4 项）实施。
-- 排序：已调整为排在 Fluent 风格（第 7 项）之后实施；图标库/切换方式待 Fluent 风格落地后再定，与第 7 节 Fluent 图标关系保持一致（静态 Fluent 当前仍复用现有线性图标，未引入新图标库）。
-- 待定（实施前确认）：
-  - 呈现方式：作为外观设置项提供「线性 / 填充」选择，还是随界面风格联动（例如 Expressive 使用填充图标）；默认保持现有线性风格。
-  - 覆盖范围：全部界面图标，还是先覆盖侧栏导航、列表与页面头等重点区域。
-- 约束：保持现有 16/20/24 三档尺寸、对齐与可访问性；需要为现有图标补齐填充路径或引入统一的 filled 图标资源；不改图标语义与按钮行为。
+- 最终方案（2026-12-16 已确认并实施）：
+  - **图标库**：Fluent UI System Icons（Microsoft，MIT License，24px 网格，Regular 线性 + Filled 填充成对）。资源位于 `src/WuGesture.App/Web/src/assets/fluent/regular/` 与 `filled/`，按图标键名各 47 个 SVG（实际键数为 47 个，覆盖 `appIcons.js` 原有全部键）；只把 Fluent 固定填充色替换为 `fill="currentColor"`，其余路径保持原样；同目录附 `LICENSE.md`（MIT 原文）与 `NOTICE.md`（来源、改动说明与完整图标对照/近似替换表）。旧 `assets/actions`、`category`、`gesture`、`navigation`、`window` 目录已删除，不再混用 Lucide 资源；OSD 的 C# 内嵌图标不受影响。
+  - **覆盖范围**：全部 47 个图标键，每个键同时提供 `line` 与 `filled` 两套组件，注册表 `icons/appIcons.js` 导出 `appIcons[name] = { line, filled }`、`APP_ICON_NAMES`、`FALLBACK_APP_ICON`、`ICON_VARIANTS` 与 `getAppIcon(name, variant)`。
+  - **切换方式（随界面风格联动 + 可手动切换）**：外观设置新增 `appearance.iconVariant`（默认 `auto`；`auto` 跟随界面风格，`line` 强制线性，`filled` 强制填充），在「设置 > 主题&外观 > 图标风格」提供「跟随界面风格（当前：线性/填充）」「线性」「填充」选项；`auto` 时 MD3 经典（`default`）→ Regular 线性，Expressive 胶囊（`expressive`）与 Fluent 轻量（`fluent`）→ Filled 填充，未知风格回落线性；手动选择 `line` / `filled` 后切换界面风格不改变图标变体，选回 `auto` 恢复联动。`theme/iconVariant.ts` 维护 `currentUiStyle` 与手动偏好响应式状态并导出纯函数 `resolveIconVariant(uiStyle, explicitVariant, preference)`，优先级为显式 `AppIcon variant` > 手动偏好（`line` / `filled`）> 按 `uiStyle` 映射（`auto`），另有 `UI_STYLE_ICON_VARIANTS` 映射表；`theme/applyUiStyle.ts` 在 `applyUiStyle` / `applyCachedUiStyle` 时只同步当前界面风格（不清除手动偏好），`useAppearanceTheme.ts` 监听 `appearance.iconVariant` 并在宿主配置到达时强制同步，`main.js` 首屏通过 `localStorage`（`wugesture.icon-variant.v1`）恢复上次手动偏好，`AppIcon` 读取响应式结果自动切换。
+  - **配置链路**：`AppearanceUiSettings.IconVariant`（默认 `"auto"`）、`GestureConfigContract.IconVariants`（`Auto` / `Line` / `Filled`）、`GestureConfigNormalizer` 宽松归一化（去空白、忽略大小写，非法/空值回落 `auto`）、`WebViewRulesPayloadFactory` 的 appearance payload 下发 `iconVariant`；前端 `DEFAULT_UI_SETTINGS.appearance.iconVariant: 'auto'`、`utils/normalizers/appearance.js` 白名单归一化，契约快照 `uiContract.snapshot.json` 同步 `enums.iconVariants` 与 `uiDefaults.appearance.iconVariant`；「主题&外观」页切换后立即同步响应式偏好并经现有 `saveAppearance` 流程持久化。
+  - **显式覆盖**：`AppIcon.vue` 新增 `variant` prop（`'auto' | 'line' | 'filled'`，默认 `'auto'`），显式传入 `line` / `filled` 时优先级最高（高于手动偏好与风格联动）；保留 `name`、`size`（默认 20）与 `aria-hidden="true"` 现有行为，未知图标名仍回退 `circle-dashed`（两套均存在）。全部现有调用点零改动自动跟随（`IconActionButton`、侧栏、设置分组、分类图标、主题预览等）；同时清理侧栏早期为描边图标写的 `fill: none; stroke: currentColor` 覆盖与列表方向箭头的 `stroke-width` 加粗（Fluent 为填充路径，避免额外 1px 描边与失效令牌 `--wg-list-arrow-stroke-width`）。
+  - **近似/语义替代项**（Fluent 无同名图标，详见 `NOTICE.md` 对照表）：`browser` → Window、`media` → Video、`crosshair` → Target、`app-window` → Apps、`circle-dashed` → Circle Hint、`corner-down-right` → Arrow Turn Right、`message-square` → Comment、`mouse` → Cursor、`panel-left` → Panel Left Contract、`spline` → Flow（两端节点 + 曲线轨迹）、`reset` → Arrow Counterclockwise、`test` → Play Circle、`refresh-cw` → Arrow Clockwise、`monitor` → Desktop、`close-alt` 与 `close` 同用 Dismiss。
+  - **测试**：`icons/appIcons.test.ts`（47 键齐全、两套组件有效、未知名称/变体回退、两套 SVG 文件存在且为 24px 网格/仅 currentColor）、`theme/iconVariant.test.ts`（风格映射、`auto` 跟随、手动 `line` / `filled` 覆盖、切换界面风格保持手动选择、切回 `auto` 恢复联动、显式覆盖最高优先级、未知风格与非法偏好回落、首屏偏好缓存、`applyUiStyle`/`applyCachedUiStyle` 切换后响应式解析变化）、`components/ui/AppIcon.test.ts`（Vue SSR 渲染断言风格联动、手动偏好覆盖与风格切换保持、显式 `variant` 仍优先、回退、尺寸与 `aria-hidden`）、前端 `gestureEditorNormalizers.test.js` / `gestureEditorPayloads.test.js`（`iconVariant` 白名单归一化与 payload 保留）、`uiContract.test.js` 与后端 `UiContractConsistencyTests` / `GestureConfigNormalizerTests` / `WebViewRulesPayloadFactoryTests` / `GestureConfigStoreTests`（枚举与默认值快照、非法值回落 `auto`、载荷字段与配置往返）。
+  - **文档与许可**：`README.md` 致谢改为 Fluent UI System Icons（MIT）；`assets/fluent/LICENSE.md` 与 `NOTICE.md` 记录来源和许可；根/Web `PROJECT_STRUCTURE.md` 同步图标目录、映射、变体解析与测试说明。
+- 约束保持：现有 16/20/24 三档尺寸、对齐与可访问性不变；不改图标语义与按钮行为；不改 C#。
 
 ## 5. Bug：亮度调节受系统亮度上限限制（P2，排在 UI 重构之后，待分析）
 
 - 用户原话记录（本轮只登记，暂不分析）：
   > 我调整亮度的时候，只能够调整自己的值，而不能够调整系统的总亮度，例如系统亮度为80,我不管怎么调节，0-100,都只能在系统设定的80亮度里面调节。只有我手动调节了系统亮度为100,我才能真正设置0-100的亮度，你懂我意思吗，应该是能够直接调节系统亮度，而不是在系统设置的亮度下调节。
-- 备注：完成第 1–4 项 UI 重构后再开始定位与修复；本轮不做根因分析、不写解决方案。
+- 备注：UI 重构（第 1–4 项）已完成，后续待开始定位与修复；本轮不做根因分析、不写解决方案。
 
 ## 6. Bug：CustomSelect 下拉按 Esc 会冒泡关闭父弹窗（P2，排在 UI 重构之后）
 
 - 现象：在弹窗内使用 `CustomSelect` 时，下拉菜单打开后按 Esc，会连同外层父弹窗一起关闭。
 - 期望：Esc 应只关闭下拉菜单自身一层，不冒泡到父弹窗；下拉关闭后再次按 Esc 才关闭父弹窗。
-- 备注：既有行为（非 UI 重构引入）；排在 UI 重构（第 1–4 项）之后修复，本轮只登记。
+- 备注：既有行为（非 UI 重构引入）；UI 重构（第 1–4 项）已完成，后续待修复。
 
 ## 7. Fluent 界面风格（已实施：静态 Fluent + Fluent 浮层造型；真 Mica 保留为可选后续）
 
@@ -105,7 +108,7 @@
   - Web 设置预览：`overlayAppearance.js` 新增 `fluent` 主题/预设/映射/预览换算，`useUiSettingsDraft.js` 与 `LevelOsdSettings.vue` / `GestureHintSettings.vue` 支持 Fluent 几何、配色与预览模板（显式 fluent 与跟随 fluent 一致）；既有三种造型保持原样。
   - 测试：前端补充 `uiStyles.test.ts`、`overlayAppearance.test.js`、`overlayPalette.test.ts`、`gestureEditorNormalizers.test.js`，并在 `uiStyles.test.ts` 增加 Fluent 冷中性灰阶对比度（正文 ≥7:1 / 次要文字 ≥4.5:1）与偏冷断言；后端新增 `OverlayFluentTests` 并扩展 `GestureHintRendererTests`、`GestureConfigNormalizerTests`。
 - 不在本次范围：真 Mica、原生窗口/C# 窗体外壳改造、填充图标库（见第 4 节）。
-- 排序：原为 P2 / 未排期；2026-12-16 用户确认提前到第 4 项之前实施，最终顺序为 1 → 2 → 3 → 7 → 4 → 5 → 6 → 8/9。
+- 排序：原为 P2 / 未排期；2026-12-16 用户确认提前到第 4 项之前实施，最终顺序为 1 → 2 → 3 → 7 → 4 → 5 → 6 → 8/9（第 4 项填充图标随后已完成，UI 重构部分全部落地）。
 
 ## 8. 界面密度选项（非优先，移至最后）
 

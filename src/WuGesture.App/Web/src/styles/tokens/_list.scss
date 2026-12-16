@@ -130,9 +130,8 @@
   --wg-row-action-opacity: 1;
   --wg-row-action-danger-opacity: 0;
 
-  /* 手势方向箭头：取图标 16 档（--wg-icon-size-sm），24 网格缩到 16 后描边约 1.33px，加粗到 2 保证可辨 */
+  /* 手势方向箭头：取图标 16 档（--wg-icon-size-sm）；Fluent 箭头为填充路径，无需再靠 stroke-width 加粗 */
   --wg-list-arrow-size: var(--wg-icon-size-sm);
-  --wg-list-arrow-stroke-width: 2;
 
   /* 空态面板（EmptyState 组件）：默认纯色块、无描边、无虚线 */
   --wg-list-empty-border-width: 0px;

@@ -151,6 +151,33 @@ public sealed class WebViewRulesPayloadFactoryTests
     }
 
     [Fact]
+    public void Create_IncludesConfiguredIconVariant()
+    {
+        var config = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui => ui.Appearance.IconVariant = " FILLED "));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+        var appearance = document.RootElement
+            .GetProperty("uiSettings")
+            .GetProperty("appearance");
+
+        Assert.Equal(GestureConfigContract.IconVariants.Filled, appearance.GetProperty("iconVariant").GetString());
+    }
+
+    [Fact]
+    public void Create_DefaultsIconVariantToAuto()
+    {
+        var config = DefaultGestureConfig.Create();
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+        var appearance = document.RootElement
+            .GetProperty("uiSettings")
+            .GetProperty("appearance");
+
+        Assert.Equal(GestureConfigContract.IconVariants.Auto, appearance.GetProperty("iconVariant").GetString());
+    }
+
+    [Fact]
     public void Create_IncludesSidebarCollapsedState()
     {
         var config = GestureConfigNormalizer.Normalize(

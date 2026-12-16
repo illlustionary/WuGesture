@@ -5,6 +5,7 @@ import {
   CLOSE_BUTTON_BEHAVIORS,
   EDGE_LOCATIONS,
   EDGE_TRIGGER_TYPES,
+  ICON_VARIANT_PREFERENCES,
   OVERLAY_APPEARANCE_THEME_VALUES,
   MOUSE_BUTTONS,
   OPERATIONS,
@@ -44,7 +45,8 @@ const ENUM_SOURCES = {
   appearanceColorSources: [...COLOR_SOURCES],
   appearanceSchemeVariants: [...SCHEME_VARIANTS],
   updateSources: Object.values(UPDATE_SOURCES),
-  overlayAppearanceThemes: [...OVERLAY_APPEARANCE_THEME_VALUES]
+  overlayAppearanceThemes: [...OVERLAY_APPEARANCE_THEME_VALUES],
+  iconVariants: [...ICON_VARIANT_PREFERENCES]
 }
 
 describe('前后端共享契约快照', () => {

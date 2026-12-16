@@ -268,7 +268,8 @@ describe('toPayloadUiSettings', () => {
         colorSource: 'CUSTOM',
         seedColor: '009688',
         schemeVariant: 'vibrant',
-        uiStyle: ' unknown-style '
+        uiStyle: ' unknown-style ',
+        iconVariant: ' FILLED '
       }
     })
 
@@ -276,7 +277,8 @@ describe('toPayloadUiSettings', () => {
       colorSource: 'custom',
       seedColor: '#009688',
       schemeVariant: 'vibrant',
-      uiStyle: 'default'
+      uiStyle: 'default',
+      iconVariant: 'filled'
     })
   })
 })

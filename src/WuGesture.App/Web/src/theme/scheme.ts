@@ -41,6 +41,8 @@ export interface AppearanceInput {
   schemeVariant?: string
   /** 界面风格 id（对应 `theme/uiStyles.ts` 注册表），由 `theme/applyUiStyle.ts` 归一化并应用。 */
   uiStyle?: string
+  /** 图标风格偏好（`auto` 跟随界面风格 / `line` / `filled`），由 `theme/iconVariant.ts` 归一化并应用。 */
+  iconVariant?: string
   /** 仅运行时存在：宿主读取的 Windows 强调色，不写入配置文件。 */
   systemAccent?: string
 }

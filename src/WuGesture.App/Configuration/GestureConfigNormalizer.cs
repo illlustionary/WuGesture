@@ -165,6 +165,7 @@ internal static class GestureConfigNormalizer
         appearance.SeedColor = NormalizeSeedColor(appearance.SeedColor, defaultAppearance.SeedColor);
         appearance.SchemeVariant = NormalizeAppearanceSchemeVariant(appearance.SchemeVariant);
         appearance.UiStyle = NormalizeAppearanceUiStyle(appearance.UiStyle);
+        appearance.IconVariant = NormalizeAppearanceIconVariant(appearance.IconVariant);
         appearance.LightTitleBarColor = NormalizeColor(appearance.LightTitleBarColor, defaultAppearance.LightTitleBarColor);
         appearance.LightTitleBarTextColor = NormalizeColor(appearance.LightTitleBarTextColor, defaultAppearance.LightTitleBarTextColor);
         appearance.DarkTitleBarColor = NormalizeColor(appearance.DarkTitleBarColor, defaultAppearance.DarkTitleBarColor);
@@ -378,6 +379,19 @@ internal static class GestureConfigNormalizer
         }
 
         return normalized;
+    }
+
+    /// <summary>
+    /// 图标风格偏好只接受 auto / line / filled（去首尾空白、忽略大小写），空值或非法值回落 auto（跟随界面风格）。
+    /// </summary>
+    internal static string NormalizeAppearanceIconVariant(string? value)
+    {
+        var normalized = (value ?? "").Trim().ToLowerInvariant();
+        return normalized is
+            GestureConfigContract.IconVariants.Line or
+            GestureConfigContract.IconVariants.Filled
+            ? normalized
+            : GestureConfigContract.IconVariants.Auto;
     }
 
     private static string NormalizeSeedColor(string? value, string fallback)

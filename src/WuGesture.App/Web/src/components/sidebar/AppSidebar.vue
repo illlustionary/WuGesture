@@ -225,7 +225,6 @@ const {
   width: var(--wg-sidebar-item-icon-size);
   height: var(--wg-sidebar-item-icon-size);
   flex: 0 0 auto;
-  fill: none;
 }
 
 .sidebar-group {
@@ -301,8 +300,6 @@ const {
     width: var(--wg-sidebar-search-icon-size);
     height: var(--wg-sidebar-search-icon-size);
     flex: 0 0 auto;
-    fill: none;
-    stroke: currentColor;
   }
 
   input {
@@ -389,7 +386,6 @@ const {
 .sidebar-child__svg-icon {
   /* 24 容器内收进图标 20 档，与图片类程序图标（.app-icon 24）视觉大小一致 */
   padding: calc((var(--wg-sidebar-child-icon-size) - var(--wg-icon-size-md)) / 2);
-  fill: none;
 }
 
 .sidebar-child__copy {
@@ -470,8 +466,6 @@ const {
   svg {
     width: var(--wg-sidebar-action-icon-size);
     height: var(--wg-sidebar-action-icon-size);
-    fill: none;
-    stroke: currentColor;
   }
 }
 

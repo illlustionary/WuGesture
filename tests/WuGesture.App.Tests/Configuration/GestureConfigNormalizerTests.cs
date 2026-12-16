@@ -21,6 +21,9 @@ public sealed class GestureConfigNormalizerTests
         Assert.Equal(
             GestureConfigContract.AppearanceUiStyles.Default,
             config.UiSettings.Appearance.UiStyle);
+        Assert.Equal(
+            GestureConfigContract.IconVariants.Auto,
+            config.UiSettings.Appearance.IconVariant);
 
         // 只缺外观段的配置应得到同样的回退值。
         var partial = GestureConfigNormalizer.Normalize(
@@ -29,6 +32,9 @@ public sealed class GestureConfigNormalizerTests
         Assert.Equal(
             GestureConfigContract.AppearanceUiStyles.Default,
             partial.UiSettings.Appearance.UiStyle);
+        Assert.Equal(
+            GestureConfigContract.IconVariants.Auto,
+            partial.UiSettings.Appearance.IconVariant);
     }
 
     [Fact]
@@ -318,6 +324,41 @@ public sealed class GestureConfigNormalizerTests
         var withNull = GestureConfigNormalizer.Normalize(
             TestData.ConfigWithUi(ui => ui.Appearance.UiStyle = null!));
         Assert.Equal(GestureConfigContract.AppearanceUiStyles.Default, withNull.UiSettings.Appearance.UiStyle);
+    }
+
+    [Theory]
+    [InlineData("line", "line")]
+    [InlineData(" FILLED ", "filled")]
+    [InlineData("Auto", "auto")]
+    public void Normalize_AcceptsValidAppearanceIconVariants(string source, string expected)
+    {
+        var config = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui => ui.Appearance.IconVariant = source));
+
+        Assert.Equal(expected, config.UiSettings.Appearance.IconVariant);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("outline")]
+    [InlineData("filled-icon")]
+    [InlineData("线条")]
+    public void Normalize_FallsBackToAutoForInvalidAppearanceIconVariant(string source)
+    {
+        var config = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui => ui.Appearance.IconVariant = source));
+
+        Assert.Equal(GestureConfigContract.IconVariants.Auto, config.UiSettings.Appearance.IconVariant);
+    }
+
+    [Fact]
+    public void Normalize_FallsBackToAutoWhenAppearanceIconVariantIsNull()
+    {
+        var config = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui => ui.Appearance.IconVariant = null!));
+
+        Assert.Equal(GestureConfigContract.IconVariants.Auto, config.UiSettings.Appearance.IconVariant);
     }
 
     [Theory]
