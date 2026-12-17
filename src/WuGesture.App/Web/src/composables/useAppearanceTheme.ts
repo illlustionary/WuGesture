@@ -24,7 +24,7 @@ import { cloneOverlayPalette, overlayPaletteEquals } from '@/theme/overlayPalett
  * - 模式：`system` / `light` / `dark`，只切换 `data-theme`，浅深两套色板已经同时注入。
  * - 配色来源：预设 / 自定义 / 跟随 Windows 强调色，由 `applyScheme` 生成并写入 `<style id="md-scheme">`。
  * - 界面风格：`uiStyle` 只切换 `data-ui-style`，未知值由前端注册表回落 `default`。
- * - 图标风格：`iconVariant` 是手动偏好（`auto` 跟随界面风格 / `line` / `filled`），与界面风格分开同步，
+ * - 图标风格：`iconVariant` 是图标风格偏好（`default` 默认空心/选中实心 / `auto` 跟随界面风格 / `line` / `filled`），与界面风格分开同步，
  *   切换界面风格不会覆盖手动偏好。
  * - 生成色板后把标题栏前景/背景色和浮层主题色板回写到配置，宿主据此重绘自绘标题栏、托盘菜单与外部浮层。
  */

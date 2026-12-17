@@ -43,9 +43,10 @@ public sealed class AppearanceUiSettings
     public string UiStyle { get; set; } = GestureConfigContract.AppearanceUiStyles.Default;
 
     /// <summary>
-    /// 界面图标风格：<c>auto</c> 跟随界面风格（默认），<c>line</c> / <c>filled</c> 手动覆盖。
+    /// 界面图标风格：<c>default</c> 默认（未选中空心、选中/激活实心），<c>auto</c> 跟随界面风格，
+    /// <c>line</c> / <c>filled</c> 全局手动覆盖。
     /// </summary>
-    public string IconVariant { get; set; } = GestureConfigContract.IconVariants.Auto;
+    public string IconVariant { get; set; } = GestureConfigContract.IconVariants.Default;
 
     public string LightTitleBarColor { get; set; } = "#FFFFFF";
 

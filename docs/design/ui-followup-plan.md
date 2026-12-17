@@ -3,8 +3,8 @@
 > 创建日期：2026-12-16
 > 范围：配置界面（WebView）与宿主自绘浮层的后续 UI 优化，接续 `docs/design/md3-redesign-plan.md`。
 > 基线：默认风格「MD3 经典」与可选风格「Expressive 胶囊」「Fluent 轻量」已完成，界面风格注册表与 `--wg-*` 语义变量层已就绪。
-> 实施顺序（2026-12-16 调整）：用户确认把第 7 项提前到第 4 项之前，本次一并实现 Fluent 浮层造型；各项编号保持不变，最终顺序为 **1 → 2 → 3 → 7 → 4 → 5 → 6 → 8/9**。**UI 重构部分（第 1、2、3、7、4 项）已全部完成**，第 5 项亮度 Bug 与第 6、11、14 项也已完成；第 9 项便携模式已按确认方案完成（后续调整为单文件 `wugesture.settings.json` 直接放在 exe 根目录、配置与窗口状态合并存储、设置页精简、更新经 `LocalAppData` stash 暂存与启动兜底恢复）；#13 全屏外观编辑器第一期、第二期及 2026-12-17 追加优化（设置页去掉外层外观主题、#12 改为 classic 纵向行间距、Fluent 显式造型支持自定义颜色、OSD 文字/图标缩放）与最终定制（音量/亮度/手势提示三对象完全独立配置、每行「重置」按钮取代自动尺寸开关与全局恢复默认、测试按钮移入编辑器底部并新增手势提示预览消息、缩放范围放宽 25–400% 且渲染侧安全收敛）均已完成，所有计划内待办均已完成（#8 与「其它低优先遗留」已搁置），见下表与对应小节。
-> 实施顺序与决策（2026-12-17 确认）：#14、#10、#9 均已完成；#10 按用户最新确认实现为「未匹配手势时提示弹窗显示方向箭头」（轨迹线保持未匹配松手立即消失、无配置开关）；原 #12「调整 MD3 经典风格下音量/亮度提示的中间空隙」**已并入 #13 全屏外观编辑器**，作为「可调节中间横向间隙」子项，不单独排期，默认 classic 宽度暂不变更。剩余待办均已清零：**#13** 第一期、第二期与追加优化均已完成并验证（#12 按用户最新澄清重做为 classic 顶部内容行与底部进度条之间的纵向行间距 `classicRowGap`；显式 fluent 不再强制取主题色板并可自定义颜色；`levelOsd` 拆为 `enabled` + `volume`/`brightness` 两套完整卡片配置并与手势提示三对象独立编辑（旧扁平字段一次性迁移到本机配置后已删除兼容代码）；编辑器每行「重置」取代自动尺寸开关与全局恢复默认；测试按钮移入编辑器底部并新增 `preview-gesture-hint`；`textScale`/`iconScale` 放宽到 25–400%、渲染侧收敛到 150%）；计划中泛称的其它「内外边距/元素间距」参数未包含，编辑器已预留扩展位；#8 与「其它低优先遗留」已搁置；各项方案决策见对应小节。
+> 实施顺序（2026-12-16 调整）：用户确认把第 7 项提前到第 4 项之前，本次一并实现 Fluent 浮层造型；各项编号保持不变，最终顺序为 **1 → 2 → 3 → 7 → 4 → 5 → 6 → 8/9**。**UI 重构部分（第 1、2、3、7、4 项）已全部完成**，第 5 项亮度 Bug 与第 6、11、14 项也已完成；第 9 项便携模式已按确认方案完成（后续调整为单文件 `wugesture.settings.json` 直接放在 exe 根目录、配置与窗口状态合并存储、设置页精简、更新经 `LocalAppData` stash 暂存与启动兜底恢复）；#13 全屏外观编辑器第一期、第二期及 2026-12-17 追加优化（设置页去掉外层外观主题、#12 改为 classic 纵向行间距、Fluent 显式造型支持自定义颜色、OSD 文字/图标缩放）与最终定制（音量/亮度/手势提示三对象完全独立配置、每行「重置」按钮取代自动尺寸开关与全局恢复默认、测试按钮移入编辑器底部并新增手势提示预览消息、缩放范围放宽 25–400% 且渲染侧安全收敛）均已完成；#15 图标风格「默认」选项也已完成（2026-12-17），新增待办清零，所有计划内待办均已完成（仅 #8 与「其它低优先遗留」搁置），见下表与对应小节。
+> 实施顺序与决策（2026-12-17 确认）：#14、#10、#9 均已完成；#10 按用户最新确认实现为「未匹配手势时提示弹窗显示方向箭头」（轨迹线保持未匹配松手立即消失、无配置开关）；原 #12「调整 MD3 经典风格下音量/亮度提示的中间空隙」**已并入 #13 全屏外观编辑器**，作为「可调节中间横向间隙」子项，不单独排期，默认 classic 宽度暂不变更。原计划内待办均已清零：**#13** 第一期、第二期与追加优化均已完成并验证（#12 按用户最新澄清重做为 classic 顶部内容行与底部进度条之间的纵向行间距 `classicRowGap`；显式 fluent 不再强制取主题色板并可自定义颜色；`levelOsd` 拆为 `enabled` + `volume`/`brightness` 两套完整卡片配置并与手势提示三对象独立编辑（旧扁平字段一次性迁移到本机配置后已删除兼容代码）；编辑器每行「重置」取代自动尺寸开关与全局恢复默认；测试按钮移入编辑器底部并新增 `preview-gesture-hint`；`textScale`/`iconScale` 放宽到 25–400%、渲染侧收敛到 150%）；计划中泛称的其它「内外边距/元素间距」参数未包含，编辑器已预留扩展位。**#15 已完成（2026-12-17）**：图标风格新增「默认」选项（默认空心、导航/列表选中项实心）并设为 `appearance.iconVariant` 默认值，保留「跟随界面风格（auto）」「线性」「填充」，前后端配置/契约/测试与文档同步，见第 15 节；**新增待办 #16（2026-12-17）**：手势提示弹窗内容上限约 10 → 最大 20，超过 20 时后续加菜单将弹窗内容替换为用户设置的随机数组中的一项（示例短语「你是故意找碴是不是？」「你干嘛~哈哈~哎哟~」），待细化实施，见第 16 节；#8 与「其它低优先遗留」已搁置；各项方案决策见对应小节。
 
 ## 优先级总览
 
@@ -24,6 +24,8 @@
 | 12 | 调整 MD3 经典风格下音量/亮度提示的中间空隙 | P2 | 已完成（并入 #13，第二期按澄清重做） | 用户澄清为 classic 顶部内容行（图标+标签+读数）与底部进度条行之间的纵向行间距：`levelOsd.classicRowGap`（默认 24 DIP，范围 0–48，按卡片高度动态收敛并保留底边距，仅 classic 含 follow→classic 生效；原横向 `classicMiddleGap` 已移除）；默认 classic 宽度仍为 260 DIP，见第 12 节 |
 | 13 | 浮层外观与尺寸自定义：全屏外观编辑器（原：浮层尺寸自定义） | P2 | 已完成（含 2026-12-17 追加优化与最终定制） | 全屏模态覆盖层，**音量提示 / 亮度提示 / 手势提示三者完全独立编辑**：`levelOsd` 保留 `enabled`，拆分为 `volume` / `brightness` 两套完整卡片配置（各自 accentColor/offset/外观/内容/缩放），`gestureHint` 独立；设置页仅保留启用、双预览、定位偏移与「自定义外观…」入口（无外层外观主题/测试按钮）；编辑器以每行「重置」按钮取代自动尺寸开关与全局恢复默认，手动改宽高自动转手动尺寸；底部含测试音量/亮度/手势提示三个按钮（新增 `preview-gesture-hint`）与取消/保存；`textScale`/`iconScale` 范围 25–400%（渲染/预览实际生效收敛到 25–150%，expressive 圆形再按空间收敛）；用户本机旧配置已一次性备份迁移，代码不保留旧字段兼容分支；详见第 12、13 节 |
 | 14 | 启动动画图标居中问题 | P2 | 已完成 | 启动窗口固定在目标屏物理 `Bounds` 中心并按目标屏 DPI 缩放，不受主窗口位置/尺寸与工作区影响；抽取 `BootSplashPlacement` 纯计算并补单测，见第 14 节 |
+| 15 | 图标风格新增「默认」选项（默认空心、选中实心） | P2 | 已完成 | 新增 `default`「默认」并设为 `appearance.iconVariant` 默认值：未选中/普通图标空心线性，导航/列表当前选中项实心填充；保留「跟随界面风格（auto）」「线性」「填充」；`AppIcon` 新增 `selected`，覆盖侧栏导航与选择器/选项选中项，前后端配置/契约/测试同步，见第 15 节 |
+| 16 | 手势提示弹窗内容上限提高与超长随机内容替换 | P2 | 待办 | 弹窗内容上限约 10 → 最大 20；超过 20 时后续加菜单/配置项，将弹窗内容替换为用户设置的随机数组中的一项（示例短语见第 16 节）；实施前需确认“10”的限制来源与随机菜单细节，见第 16 节 |
 
 ## 1. 弹窗与选择器浮层主题化（P1）
 
@@ -291,6 +293,37 @@
   - 新增 `tests/WuGesture.App.Tests/Application/BootSplashPlacementTests.cs`：覆盖 96 DPI 居中、忽略任务栏 `WorkingArea`、负坐标副屏（左/上/左上）、DPI 108/120/144/192 缩放后仍居中与半点取整、多种屏幕尺寸、小于窗口的屏幕不夹紧、非正 DPI 回退 96。
 - 验证：`dotnet build WuGesture.slnx -c Debug` 构建成功；`dotnet test tests/WuGesture.App.Tests/WuGesture.App.Tests.csproj -c Debug --no-build --filter BootSplash` 33 项全部通过（含既有 `BootSplashAnimationTests` 与新增 `BootSplashPlacementTests`）；App 测试全量 716 项全部通过。
 - 状态：已完成。
+
+## 15. 图标风格新增「默认」选项：默认空心、选中实心（P2，已完成）
+
+- 需求（2026-12-17 用户提出）：在图标风格中新增一个「默认」选项——**默认状态（未选中）图标为空心（线性 outline），选中/激活后自动变为实心（filled solid）**；原有的两个手动选项「线性」「填充」保持不变。
+- 确认决策（2026-12-17）：
+  - 选项列表保留现有 `auto`「跟随界面风格」、`line`「线性」、`filled`「填充」，在前面新增 `default`「默认」，共四项；`default` 作为 `appearance.iconVariant` 的新默认值（旧配置已有的 `auto` / `line` / `filled` 继续有效，不写迁移）。
+  - 语义：`default` 下普通/未选中图标为 `line`，带选中/激活状态的导航/列表当前项使用 `filled`；用户手动选择 `line` / `filled` 时全局强制对应变体；`auto` 继续按界面风格映射（MD3 经典→line，Expressive/Fluent→filled）。
+  - 选中态覆盖范围：**导航 / 列表**（侧栏固定导航、分类/应用/边缘/设置分组与子项、关于/备份链接当前页，以及选择器与设置页中有明确选中态的图标项）；无选中语义的装饰/操作图标保持空心线性。
+- 实现记录（2026-12-17）：
+  - **变体解析（`theme/iconVariant.ts`）**：`IconVariantPreference` 扩展为 `'default' | 'auto' | 'line' | 'filled'`，`DEFAULT_ICON_VARIANT_PREFERENCE = 'default'`；`normalizeIconVariantPreference` 白名单四值、空白/大小写宽松、非法回落 `default`；`resolveIconVariant(uiStyle, explicitVariant, preference, selected)` 与 `resolveCurrentIconVariant(explicitVariant, selected)` 新增选中态参数；优先级为显式 `AppIcon variant`（`line`/`filled`）> 手动偏好 `line`/`filled` > `default`（`selected ? 'filled' : 'line'`）> `auto` 按界面风格映射。首屏缓存 `wugesture.icon-variant.v1` 可缓存 `default`/`auto`/`line`/`filled`，无缓存或非法缓存回落 `default`；`useAppearanceTheme` 监听 `appearance.iconVariant` 并照常同步。
+  - **`AppIcon.vue`**：新增 `selected?: boolean` prop（默认 `false`），通过 `resolveCurrentIconVariant(props.variant, props.selected)` 解析并保持响应式；显式 `variant` 仍最高优先级，`auto` 忽略 `selected`。
+  - **导航/列表调用点覆盖**：新增 `components/sidebar/sidebarSelection.js`（`isSidebarLinkActive` 按 `router.resolve` 与当前路径精确比较）并在以下调用点传入 `selected`：`SidebarFixedNavigation` 当前固定导航项（全局/动作库/排除项）；`SidebarSettingsSection` 当前激活分组标题与当前设置子项；`SidebarCategorySection` 当前分类分组标题与当前分类项（按路由参数匹配）；`SidebarApplicationSection` 当前程序分组标题（程序条目本身使用应用图标 `img`/首字回退，无 `AppIcon`）；`SidebarEdgeSection` 当前边缘分组标题与当前子项；`SidebarAboutLink`、`SidebarBackupLink` 当前页。列表/选择器与选项：`ProgramPickerDialog`、`ActionPickerDialog`、`CustomSelect` 的选中项对勾图标，`PalettePresetGrid` 当前色板对勾，以及主题&外观页明暗模式单选按钮内的 `monitor/sun/moon` 图标。手势规则方向箭头、按钮操作图标、弹窗装饰图标等无选中语义的图标保持不变；排除项/动作库/手势列表行内没有使用 `AppIcon` 的行图标，未涉及。
+  - **设置页（`pages/settings/theme/index.vue`）**：选项顺序改为「默认」「跟随界面风格」「线性」「填充」；`auto` 仍显示 `（当前：线性/填充）`；卡片说明补充「默认」空心/选中实心语义与导航/列表范围；底部「当前实际生效」在 `default` 下显示「默认（未选中空心，选中/激活后实心）」，`auto` 显示当前映射，`line`/`filled` 显示对应名称。
+  - **配置与契约**：C# `GestureConfigContract.IconVariants` 新增 `Default = "default"`，`AppearanceUiSettings.IconVariant` 默认改为 `Default`，`GestureConfigNormalizer.NormalizeAppearanceIconVariant` 允许 `default`/`auto`/`line`/`filled`、非法/空值回落 `default`，`WebViewRulesPayloadFactory` 按字段下发无需改动；前端 `DEFAULT_UI_SETTINGS.appearance.iconVariant = 'default'`、`ICON_VARIANT_PREFERENCES = ['default', 'auto', 'line', 'filled']`、`normalizers/appearance.js` 白名单同步，`uiContract.snapshot.json` 的 `enums.iconVariants` 与 `uiDefaults.appearance.iconVariant` 更新为 `default`。
+  - **测试**：前端更新 `theme/iconVariant.test.ts`（四值归一化与 `default` 回落、`default` 空心/选中实心、`auto` 风格映射忽略选中态、手动覆盖、显式优先、缓存 `default`/旧 `auto`/非法清理、界面风格切换响应式）、`components/ui/AppIcon.test.ts`（默认空心、`selected` 实心、显式 `variant` 优先、`auto` 忽略选中态、手动覆盖与切换偏好）、`utils/gestureEditorNormalizers.test.js`（白名单含 `default`、默认/非法回落 `default`），新增 `components/sidebar/sidebarSelection.test.js`（当前路径/命名路由参数匹配），并确认 `gestureEditorPayloads.test.js`、`uiContract.test.js` 通过；后端更新 `GestureConfigNormalizerTests`（默认 `Default`、接受 `default`/`auto`/`line`/`filled`、非法与 null 回落 `Default`）、`GestureConfigStoreTests`（旧配置缺省 `Default`、已保存 `filled` 保留）、`WebViewRulesPayloadFactoryTests`（默认下发 `default`、配置值透传），`UiContractConsistencyTests` 契约枚举/默认值随快照通过。
+  - **验证（2026-12-17）**：前端 `pnpm format:check`、`pnpm typecheck` 通过，`pnpm test` 44 个测试文件 749 项通过（8 项既有跳过）；`dotnet build WuGesture.slnx -c Debug` 0 警告 0 错误，`dotnet test tests/WuGesture.App.Tests/WuGesture.App.Tests.csproj -c Debug --no-build` 775 项全部通过，`dotnet format WuGesture.slnx --verify-no-changes` 通过。
+- 状态：已完成（2026-12-17）。
+
+## 16. 手势提示弹窗内容上限提高与超长随机内容替换（P2，待办）
+
+- 需求（2026-12-17 用户提出）：
+  1. **内容上限约 10 → 最大 20**：目前手势提示（内容）弹窗大约只能记录/显示约 10 个字符大小的内容，改为最大 20 个字符。实施时需先定位当前“约 10”限制的实际来源（动作名称输入框/归一化截断，或弹窗宽度/字号导致的省略显示），按实际来源调整或放宽到 20。
+  2. **超过 20 时的随机内容替换（后续菜单/配置项）**：当内容超过 20 个字符时，准备增加一个菜单/配置项，把弹窗内容替换为用户设置的随机数组中的一项。用户目前想到的示例短语：
+     - `你是故意找碴是不是？`
+     - `你干嘛~哈哈~哎哟~`
+- 待细化（实施前确认）：
+  - 菜单/配置入口位置（设置页、手势提示外观相关页或其他菜单）与交互；随机数组的编辑方式、条数/长度限制、为空或全部非法时的回退。
+  - 触发判定：超过 20 是基于原始动作名称还是最终显示文本；`showGesturePath`、未匹配方向箭头预览（`ShowDirectionSymbols`）、边缘/滚动/轮播等提示是否也参与替换，还是仅手势动作名称提示。
+  - 随机抽取时机与持久化（每次显示重新随机 / 每次手势随机一次）、是否影响后续录制/识别回传的原始动作名称。
+  - 配置链路：新增字段及前后端模型/归一化/契约快照/导出导入/测试同步；如涉及弹窗渲染宽度或省略规则同步调整 C# `GestureHintRenderer` 与前端预览。
+- 状态：待办（2026-12-17 新增，待实施）。
 
 ## 其它低优先遗留（2026-12-17 搁置）
 

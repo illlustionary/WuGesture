@@ -348,16 +348,18 @@ internal static class GestureConfigNormalizer
     }
 
     /// <summary>
-    /// 图标风格偏好只接受 auto / line / filled（去首尾空白、忽略大小写），空值或非法值回落 auto（跟随界面风格）。
+    /// 图标风格偏好只接受 default / auto / line / filled（去首尾空白、忽略大小写），空值或非法值回落 default（默认：空心/选中实心）。
     /// </summary>
     internal static string NormalizeAppearanceIconVariant(string? value)
     {
         var normalized = (value ?? "").Trim().ToLowerInvariant();
         return normalized is
+            GestureConfigContract.IconVariants.Default or
+            GestureConfigContract.IconVariants.Auto or
             GestureConfigContract.IconVariants.Line or
             GestureConfigContract.IconVariants.Filled
             ? normalized
-            : GestureConfigContract.IconVariants.Auto;
+            : GestureConfigContract.IconVariants.Default;
     }
 
     private static string NormalizeSeedColor(string? value, string fallback)

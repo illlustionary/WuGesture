@@ -1,11 +1,15 @@
 <script setup>
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import HoverBubble from '@/components/ui/HoverBubble.vue'
+import { isSidebarLinkActive } from './sidebarSelection'
 
 defineProps({
   isSidebarHidden: { type: Boolean, default: false }
 })
+
+const route = useRoute()
+const router = useRouter()
 </script>
 
 <template>
@@ -18,6 +22,7 @@ defineProps({
     >
       <AppIcon
         name="info"
+        :selected="isSidebarLinkActive(route, router, '/about')"
         class="app-sidebar__item-icon"
         aria-hidden="true"
       />

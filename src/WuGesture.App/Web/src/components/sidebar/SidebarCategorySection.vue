@@ -1,11 +1,12 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import HoverBubble from '@/components/ui/HoverBubble.vue'
 import IconActionButton from '@/components/ui/IconActionButton.vue'
 import { getCategoryIcon } from '@/pages/category/composables/useCategoryPage'
+import { isSidebarLinkActive } from './sidebarSelection'
 
 defineProps({
   isSidebarHidden: { type: Boolean, default: false },
@@ -14,6 +15,7 @@ defineProps({
 
 const emit = defineEmits(['open-create', 'open-rename', 'delete'])
 const route = useRoute()
+const router = useRouter()
 const rulesStore = useGestureEditorContext()
 const expanded = ref(false)
 const searchValue = ref('')
@@ -26,6 +28,10 @@ const filteredItems = computed(() => {
 
 function toggle() {
   expanded.value = !expanded.value
+}
+
+function isCategoryActive(name) {
+  return isSidebarLinkActive(route, router, { name: 'category-scope', params: { name } })
 }
 
 watch(
@@ -51,6 +57,7 @@ watch(
     >
       <AppIcon
         name="folder"
+        :selected="isActive"
         class="app-sidebar__item-icon"
         aria-hidden="true"
       />
@@ -105,6 +112,7 @@ watch(
             >
               <AppIcon
                 :name="getCategoryIcon(item.name)"
+                :selected="isCategoryActive(item.name)"
                 class="sidebar-child__icon sidebar-child__svg-icon"
                 aria-hidden="true"
               />

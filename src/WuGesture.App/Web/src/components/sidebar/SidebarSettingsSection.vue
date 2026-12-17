@@ -1,8 +1,9 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { SIDEBAR_SETTINGS_GROUPS, getSettingsGroupKeyByPath, nextExpandedSettingsGroup } from './settingsNavigation'
+import { isSidebarLinkActive } from './sidebarSelection'
 
 defineProps({
   isSidebarHidden: { type: Boolean, default: false },
@@ -10,6 +11,7 @@ defineProps({
 })
 
 const route = useRoute()
+const router = useRouter()
 // 空字符串表示两个分组都收起；默认全部折叠，路由落入组内时自动展开对应分组。
 const expandedGroupKey = ref('')
 const activeGroupKey = computed(() => getSettingsGroupKeyByPath(route.path))
@@ -24,6 +26,10 @@ watch(
 
 function toggleGroup(key) {
   expandedGroupKey.value = nextExpandedSettingsGroup(expandedGroupKey.value, key)
+}
+
+function isLinkActive(to) {
+  return isSidebarLinkActive(route, router, to)
 }
 </script>
 
@@ -46,6 +52,7 @@ function toggleGroup(key) {
     >
       <AppIcon
         :name="group.icon"
+        :selected="activeGroupKey === group.key"
         class="app-sidebar__item-icon"
         aria-hidden="true"
       />
@@ -72,6 +79,7 @@ function toggleGroup(key) {
           >
             <AppIcon
               :name="item.icon"
+              :selected="isLinkActive(item.to)"
               class="sidebar-child__icon sidebar-child__svg-icon"
               aria-hidden="true"
             />

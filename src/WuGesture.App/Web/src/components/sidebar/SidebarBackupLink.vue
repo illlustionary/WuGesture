@@ -1,13 +1,16 @@
 <script setup>
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import HoverBubble from '@/components/ui/HoverBubble.vue'
 import { SIDEBAR_SETTINGS_LINKS } from './settingsNavigation'
+import { isSidebarLinkActive } from './sidebarSelection'
 
 defineProps({
   isSidebarHidden: { type: Boolean, default: false }
 })
 
+const route = useRoute()
+const router = useRouter()
 const link = SIDEBAR_SETTINGS_LINKS[0]
 </script>
 
@@ -21,6 +24,7 @@ const link = SIDEBAR_SETTINGS_LINKS[0]
     >
       <AppIcon
         :name="link.icon"
+        :selected="isSidebarLinkActive(route, router, link.to)"
         class="app-sidebar__item-icon"
         aria-hidden="true"
       />

@@ -55,7 +55,7 @@ public sealed class GestureConfigStoreTests
 
         Assert.Equal(GestureConfigContract.AppearanceThemes.Dark, legacy.Config.UiSettings.Appearance.Theme);
         Assert.Equal(GestureConfigContract.AppearanceUiStyles.Default, legacy.Config.UiSettings.Appearance.UiStyle);
-        Assert.Equal(GestureConfigContract.IconVariants.Auto, legacy.Config.UiSettings.Appearance.IconVariant);
+        Assert.Equal(GestureConfigContract.IconVariants.Default, legacy.Config.UiSettings.Appearance.IconVariant);
 
         var customPath = Path.Combine(directory.Path, "custom.json");
         File.WriteAllText(

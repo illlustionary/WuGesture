@@ -258,6 +258,7 @@ function writeRecentIds(ids: string[]) {
               <AppIcon
                 v-if="item.action?.id === selectedId"
                 name="check"
+                selected
                 class="action-picker__check"
                 aria-hidden="true"
               />

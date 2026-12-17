@@ -73,7 +73,7 @@ export function normalizeAppearanceSettings(settings) {
       : DEFAULT_UI_SETTINGS.appearance.schemeVariant,
     // 界面风格只接受前端注册表里已实现的 id，未知值回落 default。
     uiStyle: normalizeUiStyle(settings?.uiStyle ?? DEFAULT_UI_SETTINGS.appearance.uiStyle),
-    // 图标风格偏好：auto 跟随界面风格，line / filled 手动覆盖；空白、大小写宽松处理，非法值回落 auto。
+    // 图标风格偏好：default 默认（空心/选中实心），auto 跟随界面风格，line / filled 全局覆盖；空白、大小写宽松处理，非法值回落 default。
     iconVariant: ICON_VARIANT_PREFERENCES.includes(iconVariant)
       ? iconVariant
       : DEFAULT_UI_SETTINGS.appearance.iconVariant,

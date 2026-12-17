@@ -96,6 +96,7 @@ function handleKeydown(event: KeyboardEvent, index: number) {
         <AppIcon
           v-if="isSelected(item.preset)"
           name="check"
+          selected
           class="palette-card__check"
           aria-hidden="true"
         />

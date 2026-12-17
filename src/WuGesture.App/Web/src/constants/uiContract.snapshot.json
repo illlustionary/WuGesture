@@ -148,6 +148,7 @@
     ],
     "iconVariants": [
       "auto",
+      "default",
       "filled",
       "line"
     ]
@@ -257,7 +258,7 @@
       "seedColor": "#529EF1",
       "schemeVariant": "tonalSpot",
       "uiStyle": "default",
-      "iconVariant": "auto",
+      "iconVariant": "default",
       "lightTitleBarColor": "#FFFFFF",
       "lightTitleBarTextColor": "#16202B",
       "darkTitleBarColor": "#1B222B",

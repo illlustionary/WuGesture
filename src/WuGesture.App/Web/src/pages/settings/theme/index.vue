@@ -59,6 +59,7 @@ interface IconVariantOption {
 }
 
 const ICON_VARIANT_OPTIONS: readonly IconVariantOption[] = [
+  { value: 'default', label: '默认' },
   { value: 'auto', label: '跟随界面风格' },
   { value: 'line', label: '线性' },
   { value: 'filled', label: '填充' }
@@ -82,6 +83,17 @@ const effectiveIconVariant = computed(() =>
   resolveIconVariant(selectedUiStyleId.value, 'auto', selectedIconVariant.value)
 )
 const effectiveIconVariantLabel = computed(() => (effectiveIconVariant.value === 'filled' ? '填充' : '线性'))
+const effectiveIconVariantDescription = computed(() => {
+  if (selectedIconVariant.value === 'default') {
+    return '默认（未选中空心，选中/激活后实心）'
+  }
+
+  if (selectedIconVariant.value === 'auto') {
+    return `跟随界面风格（当前：${effectiveIconVariantLabel.value}）`
+  }
+
+  return effectiveIconVariantLabel.value
+})
 const iconVariantOptions = computed<readonly IconVariantOption[]>(() =>
   ICON_VARIANT_OPTIONS.map(option =>
     option.value === 'auto' ? { ...option, label: `跟随界面风格（当前：${effectiveIconVariantLabel.value}）` } : option
@@ -333,6 +345,7 @@ watch(
               <template #leading>
                 <AppIcon
                   :name="option.icon"
+                  :selected="draft.appearance.theme === option.value"
                   aria-hidden="true"
                 />
               </template>
@@ -449,7 +462,7 @@ watch(
 
         <SettingsSectionCard
           title="图标风格"
-          note="“跟随界面风格”会随界面风格自动切换（MD3 经典线性，Expressive 胶囊与 Fluent 轻量填充）；手动选择线性或填充后，切换界面风格不会改变图标风格，选回“跟随界面风格”即恢复联动。选择会随配置一起保存、导入导出和 WebDAV 同步。"
+          note="“默认”下普通/未选中图标为空心线性，侧栏导航与列表中的当前选中/激活项自动变为实心填充；“跟随界面风格”会随界面风格自动切换（MD3 经典线性，Expressive 胶囊与 Fluent 轻量填充）；手动选择线性或填充后，切换界面风格不会改变图标风格，选回“跟随界面风格”即恢复联动。选择会随配置一起保存、导入导出和 WebDAV 同步。"
         >
           <div
             ref="iconVariantRowRef"
@@ -470,7 +483,7 @@ watch(
               {{ option.label }}
             </AppButton>
           </div>
-          <p class="theme-style-note">当前实际生效：{{ effectiveIconVariantLabel }}。</p>
+          <p class="theme-style-note">当前实际生效：{{ effectiveIconVariantDescription }}。</p>
         </SettingsSectionCard>
 
         <SettingsSectionCard

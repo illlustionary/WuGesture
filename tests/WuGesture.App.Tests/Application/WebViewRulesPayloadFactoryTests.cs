@@ -165,7 +165,7 @@ public sealed class WebViewRulesPayloadFactoryTests
     }
 
     [Fact]
-    public void Create_DefaultsIconVariantToAuto()
+    public void Create_DefaultsIconVariantToDefault()
     {
         var config = DefaultGestureConfig.Create();
 
@@ -174,7 +174,7 @@ public sealed class WebViewRulesPayloadFactoryTests
             .GetProperty("uiSettings")
             .GetProperty("appearance");
 
-        Assert.Equal(GestureConfigContract.IconVariants.Auto, appearance.GetProperty("iconVariant").GetString());
+        Assert.Equal(GestureConfigContract.IconVariants.Default, appearance.GetProperty("iconVariant").GetString());
     }
 
     [Fact]

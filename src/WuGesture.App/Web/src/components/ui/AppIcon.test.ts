@@ -23,7 +23,8 @@ function installDom() {
 interface IconTestProps {
   name: string
   size?: number | string
-  variant?: 'auto' | 'line' | 'filled'
+  variant?: 'default' | 'auto' | 'line' | 'filled'
+  selected?: boolean
 }
 
 function renderIcon(props: IconTestProps): Promise<string> {
@@ -52,13 +53,32 @@ describe('AppIcon', () => {
     expect(sized).toContain('height="24"')
   })
 
-  it('默认随界面风格切换：MD3 经典线性，Expressive 与 Fluent 填充', async () => {
+  it('默认偏好下未选中为空心线性，selected 时切换为实心填充；显式 variant 仍优先', async () => {
     installDom()
+    applyUiStyle('expressive', { cache: false })
+    const line = await renderIcon({ name: 'folder' })
+    const filled = await renderIcon({ name: 'folder', selected: true })
+
+    expect(filled).not.toBe(line)
+    expect(await renderIcon({ name: 'folder', selected: false })).toBe(line)
+    expect(await renderIcon({ name: 'folder', selected: true, variant: 'line' })).toBe(line)
+    expect(await renderIcon({ name: 'folder', selected: false, variant: 'filled' })).toBe(filled)
+
+    // 切换界面风格不改变默认偏好的空心/选中实心语义。
+    applyUiStyle(DEFAULT_UI_STYLE, { cache: false })
+    expect(await renderIcon({ name: 'folder' })).toBe(line)
+    expect(await renderIcon({ name: 'folder', selected: true })).toBe(filled)
+  })
+
+  it('跟随界面风格 auto：MD3 经典线性，Expressive 与 Fluent 填充（忽略 selected）', async () => {
+    installDom()
+    applyIconVariantPreference('auto', { cache: false })
     applyUiStyle(DEFAULT_UI_STYLE, { cache: false })
     const line = await renderIcon({ name: 'sparkle' })
 
     applyUiStyle('expressive', { cache: false })
     const expressive = await renderIcon({ name: 'sparkle' })
+    expect(await renderIcon({ name: 'sparkle', selected: true })).toBe(expressive)
 
     applyUiStyle('fluent', { cache: false })
     const fluent = await renderIcon({ name: 'sparkle' })
@@ -69,6 +89,7 @@ describe('AppIcon', () => {
 
   it('显式 variant 覆盖随风格联动的结果', async () => {
     installDom()
+    applyIconVariantPreference('auto', { cache: false })
     applyUiStyle(DEFAULT_UI_STYLE, { cache: false })
     const line = await renderIcon({ name: 'folder' })
     const forcedFilled = await renderIcon({ name: 'folder', variant: 'filled' })
@@ -84,8 +105,9 @@ describe('AppIcon', () => {
     expect(auto).toBe(filled)
   })
 
-  it('手动图标风格偏好覆盖风格联动，切换界面风格保持手动选择，显式 variant 仍优先', async () => {
+  it('手动图标风格偏好全局覆盖，切换界面风格保持手动选择，显式 variant 仍优先', async () => {
     installDom()
+    applyIconVariantPreference('auto', { cache: false })
     applyUiStyle(DEFAULT_UI_STYLE, { cache: false })
     const line = await renderIcon({ name: 'folder' })
     applyUiStyle('fluent', { cache: false })
@@ -102,6 +124,7 @@ describe('AppIcon', () => {
 
     applyIconVariantPreference('line', { cache: false })
     expect(await renderIcon({ name: 'folder', variant: 'auto' })).toBe(line)
+    expect(await renderIcon({ name: 'folder', selected: true })).toBe(line)
     expect(await renderIcon({ name: 'folder', variant: 'filled' })).toBe(filled)
 
     // 切回跟随界面风格后恢复联动。
@@ -109,6 +132,12 @@ describe('AppIcon', () => {
     expect(await renderIcon({ name: 'folder' })).toBe(filled)
     applyUiStyle(DEFAULT_UI_STYLE, { cache: false })
     expect(await renderIcon({ name: 'folder' })).toBe(line)
+
+    // 切回默认后恢复未选中空心、选中实心。
+    applyIconVariantPreference('default', { cache: false })
+    applyUiStyle('expressive', { cache: false })
+    expect(await renderIcon({ name: 'folder' })).toBe(line)
+    expect(await renderIcon({ name: 'folder', selected: true })).toBe(filled)
   })
 
   it('未知图标名回退 circle-dashed', async () => {

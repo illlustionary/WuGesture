@@ -121,7 +121,7 @@ export const UPDATE_SOURCES = {
 export const OVERLAY_APPEARANCE_THEME_VALUES = ['follow', 'classic', 'expressive', 'fluent', 'minimal']
 
 /** 外观设置 `appearance.iconVariant` 的取值白名单，与 C# `GestureConfigContract.IconVariants` 一致。 */
-export const ICON_VARIANT_PREFERENCES = ['auto', 'line', 'filled']
+export const ICON_VARIANT_PREFERENCES = ['default', 'auto', 'line', 'filled']
 export const WEBVIEW_MESSAGE_TYPES = {
   getStatus: 'get-status',
   uiReady: 'ui-ready',

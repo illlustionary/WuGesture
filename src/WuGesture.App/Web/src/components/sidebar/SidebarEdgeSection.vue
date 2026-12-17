@@ -1,7 +1,8 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import { isSidebarLinkActive } from './sidebarSelection'
 
 defineProps({
   isSidebarHidden: { type: Boolean, default: false },
@@ -9,6 +10,7 @@ defineProps({
 })
 
 const route = useRoute()
+const router = useRouter()
 const expanded = ref(false)
 const isActive = computed(() => route.path.startsWith('/edge'))
 const items = [
@@ -20,6 +22,10 @@ const items = [
 
 function toggle() {
   expanded.value = !expanded.value
+}
+
+function isLinkActive(to) {
+  return isSidebarLinkActive(route, router, to)
 }
 
 watch(
@@ -45,6 +51,7 @@ watch(
     >
       <AppIcon
         name="frame"
+        :selected="isActive"
         class="app-sidebar__item-icon"
         aria-hidden="true"
       />
@@ -71,6 +78,7 @@ watch(
           >
             <AppIcon
               :name="item.icon"
+              :selected="isLinkActive(item.to)"
               class="sidebar-child__icon sidebar-child__svg-icon"
               aria-hidden="true"
             />

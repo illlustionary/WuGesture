@@ -22,8 +22,8 @@ export const DEFAULT_UI_SETTINGS = {
     schemeVariant: 'tonalSpot',
     // 界面风格注册表 id（theme/uiStyles.ts）；当前注册 default、expressive 与 fluent，默认仍为基线 default。
     uiStyle: 'default',
-    // 图标风格偏好：auto 跟随界面风格联动（default 线性，expressive / fluent 填充），line / filled 手动覆盖。
-    iconVariant: 'auto',
+    // 图标风格偏好：default 默认（未选中线性、选中/激活实心），auto 跟随界面风格联动（default 线性，expressive / fluent 填充），line / filled 全局手动覆盖。
+    iconVariant: 'default',
     // 仅运行时存在：宿主下发的 Windows 强调色，不写入配置文件。
     systemAccent: '',
     lightTitleBarColor: '#FFFFFF',

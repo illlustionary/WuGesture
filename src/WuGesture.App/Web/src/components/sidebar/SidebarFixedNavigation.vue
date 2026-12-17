@@ -1,18 +1,26 @@
 <script setup>
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import HoverBubble from '@/components/ui/HoverBubble.vue'
+import { isSidebarLinkActive } from './sidebarSelection'
 
 defineProps({
   isSidebarHidden: { type: Boolean, default: false },
   isSidebarVisible: { type: Boolean, default: true }
 })
 
+const route = useRoute()
+const router = useRouter()
+
 const items = [
   { to: '/global', label: '全局', icon: 'globe' },
   { to: '/actions', label: '动作库', icon: 'database' },
   { to: '/exclusions', label: '排除项', icon: 'ban' }
 ]
+
+function isActive(to) {
+  return isSidebarLinkActive(route, router, to)
+}
 </script>
 
 <template>
@@ -29,6 +37,7 @@ const items = [
     >
       <AppIcon
         :name="item.icon"
+        :selected="isActive(item.to)"
         class="app-sidebar__item-icon"
         aria-hidden="true"
       />

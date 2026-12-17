@@ -7,17 +7,20 @@ const props = withDefaults(
   defineProps<{
     name: string
     size?: number | string
-    /** 图标变体：`auto` 跟随外观设置的图标风格（默认自动随界面风格联动），`line` / `filled` 显式覆盖。 */
+    /** 图标变体：`auto` / `default` 跟随外观设置的图标风格偏好，`line` / `filled` 显式覆盖（优先级最高）。 */
     variant?: IconVariantPreference
+    /** 是否处于选中/激活态（导航当前项、列表当前行等）；默认图标风格下选中项自动使用实心图标。 */
+    selected?: boolean
   }>(),
   {
     size: 20,
-    variant: 'auto'
+    variant: 'auto',
+    selected: false
   }
 )
 
 const icon = computed<Component>(() => {
-  const variant = resolveCurrentIconVariant(props.variant)
+  const variant = resolveCurrentIconVariant(props.variant, props.selected)
   return getAppIcon(props.name, variant) as unknown as Component
 })
 </script>

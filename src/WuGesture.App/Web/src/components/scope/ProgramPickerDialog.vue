@@ -157,6 +157,7 @@ function choose(program: ProgramPickerItem | undefined) {
           <AppIcon
             v-else-if="program.name === selectedName"
             name="check"
+            selected
             class="program-picker__check"
             aria-hidden="true"
           />

@@ -332,15 +332,16 @@ describe('界面设置规范化', () => {
     expect(normalizeAppearanceSettings({ uiStyle: 42 }).uiStyle).toBe('default')
   })
 
-  it('图标风格只接受 auto/line/filled 白名单，空白和大小写归一化，未知值回退 auto', () => {
-    expect(normalizeAppearanceSettings({}).iconVariant).toBe('auto')
+  it('图标风格只接受 default/auto/line/filled 白名单，空白和大小写归一化，未知值回退 default', () => {
+    expect(normalizeAppearanceSettings({}).iconVariant).toBe('default')
+    expect(normalizeAppearanceSettings({ iconVariant: ' DEFAULT ' }).iconVariant).toBe('default')
     expect(normalizeAppearanceSettings({ iconVariant: ' FILLED ' }).iconVariant).toBe('filled')
     expect(normalizeAppearanceSettings({ iconVariant: 'Line' }).iconVariant).toBe('line')
     expect(normalizeAppearanceSettings({ iconVariant: ' AUTO ' }).iconVariant).toBe('auto')
-    expect(normalizeAppearanceSettings({ iconVariant: 'outline' }).iconVariant).toBe('auto')
-    expect(normalizeAppearanceSettings({ iconVariant: '' }).iconVariant).toBe('auto')
-    expect(normalizeAppearanceSettings({ iconVariant: null }).iconVariant).toBe('auto')
-    expect(normalizeAppearanceSettings({ iconVariant: 42 }).iconVariant).toBe('auto')
+    expect(normalizeAppearanceSettings({ iconVariant: 'outline' }).iconVariant).toBe('default')
+    expect(normalizeAppearanceSettings({ iconVariant: '' }).iconVariant).toBe('default')
+    expect(normalizeAppearanceSettings({ iconVariant: null }).iconVariant).toBe('default')
+    expect(normalizeAppearanceSettings({ iconVariant: 42 }).iconVariant).toBe('default')
   })
 
   it('种子色接受三位或六位十六进制并统一为六位大写', () => {

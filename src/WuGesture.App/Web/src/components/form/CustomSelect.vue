@@ -270,6 +270,7 @@ function updateMenuPosition() {
             <AppIcon
               v-if="option.value === currentValue"
               name="check"
+              selected
               class="custom-select__check"
               aria-hidden="true"
             />

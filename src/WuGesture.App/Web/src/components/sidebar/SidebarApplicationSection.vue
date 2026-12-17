@@ -58,6 +58,7 @@ watch(
     >
       <AppIcon
         name="app-window"
+        :selected="isActive"
         class="app-sidebar__item-icon"
         aria-hidden="true"
       />

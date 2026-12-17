@@ -22,7 +22,7 @@ public sealed class GestureConfigNormalizerTests
             GestureConfigContract.AppearanceUiStyles.Default,
             config.UiSettings.Appearance.UiStyle);
         Assert.Equal(
-            GestureConfigContract.IconVariants.Auto,
+            GestureConfigContract.IconVariants.Default,
             config.UiSettings.Appearance.IconVariant);
 
         // 只缺外观段的配置应得到同样的回退值。
@@ -33,7 +33,7 @@ public sealed class GestureConfigNormalizerTests
             GestureConfigContract.AppearanceUiStyles.Default,
             partial.UiSettings.Appearance.UiStyle);
         Assert.Equal(
-            GestureConfigContract.IconVariants.Auto,
+            GestureConfigContract.IconVariants.Default,
             partial.UiSettings.Appearance.IconVariant);
     }
 
@@ -327,6 +327,8 @@ public sealed class GestureConfigNormalizerTests
     }
 
     [Theory]
+    [InlineData("default", "default")]
+    [InlineData(" DEFAULT ", "default")]
     [InlineData("line", "line")]
     [InlineData(" FILLED ", "filled")]
     [InlineData("Auto", "auto")]
@@ -344,21 +346,21 @@ public sealed class GestureConfigNormalizerTests
     [InlineData("outline")]
     [InlineData("filled-icon")]
     [InlineData("线条")]
-    public void Normalize_FallsBackToAutoForInvalidAppearanceIconVariant(string source)
+    public void Normalize_FallsBackToDefaultForInvalidAppearanceIconVariant(string source)
     {
         var config = GestureConfigNormalizer.Normalize(
             TestData.ConfigWithUi(ui => ui.Appearance.IconVariant = source));
 
-        Assert.Equal(GestureConfigContract.IconVariants.Auto, config.UiSettings.Appearance.IconVariant);
+        Assert.Equal(GestureConfigContract.IconVariants.Default, config.UiSettings.Appearance.IconVariant);
     }
 
     [Fact]
-    public void Normalize_FallsBackToAutoWhenAppearanceIconVariantIsNull()
+    public void Normalize_FallsBackToDefaultWhenAppearanceIconVariantIsNull()
     {
         var config = GestureConfigNormalizer.Normalize(
             TestData.ConfigWithUi(ui => ui.Appearance.IconVariant = null!));
 
-        Assert.Equal(GestureConfigContract.IconVariants.Auto, config.UiSettings.Appearance.IconVariant);
+        Assert.Equal(GestureConfigContract.IconVariants.Default, config.UiSettings.Appearance.IconVariant);
     }
 
     [Theory]
