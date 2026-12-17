@@ -526,6 +526,28 @@ describe('界面设置规范化', () => {
     expect(normalizeExcludedApplications([{ name: 'notepad' }])[0].displayName).toBe('notepad')
   })
 
+  it('排除项两个开关缺省为禁用手势且不禁用边缘操作，显式 false 原样保留', () => {
+    const defaults = normalizeExcludedApplications([{ name: 'notepad' }])[0]
+    expect(defaults.disableGestures).toBe(true)
+    expect(defaults.disableEdgeActions).toBe(false)
+
+    const edgeOnly = normalizeExcludedApplications([
+      { name: 'code', disableGestures: false, disableEdgeActions: true }
+    ])[0]
+    expect(edgeOnly.disableGestures).toBe(false)
+    expect(edgeOnly.disableEdgeActions).toBe(true)
+
+    const neither = normalizeExcludedApplications([
+      { name: 'calc', disableGestures: false, disableEdgeActions: false }
+    ])[0]
+    expect(neither.disableGestures).toBe(false)
+    expect(neither.disableEdgeActions).toBe(false)
+
+    const both = normalizeExcludedApplications([{ name: 'term', disableGestures: true, disableEdgeActions: true }])[0]
+    expect(both.disableGestures).toBe(true)
+    expect(both.disableEdgeActions).toBe(true)
+  })
+
   it('引导完成标记缺省为 false，并按布尔值归一化', () => {
     expect(normalizeOnboardingSettings(undefined)).toEqual({ welcomeCompleted: false })
     expect(normalizeOnboardingSettings({})).toEqual({ welcomeCompleted: false })

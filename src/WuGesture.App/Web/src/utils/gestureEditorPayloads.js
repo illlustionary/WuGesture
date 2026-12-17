@@ -112,6 +112,7 @@ export function toPayloadUiSettings(settings) {
       name: application.name,
       displayName: application.displayName,
       path: application.path,
+      disableGestures: application.disableGestures,
       disableEdgeActions: application.disableEdgeActions
     }))
   )

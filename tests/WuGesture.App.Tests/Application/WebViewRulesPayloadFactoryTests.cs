@@ -435,6 +435,42 @@ public sealed class WebViewRulesPayloadFactoryTests
     }
 
     [Fact]
+    public void Create_IncludesBothExcludedApplicationSwitches()
+    {
+        var config = DefaultGestureConfig.Create();
+        config.UiSettings.AppBehavior.ExcludedApplications =
+        [
+            new ExcludedApplicationConfig
+            {
+                Name = "notepad",
+                DisplayName = "记事本",
+                Path = @"C:\Windows\notepad.exe"
+            },
+            new ExcludedApplicationConfig
+            {
+                Name = "code",
+                DisplayName = "Visual Studio Code",
+                Path = @"C:\Tools\code.exe",
+                DisableGestures = false,
+                DisableEdgeActions = true
+            }
+        ];
+        var normalized = GestureConfigNormalizer.Normalize(config);
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(normalized)));
+
+        var excluded = document.RootElement
+            .GetProperty("uiSettings")
+            .GetProperty("appBehavior")
+            .GetProperty("excludedApplications");
+        Assert.Equal(2, excluded.GetArrayLength());
+        Assert.True(excluded[0].GetProperty("disableGestures").GetBoolean());
+        Assert.False(excluded[0].GetProperty("disableEdgeActions").GetBoolean());
+        Assert.False(excluded[1].GetProperty("disableGestures").GetBoolean());
+        Assert.True(excluded[1].GetProperty("disableEdgeActions").GetBoolean());
+    }
+
+    [Fact]
     public void Create_IncludesClickEdgeActionsWithMouseButtonAndProgram()
     {
         var config = TestData.ConfigWithEdgeActions(TestData.Edge(

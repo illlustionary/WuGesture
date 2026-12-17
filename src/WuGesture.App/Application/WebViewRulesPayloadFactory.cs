@@ -208,6 +208,7 @@ internal static class WebViewRulesPayloadFactory
                     name = application.Name,
                     displayName = application.DisplayName,
                     path = application.Path,
+                    disableGestures = application.DisableGestures,
                     disableEdgeActions = application.DisableEdgeActions,
                     icon = ProgramIcon(application.Path)
                 }).ToArray()

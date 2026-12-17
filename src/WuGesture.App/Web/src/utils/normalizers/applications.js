@@ -25,6 +25,7 @@ export function normalizeExcludedApplication(application) {
     displayName: String(application?.displayName ?? name).trim() || name || path,
     path,
     icon: String(application?.icon ?? '').trim(),
+    disableGestures: Boolean(application?.disableGestures ?? true),
     disableEdgeActions: Boolean(application?.disableEdgeActions ?? false)
   }
 }

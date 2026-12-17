@@ -241,10 +241,37 @@ describe('toPayloadUiSettings', () => {
         name: 'notepad',
         displayName: 'notepad',
         path: 'C:\\Windows\\notepad.exe',
+        disableGestures: true,
         disableEdgeActions: false
       }
     ])
     expect(payload.appBehavior.excludedApplications[0]).not.toHaveProperty('icon')
+  })
+
+  it('排除项两个开关字段原样写回，关闭禁用手势时仍保留禁用边缘操作', () => {
+    const payload = toPayloadUiSettings({
+      appBehavior: {
+        excludedApplications: [
+          {
+            name: 'code',
+            displayName: 'Code',
+            path: 'C:\\Tools\\code.exe',
+            disableGestures: false,
+            disableEdgeActions: true
+          }
+        ]
+      }
+    })
+
+    expect(payload.appBehavior.excludedApplications).toEqual([
+      {
+        name: 'code',
+        displayName: 'Code',
+        path: 'C:\\Tools\\code.exe',
+        disableGestures: false,
+        disableEdgeActions: true
+      }
+    ])
   })
 
   it('保留引导完成标记，缺失时回退为 false', () => {

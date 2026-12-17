@@ -163,6 +163,7 @@ function getExclusionSignature(applications) {
       path: String(application.path ?? '')
         .trim()
         .toLowerCase(),
+      disableGestures: Boolean(application.disableGestures ?? true),
       disableEdgeActions: Boolean(application.disableEdgeActions)
     }))
   )

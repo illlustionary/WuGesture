@@ -4,49 +4,60 @@ public sealed class ApplicationExclusionMatcher
 {
     private IReadOnlyList<ExcludedApplicationConfig> applications;
     private bool hasPathRules;
+    private bool hasGestureRules;
+    private bool hasEdgeActionRules;
 
     public ApplicationExclusionMatcher(IEnumerable<ExcludedApplicationConfig>? applications = null)
     {
         this.applications = NormalizeApplications(applications);
-        hasPathRules = this.applications.Any(application => application.Path.Length > 0);
+        RefreshRuleFlags();
     }
 
     public void Update(IEnumerable<ExcludedApplicationConfig>? nextApplications)
     {
         applications = NormalizeApplications(nextApplications);
-        hasPathRules = applications.Any(application => application.Path.Length > 0);
+        RefreshRuleFlags();
     }
 
     public bool IsGestureExcluded()
     {
-        if (applications.Count == 0)
-        {
-            return false;
-        }
-
         return IsGestureExcluded(NativeMethods.GetForegroundWindow());
     }
 
     public bool IsGestureExcluded(IntPtr window)
     {
-        if (applications.Count == 0)
+        if (!hasGestureRules)
         {
             return false;
         }
 
         return TryGetApplication(window, hasPathRules, out var appName, out var appPath) &&
-            applications.Any(application => IsMatch(application, appName, appPath));
+            IsGestureExcluded(appName, appPath);
     }
 
     public bool IsEdgeActionExcluded()
     {
-        if (applications.Count == 0)
+        if (!hasEdgeActionRules)
         {
             return false;
         }
 
         return TryGetApplication(NativeMethods.GetForegroundWindow(), hasPathRules, out var appName, out var appPath) &&
-            applications.Any(application => application.DisableEdgeActions && IsMatch(application, appName, appPath));
+            IsEdgeActionExcluded(appName, appPath);
+    }
+
+    internal bool IsGestureExcluded(string appName, string appPath)
+    {
+        return hasGestureRules &&
+            applications.Any(application =>
+                application.DisableGestures && IsMatch(application, appName, appPath));
+    }
+
+    internal bool IsEdgeActionExcluded(string appName, string appPath)
+    {
+        return hasEdgeActionRules &&
+            applications.Any(application =>
+                application.DisableEdgeActions && IsMatch(application, appName, appPath));
     }
 
     internal static IReadOnlyList<ExcludedApplicationConfig> NormalizeApplications(IEnumerable<ExcludedApplicationConfig>? source)
@@ -57,6 +68,7 @@ public sealed class ApplicationExclusionMatcher
                 Name = ApplicationIdentityNormalizer.NormalizeProcessName(application.Name),
                 DisplayName = (application.DisplayName ?? "").Trim(),
                 Path = (application.Path ?? "").Trim(),
+                DisableGestures = application.DisableGestures,
                 DisableEdgeActions = application.DisableEdgeActions
             })
             .Where(application => application.Name.Length > 0 || application.Path.Length > 0)
@@ -74,6 +86,13 @@ public sealed class ApplicationExclusionMatcher
 
         return !string.IsNullOrWhiteSpace(application.Name) &&
             string.Equals(ApplicationIdentityNormalizer.NormalizeProcessName(application.Name), appName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void RefreshRuleFlags()
+    {
+        hasPathRules = applications.Any(application => application.Path.Length > 0);
+        hasGestureRules = applications.Any(application => application.DisableGestures);
+        hasEdgeActionRules = applications.Any(application => application.DisableEdgeActions);
     }
 
     private static bool TryGetApplication(IntPtr window, bool includePath, out string appName, out string appPath)
@@ -94,5 +113,4 @@ public sealed class ApplicationExclusionMatcher
 
         return appName.Length > 0 || appPath.Length > 0;
     }
-
 }

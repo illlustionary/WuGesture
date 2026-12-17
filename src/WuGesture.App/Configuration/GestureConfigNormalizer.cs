@@ -534,6 +534,7 @@ internal static class GestureConfigNormalizer
             Name = name,
             DisplayName = string.IsNullOrWhiteSpace(displayName) ? name : displayName,
             Path = path,
+            DisableGestures = application.DisableGestures,
             DisableEdgeActions = application.DisableEdgeActions
         };
     }

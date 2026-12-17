@@ -119,6 +119,54 @@ public sealed class GestureConfigStoreTests
     }
 
     [Fact]
+    public void LoadOrCreate_DefaultsLegacyExcludedApplicationsToDisableGesturesAndKeepsSwitches()
+    {
+        using var directory = new TemporaryDirectory();
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
+        File.WriteAllText(
+            path,
+            "{\"schemaVersion\":1,\"uiSettings\":{\"appBehavior\":{\"excludedApplications\":[{\"name\":\"notepad\",\"path\":\"C:\\\\Windows\\\\notepad.exe\",\"disableEdgeActions\":true},{\"name\":\"code\",\"disableEdgeActions\":false}]}}}");
+
+        var loaded = new GestureConfigStore(path).LoadOrCreate();
+
+        var applications = loaded.Config.UiSettings.AppBehavior.ExcludedApplications;
+        Assert.Equal(2, applications.Count);
+        // 旧配置缺少 disableGestures 时保持原有行为：仍然禁用手势。
+        Assert.True(applications[0].DisableGestures);
+        Assert.True(applications[0].DisableEdgeActions);
+        Assert.True(applications[1].DisableGestures);
+        Assert.False(applications[1].DisableEdgeActions);
+
+        var store = new GestureConfigStore(path);
+        store.Save(loaded.Config);
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        var persisted = document.RootElement
+            .GetProperty("uiSettings")
+            .GetProperty("appBehavior")
+            .GetProperty("excludedApplications");
+        Assert.True(persisted[0].GetProperty("disableGestures").GetBoolean());
+        Assert.True(persisted[0].GetProperty("disableEdgeActions").GetBoolean());
+        Assert.True(persisted[1].GetProperty("disableGestures").GetBoolean());
+        Assert.False(persisted[1].GetProperty("disableEdgeActions").GetBoolean());
+    }
+
+    [Fact]
+    public void LoadOrCreate_PreservesExplicitlyEnabledGesturesOnExcludedApplication()
+    {
+        using var directory = new TemporaryDirectory();
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
+        File.WriteAllText(
+            path,
+            "{\"schemaVersion\":1,\"uiSettings\":{\"appBehavior\":{\"excludedApplications\":[{\"name\":\"notepad\",\"disableGestures\":false,\"disableEdgeActions\":true}]}}}");
+
+        var loaded = new GestureConfigStore(path).LoadOrCreate();
+
+        var application = Assert.Single(loaded.Config.UiSettings.AppBehavior.ExcludedApplications);
+        Assert.False(application.DisableGestures);
+        Assert.True(application.DisableEdgeActions);
+    }
+
+    [Fact]
     public void LoadOrCreate_MigratesLegacyRunAsAdministratorToStartMode()
     {
         using var directory = new TemporaryDirectory();

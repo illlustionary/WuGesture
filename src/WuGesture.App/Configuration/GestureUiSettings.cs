@@ -171,6 +171,8 @@ public sealed class ExcludedApplicationConfig
 
     public string Path { get; set; } = "";
 
+    public bool DisableGestures { get; set; } = true;
+
     public bool DisableEdgeActions { get; set; }
 }
 

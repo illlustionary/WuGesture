@@ -476,6 +476,29 @@ public sealed class GestureConfigNormalizerTests
     }
 
     [Fact]
+    public void Normalize_PreservesExcludedApplicationSwitchesAndDefaultsMissingDisableGestures()
+    {
+        var config = new GestureConfig();
+        config.UiSettings.AppBehavior.ExcludedApplications =
+        [
+            new ExcludedApplicationConfig { Name = "notepad" },
+            new ExcludedApplicationConfig { Name = "code", DisableGestures = false, DisableEdgeActions = true },
+            new ExcludedApplicationConfig { Name = "edge-only", DisableGestures = false, DisableEdgeActions = false }
+        ];
+
+        GestureConfigNormalizer.Normalize(config);
+
+        var applications = config.UiSettings.AppBehavior.ExcludedApplications;
+        Assert.Equal(3, applications.Count);
+        Assert.True(applications[0].DisableGestures);
+        Assert.False(applications[0].DisableEdgeActions);
+        Assert.False(applications[1].DisableGestures);
+        Assert.True(applications[1].DisableEdgeActions);
+        Assert.False(applications[2].DisableGestures);
+        Assert.False(applications[2].DisableEdgeActions);
+    }
+
+    [Fact]
     public void Normalize_TrimsWebDavSettingsButKeepsThePassword()
     {
         var config = new GestureConfig();

@@ -11,6 +11,7 @@ import RulesSection from '@/components/rules/RulesSection.vue'
 import { useGestureExclusionsStore } from '@/gestureEditor/stores/useGestureExclusionsStore'
 import { getApplicationKey } from '@/gestureEditor/stores/useGestureQuickSearchStore'
 import { formatListCount } from '@/utils/listCount'
+import { updateExclusionDisableEdgeActions, updateExclusionDisableGestures } from './exclusionToggles'
 
 const exclusionsStore = useGestureExclusionsStore()
 const route = useRoute()
@@ -24,17 +25,19 @@ function isSelected(application, index) {
   return getApplicationKey(application, index) === selectedExclusion.value
 }
 
+function toggleDisableGestures(application) {
+  updateExclusionDisableGestures(exclusionsStore, application)
+}
+
 function toggleDisableEdgeActions(application) {
-  exclusionsStore.updateExcludedApplication(application, {
-    disableEdgeActions: Boolean(application.disableEdgeActions)
-  })
+  updateExclusionDisableEdgeActions(exclusionsStore, application)
 }
 </script>
 
 <template>
   <AppShell
     title="排除项"
-    description="这些程序不会触发手势与边缘操作"
+    description="按需禁用这些程序的手势或边缘操作"
     layout-class="page-shell__grid--single page-shell__grid--editor"
   >
     <template #actions>
@@ -85,11 +88,20 @@ function toggleDisableEdgeActions(application) {
                 <strong>{{ application.displayName || application.name || application.path }}</strong>
                 <span>{{ application.path || application.name }}</span>
               </div>
-              <ToggleCheckbox
-                v-model="application.disableEdgeActions"
-                label="同时禁用边缘操作"
-                @change="toggleDisableEdgeActions(application)"
-              />
+              <div class="exclusion-item__toggles">
+                <ToggleCheckbox
+                  v-model="application.disableGestures"
+                  label="禁用手势"
+                  data-exclusion-toggle="gestures"
+                  @change="toggleDisableGestures(application)"
+                />
+                <ToggleCheckbox
+                  v-model="application.disableEdgeActions"
+                  label="禁用边缘操作"
+                  data-exclusion-toggle="edge-actions"
+                  @change="toggleDisableEdgeActions(application)"
+                />
+              </div>
               <IconActionButton
                 icon="delete"
                 label="删除排除项"
@@ -195,14 +207,28 @@ function toggleDisableEdgeActions(application) {
   }
 }
 
-.exclusion-item :deep(.toggle-checkbox),
+.exclusion-item__toggles {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 var(--md-sys-spacing-md);
+  min-width: 0;
+}
+
+.exclusion-item__toggles :deep(.toggle-checkbox) {
+  flex: 0 0 auto;
+  gap: var(--md-sys-spacing-sm);
+  min-height: 40px;
+  padding: 0 var(--md-sys-spacing-sm);
+  white-space: nowrap;
+}
+
 .exclusion-item :deep(.exclusion-item__delete) {
   position: relative;
   z-index: 1;
-}
-
-.exclusion-item :deep(.toggle-checkbox) {
-  gap: var(--md-sys-spacing-md);
 }
 
 @media (max-width: 720px) {
@@ -210,9 +236,13 @@ function toggleDisableEdgeActions(application) {
     grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .exclusion-item :deep(.toggle-checkbox),
+  .exclusion-item__toggles,
   .exclusion-item :deep(.exclusion-item__delete) {
     grid-column: 2;
+  }
+
+  .exclusion-item__toggles {
+    justify-content: flex-start;
   }
 }
 </style>
