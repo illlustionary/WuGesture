@@ -403,7 +403,7 @@ internal sealed class GestureTrackingController
         IReadOnlyList<GestureDirection> pattern,
         GestureRule rule)
     {
-        if (!session.TryBeginPreview(sessionId, rule.ActionName))
+        if (!session.TryBeginPreview(sessionId, rule.ActionName, pattern))
         {
             return;
         }
@@ -553,57 +553,74 @@ internal sealed class GestureTrackingController
             return;
         }
 
-        if (session.Points.Count < 2 || PathLength(session.Points) < minimumGestureDistance)
+        var publicButton = ToPublicButton(button);
+        var recognizedPattern = recognizer.Recognize(session.Points);
+        var pattern = recognizedPattern;
+        var rule = matcher.Match(pattern, gestureContext.ScopeContext, publicButton, modifiers);
+        if (rule is null && session.IsRulePreviewActive(sessionId))
         {
-            feedback.PublishProgress(sessionId, path, [], false, ToPublicButton(button), force: true);
-            var startLocation = path.Count > 0 ? path[0] : location;
-            CompleteSession(sessionId);
-
-            if (button is ActiveMouseButton.Right or ActiveMouseButton.Middle)
+            // The preview already showed a matched rule (colored trail + rule name). Appending
+            // the release point above can add a direction or change the last one, so re-match
+            // the direction sequence that was actually visible as the rule preview using the
+            // release-time button/modifiers/scope context. An unmatched-direction preview or a
+            // cleared preview has no rule pattern and never takes this fallback.
+            var previewPattern = session.PreviewRulePattern;
+            var previewRule = matcher.Match(previewPattern, gestureContext.ScopeContext, publicButton, modifiers);
+            if (previewRule is not null)
             {
-                var inputButton = ToInputButton(button);
-                var edgeClick = edgeClickController.ResolveAtRelease(inputButton, startLocation, location);
-                if (edgeClick is not null)
-                {
-                    edgeClickController.CompleteHint(edgeClick, startLocation);
-                }
-                else
-                {
-                    edgeClickController.ClearHint();
-                }
+                rule = previewRule;
+                pattern = previewPattern;
+            }
+        }
 
-                post(() =>
-                {
-                    if (isDisposed())
-                    {
-                        return;
-                    }
+        if (rule is null)
+        {
+            if (session.Points.Count < 2 || PathLength(session.Points) < minimumGestureDistance)
+            {
+                feedback.PublishProgress(sessionId, path, [], false, publicButton, force: true);
+                var startLocation = path.Count > 0 ? path[0] : location;
+                CompleteSession(sessionId);
 
+                if (button is ActiveMouseButton.Right or ActiveMouseButton.Middle)
+                {
+                    var inputButton = ToInputButton(button);
+                    var edgeClick = edgeClickController.ResolveAtRelease(inputButton, startLocation, location);
                     if (edgeClick is not null)
                     {
-                        edgeClickController.ExecuteCore(edgeClick);
-                        return;
-                    }
-
-                    if (inputButton == GestureInputButton.Middle)
-                    {
-                        MouseInput.ReplayMiddleClick();
+                        edgeClickController.CompleteHint(edgeClick, startLocation);
                     }
                     else
                     {
-                        MouseInput.ReplayRightClick();
+                        edgeClickController.ClearHint();
                     }
-                });
+
+                    post(() =>
+                    {
+                        if (isDisposed())
+                        {
+                            return;
+                        }
+
+                        if (edgeClick is not null)
+                        {
+                            edgeClickController.ExecuteCore(edgeClick);
+                            return;
+                        }
+
+                        if (inputButton == GestureInputButton.Middle)
+                        {
+                            MouseInput.ReplayMiddleClick();
+                        }
+                        else
+                        {
+                            MouseInput.ReplayRightClick();
+                        }
+                    });
+                }
+
+                return;
             }
 
-            return;
-        }
-
-        var publicButton = ToPublicButton(button);
-        var pattern = recognizer.Recognize(session.Points);
-        var rule = matcher.Match(pattern, gestureContext.ScopeContext, publicButton, modifiers);
-        if (rule is null)
-        {
             feedback.PublishProgress(sessionId, path, pattern, false, publicButton, force: true);
             CompleteSession(sessionId);
             return;
@@ -714,7 +731,7 @@ internal sealed class GestureTrackingController
             return;
         }
 
-        if (!session.TryBeginPreview(sessionId, rule.ActionName))
+        if (!session.TryBeginPreview(sessionId, rule.ActionName, pattern))
         {
             return;
         }

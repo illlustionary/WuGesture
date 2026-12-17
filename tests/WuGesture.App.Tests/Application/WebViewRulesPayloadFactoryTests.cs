@@ -337,6 +337,18 @@ public sealed class WebViewRulesPayloadFactoryTests
     }
 
     [Fact]
+    public void Create_IncludesGestureHintEasterEggEnabled()
+    {
+        var config = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui => ui.GestureHint.EasterEggEnabled = false));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+
+        var gestureHint = document.RootElement.GetProperty("uiSettings").GetProperty("gestureHint");
+        Assert.False(gestureHint.GetProperty("EasterEggEnabled").GetBoolean());
+    }
+
+    [Fact]
     public void Create_IncludesEdgeScrollHintSettings()
     {
         var config = TestData.ConfigWithEdgeActions(

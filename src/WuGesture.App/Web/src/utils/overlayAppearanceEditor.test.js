@@ -98,6 +98,7 @@ describe('全屏外观编辑器纯逻辑', () => {
       textColor: '#abcdef',
       fontSize: 30,
       showGesturePath: false,
+      easterEggEnabled: false,
       appearanceTheme: 'fluent',
       offsetX: 44
     })
@@ -137,6 +138,24 @@ describe('全屏外观编辑器纯逻辑', () => {
     expect(draft.gestureHint.showGesturePath).toBe(true)
     expect(draft.gestureHint.appearanceTheme).toBe('follow')
     expect(draft.gestureHint.offsetX).toBe(44)
+    // 彩蛋开关属于设置页行为开关，不属于外观重置范围。
+    expect(draft.gestureHint.easterEggEnabled).toBe(false)
+  })
+
+  it('外观编辑器草稿与保存保留彩蛋开关，不把它当外观字段重置', () => {
+    const settings = createDefaultUiSettings()
+    settings.gestureHint.easterEggEnabled = false
+
+    const draft = createOverlayEditorDraft(settings)
+    expect(draft.gestureHint.easterEggEnabled).toBe(false)
+
+    draft.gestureHint.fontSize = 30
+    resetOverlayEditorTarget(draft, 'gestureHint')
+    expect(draft.gestureHint.easterEggEnabled).toBe(false)
+
+    const next = applyOverlayEditorSave(settings, draft)
+    expect(next.gestureHint.easterEggEnabled).toBe(false)
+    expect(next.gestureHint.fontSize).toBe(DEFAULT_UI_SETTINGS.gestureHint.fontSize)
   })
 
   it('按对象与造型解析支持的颜色/路径/行间距参数组', () => {

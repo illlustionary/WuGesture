@@ -31,6 +31,7 @@ public sealed class GestureConfigStoreTests
         Assert.Equal(300, loaded.Config.UiSettings.GestureHint.DisplayDurationMs);
         Assert.Equal(10, loaded.Config.UiSettings.GestureHint.WidthPercent);
         Assert.True(loaded.Config.UiSettings.GestureHint.AutoWidth);
+        Assert.True(loaded.Config.UiSettings.GestureHint.EasterEggEnabled);
         Assert.Equal(GestureConfigContract.AppearanceUiStyles.Default, loaded.Config.UiSettings.Appearance.UiStyle);
         var backups = Directory.GetFiles(directory.Path, "wugesture.settings.backup-*.json");
         Assert.Single(backups);

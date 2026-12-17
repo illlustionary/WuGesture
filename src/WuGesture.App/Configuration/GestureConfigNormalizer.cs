@@ -189,7 +189,7 @@ internal static class GestureConfigNormalizer
         var gestureHint = settings.GestureHint;
         var defaultGestureHint = new GestureHintUiSettings();
         gestureHint.Enabled ??= true;
-        // bool 字段缺省即 true（由模型初始值提供），保留用户关闭后的 false。
+        // bool 字段缺省即 true（由模型初始值提供），保留用户关闭后的 false；EasterEggEnabled 同样默认 true。
         gestureHint.DisplayDurationMs = ClampInteger(gestureHint.DisplayDurationMs, 0, 10000);
         gestureHint.FadeDurationMs = ClampInteger(gestureHint.FadeDurationMs, 0, 1000);
         gestureHint.FontFamily = string.IsNullOrWhiteSpace(gestureHint.FontFamily)

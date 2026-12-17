@@ -224,6 +224,12 @@ public sealed class GestureHintUiSettings
     /// <summary>是否在提示窗右侧显示识别到的手势方向（Classic 小号路径文字 / Expressive 圆角路径徽章；极简胶囊不显示路径）。</summary>
     public bool ShowGesturePath { get; set; } = true;
 
+    /// <summary>
+    /// 是否启用未匹配超长手势彩蛋：方向数 &gt;20 时随机显示彩蛋短语并播放语音；
+    /// 关闭后仍显示普通方向箭头且不播放语音。默认开启。
+    /// </summary>
+    public bool EasterEggEnabled { get; set; } = true;
+
     public int DisplayDurationMs { get; set; } = 300;
 
     public int FadeDurationMs { get; set; } = 240;

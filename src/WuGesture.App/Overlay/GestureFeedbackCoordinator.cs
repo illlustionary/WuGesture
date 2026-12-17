@@ -13,6 +13,8 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
     private readonly Func<MouseTrailForm?> getMouseTrailForm;
     private readonly Action<string> postWebMessage;
     private readonly Func<bool> canUseUi;
+    private readonly UnmatchedHintFeedback unmatchedHintFeedback;
+    private UnmatchedPreviewSnapshot? currentUnmatchedPreview;
     private long latestSessionId;
     private long latestFirstTrailFrameSessionId;
     private string? currentPreviewHintName;
@@ -29,7 +31,8 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
         Func<MouseTrailForm> ensureMouseTrailForm,
         Func<MouseTrailForm?> getMouseTrailForm,
         Action<string> postWebMessage,
-        Func<bool> canUseUi)
+        Func<bool> canUseUi,
+        IUnmatchedHintAudioPlayer? unmatchedHintAudioPlayer = null)
     {
         this.uiControl = uiControl;
         this.gestureService = gestureService;
@@ -39,6 +42,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
         this.getMouseTrailForm = getMouseTrailForm;
         this.postWebMessage = postWebMessage;
         this.canUseUi = canUseUi;
+        unmatchedHintFeedback = new UnmatchedHintFeedback(unmatchedHintAudioPlayer ?? new DirectShowUnmatchedHintAudioPlayer());
 
         gestureService.GesturePreviewMatched += OnPreviewMatched;
         gestureService.GesturePreviewCleared += OnPreviewCleared;
@@ -70,6 +74,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
         gestureService.EdgeClickHintCompleted -= OnEdgeClickHintCompleted;
         gestureService.EdgeClickHintCleared -= OnEdgeClickHintCleared;
         edgeActionService.EdgeScrollHintRequested -= OnEdgeScrollHintRequested;
+        unmatchedHintFeedback.Dispose();
     }
 
     private void OnPreviewMatched(object? sender, GestureRecognizedEventArgs e)
@@ -94,20 +99,38 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
 
                 if (IsEnabled(settings?.GestureHint.Enabled))
                 {
-                    var symbols = OverlayMetrics.ToDirectionSymbols(e.Pattern);
-                    if (e.Path.Count > 0 && !string.IsNullOrEmpty(symbols))
+                    if (e.Path.Count > 0)
                     {
-                        ensureMouseTrailForm().ShowDirectionGestureHint(symbols, e.Path[^1]);
+                        var easterEggEnabled = settings?.GestureHint.EasterEggEnabled ?? true;
+                        var anchor = e.Path[^1];
+                        var content = unmatchedHintFeedback.ResolveUnmatched(e.SessionId, e.Pattern, easterEggEnabled);
+                        if (!string.IsNullOrEmpty(content.Text))
+                        {
+                            ensureMouseTrailForm().ShowUnmatchedGestureHint(content, anchor);
+                            currentUnmatchedPreview = new UnmatchedPreviewSnapshot(e.SessionId, e.Pattern, anchor, content);
+                        }
+                        else
+                        {
+                            currentUnmatchedPreview = null;
+                            getMouseTrailForm()?.ClearGestureHint();
+                        }
                     }
                     else
                     {
+                        ResetUnmatchedHintState();
                         getMouseTrailForm()?.ClearGestureHint();
                     }
+                }
+                else
+                {
+                    ResetUnmatchedHintState();
                 }
 
                 return;
             }
 
+            // 命中规则的提示接管前，停止未匹配彩蛋语音并重置本会话的固定短语。
+            ResetUnmatchedHintState();
             currentPreviewHintName = e.ActionName;
             scrollHintActive = false;
             if (IsEnabled(settings?.MouseTrail.Enabled))
@@ -131,6 +154,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
                 return;
             }
 
+            ResetUnmatchedHintState();
             currentPreviewHintName = null;
             scrollHintActive = false;
             var settings = getUiSettings();
@@ -155,6 +179,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
                 return;
             }
 
+            ResetUnmatchedHintState();
             scrollHintActive = false;
             if (IsEnabled(getUiSettings()?.GestureHint.Enabled))
             {
@@ -176,6 +201,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
                 return;
             }
 
+            ResetUnmatchedHintState();
             getMouseTrailForm()?.HideTrail();
             postWebMessage(WebViewOutboundPayloadFactory.GestureRecorded(
                 e.RequestId,
@@ -213,17 +239,21 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
             {
                 // A real gesture just started; the scroll feedback must not linger under it.
                 scrollHintActive = false;
+                ResetUnmatchedHintState();
                 getMouseTrailForm()?.ClearGestureHint();
             }
 
             if (!isTrailEnabled && !isHintEnabled)
             {
+                ResetUnmatchedHintState();
                 getMouseTrailForm()?.HideTrail();
                 return;
             }
 
             if (!e.IsTracking || e.Path.Count < 2)
             {
+                // 松手（未匹配松手 EndPath）或取消：立即停止彩蛋语音并清空本会话短语状态。
+                ResetUnmatchedHintState();
                 getMouseTrailForm()?.EndPath();
                 return;
             }
@@ -249,6 +279,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
             // bubble stays attached to the trail while the user keeps moving and scrolling.
             if (e.HasWheelModifier && isHintEnabled && currentPreviewHintName is { } hintName)
             {
+                ResetUnmatchedHintState();
                 ensureMouseTrailForm().ShowGestureHint(hintName, e.Path[^1], autoHide: false, OverlayMetrics.ToDirectionSymbols(e.Pattern));
             }
         });
@@ -258,6 +289,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
     {
         RunOnUi(() =>
         {
+            ResetUnmatchedHintState();
             scrollHintActive = false;
             if (!IsEnabled(getUiSettings()?.GestureHint.Enabled))
             {
@@ -272,6 +304,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
     {
         RunOnUi(() =>
         {
+            ResetUnmatchedHintState();
             scrollHintActive = false;
             if (!IsEnabled(getUiSettings()?.GestureHint.Enabled))
             {
@@ -286,6 +319,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
     {
         RunOnUi(() =>
         {
+            ResetUnmatchedHintState();
             scrollHintActive = false;
             getMouseTrailForm()?.ClearGestureHint();
         });
@@ -295,6 +329,7 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
     {
         RunOnUi(() =>
         {
+            ResetUnmatchedHintState();
             var settings = getUiSettings();
             if (!IsEnabled(settings?.GestureHint.Enabled) || !IsEdgeScrollHintAllowed(settings, e))
             {
@@ -338,6 +373,65 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
                  actionType is GestureConfigContract.ActionTypes.Volume or GestureConfigContract.ActionTypes.Brightness);
     }
 
+    /// <summary>
+    /// 配置热更新：若手势提示或彩蛋被关闭，立即停止彩蛋语音并重置本会话固定短语；
+    /// 当前正在显示的未匹配预览按新开关重新解析（关闭彩蛋时从短语切回方向箭头）。
+    /// </summary>
+    internal void ApplyUiSettings(GestureUiSettings uiSettings)
+    {
+        RunOnUi(() => ApplyUiSettingsCore(uiSettings));
+    }
+
+    private void ApplyUiSettingsCore(GestureUiSettings uiSettings)
+    {
+        var hintEnabled = IsEnabled(uiSettings.GestureHint.Enabled);
+        var easterEggEnabled = uiSettings.GestureHint.EasterEggEnabled;
+        if (currentUnmatchedPreview is not { } preview)
+        {
+            if (!hintEnabled || !easterEggEnabled)
+            {
+                ResetUnmatchedHintState();
+            }
+
+            return;
+        }
+
+        if (!hintEnabled)
+        {
+            ResetUnmatchedHintState();
+            getMouseTrailForm()?.ClearGestureHint();
+            return;
+        }
+
+        var shouldShowEasterEgg = easterEggEnabled && UnmatchedGestureHint.IsEasterEggPattern(preview.Pattern);
+        if (preview.Content.IsEasterEggPhrase == shouldShowEasterEgg)
+        {
+            return;
+        }
+
+        if (!easterEggEnabled)
+        {
+            unmatchedHintFeedback.Reset();
+        }
+
+        var content = unmatchedHintFeedback.ResolveUnmatched(preview.SessionId, preview.Pattern, easterEggEnabled);
+        if (string.IsNullOrEmpty(content.Text))
+        {
+            currentUnmatchedPreview = null;
+            getMouseTrailForm()?.ClearGestureHint();
+            return;
+        }
+
+        ensureMouseTrailForm().ShowUnmatchedGestureHint(content, preview.Anchor);
+        currentUnmatchedPreview = preview with { Content = content };
+    }
+
+    private void ResetUnmatchedHintState()
+    {
+        unmatchedHintFeedback.Reset();
+        currentUnmatchedPreview = null;
+    }
+
     private void RunOnUi(Action action)
     {
         if (disposed || !canUseUi())
@@ -377,4 +471,10 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
     }
 
     private static bool IsEnabled(bool? enabled) => enabled ?? true;
+
+    private readonly record struct UnmatchedPreviewSnapshot(
+        long SessionId,
+        IReadOnlyList<GestureDirection> Pattern,
+        Point Anchor,
+        UnmatchedGestureHintContent Content);
 }

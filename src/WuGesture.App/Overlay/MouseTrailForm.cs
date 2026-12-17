@@ -293,13 +293,19 @@ public sealed class MouseTrailForm : Form
 
     public void ShowDirectionGestureHint(string directionSymbols, Point anchor)
     {
-        if (IsDisposed || string.IsNullOrEmpty(directionSymbols))
+        ShowUnmatchedGestureHint(new UnmatchedGestureHintContent(directionSymbols, IsEasterEggPhrase: false), anchor);
+    }
+
+    /// <summary>显示未匹配方向预览：方向数 ≤ 20 为方向箭头，超过 20 为内部彩蛋短语。</summary>
+    internal void ShowUnmatchedGestureHint(UnmatchedGestureHintContent content, Point anchor)
+    {
+        if (IsDisposed || string.IsNullOrEmpty(content.Text))
         {
             return;
         }
 
         var dirtyRect = hintRenderer.GetBounds(surface.Graphics, screenBounds);
-        hintRenderer.ShowDirectionSymbols(directionSymbols, anchor);
+        hintRenderer.ShowUnmatchedHint(content, anchor);
         dirtyRect = Union(dirtyRect, hintRenderer.GetBounds(surface.Graphics, screenBounds));
         if (!Visible)
         {

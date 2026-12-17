@@ -32,6 +32,7 @@ public static class DefaultGestureConfig
             {
                 Enabled = true,
                 ShowGesturePath = true,
+                EasterEggEnabled = true,
                 DisplayDurationMs = 300,
                 WidthPercent = 10,
                 AutoWidth = true,

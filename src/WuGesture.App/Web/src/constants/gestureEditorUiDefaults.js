@@ -50,6 +50,8 @@ export const DEFAULT_UI_SETTINGS = {
     enabled: true,
     // 是否在提示窗右侧显示识别到的手势方向（Classic 路径文字 / Expressive 路径徽章；极简胶囊不显示路径）。
     showGesturePath: true,
+    // 未匹配手势方向数超过 20 时是否启用彩蛋短语与语音；关闭后仍显示方向箭头且不播放语音。
+    easterEggEnabled: true,
     displayDurationMs: 300,
     fadeDurationMs: 240,
     fontFamily: 'Segoe UI Semibold',

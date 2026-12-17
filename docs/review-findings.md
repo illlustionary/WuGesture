@@ -250,7 +250,7 @@
   - 完整便携模式：所有数据放在 exe 目录、不写注册表。需要额外处理只读/移动介质、与自动更新的替换冲突、计划任务绑定路径随盘符变化、单实例互斥体按数据目录隔离等问题，维护面较大。
   - 折中方案（推荐）：新增统一的 `AppPaths` 解析点，支持 `--data-dir <路径>` 或 exe 同级 `WuGesture.portable` 标记，只重定向配置、窗口状态、日志、诊断、WebView2 profile、更新临时目录和待启动标记；不做注册表隔离承诺，便携触发时对自动更新给出提示或默认关闭，单实例互斥体名称带上数据目录哈希。
 - 决定：暂不实现。换机同步/备份用现有导入导出和 WebDAV 已足够；等出现明确的“绿色软件 / U 盘 / 多套配置并行”需求再评估折中方案。
-- 后续（2026-12-16）：便携模式已重新列入待办，见 `docs/design/ui-followup-plan.md` 第 9 节；本条的“暂不实现”结论不再生效。
+- 后续（2026-12-16）：便携模式已重新列入待办，见 `docs/design/待办项.md`（原 `ui-followup-plan.md`）第 9 节；本条的“暂不实现”结论不再生效。
 - 若后续实现，涉及：`GestureConfigStore`、`WindowStateStore`、`AppLogger`、`GestureStartDiagnostics`、`WebViewHostContract`、`StartupHandoff`、`UpdateService`、`ElevationLauncher` / `ScheduledTaskLauncher`。
 
 ---

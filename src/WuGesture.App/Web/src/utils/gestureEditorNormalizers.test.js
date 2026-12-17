@@ -278,6 +278,13 @@ describe('界面设置规范化', () => {
     expect(normalizeGestureHintSettings({ ShowGesturePath: false }).showGesturePath).toBe(false)
   })
 
+  it('手势提示彩蛋开关默认开启，并保留用户关闭后的值', () => {
+    expect(normalizeGestureHintSettings({}).easterEggEnabled).toBe(true)
+    expect(normalizeGestureHintSettings(undefined).easterEggEnabled).toBe(true)
+    expect(normalizeGestureHintSettings({ EasterEggEnabled: false }).easterEggEnabled).toBe(false)
+    expect(normalizeGestureHintSettings({ easterEggEnabled: true }).easterEggEnabled).toBe(true)
+  })
+
   it('手势提示新偏移字段保留并收敛到契约范围', () => {
     const hint = normalizeGestureHintSettings({
       bottomOffsetPercent: 6,

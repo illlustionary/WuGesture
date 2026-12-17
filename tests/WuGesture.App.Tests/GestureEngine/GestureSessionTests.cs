@@ -113,6 +113,60 @@ public sealed class GestureSessionTests
     }
 
     [Fact]
+    public void TryBeginPreview_StoresAndUpdatesTheRulePatternSnapshot()
+    {
+        var session = new GestureSession();
+        session.Start(5, new Point(0, 0));
+        var pattern = new List<GestureDirection> { GestureDirection.Right };
+
+        Assert.True(session.TryBeginPreview(5, "音量+", pattern));
+        Assert.Equal([GestureDirection.Right], session.PreviewRulePattern);
+        Assert.True(session.IsRulePreviewActive(5));
+        Assert.False(session.IsRulePreviewActive(6));
+
+        // The stored sequence is a snapshot and ignores later mutations of the caller's list.
+        pattern.Add(GestureDirection.Down);
+        Assert.Equal([GestureDirection.Right], session.PreviewRulePattern);
+
+        // Same rule name with a newer path: no re-render, but the fallback snapshot is updated.
+        Assert.False(session.TryBeginPreview(5, "音量+", pattern));
+        Assert.Equal([GestureDirection.Right, GestureDirection.Down], session.PreviewRulePattern);
+    }
+
+    [Fact]
+    public void PreviewRulePattern_IsClearedByDirectionPreviewClearPreviewStartAndCancel()
+    {
+        var session = new GestureSession();
+        var rulePattern = new List<GestureDirection> { GestureDirection.Right };
+        session.Start(5, new Point(0, 0));
+
+        Assert.True(session.TryBeginPreview(5, "音量+", rulePattern));
+        Assert.NotEmpty(session.PreviewRulePattern);
+
+        Assert.True(session.TryBeginDirectionPreview(5, new List<GestureDirection> { GestureDirection.Up }));
+        Assert.Empty(session.PreviewRulePattern);
+        Assert.False(session.IsRulePreviewActive(5));
+
+        Assert.True(session.TryBeginPreview(5, "音量+", rulePattern));
+        Assert.True(session.HasPreview);
+        session.ClearPreview();
+        Assert.Empty(session.PreviewRulePattern);
+        Assert.False(session.IsRulePreviewActive(5));
+
+        Assert.True(session.TryBeginPreview(5, "音量+", rulePattern));
+        session.Cancel();
+        Assert.Empty(session.PreviewRulePattern);
+        Assert.False(session.IsRulePreviewActive(5));
+
+        session.Start(6, new Point(0, 0));
+        Assert.Empty(session.PreviewRulePattern);
+        Assert.True(session.TryBeginPreview(6, "音量+", rulePattern));
+        session.Start(7, new Point(0, 0));
+        Assert.Empty(session.PreviewRulePattern);
+        Assert.False(session.IsRulePreviewActive(6));
+    }
+
+    [Fact]
     public void TryBeginPreview_SkipsAnUnchangedPreviewAndRestartsAfterClear()
     {
         var session = new GestureSession();

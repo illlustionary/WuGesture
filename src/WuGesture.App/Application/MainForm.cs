@@ -1539,6 +1539,8 @@ public sealed partial class MainForm : Form
                 trailForm.HideTrail();
             }
         }
+
+        gestureFeedbackCoordinator?.ApplyUiSettings(uiSettings);
     }
 
     private void ShowLevelOsd(LevelOsdRequest request)

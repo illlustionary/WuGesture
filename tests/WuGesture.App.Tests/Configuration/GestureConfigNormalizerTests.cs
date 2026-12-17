@@ -483,6 +483,24 @@ public sealed class GestureConfigNormalizerTests
     }
 
     [Fact]
+    public void Normalize_KeepsGestureHintEasterEggEnabledDefaultTrueAndUserFalse()
+    {
+        Assert.True(new GestureHintUiSettings().EasterEggEnabled);
+        Assert.True(DefaultGestureConfig.Create().UiSettings.GestureHint.EasterEggEnabled);
+        Assert.True(new GestureConfig().UiSettings.GestureHint.EasterEggEnabled);
+
+        var config = new GestureConfig();
+        config.UiSettings.GestureHint.EasterEggEnabled = false;
+        GestureConfigNormalizer.Normalize(config);
+        Assert.False(config.UiSettings.GestureHint.EasterEggEnabled);
+
+        var missingFieldConfig = System.Text.Json.JsonSerializer.Deserialize<GestureConfig>("{}");
+        Assert.NotNull(missingFieldConfig);
+        GestureConfigNormalizer.Normalize(missingFieldConfig);
+        Assert.True(missingFieldConfig.UiSettings.GestureHint.EasterEggEnabled);
+    }
+
+    [Fact]
     public void Normalize_ClampsEachOsdCardIndependentlyAndKeepsBrightnessAccentDefault()
     {
         var config = new GestureConfig();

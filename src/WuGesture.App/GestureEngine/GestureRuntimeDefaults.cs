@@ -14,7 +14,9 @@ internal static class GestureRuntimeDefaults
     public const double DirectionTolerance = 35.0;
     public const double TurnAngle = 55.0;
     public const double MinimumTurnDistance = 15.0;
-    public const int MaxGestureSteps = 12;
+    // 安全上限：识别本身是线性扫描，上限只用于防止异常超长路径无限制增长。
+    // 必须大于未匹配彩蛋阈值（20 个方向），以便识别并展示超过 20 个方向的手势。
+    public const int MaxGestureSteps = 64;
 }
 
 internal readonly record struct GestureRecognizerSettings(

@@ -43,6 +43,15 @@ function commit() {
       />
     </SettingsToggleRow>
 
+    <SettingsToggleRow>
+      <ToggleCheckbox
+        v-model="draft.gestureHint.easterEggEnabled"
+        label="启用彩蛋"
+        note="未匹配手势方向超过 20 个时随机显示彩蛋语句并播放语音；关闭后仍显示方向箭头，不播放语音。"
+        @change="commit"
+      />
+    </SettingsToggleRow>
+
     <div class="gesture-hint-preview">
       <GestureHintPreview
         :style-key="style"

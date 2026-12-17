@@ -314,6 +314,7 @@
     "gestureHint": {
       "enabled": true,
       "showGesturePath": true,
+      "easterEggEnabled": true,
       "displayDurationMs": 300,
       "fadeDurationMs": 240,
       "fontFamily": "Segoe UI Semibold",

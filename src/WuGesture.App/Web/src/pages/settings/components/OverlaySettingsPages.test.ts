@@ -81,6 +81,9 @@ describe('设置页外观入口精简', () => {
     })
 
     expect(html).toContain('显示触发提示')
+    expect(html).toContain('启用彩蛋')
+    expect(html).toContain('未匹配手势方向超过 20 个时随机显示彩蛋语句并播放语音')
+    expect(html).toContain('关闭后仍显示方向箭头，不播放语音')
     expect(html).toContain('自定义外观…')
     expect(html).toContain('手势提示位置')
     expect(html).toContain('在屏幕中定位')

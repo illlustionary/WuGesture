@@ -23,6 +23,13 @@ internal sealed class GestureSession
     public string? PreviewActionName { get; set; }
 
     /// <summary>
+    /// Direction sequence snapshot of the currently visible rule preview (empty when no rule
+    /// preview is shown). FinishTracking falls back to this sequence when appending the release
+    /// point changes the recognized pattern, so a preview that was already matched always runs.
+    /// </summary>
+    public IReadOnlyList<GestureDirection> PreviewRulePattern { get; private set; } = [];
+
+    /// <summary>
     /// Direction sequence of the visible unmatched-direction preview (rule preview is null).
     /// Deduplicates arrow hints so repeated moves within the same direction do not re-render.
     /// </summary>
@@ -49,6 +56,7 @@ internal sealed class GestureSession
         LastProgressPattern = [];
         LastProgressPath = [];
         PreviewActionName = null;
+        PreviewRulePattern = [];
         PreviewDirectionPattern = null;
         PreviewSessionId = 0;
     }
@@ -75,6 +83,7 @@ internal sealed class GestureSession
         LastProgressPattern = [];
         LastProgressPath = [];
         PreviewActionName = null;
+        PreviewRulePattern = [];
         PreviewDirectionPattern = null;
         PreviewSessionId = 0;
     }
@@ -110,24 +119,45 @@ internal sealed class GestureSession
     {
         var previewSessionId = sessionId ?? PreviewSessionId;
         PreviewActionName = null;
+        PreviewRulePattern = [];
         PreviewDirectionPattern = null;
         PreviewSessionId = 0;
         return previewSessionId;
     }
 
     /// <summary>
+    /// True while a rule preview (not an unmatched-direction preview) belonging to the given
+    /// session is visible with a recorded direction sequence.
+    /// </summary>
+    public bool IsRulePreviewActive(long sessionId)
+    {
+        return PreviewSessionId == sessionId &&
+               PreviewActionName is not null &&
+               PreviewRulePattern.Count > 0;
+    }
+
+    /// <summary>
     /// Starts a preview for the given rule. Returns false while the same rule is already the
     /// visible preview, so repeated wheel notches and move updates do not re-render an
-    /// unchanged hint; clearing the preview makes the same rule show up again.
+    /// unchanged hint; clearing the preview makes the same rule show up again. The matched
+    /// direction sequence is snapshotted every time (including when the same rule stays
+    /// visible with a different path) for the release-time fallback.
     /// </summary>
-    public bool TryBeginPreview(long sessionId, string actionName)
+    public bool TryBeginPreview(long sessionId, string actionName, IReadOnlyList<GestureDirection>? pattern = null)
     {
+        var patternSnapshot = pattern?.ToArray();
         if (PreviewActionName == actionName && PreviewDirectionPattern is null)
         {
+            if (patternSnapshot is not null)
+            {
+                PreviewRulePattern = patternSnapshot;
+            }
+
             return false;
         }
 
         PreviewActionName = actionName;
+        PreviewRulePattern = patternSnapshot ?? [];
         PreviewDirectionPattern = null;
         PreviewSessionId = sessionId;
         return true;
@@ -147,6 +177,7 @@ internal sealed class GestureSession
         }
 
         PreviewActionName = null;
+        PreviewRulePattern = [];
         PreviewDirectionPattern = pattern.ToArray();
         PreviewSessionId = sessionId;
         return true;

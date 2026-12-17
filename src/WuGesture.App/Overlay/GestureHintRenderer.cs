@@ -1,3 +1,4 @@
+using System.Drawing.Text;
 using WuGesture.App.GestureEngine;
 
 namespace WuGesture.App;
@@ -8,6 +9,14 @@ internal sealed class GestureHintRenderer : IDisposable
     private const string PreviewTitle = "触发的规则";
     private const string PreviewGesturePath = "↗";
     private const string DirectionSymbolsFontFamily = "Segoe UI Symbol";
+    private static readonly string[] PhraseFontCandidates =
+    [
+        "Microsoft YaHei UI",
+        "Microsoft YaHei",
+        "SimSun",
+        "Segoe UI"
+    ];
+    private static string? cachedPhraseFontFamily;
 
     private readonly OverlayFadeController fadeController;
     private readonly StringFormat textFormat = new()
@@ -23,7 +32,7 @@ internal sealed class GestureHintRenderer : IDisposable
     private OverlayCardColors colors;
     private string title = "";
     private string gesturePathSymbol = "";
-    private bool isDirectionSymbols;
+    private GestureHintContentKind contentKind = GestureHintContentKind.Rule;
     private Point anchor;
 
     public GestureHintRenderer(Action requestRedraw, Action requestHide, float dpiScale = 1f)
@@ -40,8 +49,14 @@ internal sealed class GestureHintRenderer : IDisposable
 
     public bool HasHint { get; private set; }
 
-    /// <summary>当前提示是否为“仅方向箭头”的未匹配预览（松手/取消时需立即清除）。</summary>
-    public bool IsDirectionSymbolsHint => HasHint && isDirectionSymbols;
+    /// <summary>当前提示是否为未匹配预览（方向箭头或彩蛋短语，松手/取消时需立即清除）。</summary>
+    public bool IsDirectionSymbolsHint => HasHint && contentKind != GestureHintContentKind.Rule;
+
+    /// <summary>当前未匹配预览是否为超长方向的彩蛋短语。</summary>
+    internal bool IsEasterEggPhraseHint => HasHint && contentKind == GestureHintContentKind.EasterEggPhrase;
+
+    /// <summary>当前提示标题实际使用的字体族（便于测试验证箭头/中文短语字体选择）。</summary>
+    internal string ActiveTitleFontFamily => ResolveTitleFontFamily(contentKind);
 
     public bool IsTiming => fadeController.IsTiming;
 
@@ -70,7 +85,7 @@ internal sealed class GestureHintRenderer : IDisposable
         Opacity = 255;
         title = string.IsNullOrWhiteSpace(ruleName) ? "已触发" : ruleName;
         gesturePathSymbol = gesturePath ?? "";
-        isDirectionSymbols = false;
+        contentKind = GestureHintContentKind.Rule;
         anchor = value;
         HasHint = true;
 
@@ -86,16 +101,38 @@ internal sealed class GestureHintRenderer : IDisposable
     /// </summary>
     public void ShowDirectionSymbols(string directionSymbols, Point value)
     {
-        if (string.IsNullOrWhiteSpace(directionSymbols))
+        ShowUnmatched(directionSymbols, value, GestureHintContentKind.DirectionSymbols);
+    }
+
+    /// <summary>
+    /// 显示超过方向阈值后的内部彩蛋中文短语：与方向预览一样不走自动隐藏、松手立即清除，
+    /// 标题改用支持中文的字体，宽高始终按内容自适应并夹紧到工作区。
+    /// </summary>
+    public void ShowEasterEggPhrase(string phrase, Point value)
+    {
+        ShowUnmatched(phrase, value, GestureHintContentKind.EasterEggPhrase);
+    }
+
+    internal void ShowUnmatchedHint(UnmatchedGestureHintContent content, Point value)
+    {
+        ShowUnmatched(
+            content.Text,
+            value,
+            content.IsEasterEggPhrase ? GestureHintContentKind.EasterEggPhrase : GestureHintContentKind.DirectionSymbols);
+    }
+
+    private void ShowUnmatched(string text, Point value, GestureHintContentKind kind)
+    {
+        if (string.IsNullOrWhiteSpace(text))
         {
             return;
         }
 
         fadeController.Stop();
         Opacity = 255;
-        title = directionSymbols;
+        title = text;
         gesturePathSymbol = "";
-        isDirectionSymbols = true;
+        contentKind = kind;
         anchor = value;
         HasHint = true;
     }
@@ -133,7 +170,7 @@ internal sealed class GestureHintRenderer : IDisposable
         Opacity = 255;
         title = "";
         gesturePathSymbol = "";
-        isDirectionSymbols = false;
+        contentKind = GestureHintContentKind.Rule;
         return true;
     }
 
@@ -157,7 +194,7 @@ internal sealed class GestureHintRenderer : IDisposable
 
     internal void Render(Graphics graphics, Rectangle bounds)
     {
-        RenderCore(graphics, bounds, title, ResolveVisibleGesturePath(gesturePathSymbol), Opacity, isDirectionSymbols);
+        RenderCore(graphics, bounds, title, ResolveVisibleGesturePath(gesturePathSymbol), Opacity, contentKind);
     }
 
     /// <summary>
@@ -166,7 +203,7 @@ internal sealed class GestureHintRenderer : IDisposable
     /// </summary>
     internal void RenderPreview(Graphics graphics, Rectangle bounds)
     {
-        RenderCore(graphics, bounds, PreviewTitle, ResolveVisibleGesturePath(PreviewGesturePath), byte.MaxValue, directionSymbols: false);
+        RenderCore(graphics, bounds, PreviewTitle, ResolveVisibleGesturePath(PreviewGesturePath), byte.MaxValue, GestureHintContentKind.Rule);
     }
 
     /// <summary>关闭「显示手势路径」后返回空串，使量宽、布局与绘制都不预留路径空间、不画路径文字或徽章。</summary>
@@ -175,7 +212,7 @@ internal sealed class GestureHintRenderer : IDisposable
         return settings.ShowGesturePath ? path : "";
     }
 
-    private void RenderCore(Graphics graphics, Rectangle bounds, string text, string path, byte opacity, bool directionSymbols)
+    private void RenderCore(Graphics graphics, Rectangle bounds, string text, string path, byte opacity, GestureHintContentKind kind)
     {
         if (bounds.Width <= 0 || bounds.Height <= 0)
         {
@@ -193,16 +230,16 @@ internal sealed class GestureHintRenderer : IDisposable
             switch (style)
             {
                 case OverlayCardStyle.Expressive:
-                    DrawExpressive(surfaceGraphics, bounds, text, path, directionSymbols);
+                    DrawExpressive(surfaceGraphics, bounds, text, path, kind);
                     break;
                 case OverlayCardStyle.Fluent:
-                    DrawFluent(surfaceGraphics, bounds, text, path, directionSymbols);
+                    DrawFluent(surfaceGraphics, bounds, text, path, kind);
                     break;
                 case OverlayCardStyle.Minimal:
-                    DrawMinimal(surfaceGraphics, bounds, text, directionSymbols);
+                    DrawMinimal(surfaceGraphics, bounds, text, kind);
                     break;
                 default:
-                    DrawClassic(surfaceGraphics, bounds, text, path, directionSymbols);
+                    DrawClassic(surfaceGraphics, bounds, text, path, kind);
                     break;
             }
         });
@@ -223,13 +260,13 @@ internal sealed class GestureHintRenderer : IDisposable
     internal Rectangle ResolveBounds(Graphics graphics, Rectangle screenBounds, Rectangle? workAreaOverride = null)
     {
         var area = workAreaOverride ?? Screen.FromPoint(anchor).WorkingArea;
-        return ResolveBoundsCore(graphics, screenBounds, area, settings.OffsetX, settings.OffsetY, title, ResolveVisibleGesturePath(gesturePathSymbol), isDirectionSymbols);
+        return ResolveBoundsCore(graphics, screenBounds, area, settings.OffsetX, settings.OffsetY, title, ResolveVisibleGesturePath(gesturePathSymbol), contentKind);
     }
 
     /// <summary>定位预览的屏幕局部矩形：与正式提示使用同一尺寸计算和夹紧公式，但使用预览偏移与示例内容。</summary>
     internal Rectangle ResolvePreviewBounds(Graphics graphics, Rectangle screenBounds, Rectangle workArea, int offsetX, int offsetY)
     {
-        return ResolveBoundsCore(graphics, screenBounds, workArea, offsetX, offsetY, PreviewTitle, ResolveVisibleGesturePath(PreviewGesturePath), directionSymbols: false);
+        return ResolveBoundsCore(graphics, screenBounds, workArea, offsetX, offsetY, PreviewTitle, ResolveVisibleGesturePath(PreviewGesturePath), GestureHintContentKind.Rule);
     }
 
     private Rectangle ResolveBoundsCore(
@@ -240,16 +277,19 @@ internal sealed class GestureHintRenderer : IDisposable
         int offsetY,
         string text,
         string path,
-        bool directionSymbols)
+        GestureHintContentKind kind)
     {
         var style = ResolveCardStyle();
         var preset = OverlayMetrics.GetGestureHintPreset(style);
         var presetHeight = (int)Math.Round(preset.Height * dpiScale);
-        var height = Math.Max(
-            presetHeight,
-            ResolvePercent(area.Height, settings.HeightPercent, presetHeight, area.Height));
+        var isUnmatchedPreview = kind != GestureHintContentKind.Rule;
+        var height = isUnmatchedPreview
+            ? ResolveUnmatchedHeight(graphics, area, style, presetHeight, text, kind)
+            : Math.Max(
+                presetHeight,
+                ResolvePercent(area.Height, settings.HeightPercent, presetHeight, area.Height));
         var unit = GetUnit(height, style);
-        using var titleFont = CreateTitleFont(unit, FontStyle.Bold, directionSymbols);
+        using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(style), kind);
         using var smallFont = CreateFont(settings.FontFamily, Math.Max(8f, settings.FontSize * 0.68f * unit), FontStyle.Regular);
         using var arrowFont = CreateFont(DirectionSymbolsFontFamily, Math.Max(9f, 13f * unit), FontStyle.Bold);
 
@@ -260,10 +300,22 @@ internal sealed class GestureHintRenderer : IDisposable
             OverlayCardStyle.Fluent => (int)Math.Round(140 * dpiScale),
             _ => (int)Math.Round(MinimumWidth * dpiScale)
         };
-        var maxWidth = Math.Max(minWidth, area.Width - (int)Math.Round(24 * dpiScale));
-        var width = settings.AutoWidth
-            ? Math.Min(maxWidth, Math.Max(minWidth, (int)Math.Ceiling(contentWidth)))
-            : Math.Max(minWidth, ResolvePercent(area.Width, settings.WidthPercent, minWidth, area.Width));
+        int width;
+        if (isUnmatchedPreview)
+        {
+            // 未匹配方向/彩蛋预览始终按内容自适应：忽略固定宽度/宽度百分比与高度百分比，
+            // 单行横向展开并夹紧到工作区（不接受 autoWidth=false 的固定窄宽）。
+            var maxWidth = Math.Max(1, area.Width);
+            var adaptiveMinWidth = Math.Min(minWidth, maxWidth);
+            width = Math.Min(maxWidth, Math.Max(adaptiveMinWidth, (int)Math.Ceiling(contentWidth)));
+        }
+        else
+        {
+            var maxWidth = Math.Max(minWidth, area.Width - (int)Math.Round(24 * dpiScale));
+            width = settings.AutoWidth
+                ? Math.Min(maxWidth, Math.Max(minWidth, (int)Math.Ceiling(contentWidth)))
+                : Math.Max(minWidth, ResolvePercent(area.Width, settings.WidthPercent, minWidth, area.Width));
+        }
 
         var x = area.Left + ((area.Width - width) / 2) + offsetX;
         var y = area.Top + ((area.Height - height) / 2) + offsetY;
@@ -272,6 +324,38 @@ internal sealed class GestureHintRenderer : IDisposable
         x = Math.Clamp(x, area.Left, maxX);
         y = Math.Clamp(y, area.Top, maxY);
         return new Rectangle(x - screenBounds.Left, y - screenBounds.Top, width, height);
+    }
+
+    /// <summary>
+    /// 未匹配预览的高度自适应：不小于造型预设高度，随字号/内容高度增长，并夹紧到工作区高度。
+    /// 字号倍数由最终高度反推（上限 1.5x），迭代至稳定避免字号与高度互相放大。
+    /// </summary>
+    private int ResolveUnmatchedHeight(
+        Graphics graphics,
+        Rectangle area,
+        OverlayCardStyle style,
+        int presetHeight,
+        string text,
+        GestureHintContentKind kind)
+    {
+        var availableHeight = Math.Max(1, area.Height);
+        var height = Math.Min(availableHeight, presetHeight);
+        for (var pass = 0; pass < 6; pass++)
+        {
+            var unit = GetUnit(height, style);
+            using var probeFont = CreateTitleFont(unit, ResolveTitleFontStyle(style), kind);
+            var measuredHeight = graphics.MeasureString(text, probeFont).Height;
+            var required = (int)Math.Ceiling(measuredHeight + (16f * dpiScale));
+            var next = Math.Min(availableHeight, Math.Max(presetHeight, required));
+            if (next == height)
+            {
+                break;
+            }
+
+            height = next;
+        }
+
+        return Math.Max(1, height);
     }
 
     internal float ResolveCornerRadius(Rectangle bounds, OverlayCardStyle style)
@@ -326,7 +410,7 @@ internal sealed class GestureHintRenderer : IDisposable
         return style switch
         {
             OverlayCardStyle.Expressive =>
-                (38f * unit) +
+                (40f * unit) +
                 titleWidth +
                 (hasPath ? (8f * unit) + MeasureBadgeWidth(graphics, unit, arrowFont, path) : 0f),
             OverlayCardStyle.Fluent =>
@@ -342,10 +426,10 @@ internal sealed class GestureHintRenderer : IDisposable
         };
     }
 
-    private void DrawClassic(Graphics graphics, Rectangle bounds, string text, string path, bool directionSymbols)
+    private void DrawClassic(Graphics graphics, Rectangle bounds, string text, string path, GestureHintContentKind kind)
     {
-        var unit = GetUnit(bounds.Height, OverlayCardStyle.Classic);
-        using var titleFont = CreateTitleFont(unit, FontStyle.Bold, directionSymbols);
+        var unit = ResolveDrawUnit(graphics, bounds, OverlayCardStyle.Classic, text, kind);
+        using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(OverlayCardStyle.Classic), kind);
         using var smallFont = CreateFont(settings.FontFamily, Math.Max(8f, settings.FontSize * 0.68f * unit), FontStyle.Regular);
         var paddingX = 22f * unit;
         var titleWidth = graphics.MeasureString(text, titleFont).Width + 4f;
@@ -357,12 +441,12 @@ internal sealed class GestureHintRenderer : IDisposable
         var availableTitle = Math.Max(1f, bounds.Right - paddingX - startX - gap - pathWidth);
         using var titleBrush = new SolidBrush(colors.OnSurface);
         textFormat.Alignment = StringAlignment.Near;
-        textFormat.Trimming = StringTrimming.EllipsisCharacter;
+        textFormat.Trimming = ResolveTrimming(kind);
         graphics.DrawString(
             text,
             titleFont,
             titleBrush,
-            new RectangleF(startX, bounds.Top, Math.Min(titleWidth, availableTitle), bounds.Height),
+            new RectangleF(startX, bounds.Top, ResolveTitleDrawWidth(kind, titleWidth, availableTitle), bounds.Height),
             textFormat);
 
         if (!hasPath)
@@ -371,7 +455,7 @@ internal sealed class GestureHintRenderer : IDisposable
         }
 
         using var pathBrush = new SolidBrush(colors.OnSurfaceVariant);
-        var pathLeft = startX + Math.Min(titleWidth, availableTitle) + gap;
+        var pathLeft = startX + ResolveTitleDrawWidth(kind, titleWidth, availableTitle) + gap;
         if (pathLeft + pathWidth > bounds.Right - paddingX)
         {
             pathLeft = bounds.Right - paddingX - pathWidth;
@@ -388,10 +472,10 @@ internal sealed class GestureHintRenderer : IDisposable
         }
     }
 
-    private void DrawExpressive(Graphics graphics, Rectangle bounds, string text, string path, bool directionSymbols)
+    private void DrawExpressive(Graphics graphics, Rectangle bounds, string text, string path, GestureHintContentKind kind)
     {
-        var unit = GetUnit(bounds.Height, OverlayCardStyle.Expressive);
-        using var titleFont = CreateTitleFont(unit, FontStyle.Bold, directionSymbols);
+        var unit = ResolveDrawUnit(graphics, bounds, OverlayCardStyle.Expressive, text, kind);
+        using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(OverlayCardStyle.Expressive), kind);
         using var arrowFont = CreateFont(DirectionSymbolsFontFamily, Math.Max(9f, 13f * unit), FontStyle.Bold);
         var hasPath = !string.IsNullOrEmpty(path);
         var titleWidth = graphics.MeasureString(text, titleFont).Width + 4f;
@@ -408,12 +492,12 @@ internal sealed class GestureHintRenderer : IDisposable
         using (var titleBrush = new SolidBrush(colors.OnSurface))
         {
             textFormat.Alignment = StringAlignment.Near;
-            textFormat.Trimming = StringTrimming.EllipsisCharacter;
+            textFormat.Trimming = ResolveTrimming(kind);
             graphics.DrawString(
                 text,
                 titleFont,
                 titleBrush,
-                new RectangleF(titleLeft, bounds.Top, Math.Min(titleWidth, availableTitle), bounds.Height),
+                new RectangleF(titleLeft, bounds.Top, ResolveTitleDrawWidth(kind, titleWidth, availableTitle), bounds.Height),
                 textFormat);
         }
 
@@ -453,10 +537,10 @@ internal sealed class GestureHintRenderer : IDisposable
     /// Fluent 轻量卡片：8px 圆角、单行标题；开启「显示手势路径」时在标题右侧以次级色小字附上路径，
     /// 关闭时只显示标题；不画徽章与装饰图标。
     /// </summary>
-    private void DrawFluent(Graphics graphics, Rectangle bounds, string text, string path, bool directionSymbols)
+    private void DrawFluent(Graphics graphics, Rectangle bounds, string text, string path, GestureHintContentKind kind)
     {
-        var unit = GetUnit(bounds.Height, OverlayCardStyle.Fluent);
-        using var titleFont = CreateTitleFont(unit, FontStyle.Regular, directionSymbols);
+        var unit = ResolveDrawUnit(graphics, bounds, OverlayCardStyle.Fluent, text, kind);
+        using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(OverlayCardStyle.Fluent), kind);
         using var smallFont = CreateFont(settings.FontFamily, Math.Max(8f, settings.FontSize * 0.68f * unit), FontStyle.Regular);
         var paddingX = 16f * unit;
         var titleWidth = graphics.MeasureString(text, titleFont).Width + 4f;
@@ -468,12 +552,12 @@ internal sealed class GestureHintRenderer : IDisposable
         var availableTitle = Math.Max(1f, bounds.Right - paddingX - startX - gap - pathWidth);
         using var titleBrush = new SolidBrush(colors.OnSurface);
         textFormat.Alignment = StringAlignment.Near;
-        textFormat.Trimming = StringTrimming.EllipsisCharacter;
+        textFormat.Trimming = ResolveTrimming(kind);
         graphics.DrawString(
             text,
             titleFont,
             titleBrush,
-            new RectangleF(startX, bounds.Top, Math.Min(titleWidth, availableTitle), bounds.Height),
+            new RectangleF(startX, bounds.Top, ResolveTitleDrawWidth(kind, titleWidth, availableTitle), bounds.Height),
             textFormat);
 
         if (!hasPath)
@@ -482,7 +566,7 @@ internal sealed class GestureHintRenderer : IDisposable
         }
 
         using var pathBrush = new SolidBrush(colors.OnSurfaceVariant);
-        var pathLeft = startX + Math.Min(titleWidth, availableTitle) + gap;
+        var pathLeft = startX + ResolveTitleDrawWidth(kind, titleWidth, availableTitle) + gap;
         if (pathLeft + pathWidth > bounds.Right - paddingX)
         {
             pathLeft = bounds.Right - paddingX - pathWidth;
@@ -499,23 +583,73 @@ internal sealed class GestureHintRenderer : IDisposable
         }
     }
 
-    private void DrawMinimal(Graphics graphics, Rectangle bounds, string text, bool directionSymbols)
+    private void DrawMinimal(Graphics graphics, Rectangle bounds, string text, GestureHintContentKind kind)
     {
-        var unit = GetUnit(bounds.Height, OverlayCardStyle.Minimal);
-        using var titleFont = CreateTitleFont(unit, FontStyle.Bold, directionSymbols);
+        var unit = ResolveDrawUnit(graphics, bounds, OverlayCardStyle.Minimal, text, kind);
+        using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(OverlayCardStyle.Minimal), kind);
         var paddingX = 16f * unit;
         var titleWidth = graphics.MeasureString(text, titleFont).Width + 4f;
         var titleLeft = bounds.Left + Math.Max(paddingX, (bounds.Width - titleWidth) / 2f);
         var availableTitle = Math.Max(1f, bounds.Right - paddingX - titleLeft);
         using var titleBrush = new SolidBrush(colors.OnSurface);
         textFormat.Alignment = StringAlignment.Near;
-        textFormat.Trimming = StringTrimming.EllipsisCharacter;
+        textFormat.Trimming = ResolveTrimming(kind);
         graphics.DrawString(
             text,
             titleFont,
             titleBrush,
-            new RectangleF(titleLeft, bounds.Top, Math.Min(titleWidth, availableTitle), bounds.Height),
+            new RectangleF(titleLeft, bounds.Top, ResolveTitleDrawWidth(kind, titleWidth, availableTitle), bounds.Height),
             textFormat);
+    }
+
+    /// <summary>
+    /// 未匹配预览在工作区宽度不足时等比缩小字号/内边距，保证单行长文本完整显示而不被省略或裁切；
+    /// 规则提示与普通宽度保持原行为。
+    /// </summary>
+    private float ResolveDrawUnit(Graphics graphics, Rectangle bounds, OverlayCardStyle style, string text, GestureHintContentKind kind)
+    {
+        var unit = GetUnit(bounds.Height, style);
+        if (kind == GestureHintContentKind.Rule || bounds.Width <= 0)
+        {
+            return unit;
+        }
+
+        var contentWidth = MeasureUnmatchedContentWidth(graphics, style, unit, text, kind);
+        if (contentWidth <= bounds.Width || contentWidth <= 0f)
+        {
+            return unit;
+        }
+
+        return unit * Math.Max(0.25f, bounds.Width / contentWidth);
+    }
+
+    private float MeasureUnmatchedContentWidth(Graphics graphics, OverlayCardStyle style, float unit, string text, GestureHintContentKind kind)
+    {
+        using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(style), kind);
+        var titleWidth = graphics.MeasureString(text, titleFont).Width + 4f;
+        var padding = style switch
+        {
+            OverlayCardStyle.Expressive => 40f * unit,
+            OverlayCardStyle.Fluent => 32f * unit,
+            OverlayCardStyle.Minimal => 32f * unit,
+            _ => 44f * unit
+        };
+        return padding + titleWidth;
+    }
+
+    private static StringTrimming ResolveTrimming(GestureHintContentKind kind)
+    {
+        return kind == GestureHintContentKind.Rule ? StringTrimming.EllipsisCharacter : StringTrimming.None;
+    }
+
+    private static float ResolveTitleDrawWidth(GestureHintContentKind kind, float titleWidth, float availableTitle)
+    {
+        return kind == GestureHintContentKind.Rule ? Math.Min(titleWidth, availableTitle) : titleWidth;
+    }
+
+    private static FontStyle ResolveTitleFontStyle(OverlayCardStyle style)
+    {
+        return style == OverlayCardStyle.Fluent ? FontStyle.Regular : FontStyle.Bold;
     }
 
     private static int ResolvePercent(int size, int percent, int min, int max)
@@ -524,10 +658,33 @@ internal sealed class GestureHintRenderer : IDisposable
         return Math.Max(min, Math.Min(max, value));
     }
 
-    private Font CreateTitleFont(float unit, FontStyle style, bool directionSymbols)
+    private Font CreateTitleFont(float unit, FontStyle style, GestureHintContentKind kind)
     {
-        var family = directionSymbols ? DirectionSymbolsFontFamily : settings.FontFamily;
-        return CreateFont(family, Math.Max(10f, settings.FontSize * unit), style);
+        return CreateFont(ResolveTitleFontFamily(kind), Math.Max(10f, settings.FontSize * unit), style);
+    }
+
+    private string ResolveTitleFontFamily(GestureHintContentKind kind)
+    {
+        return kind switch
+        {
+            GestureHintContentKind.DirectionSymbols => DirectionSymbolsFontFamily,
+            GestureHintContentKind.EasterEggPhrase => ResolvePhraseFontFamily(),
+            _ => settings.FontFamily
+        };
+    }
+
+    /// <summary>彩蛋中文短语使用系统中文 UI 字体（不沿用 Segoe UI Symbol），不可用时按候选列表回退。</summary>
+    private static string ResolvePhraseFontFamily()
+    {
+        if (cachedPhraseFontFamily is not null)
+        {
+            return cachedPhraseFontFamily;
+        }
+
+        using var installed = new InstalledFontCollection();
+        var installedNames = installed.Families.Select(family => family.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        cachedPhraseFontFamily = PhraseFontCandidates.FirstOrDefault(installedNames.Contains) ?? "Segoe UI";
+        return cachedPhraseFontFamily;
     }
 
     private static Font CreateFont(string? familyName, float pixelSize, FontStyle style)
@@ -568,4 +725,11 @@ internal sealed class GestureHintRenderer : IDisposable
             OffsetY = Math.Clamp(value.OffsetY, -2000, 2000)
         };
     }
+}
+
+internal enum GestureHintContentKind
+{
+    Rule,
+    DirectionSymbols,
+    EasterEggPhrase
 }

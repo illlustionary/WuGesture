@@ -503,3 +503,11 @@ Vitest 直接复用 `vite.config.js` 的路径别名，不需要额外的测试�
 
 - 新增页面、布局或复用组件时，同步核对本文件的目录树、职责描述和页面列表，保持与实际源码树一致。
 - 新模块和新组件使用 TypeScript；不要主动迁移存量 `.js` 文件，除非正在重写该模块（历史依据见 `docs\design\md3-redesign-plan.md` 附录 D）。
+
+## 2026-12-17 补充：#16 未匹配方向预览自适应与超长彩蛋
+
+- 本次只调整 C# 宿主识别与覆盖层渲染（见根 `PROJECT_STRUCTURE.md` 同名补充）：`GestureRuntimeDefaults.MaxGestureSteps` 12 → 64；未匹配方向预览弹窗自适应宽高、单行横向展开并忽略固定宽/高百分比；未匹配且方向数 >20 时内容替换为内部写死的随机中文短语（`你是故意找碴是不是？` / `你干嘛~哈哈~哎哟~`）。
+- 前端设置页、外观编辑器、`GestureHintPreview.vue` 预览（前端预览仍展示普通规则提示示例，不涉及未匹配方向/彩蛋模式）在后端修改阶段无需变更。
+- 最终修正（2026-12-17，后端改动）：同一笔手势内固定首次抽中的彩蛋短语，首次出现时播放对应内置语音（`Resources\Sounds\*.mp3`，`%LocalAppData%\WuGesture\sounds\` 缓存，DirectShow 以相对系统音量 50% 播放），松手/命中规则/清除/其它提示覆盖立即停止。
+- 彩蛋开关（2026-12-17 追加，前后端联动）：`uiSettings.gestureHint.easterEggEnabled`（默认 `true`）——`DEFAULT_UI_SETTINGS.gestureHint` 与 `constants/gestureEditorUiDefaults.js` 新增默认值，`normalizers/gestureHint.js` 归一化保留用户关闭值，`uiContract.snapshot.json` 的 `uiDefaults.gestureHint` 新增 `easterEggEnabled: true`；设置页 `pages/settings/components/GestureHintSettings.vue` 在「显示触发提示」下方新增 `ToggleCheckbox`「启用彩蛋」（说明：未匹配手势方向超过 20 个时随机显示彩蛋语句并播放语音；关闭后仍显示方向箭头，不播放语音），关闭后不播放语音且仍显示方向箭头；外观编辑器草稿/保存保留该字段、`resetOverlayEditorTarget` 不重置它。测试扩展 `OverlaySettingsPages.test.ts`、`gestureEditorNormalizers.test.js`、`overlayAppearanceEditor.test.js`；`pnpm format:check`、`pnpm typecheck` 通过，`pnpm test` 44 文件 751 通过（8 跳过）。
+- 待办文档 `docs\design\待办项.md`（原 `ui-followup-plan.md`）新增 #17「边缘操作插件化/拓展化」想法（用户仍在思考，未排期、不实施），不涉及前端实现；另记录 #18–#20 三项待办：#18「手势预览命中但松键不执行」已于 2026-12-17 在后端完成（`GestureSession` 规则预览方向序列快照 + `GestureTrackingController` 松键回退与短轨迹命中即执行，无前端/配置改动，详见根 `PROJECT_STRUCTURE.md` 的 #18 补充与 `docs\design\待办项.md` 第 18 节）；#19 外观编辑器手势提示预览/宽度内边距/实时保存改造、#20 排除项手势与边缘操作双开关仍待确认后实施。
