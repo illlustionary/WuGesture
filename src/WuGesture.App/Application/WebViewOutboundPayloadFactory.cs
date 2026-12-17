@@ -1,4 +1,5 @@
 using System.Text.Json;
+using WuGesture.App.GestureEngine;
 
 namespace WuGesture.App;
 
@@ -79,6 +80,40 @@ internal static class WebViewOutboundPayloadFactory
             phase,
             offsetX,
             offsetY
+        });
+    }
+
+    public static string BrightnessDiagnostic(IReadOnlyList<BrightnessDiagnosticDisplay> displays)
+    {
+        return Serialize(new
+        {
+            type = WebViewMessageTypes.BrightnessDiagnostic,
+            ok = true,
+            displays = displays.Select(display => new
+            {
+                deviceName = display.DeviceName,
+                deviceId = display.DeviceId,
+                modelId = display.ModelId,
+                displayName = display.DisplayName,
+                isPrimary = display.IsPrimary,
+                isWmiMatched = display.IsWmiMatched,
+                wmiOutcome = display.WmiOutcome,
+                ddcOutcome = display.DdcOutcome,
+                channel = display.Channel,
+                currentBrightness = display.CurrentBrightness,
+                supported = display.Supported,
+                reason = display.Reason
+            }).ToArray()
+        });
+    }
+
+    public static string BrightnessDiagnosticFailed(string error)
+    {
+        return Serialize(new
+        {
+            type = WebViewMessageTypes.BrightnessDiagnostic,
+            ok = false,
+            error = string.IsNullOrWhiteSpace(error) ? "亮度检测失败，请查看日志了解详情。" : error
         });
     }
 

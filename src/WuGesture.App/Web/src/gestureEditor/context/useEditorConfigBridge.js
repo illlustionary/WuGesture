@@ -24,6 +24,7 @@ export function useEditorConfigBridge({
   shouldPreserveLocalEdgeActions,
   handleConfigResult,
   handleWebDavResult,
+  handleBrightnessDiagnostic,
   addSelectedApplication,
   applyRecordedGesture,
   applyRecordedHotkey,
@@ -96,6 +97,11 @@ export function useEditorConfigBridge({
 
     if (message.type === WEBVIEW_MESSAGE_TYPES.overlayPositioning) {
       applyOverlayPositioning(message)
+      return
+    }
+
+    if (message.type === WEBVIEW_MESSAGE_TYPES.brightnessDiagnostic) {
+      handleBrightnessDiagnostic(message)
       return
     }
 

@@ -4,6 +4,7 @@ import ConfirmDialog from '@/components/dialog/ConfirmDialog.vue'
 import AppShell from '@/components/layout/AppShell.vue'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
 import AppBehaviorSettings from '@/pages/settings/components/AppBehaviorSettings.vue'
+import BrightnessDiagnosticCard from '@/pages/settings/components/BrightnessDiagnosticCard.vue'
 import ConfigManagement from '@/pages/settings/components/ConfigManagement.vue'
 import GestureHintSettings from '@/pages/settings/components/GestureHintSettings.vue'
 import GestureSensitivitySettings from '@/pages/settings/components/GestureSensitivitySettings.vue'
@@ -101,6 +102,10 @@ function previewLevelOsd(kind) {
   flushPersistDraft()
   settingsStore.previewLevelOsd(kind)
 }
+
+function diagnoseBrightness() {
+  settingsStore.diagnoseBrightness()
+}
 </script>
 
 <template>
@@ -144,6 +149,12 @@ function previewLevelOsd(kind) {
           @flush-persist="flushPersistDraft"
           @preview="previewLevelOsd"
           @position="positionOverlay"
+        />
+        <BrightnessDiagnosticCard
+          v-if="props.section === 'level-osd'"
+          :diagnostics="settingsStore.state.brightnessDiagnostics"
+          :diagnosing="settingsStore.state.brightnessDiagnosing"
+          @diagnose="diagnoseBrightness"
         />
         <GestureHintSettings
           v-else-if="props.section === 'gesture-hint'"

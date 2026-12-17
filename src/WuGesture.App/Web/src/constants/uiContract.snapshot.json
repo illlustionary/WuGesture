@@ -1,9 +1,11 @@
 {
   "webViewMessageTypes": [
     "application-selected",
+    "brightness-diagnostic",
     "cancel-update",
     "check-update",
     "config-result",
+    "diagnose-brightness",
     "edge-action-failed",
     "export-config",
     "gesture-action-failed",

@@ -38,7 +38,9 @@ function createHarness() {
     categories: [],
     edgeActions: [edgeAction],
     uiSettings: createDefaultUiSettings(),
-    webDavOperation: ''
+    webDavOperation: '',
+    brightnessDiagnosing: false,
+    brightnessDiagnostics: null
   }
   let autoSaveTimer = 0
   const setAutoSaveTimer = vi.fn(value => {
@@ -100,5 +102,88 @@ describe('useGestureConfigPersistence.updateEdgeAction', () => {
     persistence.restoreConfigFromWebDav()
 
     expect(persistence.shouldPreserveLocalEdgeActions()).toBe(false)
+  })
+})
+
+describe('useGestureConfigPersistence.diagnoseBrightness', () => {
+  it('发送 diagnose-brightness，等待期间忽略重复点击，回传后归一化结果', () => {
+    const { persistence, state, webView } = createHarness()
+
+    persistence.diagnoseBrightness()
+
+    expect(state.brightnessDiagnosing).toBe(true)
+    expect(webView.post).toHaveBeenCalledTimes(1)
+    expect(webView.post).toHaveBeenCalledWith({ type: 'diagnose-brightness' })
+
+    persistence.diagnoseBrightness()
+    expect(webView.post).toHaveBeenCalledTimes(1)
+
+    persistence.handleBrightnessDiagnostic({
+      type: 'brightness-diagnostic',
+      ok: true,
+      displays: [
+        {
+          deviceName: '\\\\.\\DISPLAY1',
+          modelId: 'LEN9053',
+          displayName: 'Lenovo ThinkPad X1 Carbon',
+          isPrimary: true,
+          isWmiMatched: true,
+          wmiOutcome: 'writable',
+          ddcOutcome: 'unusable',
+          channel: 'wmi',
+          currentBrightness: 80,
+          supported: true,
+          reason: 'WMI 自检通过。'
+        }
+      ]
+    })
+
+    expect(state.brightnessDiagnosing).toBe(false)
+    expect(state.brightnessDiagnostics).toMatchObject({
+      ok: true,
+      error: '',
+      displays: [
+        {
+          modelId: 'LEN9053',
+          isPrimary: true,
+          channel: 'wmi',
+          wmiOutcome: 'writable',
+          ddcOutcome: 'unusable',
+          currentBrightness: 80,
+          supported: true
+        }
+      ]
+    })
+    expect(webView.post).not.toHaveBeenCalledWith({ type: 'save-rules' })
+  })
+
+  it('宿主回传失败时结束进行态并保留错误信息', () => {
+    const { persistence, state } = createHarness()
+
+    persistence.diagnoseBrightness()
+    persistence.handleBrightnessDiagnostic({
+      type: 'brightness-diagnostic',
+      ok: false,
+      error: '亮度检测失败：WMI 服务不可用'
+    })
+
+    expect(state.brightnessDiagnosing).toBe(false)
+    expect(state.brightnessDiagnostics).toEqual({
+      ok: false,
+      error: '亮度检测失败：WMI 服务不可用',
+      displays: []
+    })
+  })
+
+  it('浏览器预览中不向宿主发消息，直接给出失败说明', () => {
+    const { persistence, state, webView } = createHarness()
+    webView.isAvailable = () => false
+
+    persistence.diagnoseBrightness()
+
+    expect(webView.post).not.toHaveBeenCalled()
+    expect(state.brightnessDiagnosing).toBe(false)
+    expect(state.brightnessDiagnostics).toMatchObject({ ok: false, displays: [] })
+    expect(state.brightnessDiagnostics.error).toContain('浏览器预览')
   })
 })

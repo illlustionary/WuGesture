@@ -78,7 +78,8 @@ internal sealed class ActionDispatcher
                 pattern,
                 rule,
                 targetWindow,
-                usesStartWindow));
+                usesStartWindow,
+                path.Count > 0 ? path[^1] : null));
             return new ActionDispatchResult(
                 ActionDispatchOutcome.Dispatched,
                 targetCheckedAt,
@@ -99,7 +100,7 @@ internal sealed class ActionDispatcher
         }
 
         var foregroundActivatedAt = Stopwatch.GetTimestamp();
-        actionExecutor.Execute(rule, targetWindow);
+        actionExecutor.Execute(rule, targetWindow, location: path.Count > 0 ? path[^1] : null);
         return new ActionDispatchResult(
             ActionDispatchOutcome.Executed,
             targetCheckedAt,
@@ -174,7 +175,7 @@ internal sealed class ActionDispatcher
                         }
                     }
 
-                    actionExecutor.Execute(pendingAction.Rule, pendingAction.TargetWindow);
+                    actionExecutor.Execute(pendingAction.Rule, pendingAction.TargetWindow, location: pendingAction.Location);
                 }
                 catch (Exception exception)
                 {
@@ -333,7 +334,8 @@ internal sealed class ActionDispatcher
         IReadOnlyList<GestureDirection> Pattern,
         GestureRule Rule,
         IntPtr TargetWindow,
-        bool ActivateTargetWindow);
+        bool ActivateTargetWindow,
+        Point? Location);
 }
 
 internal enum ActionDispatchOutcome

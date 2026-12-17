@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
@@ -32,7 +33,8 @@ public sealed class ActionExecutor
     public void Execute(
         GestureRule rule,
         IntPtr targetWindow,
-        bool useCurrentWindowWhenTargetMissing = false)
+        bool useCurrentWindowWhenTargetMissing = false,
+        Point? location = null)
     {
         if (targetWindow == IntPtr.Zero && useCurrentWindowWhenTargetMissing)
         {
@@ -51,7 +53,7 @@ public sealed class ActionExecutor
                 ExecuteVolumeControl(volume);
                 break;
             case BrightnessControlAction brightness:
-                ExecuteBrightnessControl(brightness);
+                ExecuteBrightnessControl(brightness, location);
                 break;
             case ProgramAction program:
                 ExecuteProgram(program);
@@ -269,9 +271,18 @@ public sealed class ActionExecutor
         LevelOsdOverlay.ShowVolume(volume, AudioController.IsMuted);
     }
 
-    private static void ExecuteBrightnessControl(BrightnessControlAction action)
+    private static void ExecuteBrightnessControl(BrightnessControlAction action, Point? location)
     {
-        BrightnessAdjustmentQueue.Enqueue(action);
+        // 亮度队列在后台按目标屏探测并调节，必须在动作发生的瞬间（UI/派发线程）确定屏幕坐标，
+        // 不能等后台线程再取鼠标位置。
+        BrightnessAdjustmentQueue.Enqueue(action, location ?? CaptureCursorPosition());
+    }
+
+    private static Point CaptureCursorPosition()
+    {
+        return NativeMethods.GetCursorPos(out var point)
+            ? new Point(point.X, point.Y)
+            : Cursor.Position;
     }
 
     private static void ExecuteProgram(ProgramAction action)

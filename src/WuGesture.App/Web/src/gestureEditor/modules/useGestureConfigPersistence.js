@@ -1,4 +1,5 @@
 import { WEBVIEW_MESSAGE_TYPES } from '@/constants/gestureEditorOptions'
+import { normalizeBrightnessDiagnostics } from '@/utils/brightnessDiagnostics'
 import {
   cloneUiSettings,
   createDefaultUiSettings,
@@ -138,6 +139,31 @@ export function useGestureConfigPersistence({
       type: WEBVIEW_MESSAGE_TYPES.previewLevelOsd,
       kind
     })
+  }
+
+  function diagnoseBrightness() {
+    if (state.brightnessDiagnosing) {
+      return
+    }
+
+    if (!webView.isAvailable()) {
+      state.brightnessDiagnostics = {
+        ok: false,
+        error: '浏览器预览中无法检测显示器亮度，请在 WuGesture 桌面应用中操作。',
+        displays: []
+      }
+      return
+    }
+
+    state.brightnessDiagnosing = true
+    webView.post({
+      type: WEBVIEW_MESSAGE_TYPES.diagnoseBrightness
+    })
+  }
+
+  function handleBrightnessDiagnostic(message) {
+    state.brightnessDiagnosing = false
+    state.brightnessDiagnostics = normalizeBrightnessDiagnostics(message)
   }
 
   function startOverlayPositioning(target) {
@@ -301,11 +327,13 @@ export function useGestureConfigPersistence({
     getWebDavSignature,
     handleConfigResult,
     handleWebDavResult,
+    handleBrightnessDiagnostic,
     importConfigFromLocal,
     isWebDavTested,
     reloadRules,
     resetRules,
     resetUiSettings,
+    diagnoseBrightness,
     previewLevelOsd,
     startOverlayPositioning,
     stopOverlayPositioning,

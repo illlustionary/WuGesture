@@ -53,6 +53,7 @@ public sealed partial class MainForm : Form
     private bool hasPostedUpdateCompleted;
     private string? configWarning;
     private int overlayRecoveryScheduled;
+    private int brightnessDiagnosticRunning;
     private System.Windows.Forms.Timer? webViewIdleReleaseTimer;
     private BootSplashForm? bootSplashForm;
 
@@ -207,7 +208,8 @@ public sealed partial class MainForm : Form
 
         LevelOsdOverlay.Configure(
             SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext(),
-            ShowLevelOsd);
+            ShowLevelOsd,
+            ShowBrightnessUnsupportedHint);
         ApplyAppBehaviorSettings(config.Config.UiSettings.AppBehavior);
         if (elevationLauncher.TryRelaunch(config.Config.UiSettings.AppBehavior))
         {
@@ -1121,6 +1123,7 @@ public sealed partial class MainForm : Form
             [WebViewMessageTypes.ReloadRules] = _ => configurationCoordinator.Reload(),
             [WebViewMessageTypes.ResetRules] = _ => configurationCoordinator.Reset(),
             [WebViewMessageTypes.PreviewLevelOsd] = PreviewLevelOsd,
+            [WebViewMessageTypes.DiagnoseBrightness] = _ => DiagnoseBrightness(),
             [WebViewMessageTypes.StartOverlayPositioning] = StartOverlayPositioning,
             [WebViewMessageTypes.StopOverlayPositioning] = _ => StopOverlayPositioning(),
             [WebViewMessageTypes.UiReady] = HandleUiReady,
@@ -1149,6 +1152,45 @@ public sealed partial class MainForm : Form
         {
             PostConfigResult(false, exception.Message);
         }
+    }
+
+    private void DiagnoseBrightness()
+    {
+        // 同一时间只跑一次诊断；前端在等待结果期间也会禁用按钮，这里再兜底防止并发点击。
+        if (Interlocked.Exchange(ref brightnessDiagnosticRunning, 1) != 0)
+        {
+            return;
+        }
+
+        _ = Task.Run(() =>
+        {
+            string payload;
+            try
+            {
+                var displays = BrightnessController.DiagnoseAll();
+                payload = WebViewOutboundPayloadFactory.BrightnessDiagnostic(displays);
+                AppLogger.Information(
+                    "MainForm",
+                    "brightness-diagnostic-completed",
+                    $"Diagnosed {displays.Count} monitor(s) for brightness support.");
+            }
+            catch (Exception exception)
+            {
+                AppLogger.Warning(
+                    "MainForm",
+                    "brightness-diagnostic-failed",
+                    $"Brightness diagnostics failed: {exception.Message}",
+                    exception);
+                payload = WebViewOutboundPayloadFactory.BrightnessDiagnosticFailed($"亮度检测失败：{exception.Message}");
+            }
+            finally
+            {
+                Interlocked.Exchange(ref brightnessDiagnosticRunning, 0);
+            }
+
+            // 探测在后台线程完成，回发 WebView 消息统一切回 UI 线程。
+            BeginInvokeSafe(() => TryPostWebMessage(payload));
+        });
     }
 
     private void StartOverlayPositioning(string json)
@@ -1399,6 +1441,17 @@ public sealed partial class MainForm : Form
         EnsureMouseTrailForm().ShowLevelOsd(request);
     }
 
+    private void ShowBrightnessUnsupportedHint(Point anchor)
+    {
+        if (!CanUseUi())
+        {
+            return;
+        }
+
+        // 亮度调节失败不能静默：即使手势提示开关关闭，也复用现有手势提示样式在动作发生处提示一次。
+        EnsureMouseTrailForm().ShowGestureHint(BrightnessChannelPolicy.UnsupportedMessage, anchor, autoHide: true);
+    }
+
     private void DisposeMouseTrailForm()
     {
         if (mouseTrailForm is null)
@@ -1420,6 +1473,8 @@ public sealed partial class MainForm : Form
 
     private void OnDisplaySettingsChanged(object? sender, EventArgs e)
     {
+        // 显示器拓扑变化后，按屏探测出的 DDC/WMI 能力缓存必须失效重探。
+        BrightnessController.InvalidateCache();
         ScheduleOverlayRecovery("display-settings-changed");
     }
 

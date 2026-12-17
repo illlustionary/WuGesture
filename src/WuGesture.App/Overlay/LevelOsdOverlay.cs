@@ -1,3 +1,4 @@
+using System.Drawing;
 using System.Threading;
 
 namespace WuGesture.App;
@@ -19,13 +20,18 @@ internal static class LevelOsdOverlay
     private static readonly object Sync = new();
     private static SynchronizationContext? synchronizationContext;
     private static Action<LevelOsdRequest>? showHandler;
+    private static Action<Point>? brightnessUnsupportedHandler;
 
-    public static void Configure(SynchronizationContext context, Action<LevelOsdRequest> handler)
+    public static void Configure(
+        SynchronizationContext context,
+        Action<LevelOsdRequest> handler,
+        Action<Point>? brightnessUnsupportedHandler = null)
     {
         lock (Sync)
         {
             synchronizationContext = context;
             showHandler = handler;
+            LevelOsdOverlay.brightnessUnsupportedHandler = brightnessUnsupportedHandler;
         }
     }
 
@@ -35,6 +41,7 @@ internal static class LevelOsdOverlay
         {
             synchronizationContext = null;
             showHandler = null;
+            brightnessUnsupportedHandler = null;
         }
     }
 
@@ -56,6 +63,27 @@ internal static class LevelOsdOverlay
     public static void ShowBrightnessPreview(int brightness)
     {
         Show(new LevelOsdRequest(LevelOsdKind.Brightness, brightness, false, ForceShow: true));
+    }
+
+    /// <summary>
+    /// 目标显示器不支持系统亮度调节时不显示新的亮度 OSD，而是请求用手势提示样式提示动作发生位置。
+    /// </summary>
+    public static void ShowBrightnessUnsupported(Point anchor)
+    {
+        SynchronizationContext? context;
+        Action<Point>? handler;
+        lock (Sync)
+        {
+            context = synchronizationContext;
+            handler = brightnessUnsupportedHandler;
+        }
+
+        if (context is null || handler is null)
+        {
+            return;
+        }
+
+        context.Post(_ => handler(anchor), null);
     }
 
     private static void Show(LevelOsdRequest request)

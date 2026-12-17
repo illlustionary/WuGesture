@@ -3,7 +3,7 @@
 > 创建日期：2026-12-16
 > 范围：配置界面（WebView）与宿主自绘浮层的后续 UI 优化，接续 `docs/design/md3-redesign-plan.md`。
 > 基线：默认风格「MD3 经典」与可选风格「Expressive 胶囊」「Fluent 轻量」已完成，界面风格注册表与 `--wg-*` 语义变量层已就绪。
-> 实施顺序（2026-12-16 调整）：用户确认把第 7 项提前到第 4 项之前，本次一并实现 Fluent 浮层造型；各项编号保持不变，最终顺序为 **1 → 2 → 3 → 7 → 4 → 5 → 6 → 8/9**。**UI 重构部分（第 1、2、3、7、4 项）已全部完成**，余下第 5 项 Bug 与第 8/9/10 项待办按需处理。
+> 实施顺序（2026-12-16 调整）：用户确认把第 7 项提前到第 4 项之前，本次一并实现 Fluent 浮层造型；各项编号保持不变，最终顺序为 **1 → 2 → 3 → 7 → 4 → 5 → 6 → 8/9**。**UI 重构部分（第 1、2、3、7、4 项）已全部完成**，第 5 项亮度 Bug 与第 6、11 项也已完成，余下第 8/9/10 项待办按需处理。
 
 ## 优先级总览
 
@@ -13,7 +13,7 @@
 | 2 | 外部音量/亮度 OSD 与手势提示浮层样式与定位 | P1 | 已完成 | 默认跟随界面风格、可自定义外观、全屏拖拽定位；2a（外观/主题/偏移）与 2b（拖拽定位）均已实施 |
 | 3 | 内部配置项菜单结构调整 | P1 | 已完成 | 侧栏设置改为「外观&提示」「手势&行为」两个手风琴分组 + 「备份&恢复」「关于&更新」单页入口；更新设置迁入关于&更新，配置与 WebDAV 合并为备份&恢复并做旧路由重定向 |
 | 4 | UI 图标风格：增加填充（filled）图标 | P1 | 已完成 | 引入 Fluent UI System Icons（MIT）47 个图标 × Regular/Filled 两套；默认 `auto` 随界面风格联动（default 线性，expressive / fluent 填充），「主题&外观 > 图标风格」可手动切换为线性或填充并持久化（`appearance.iconVariant`），`AppIcon.variant` 可显式覆盖；UI 重构最后一项已完成 |
-| 5 | Bug：亮度调节只能调整系统亮度上限内的值 | P2 | 待分析 | 按最终顺序排在 UI 重构（7 → 4）之后，暂不分析 |
+| 5 | Bug：亮度调节只能调整系统亮度上限内的值 | P2 | 已完成 | 根因是 Gamma 相对压暗 + 固定主屏 + 未校验写入 + 进程内缓存失真；已移除 Gamma，按手势所在屏探测 DDC/CI 读写与内置屏 WMI，回读真实值，不支持时用手势提示样式提示；另在「音量&亮度提示」页新增「亮度调节检测」卡片，见第 5 节 |
 | 6 | Bug：CustomSelect 下拉按 Esc 会冒泡关闭父弹窗 | P2 | 已完成 | 下拉展开时 Esc 只关闭下拉自身并阻止继续冒泡，外层弹窗不受影响；下拉关闭后按 Esc 仍可关闭父弹窗，见第 6 节 |
 | 7 | Fluent 界面风格（静态 Fluent + Fluent 浮层造型；真 Mica 可选） | P2 | 已完成 | 已提前到第 4 项之前实施：静态 Fluent 风格 + Fluent 浮层造型；真 Mica 保留为可选后续，见第 7 节 |
 | 8 | 界面密度选项（宽松 / 默认 / 紧凑） | 非优先 | 延后 | 移至最后，待 UI 重构完成后再做 |
@@ -22,6 +22,7 @@
 | 11 | Bug：启动时显示配置窗口出现闪烁 | P2 | 已完成 | 修复 `Application.Run` 首帧过早显示主窗口：启动时拦截首次显示并保持窗口隐藏，等 WebView 页面 `ui-ready`（超时兜底）后复用托盘恢复路径显示窗口，背景启动不变；新增 `StartupWindowPolicy` 单测，见第 11 节 |
 | 12 | 调整 MD3 经典风格下音量/亮度提示的中间空隙 | P2 | 待办/未排期 | 调小音量/亮度 OSD（classic 造型）的元素间距/中间留白，见第 12 节 |
 | 13 | 浮层外观与尺寸自定义：全屏外观编辑器（原：浮层尺寸自定义） | P2 | 待办/未排期 | 用户确认方案 A：在 WebView 内新增全屏外观编辑器页面/模态（非桌面覆盖层、不改 C# 宿主浮层会话），把杂乱的外观参数从设置页收进编辑器，设置页只保留精简入口；用户明确“这个不急”，不立即实施；第一期仅用现有配置字段（纯 Web），第二期再补内外边距/元素间距，见第 13 节 |
+| 14 | 启动动画图标居中问题 | P2 | 待办/未排期 | 启动时图标未在屏幕正中心；应固定显示在屏幕物理中心，见第 14 节 |
 
 ## 1. 弹窗与选择器浮层主题化（P1）
 
@@ -87,11 +88,41 @@
   - **文档与许可**：`README.md` 致谢改为 Fluent UI System Icons（MIT）；`assets/fluent/LICENSE.md` 与 `NOTICE.md` 记录来源和许可；根/Web `PROJECT_STRUCTURE.md` 同步图标目录、映射、变体解析与测试说明。
 - 约束保持：现有 16/20/24 三档尺寸、对齐与可访问性不变；不改图标语义与按钮行为；不改 C#。
 
-## 5. Bug：亮度调节受系统亮度上限限制（P2，排在 UI 重构之后，待分析）
+## 5. Bug：亮度调节受系统亮度上限限制（P2，已完成）
 
-- 用户原话记录（本轮只登记，暂不分析）：
+- 用户原话记录：
   > 我调整亮度的时候，只能够调整自己的值，而不能够调整系统的总亮度，例如系统亮度为80,我不管怎么调节，0-100,都只能在系统设定的80亮度里面调节。只有我手动调节了系统亮度为100,我才能真正设置0-100的亮度，你懂我意思吗，应该是能够直接调节系统亮度，而不是在系统设置的亮度下调节。
-- 备注：UI 重构（第 1–4 项）已完成，后续待开始定位与修复；本轮不做根因分析、不写解决方案。
+- 根因（2026-12-16 定位）：
+  - 旧 `BrightnessController` 在 DDC/CI 初始化失败时回退 Gamma 软件调光（缩放 gamma ramp），只是相对压暗当前画面内容，无法突破显存/系统设定的 80 亮度，表现为只能在系统亮度上限内变暗；且 Gamma 与系统亮度滑条完全脱节。
+  - DDC/CI 探测固定 `MonitorFromPoint((0,0), MONITOR_DEFAULTTONEAREST)`，永远只看主屏，多屏/外接屏被忽略；物理显示器句柄长期缓存且未正确释放。
+  - WMI `WmiSetBrightness` 未检查 `ReturnValue` 也未回读校验，写入失败或未生效仍被当成成功；DDC 只做读探测，没验证写通道，只读显示器被误判为可用。
+  - 能力探测结果在进程内永久缓存为单一全局 bool，插拔显示器或显示设置变化后不失效。
+  - 队列以 `cachedBrightness` 作为增量基准，用户用系统滑条/快捷键改亮度后缓存失真；OSD 显示的是期望值而非真实回读值。
+- 最终方案（已确认并实施，2026-12-16）：
+  - **彻底移除 Gamma 软件调光**：删除 `gammaAvailable`、`originalGammaRamp`、`lastGammaBrightness`、`TryInitGamma`、`ApplyGamma`、`RestoreOriginalGamma` 及 `GetDeviceGammaRamp`/`SetDeviceGammaRamp` 等 P/Invoke；系统亮度不可用时不再降级到任何软件调光。
+  - **按手势所在屏幕判定通道**：`ActionDispatcher.Dispatch` 把手势路径末端坐标传给 `ActionExecutor.Execute(..., location)`；边缘动作等没有显式坐标的亮度动作在入队瞬间（UI 线程）用 `GetCursorPos`（失败回退 `Cursor.Position`）捕获，队列保存最新锚点。后台串行队列用 `MonitorFromPoint(anchor, MONITOR_DEFAULTTONEAREST)` 得到目标 `HMONITOR`，再经 `GetMonitorInfoW` 取得设备名（`\\.\DISPLAYn`）、`EnumDisplayDevicesW`（`flags=EDD_GET_DEVICE_INTERFACE_NAME`）取得设备接口路径（如 `\\?\DISPLAY#LEN9053#5&13f44d0d&1&UID256#{GUID}`）；不在后台线程重新取鼠标位置。
+  - **DDC/CI 读写自检**：枚举目标 `HMONITOR` 的物理显示器，先 `GetMonitorBrightness` 读 min/cur/max，再 `SetMonitorBrightness` 写回当前值（不产生可见跳变）并回读验证；只有读成功、范围有效、写入成功且回读通过才选 DDC/CI。写入时按探测器给出的 min/max 把 0–100 映射为设备原始值，写后回读真实值并按回读值显示 OSD。每次枚举结束后都调用 `DestroyPhysicalMonitors` 释放句柄。
+  - **内置屏 WMI 回退**：DDC 不可写时，只有目标屏设备接口路径与 WMI `WmiMonitorBrightness` / `WmiMonitorBrightnessMethods` 的 `InstanceName`（同一物理实例）匹配才选 WMI，避免把外接屏误判成内置屏；身份匹配使用 `EnumDisplayDevicesW` 的 `flags=EDD_GET_DEVICE_INTERFACE_NAME` 设备接口路径，规范化时去掉 `\\?\` 前缀、把 `#` 换成 `\`、去掉末尾 `{GUID}` 段，两侧再去掉末尾 `_N` 实例后缀（保留 `UID256` 等设备段），大小写不敏感并要求规范化后严格相等，旧 PnP 设备 ID（`MONITOR\...\{GUID}\0003`）与 WMI `InstanceName` 不匹配（2026-12-16 修复回归）；写入调用 `WmiSetBrightness` 后检查 `InvokeMethod` 返回的 `ReturnValue`：非 0 视为失败，无 `ReturnValue`（`null`，部分系统/驱动不返回）时不视为失败、以回读值为准，并回读 `WmiMonitorBrightness.CurrentBrightness` 与期望值对比，显式非 0 或回读不匹配即视为写入失败。**写入后允许短暂回读延迟（2026-12-16 修复）**：部分机器 `WmiSetBrightness` 已生效但 `WmiMonitorBrightness.CurrentBrightness` 会滞后一两步返回旧值，原先写完立即只读一次会把成功写入误判为失败并弹「当前显示器不支持系统亮度调节」；现在写入后在约 500ms 上限内每 35ms 轮询回读（最多 15 次），直到回读在容差内匹配期望值即成功，显式非 0 的 `ReturnValue` 立即失败不重试，回读始终不匹配（含停在旧值/中间值）或持续读取失败才在重试耗尽后判失败并记录重试次数与最后一次回读；DDC 写入后同样做轻量回读轮询（约 200ms 上限、每 30ms、最多 7 次，沿用 DDC 回读容差）。诊断的 WMI 写回当前值自检因期望值即当前值，无需额外轮询。
+  - **不支持时的手势提示**：DDC/WMI 都不可用或写入失败时判定该屏不支持系统亮度调节——不修改系统亮度、不弹新的亮度 OSD，也不更新任何“假亮度”。控制器返回未应用结果，队列经 `LevelOsdOverlay.ShowBrightnessUnsupported(anchor)` 投递到 UI 线程，由 `MainForm` 调用 `MouseTrailForm.ShowGestureHint(BrightnessChannelPolicy.UnsupportedMessage, anchor, autoHide: true)`，复用现有手势提示外观/主题/圆角并在动作手势点附近显示「当前显示器不支持系统亮度调节」；即使手势提示开关关闭，此失败提示也照常显示一次，避免静默失败。
+  - **缓存与真实值**：去掉 `BrightnessAdjustmentQueue.cachedBrightness`，每次调节由 `BrightnessController.Adjust` 读取目标屏真实当前值再叠加队列合并后的增量并回读；能力缓存 `MonitorCapabilityCache` 按目标屏身份键（`HMONITOR|设备名|DeviceID`）记录，`MainForm` 收到 `SystemEvents.DisplaySettingsChanged` 时调用 `BrightnessController.InvalidateCache()` 只递增代数标记失效（不直接操作 UI），目标屏变化即命中不同缓存键；缓存字典只在串行工作循环访问。日志记录 `brightness-channel-probed` 与失败原因便于排查。
+- 改动文件：`BrightnessController.cs`（重写）、`BrightnessChannelPolicy.cs`（新增纯逻辑）、`MonitorCapabilityCache.cs`（新增）、`BrightnessAdjustmentQueue.cs`、`ActionExecutor.cs`、`ActionDispatcher.cs`、`LevelOsdOverlay.cs`、`MainForm.cs`、`tests/WuGesture.App.Tests/GestureEngine/BrightnessChannelPolicyTests.cs`（新增）。
+- 测试：`BrightnessChannelPolicyTests` 覆盖 DDC 只读不可写不选 DDC、DDC 可读写优先选 DDC、写后回读失败不选 DDC、内置屏 WMI 写入成功/失败判定（`ReturnValue` 为 0 或 null 时以回读值为准、显式非 0 仍失败、回读不匹配失败）、外接屏无 DDC 不误用 WMI、两者不可用返回不支持、DDC 百分比/原始值映射与回读容差、增量基于真实当前值并夹紧 0–100、显示器实例身份匹配（真实 `\\?\DISPLAY#LEN9053#5&13f44d0d&1&UID256#{GUID}` 与 `DISPLAY\LEN9053\5&13f44d0d&1&UID256_0` 匹配、LEN/AUO/DEL 多厂商多屏格式与 `_0`/`_1` 后缀夹具匹配、外接屏不同 UID/接口路径不匹配、旧 PnP 设备 ID 与畸形空值不匹配）以及 `MonitorCapabilityCache` 按屏身份与失效重探；另覆盖写入后回读轮询判定（首次回读为旧值/中间值后跟上期望值才成功、显式非 0 `ReturnValue` 立即失败不重试、`null` 沿用回读判定、回读始终不匹配或持续读取失败达上限才失败、轮询上限落在超时范围内，以及 DDC 轻量重试与容差）。
+- 人工验证建议：
+  - 内置屏（笔记本）：把系统亮度调到 80，用手势增加/减少亮度应直接驱动系统亮度到 100/更低，系统亮度滑条同步；OSD 显示回读真实值。
+  - 外接屏（DDC/CI 支持）：在副屏上执行亮度手势只调节副屏；用显示器 OSD 或系统滑条改亮度后，手势增量应以新的真实亮度为基准。
+  - 不支持的屏（无 DDC 的外接屏/虚拟显示）：不出现新的亮度 OSD，在手势点附近显示一次「当前显示器不支持系统亮度调节」，即使关闭手势提示开关也应显示。
+  - 插拔显示器或修改显示设置后再次执行亮度手势，应按新拓扑重新探测。
+- 亮度调节检测按钮（2026-12-16 补充，已完成）：
+  - 位置：设置 →「音量&亮度提示」页底部新增「亮度调节检测」卡片（`Web/src/pages/settings/components/BrightnessDiagnosticCard.vue`，由 `settings/index.vue` 在 `level-osd` 小节渲染），只读状态，不参与 OSD 配置草稿和保存。
+  - 检测范围与展示：一次检测覆盖**所有当前连接的活动显示器**，宿主用 `EnumDisplayMonitors` 枚举并用 `GetMonitorInfoW` / `EnumDisplayDevicesW(EDD_GET_DEVICE_INTERFACE_NAME)` 解析，主屏优先、其余保持枚举顺序；每屏展示型号/显示名（`modelId`、WMI `WmiMonitorID` 友好名称与厂商、`deviceName`）、主屏标记、当前亮度（0–100%，不可读显示「不可用」）、可用通道（`WMI` / `DDC/CI` / `不支持`）、状态（正常/不支持）、DDC/CI 自检（可写/只读/不可用）、WMI 实例是否匹配内置屏及写回自检（可写/实例不匹配/读取失败/写入校验失败）和失败原因；无可读结果时显示明确空态/错误提示。
+  - 无破坏性自检：DDC/CI 与 WMI 都只做「读当前值 → 写回当前值 → 回读校验」，不改变用户亮度、不写配置；WMI 仅在设备接口路径与 `WmiMonitorBrightness` / `WmiMonitorBrightnessMethods` 实例均匹配时做写回自检，`ReturnValue` 判定沿用显式非 0 失败、`null` 以回读值为准的规则。
+  - 卡片固定说明：当前仅支持 WMI（内置屏）与 DDC/CI（外接显示器，需在显示器菜单开启 DDC/CI 并使用支持 DDC/CI 的线材/扩展坞）；Gamma 软件调光已移除，不会用压暗代替亮度。
+  - 消息协议：入站 `{ type: "diagnose-brightness" }`，出站成功 `{ type: "brightness-diagnostic", ok: true, displays: [{ deviceName, deviceId, modelId, displayName, isPrimary, isWmiMatched, wmiOutcome, ddcOutcome, channel, currentBrightness, supported, reason }] }`，失败 `{ type: "brightness-diagnostic", ok: false, error }`；`WebViewMessageTypes` / `WEBVIEW_MESSAGE_TYPES` 与 `uiContract.snapshot.json` 同步。
+  - 并发与缓存：`MainForm` 用 `Interlocked` 防止重复并发请求，在 `Task.Run` 后台线程探测并切回 UI 线程（`BeginInvokeSafe`）回发结果；`BrightnessController` 用私有 `HardwareSync` 锁串行化 `Adjust` 与 `DiagnoseAll`，诊断不读写调节用的 `MonitorCapabilityCache`，避免与亮度队列并发操作缓存字典或同时改写 DDC/WMI 亮度。
+  - 前端状态：`state.brightnessDiagnostics`（`null` 或 `{ ok, error, displays }`）与 `state.brightnessDiagnosing`，经 `diagnoseBrightness()` / `handleBrightnessDiagnostic(message)` 注入 `gestureEditorContext` 与 `useEditorConfigBridge`；结果由 `utils/brightnessDiagnostics.js` 归一化并生成展示文案。
+  - 测试：后端 `BrightnessDiagnosticPolicyTests`（通道归纳、失败原因、型号/显示名解析、WMI 名称解码、主屏优先排序）与 `WebViewOutboundPayloadFactoryTests`（成功/失败载荷字段）；前端 `brightnessDiagnostics.test.js`、`useGestureConfigPersistence.test.js`、`useEditorConfigBridge.test.js`、`BrightnessDiagnosticCard.test.ts`（SSR）与契约快照测试。
+  - 实机验证建议：本机应显示 `LEN9053` 经 WMI 可调、当前亮度为 0–100%；无 DDC/CI 的外接屏显示「不支持」及 DDC/CI 只读/不可用、WMI 实例不匹配等原因；点击检测前后亮度不变。
+- 状态：已完成。
 
 ## 6. Bug：CustomSelect 下拉按 Esc 会冒泡关闭父弹窗（P2，已完成）
 
@@ -195,6 +226,16 @@
   - 保存/取消草稿语义：如何与现有设置页 `useUiSettingsDraft` 的 flush/discard 衔接，以及跨造型切换、恢复默认的作用范围；
   - 窄屏布局（预览与参数卡如何排布/折叠）。
 - 状态：用户明确“这个不急”，登记为待办/未排期（P2），不立即实施；本轮仅更新计划文档，不改代码。
+
+## 14. 启动动画图标居中问题（P2，待办/未排期）
+
+- 现象：应用启动时的启动动画/启动画面图标不在屏幕正中心。
+- 期望（用户确认方向）：启动图标固定显示在**屏幕正中心**（不随窗口位置/尺寸/内容布局偏移）。
+- 待细化：
+  - 核对 `src/WuGesture.App/Application/BootSplashForm.cs`、`BootSplashAnimation.cs`、`BootSplashLogo.cs`（及 `tests/WuGesture.App.Tests/Application/BootSplashAnimationTests.cs`）与启动窗口位置计算（是否受主屏/多屏/DPI 缩放/WorkArea vs Bounds/窗口位置影响）。
+  - 初步定位（仅阅读代码，未改动）：`BootSplashForm.cs` 目前以 `Screen.FromControl(ownerForm)` 取屏，锚点为 `ownerForm.Bounds`（主窗口最小化时退化为 `screen.WorkingArea`），再按窗口自身 `Width`/`Height` 居中并 `Clamp` 到 `WorkingArea`，因此图标会跟随主窗口位置/尺寸、并被工作区（任务栏）偏移，而非落在屏幕物理中心；绘制侧另用 `ownerForm.DeviceDpi / 96f` 作为缩放系数。
+  - 确认按屏幕物理中心（如主屏 `Bounds` 中心或 `Screen.PrimaryScreen.Bounds` 换算 DPI）对齐，并明确多显示器时应落在哪块屏（建议启动窗口所在屏/主屏），后续实施时确认。
+- 状态：仅登记待办，本轮不改代码。
 
 ## 其它低优先遗留（来自此前批次）
 

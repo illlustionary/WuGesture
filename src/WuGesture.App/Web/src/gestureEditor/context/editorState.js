@@ -45,6 +45,9 @@ const editorState = reactive({
   webDavTestedSignature: '',
   // 最近一次宿主回传的浮层拖拽定位状态：{ target, phase, offsetX, offsetY }；null 表示尚未收到。
   overlayPositioning: null,
+  // 亮度调节检测状态：diagnosing 为等待宿主回传期间；diagnostics 为 null 或 { ok, error, displays }。
+  brightnessDiagnosing: false,
+  brightnessDiagnostics: null,
   updateChecking: false,
   updateStatus: 'idle',
   updateInfo: null,

@@ -22,6 +22,7 @@ internal static class WebViewMessageTypes
     public const string ReloadRules = "reload-rules";
     public const string ResetRules = "reset-rules";
     public const string PreviewLevelOsd = "preview-level-osd";
+    public const string DiagnoseBrightness = "diagnose-brightness";
     public const string StartOverlayPositioning = "start-overlay-positioning";
     public const string StopOverlayPositioning = "stop-overlay-positioning";
     public const string CheckUpdate = "check-update";
@@ -39,6 +40,7 @@ internal static class WebViewMessageTypes
     public const string ConfigResult = "config-result";
     public const string WebDavResult = "webdav-result";
     public const string OverlayPositioning = "overlay-positioning";
+    public const string BrightnessDiagnostic = "brightness-diagnostic";
     public const string UpdateAvailable = "update-available";
     public const string UpdateNone = "update-none";
     public const string UpdateError = "update-error";
