@@ -1,0 +1,107 @@
+// 布局语义令牌层。
+// 用途：收敛页面壳、侧栏、边缘操作卡片与焦点环共用的尺寸、表面、描边和状态色，
+// 组件只引用 --wg-shell-* / --wg-sidebar-* / --wg-edge-* / --wg-focus-ring-* 语义变量。
+// 约定：后续切换「界面风格」时，由 [data-ui-style='...'] 覆盖本层语义变量即可；
+// 本层颜色与圆角只映射到现有 --md-sys-* 令牌（或状态变量），不新增颜色字面量。
+// 注意：CSS 自定义属性不能用于媒体查询，各组件断点（720 / 920 / 1180px）仍保留字面量。
+// 加载顺序：位于基础 MD3 令牌、旧别名与列表令牌之后（经 tokens/_index.scss 引入）。
+:root {
+  /* 通用焦点环（列表路径链接、边缘卡片等） */
+  --wg-focus-ring-color: var(--md-sys-color-primary);
+  --wg-focus-ring-width: 2px;
+  --wg-focus-ring-offset: 2px;
+
+  /* 通用图标操作按钮（IconActionButton） */
+  --wg-icon-action-button-size: 36px;
+  --wg-icon-action-button-icon-size: 20px;
+
+  /* 页面壳 AppShell */
+  --wg-shell-gap: var(--md-sys-spacing-lg);
+  --wg-shell-padding-block-end: var(--md-sys-spacing-xl);
+  --wg-shell-padding-inline: var(--md-sys-spacing-xl);
+  --wg-shell-header-min-height: 56px;
+  --wg-shell-header-gap: var(--md-sys-spacing-lg);
+  --wg-shell-heading-gap: 2px;
+  --wg-shell-title-color: var(--md-sys-color-on-surface);
+  --wg-shell-title-font-size: var(--md-sys-typescale-title-large-size);
+  --wg-shell-title-line-height: var(--md-sys-typescale-title-large-line-height);
+  --wg-shell-title-font-weight: var(--md-sys-typescale-title-large-weight);
+  --wg-shell-description-color: var(--md-sys-color-on-surface-variant);
+  --wg-shell-description-font-size: var(--md-sys-typescale-body-small-size);
+  --wg-shell-description-line-height: var(--md-sys-typescale-body-small-line-height);
+  --wg-shell-actions-gap: var(--md-sys-spacing-sm);
+  --wg-shell-grid-gap: var(--md-sys-spacing-xl);
+  --wg-shell-split-columns: 258px minmax(0, 1fr);
+  --wg-shell-single-columns: minmax(0, 1fr);
+  --wg-shell-edge-columns: minmax(340px, 0.85fr) minmax(0, 1.15fr);
+
+  /* 侧栏 AppSidebar / NavigationDrawer */
+  --wg-sidebar-surface: var(--md-sys-color-surface-container-low);
+  --wg-sidebar-border-width: 1px;
+  --wg-sidebar-border-color: var(--md-sys-color-outline-variant);
+  --wg-sidebar-collapse-shift: -20px;
+  --wg-sidebar-item-height: var(--md-sys-size-sidebar-item);
+  --wg-sidebar-item-radius: var(--md-sys-shape-corner-full);
+  --wg-sidebar-item-gap: var(--md-sys-spacing-md);
+  --wg-sidebar-item-padding-inline: var(--md-sys-spacing-lg);
+  --wg-sidebar-item-icon-size: 20px;
+  --wg-sidebar-item-hover-surface: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  --wg-sidebar-item-active-surface: var(--md-sys-color-secondary-container);
+  --wg-sidebar-item-active-color: var(--md-sys-color-on-secondary-container);
+  --wg-sidebar-group-gap: 2px;
+  --wg-sidebar-group-body-padding: 2px 0 6px var(--md-sys-spacing-lg);
+  --wg-sidebar-toolbar-padding: 2px var(--md-sys-spacing-xs) var(--md-sys-spacing-xs) 0;
+  --wg-sidebar-toolbar-action-size: 36px;
+  --wg-sidebar-empty-padding: 6px var(--md-sys-spacing-md);
+  --wg-sidebar-chevron-size: 7px;
+  --wg-sidebar-chevron-margin: var(--md-sys-spacing-xs);
+  --wg-sidebar-chevron-border-width: 1.5px;
+  --wg-sidebar-search-height: 36px;
+  --wg-sidebar-search-input-height: 32px;
+  --wg-sidebar-search-icon-size: 16px;
+  --wg-sidebar-search-radius: var(--md-sys-shape-corner-full);
+  --wg-sidebar-search-border-color: transparent;
+  --wg-sidebar-search-surface: var(--md-sys-color-surface-container-highest);
+  --wg-sidebar-search-focus-border-color: var(--md-sys-color-primary);
+  --wg-sidebar-search-focus-surface: var(--md-sys-color-surface-container-high);
+  --wg-sidebar-child-height: 40px;
+  --wg-sidebar-child-radius: var(--md-sys-shape-corner-full);
+  --wg-sidebar-child-hover-surface: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
+  --wg-sidebar-child-icon-size: 24px;
+  --wg-sidebar-child-icon-radius: var(--md-sys-shape-corner-small);
+  --wg-sidebar-child-icon-surface: color-mix(in srgb, var(--md-sys-color-primary) 14%, transparent);
+  --wg-sidebar-child-icon-color: var(--md-sys-color-primary);
+  --wg-sidebar-child-icon-font-size: 11px;
+  --wg-sidebar-child-icon-font-weight: 600;
+  --wg-sidebar-child-copy-gap: 1px;
+  --wg-sidebar-child-action-size: 28px;
+  --wg-sidebar-child-action-gap: var(--md-sys-spacing-xs);
+  --wg-sidebar-child-action-hidden-opacity: 0;
+  --wg-sidebar-child-action-visible-opacity: 1;
+  --wg-sidebar-footer-gap: 2px;
+  --wg-sidebar-action-size: 40px;
+  --wg-sidebar-action-icon-size: 20px;
+  --wg-sidebar-help-font-size: 17px;
+  --wg-sidebar-help-font-weight: 600;
+  --wg-sidebar-help-line-height: 1;
+
+  /* 边缘操作卡片与区块 */
+  --wg-edge-card-gap: var(--md-sys-spacing-md);
+  --wg-edge-card-padding: var(--md-sys-spacing-md);
+  --wg-edge-card-border-width: 1px;
+  --wg-edge-card-border-color: var(--md-sys-color-outline-variant);
+  --wg-edge-card-hover-border-color: var(--md-sys-color-outline);
+  --wg-edge-card-radius: var(--md-sys-shape-corner-medium);
+  --wg-edge-card-surface: var(--md-sys-color-surface-container);
+  --wg-edge-card-overlay-color: var(--md-sys-color-on-surface);
+  --wg-edge-card-value-font-weight: 600;
+  --wg-edge-status-size: 12px;
+  --wg-edge-status-surface: var(--md-sys-color-outline-variant);
+  --wg-edge-status-enabled-surface: var(--md-sys-color-primary);
+  --wg-edge-status-halo-width: 4px;
+  --wg-edge-status-halo-color: var(--md-sys-color-primary-container);
+  --wg-edge-section-gap: var(--md-sys-spacing-lg);
+  --wg-edge-section-head-gap: var(--md-sys-spacing-md);
+  --wg-edge-grid-gap: var(--md-sys-spacing-md);
+  --wg-edge-grid-columns: repeat(2, minmax(0, 1fr));
+}

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppIcon from '@/components/ui/AppIcon.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import IconActionButton from '@/components/ui/IconActionButton.vue'
 import ActionCommandLabel from '@/components/gesture/ActionCommandLabel.vue'
 import { buildGestureSegments } from '@/utils/gestureDirectionSegments'
@@ -85,6 +86,7 @@ function emitRename(rule: RuleRow, event: Event) {
           v-for="rule in rules"
           :key="rule.id"
           class="gesture-table__row"
+          data-list-row
           @dblclick="emit('edit', rule.id)"
         >
           <input
@@ -163,23 +165,26 @@ function emitRename(rule: RuleRow, event: Event) {
               :empty-text="getActionLabel?.(rule) || '点击设置'"
             />
           </button>
-          <IconActionButton
-            icon="delete"
-            label="删除规则"
-            tone="danger"
-            class="gesture-table__remove"
-            @click="emit('remove', rule.id)"
-          />
+          <div class="gesture-table__actions">
+            <IconActionButton
+              icon="delete"
+              label="删除规则"
+              tone="danger"
+              class="gesture-table__remove"
+              data-row-action
+              @click="emit('remove', rule.id)"
+            />
+          </div>
         </div>
       </div>
 
-      <div
+      <EmptyState
         v-else
-        class="gesture-table__empty empty-state empty-state--compact"
-      >
-        <strong>{{ emptyTitle }}</strong>
-        <span>{{ emptyText }}</span>
-      </div>
+        variant="panel"
+        class="gesture-table__empty"
+        :title="emptyTitle"
+        :description="emptyText"
+      />
     </div>
   </div>
 </template>
@@ -192,39 +197,38 @@ function emitRename(rule: RuleRow, event: Event) {
   /* 侧栏展开 + 125%/150% DPI 时内容区可能窄于表格最小宽度，允许横向滚动而不是裁掉操作列。 */
   overflow-x: auto;
   overflow-y: hidden;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-medium);
-  background: var(--md-sys-color-surface-container-low);
+  border: var(--wg-list-border-width) solid var(--wg-list-border-color);
+  border-radius: var(--wg-list-radius);
+  background: var(--wg-list-surface);
 
   &__body {
     padding: 0;
   }
 
   &__head,
-  &__row,
-  &__empty {
+  &__row {
     margin: 0;
-    min-width: 650px;
-    padding: 0 var(--md-sys-spacing-md);
+    min-width: var(--wg-list-rule-min-width);
+    padding: 0 var(--wg-list-padding-inline);
   }
 
   &__head,
   &__row {
     display: grid;
-    grid-template-columns: minmax(150px, 1fr) minmax(230px, 1.45fr) minmax(170px, 1.25fr) 44px;
-    gap: var(--md-sys-spacing-sm);
+    grid-template-columns: var(--wg-list-rule-columns);
+    gap: var(--wg-list-column-gap);
     align-items: center;
   }
 
   &__head {
     text-align: left;
-    min-height: 40px;
-    color: var(--md-sys-color-on-surface-variant);
-    font-size: var(--md-sys-typescale-label-medium-size);
-    line-height: var(--md-sys-typescale-label-medium-line-height);
-    font-weight: var(--md-sys-typescale-label-medium-weight);
-    background: var(--md-sys-color-surface-container);
-    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    min-height: var(--wg-list-header-height);
+    color: var(--wg-list-header-color);
+    font-size: var(--wg-list-header-font-size);
+    line-height: var(--wg-list-header-line-height);
+    font-weight: var(--wg-list-header-font-weight);
+    background: var(--wg-list-header-surface);
+    border-bottom: var(--wg-list-border-width) solid var(--wg-list-header-border-color);
 
     .gesture {
       text-align: center;
@@ -233,30 +237,30 @@ function emitRename(rule: RuleRow, event: Event) {
 
   &__head-name,
   &__head-command {
-    padding-inline: var(--md-sys-spacing-md);
+    padding-inline: var(--wg-list-header-padding-inline);
   }
 
   &__rows {
     display: grid;
-    gap: 0;
+    gap: var(--wg-list-row-gap);
   }
 
-  /* List 行：56 高、hover 状态层、底部 1px 分割线。 */
+  /* List 行：统一行高、hover / focus 状态层、底部 1px 分割线。 */
   &__row {
-    min-height: var(--md-sys-size-row-single);
+    min-height: var(--wg-list-row-height);
     padding-block: 0;
     border: 0;
-    border-bottom: 1px solid var(--md-sys-color-outline-variant);
-    border-radius: 0;
-    background: transparent;
+    border-bottom: var(--wg-list-border-width) solid var(--wg-list-row-border-color);
+    border-radius: var(--wg-list-row-radius);
+    background: var(--wg-list-body-surface);
     transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
     &:hover {
-      background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
+      background: var(--wg-list-row-hover-surface);
     }
 
     &:focus-within {
-      background: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, transparent);
+      background: var(--wg-list-row-focus-surface);
     }
   }
 
@@ -266,10 +270,10 @@ function emitRename(rule: RuleRow, event: Event) {
 
   &__cell {
     width: 100%;
-    min-height: 40px;
-    padding: 0 var(--md-sys-spacing-md);
+    min-height: var(--wg-list-cell-height);
+    padding: 0 var(--wg-list-cell-padding-inline);
     border: none;
-    border-radius: var(--md-sys-shape-corner-small);
+    border-radius: var(--wg-list-cell-radius);
     background-color: transparent;
   }
 
@@ -277,43 +281,19 @@ function emitRename(rule: RuleRow, event: Event) {
     width: 100%;
   }
 
-  :deep(.gesture-table__remove) {
-    flex-shrink: 0;
-    justify-self: end;
-    opacity: 1;
-    pointer-events: auto;
+  &__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
 
-    svg {
-      width: 18px;
-      height: 18px;
-    }
+  :deep(.gesture-table__remove) svg {
+    width: var(--wg-list-action-icon-size);
+    height: var(--wg-list-action-icon-size);
   }
 
   &__empty {
-    display: grid;
-    gap: var(--md-sys-spacing-xs);
-    min-height: 146px;
-    align-content: center;
-    justify-items: center;
-    margin: var(--md-sys-spacing-md);
-    padding: var(--md-sys-spacing-xl) var(--md-sys-spacing-lg);
-    border: 1px dashed var(--md-sys-color-outline);
-    border-radius: var(--md-sys-shape-corner-medium);
-    background: transparent;
-    color: var(--md-sys-color-on-surface-variant);
-    text-align: center;
-
-    strong {
-      color: var(--md-sys-color-on-surface);
-      font-size: var(--md-sys-typescale-title-small-size);
-      line-height: var(--md-sys-typescale-title-small-line-height);
-      font-weight: var(--md-sys-typescale-title-small-weight);
-    }
-
-    span {
-      max-width: 28rem;
-      line-height: 1.5;
-    }
+    min-width: var(--wg-list-rule-min-width);
   }
 }
 
@@ -322,8 +302,8 @@ function emitRename(rule: RuleRow, event: Event) {
   align-items: center;
   justify-content: center;
   gap: var(--md-sys-spacing-sm);
-  min-height: 40px;
-  padding: 0 var(--md-sys-spacing-md);
+  min-height: var(--wg-list-cell-height);
+  padding: 0 var(--wg-list-cell-padding-inline);
   overflow: hidden;
   border: none;
   appearance: none;
@@ -336,7 +316,7 @@ function emitRename(rule: RuleRow, event: Event) {
     color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
   &:hover {
-    background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
+    background: var(--wg-list-row-hover-surface);
   }
 
   &__keys {
@@ -344,16 +324,16 @@ function emitRename(rule: RuleRow, event: Event) {
     align-items: center;
     justify-content: center;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: var(--wg-keycap-gap);
     min-width: 0;
   }
 
   &__arrow {
     display: block;
-    width: 14px;
-    height: 14px;
+    width: var(--wg-list-arrow-size);
+    height: var(--wg-list-arrow-size);
     /* 24 网格缩到 14px 后描边只剩约 1px，这里单独加粗保证可辨。 */
-    stroke-width: 2.2;
+    stroke-width: var(--wg-list-arrow-stroke-width);
     transform: rotate(var(--gesture-arrow-rotation));
   }
 
@@ -388,7 +368,7 @@ function emitRename(rule: RuleRow, event: Event) {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 6px;
+  gap: var(--wg-list-inline-gap);
   overflow: hidden;
   border: none;
   appearance: none;
@@ -402,7 +382,7 @@ function emitRename(rule: RuleRow, event: Event) {
     color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
   &:hover {
-    background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
+    background: var(--wg-list-row-hover-surface);
   }
 }
 </style>

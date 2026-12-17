@@ -52,33 +52,33 @@ defineProps<{
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: var(--md-sys-spacing-lg);
+  gap: var(--wg-shell-gap);
   width: 100%;
   min-height: 100%;
-  padding: 0 var(--md-sys-spacing-xl) var(--md-sys-spacing-xl);
+  padding: 0 var(--wg-shell-padding-inline) var(--wg-shell-padding-block-end);
 
   &__header {
     display: flex;
     flex: 0 0 auto;
     align-items: center;
     justify-content: space-between;
-    gap: var(--md-sys-spacing-lg);
-    min-height: 56px;
+    gap: var(--wg-shell-header-gap);
+    min-height: var(--wg-shell-header-min-height);
   }
 
   &__heading {
     display: grid;
     min-width: 0;
-    gap: 2px;
+    gap: var(--wg-shell-heading-gap);
   }
 
   &__title {
     min-width: 0;
     overflow: hidden;
-    color: var(--md-sys-color-on-surface);
-    font-size: var(--md-sys-typescale-title-large-size);
-    line-height: var(--md-sys-typescale-title-large-line-height);
-    font-weight: var(--md-sys-typescale-title-large-weight);
+    color: var(--wg-shell-title-color);
+    font-size: var(--wg-shell-title-font-size);
+    line-height: var(--wg-shell-title-line-height);
+    font-weight: var(--wg-shell-title-font-weight);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -86,9 +86,9 @@ defineProps<{
   &__description {
     min-width: 0;
     overflow: hidden;
-    color: var(--md-sys-color-on-surface-variant);
-    font-size: var(--md-sys-typescale-body-small-size);
-    line-height: var(--md-sys-typescale-body-small-line-height);
+    color: var(--wg-shell-description-color);
+    font-size: var(--wg-shell-description-font-size);
+    line-height: var(--wg-shell-description-line-height);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -97,26 +97,26 @@ defineProps<{
     display: flex;
     flex: 0 0 auto;
     align-items: center;
-    gap: var(--md-sys-spacing-sm);
+    gap: var(--wg-shell-actions-gap);
   }
 
   &__grid {
     display: grid;
     flex: 1 1 auto;
     align-items: stretch;
-    gap: var(--md-sys-spacing-xl);
+    gap: var(--wg-shell-grid-gap);
     min-height: 0;
 
     &--split {
-      grid-template-columns: 258px minmax(0, 1fr);
+      grid-template-columns: var(--wg-shell-split-columns);
     }
 
     &--single {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: var(--wg-shell-single-columns);
     }
 
     &--edge {
-      grid-template-columns: minmax(340px, 0.85fr) minmax(0, 1.15fr);
+      grid-template-columns: var(--wg-shell-edge-columns);
       align-items: start;
     }
 

@@ -224,7 +224,7 @@ function resetChips() {
         <IconActionButton
           icon="delete"
           label="删除规则"
-          class="icon-button icon-button--danger"
+          tone="danger"
         />
         <IconActionButton
           icon="test"

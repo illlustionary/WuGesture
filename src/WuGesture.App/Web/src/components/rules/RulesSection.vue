@@ -50,10 +50,11 @@ defineProps({
     gap: 10px;
     margin-bottom: 4px;
   }
+}
 
-  .empty-state {
-    margin-top: 2px;
-  }
+/* 相邻区块卡片的间距由区块自身负责，不再依赖页面私有的 `.rules-panel` 包裹类。 */
+.rules-section + .rules-section {
+  margin-top: var(--md-sys-spacing-lg);
 }
 
 @media (max-width: 720px) {

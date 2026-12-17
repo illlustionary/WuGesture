@@ -52,26 +52,26 @@ const emit = defineEmits(['open'])
 @use '../../../styles/tokens/state' as *;
 
 .edge-card {
-  @include state-layer(var(--md-sys-color-on-surface));
+  @include state-layer(var(--wg-edge-card-overlay-color));
 
   display: grid;
-  gap: var(--md-sys-spacing-md);
+  gap: var(--wg-edge-card-gap);
   min-width: 0;
-  padding: var(--md-sys-spacing-md);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-medium);
-  background: var(--md-sys-color-surface-container);
+  padding: var(--wg-edge-card-padding);
+  border: var(--wg-edge-card-border-width) solid var(--wg-edge-card-border-color);
+  border-radius: var(--wg-edge-card-radius);
+  background: var(--wg-edge-card-surface);
   text-align: left;
   cursor: pointer;
 
   &:hover,
   &:focus-visible {
-    border-color: var(--md-sys-color-outline);
+    border-color: var(--wg-edge-card-hover-border-color);
     outline: none;
   }
 
   &:focus-visible {
-    box-shadow: 0 0 0 2px var(--md-sys-color-primary);
+    box-shadow: 0 0 0 var(--wg-focus-ring-width) var(--wg-focus-ring-color);
   }
 
   &.is-disabled {
@@ -116,7 +116,7 @@ const emit = defineEmits(['open'])
       color: var(--md-sys-color-on-surface);
       font-size: var(--md-sys-typescale-body-medium-size);
       line-height: var(--md-sys-typescale-body-medium-line-height);
-      font-weight: 600;
+      font-weight: var(--wg-edge-card-value-font-weight);
     }
 
     small {
@@ -129,14 +129,14 @@ const emit = defineEmits(['open'])
 
 .edge-status {
   flex: 0 0 auto;
-  width: 12px;
-  height: 12px;
+  width: var(--wg-edge-status-size);
+  height: var(--wg-edge-status-size);
   border-radius: var(--md-sys-shape-corner-full);
-  background: var(--md-sys-color-outline-variant);
+  background: var(--wg-edge-status-surface);
 
   &.is-enabled {
-    background: var(--md-sys-color-primary);
-    box-shadow: 0 0 0 4px var(--md-sys-color-primary-container);
+    background: var(--wg-edge-status-enabled-surface);
+    box-shadow: 0 0 0 var(--wg-edge-status-halo-width) var(--wg-edge-status-halo-color);
   }
 }
 </style>

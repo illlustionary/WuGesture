@@ -43,6 +43,7 @@ const hasActions = computed(() => props.removable || Boolean(slots.actions))
   <div
     class="app-list__item"
     :class="{ 'app-list__item--with-actions': hasActions }"
+    data-list-row
   >
     <span
       class="app-list__icon"
@@ -96,6 +97,7 @@ const hasActions = computed(() => props.removable || Boolean(slots.actions))
           icon="delete"
           :label="removeLabel"
           class="app-list__delete"
+          data-row-action
           @click.stop="emit('remove', app)"
         />
       </slot>
@@ -104,18 +106,18 @@ const hasActions = computed(() => props.removable || Boolean(slots.actions))
 </template>
 
 <style scoped lang="scss">
-@use '../../styles/tokens/state' as *;
+@use '../../styles/tokens/list' as *;
 
 .app-list__item {
-  @include state-layer(var(--md-sys-color-on-surface));
+  @include list-row-state-layer();
 
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--md-sys-spacing-md);
-  min-height: var(--md-sys-size-row-single);
-  padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-lg);
+  gap: var(--wg-row-gap);
+  min-height: var(--wg-row-min-height);
+  padding: var(--wg-row-padding-block) var(--wg-row-padding-inline);
   align-items: center;
-  background: transparent;
+  background: var(--wg-row-surface);
 
   &--with-actions {
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -127,34 +129,34 @@ const hasActions = computed(() => props.removable || Boolean(slots.actions))
   z-index: 1;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: var(--wg-row-icon-size);
+  height: var(--wg-row-icon-size);
   overflow: hidden;
-  border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-primary);
+  border-radius: var(--wg-row-icon-radius);
+  background: var(--wg-row-icon-surface);
+  color: var(--wg-row-icon-color);
 
   &--missing::after {
     content: '!';
     position: absolute;
-    top: -4px;
-    right: -4px;
+    top: var(--wg-row-badge-offset);
+    right: var(--wg-row-badge-offset);
     display: grid;
     place-items: center;
-    width: 14px;
-    height: 14px;
-    border: 1px solid var(--md-sys-color-surface-container-lowest);
-    border-radius: var(--md-sys-shape-corner-full);
-    background: var(--md-sys-color-warning-container);
-    color: var(--md-sys-color-on-warning-container);
-    font-size: 10px;
-    font-weight: 600;
+    width: var(--wg-row-badge-size);
+    height: var(--wg-row-badge-size);
+    border: var(--wg-row-badge-border-width) solid var(--wg-row-badge-border-color);
+    border-radius: var(--wg-row-badge-radius);
+    background: var(--wg-row-badge-surface);
+    color: var(--wg-row-badge-color);
+    font-size: var(--wg-row-badge-font-size);
+    font-weight: var(--wg-row-badge-font-weight);
   }
 }
 
 .app-list__fallback {
-  font-size: var(--md-sys-typescale-title-small-size);
-  font-weight: var(--md-sys-typescale-title-small-weight);
+  font-size: var(--wg-row-icon-font-size);
+  font-weight: var(--wg-row-icon-font-weight);
 }
 
 .app-list__content {
@@ -162,16 +164,16 @@ const hasActions = computed(() => props.removable || Boolean(slots.actions))
   z-index: 1;
   display: grid;
   min-width: 0;
-  gap: 2px;
+  gap: var(--wg-row-content-gap);
 }
 
 .app-list__name {
   min-width: 0;
   overflow: hidden;
-  color: var(--md-sys-color-on-surface);
-  font-size: var(--md-sys-typescale-body-medium-size);
-  line-height: var(--md-sys-typescale-body-medium-line-height);
-  font-weight: 500;
+  color: var(--wg-row-title-color);
+  font-size: var(--wg-row-title-font-size);
+  line-height: var(--wg-row-title-line-height);
+  font-weight: var(--wg-row-title-font-weight);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -182,10 +184,10 @@ const hasActions = computed(() => props.removable || Boolean(slots.actions))
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--md-sys-color-primary);
+  color: var(--wg-row-link-color);
   font: inherit;
-  font-size: var(--md-sys-typescale-body-small-size);
-  line-height: var(--md-sys-typescale-body-small-line-height);
+  font-size: var(--wg-row-subtitle-font-size);
+  line-height: var(--wg-row-subtitle-line-height);
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -195,19 +197,19 @@ const hasActions = computed(() => props.removable || Boolean(slots.actions))
   }
 
   &:where(button):focus-visible {
-    outline: 2px solid var(--md-sys-color-primary);
-    outline-offset: 2px;
+    outline: var(--wg-focus-ring-width) solid var(--wg-focus-ring-color);
+    outline-offset: var(--wg-focus-ring-offset);
   }
 }
 
 .app-list__path--missing {
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--wg-row-subtitle-color);
 }
 
 .app-list__missing-state {
-  color: var(--md-sys-color-warning);
-  font-size: var(--md-sys-typescale-body-small-size);
-  line-height: var(--md-sys-typescale-body-small-line-height);
+  color: var(--wg-row-warning-color);
+  font-size: var(--wg-row-subtitle-font-size);
+  line-height: var(--wg-row-subtitle-line-height);
 }
 
 .app-list__status {

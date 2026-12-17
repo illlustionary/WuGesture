@@ -1,0 +1,216 @@
+// 列表语义令牌层。
+// 用途：把手势规则表、动作库、排除项、程序项、可排序列表等列表页共同依赖的
+// 尺寸、表面、描边与状态叠层收敛为 --wg-list-* / --wg-row-* / --wg-sortable-* /
+// --wg-keycap-* 语义变量，组件只引用语义变量，不再各自写尺寸和颜色字面量。
+// 约定：后续切换「界面风格」时，由 [data-ui-style='...'] 覆盖本层语义变量即可；
+// 本层颜色与圆角只映射到现有 --md-sys-* 令牌（或状态变量），不新增颜色字面量。
+// 加载顺序：位于基础 MD3 令牌与旧别名之后（经 tokens/_index.scss 引入）；
+// 侧栏、页面壳与边缘卡片的语义变量在 tokens/_layout.scss。
+
+// 通用列表行的状态层：与 --wg-list-row-* 的悬停/聚焦透明度对齐，
+// 供排除项、程序项、可排序分类行等非表格式列表共用（表格式列表直接用 hover/focus surface 作背景）。
+@mixin list-row-state-layer($color: var(--wg-list-row-overlay-color)) {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: $color;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+  }
+
+  &:hover::after {
+    opacity: var(--wg-list-row-hover-opacity);
+  }
+
+  &:focus-visible::after {
+    opacity: var(--wg-list-row-focus-opacity);
+  }
+
+  &:active::after {
+    opacity: var(--md-sys-state-pressed-opacity);
+  }
+}
+
+:root {
+  /* 列表容器 */
+  --wg-list-surface: var(--md-sys-color-surface-container-low);
+  --wg-list-surface-lowest: var(--md-sys-color-surface-container-lowest);
+  --wg-list-header-surface: var(--md-sys-color-surface-container);
+  --wg-list-body-surface: transparent;
+  --wg-list-border-width: 1px;
+  --wg-list-border-color: var(--md-sys-color-outline-variant);
+  --wg-list-radius: var(--md-sys-shape-corner-medium);
+  --wg-list-padding-inline: var(--md-sys-spacing-md);
+  --wg-list-column-gap: var(--md-sys-spacing-sm);
+  --wg-list-row-gap: 0px;
+  --wg-list-inline-gap: 6px;
+
+  /* 列宽与最小宽度（风格/密度覆盖点） */
+  --wg-list-rule-columns: minmax(150px, 1fr) minmax(230px, 1.45fr) minmax(170px, 1.25fr) 44px;
+  --wg-list-rule-min-width: 650px;
+  --wg-list-action-columns: minmax(150px, 1fr) minmax(200px, 1.4fr) 90px 88px;
+  --wg-list-action-min-width: 560px;
+
+  /* 表头 */
+  --wg-list-header-height: 40px;
+  --wg-list-header-color: var(--md-sys-color-on-surface-variant);
+  --wg-list-header-font-size: var(--md-sys-typescale-label-medium-size);
+  --wg-list-header-line-height: var(--md-sys-typescale-label-medium-line-height);
+  --wg-list-header-font-weight: var(--md-sys-typescale-label-medium-weight);
+  --wg-list-header-padding-inline: var(--wg-list-cell-padding-inline);
+  --wg-list-header-border-color: var(--wg-list-border-color);
+
+  /* 表行 */
+  --wg-list-row-height: var(--md-sys-size-row-single);
+  --wg-list-row-radius: var(--md-sys-shape-corner-none);
+  --wg-list-row-border-color: var(--wg-list-border-color);
+  --wg-list-row-overlay-color: var(--md-sys-color-on-surface);
+  --wg-list-row-hover-opacity: var(--md-sys-state-hover-opacity);
+  --wg-list-row-focus-opacity: var(--md-sys-state-focus-opacity);
+  /* 行状态派生表面：表格式列表用背景色叠加，通用行用同名透明度的状态层叠加。 */
+  --wg-list-row-hover-surface: color-mix(
+    in srgb,
+    var(--wg-list-row-overlay-color) calc(var(--wg-list-row-hover-opacity) * 100%),
+    transparent
+  );
+  --wg-list-row-focus-surface: color-mix(
+    in srgb,
+    var(--wg-list-row-overlay-color) calc(var(--wg-list-row-focus-opacity) * 100%),
+    transparent
+  );
+  /* 预留：选中态叠层，当前列表尚未实现选中样式。 */
+  --wg-list-row-selected-opacity: 0.12;
+  --wg-list-row-selected-surface: var(--md-sys-color-secondary-container);
+  --wg-list-row-selected-color: var(--md-sys-color-on-secondary-container);
+
+  /* 单元格 */
+  --wg-list-cell-height: 40px;
+  --wg-list-cell-radius: var(--md-sys-shape-corner-small);
+  --wg-list-cell-padding-inline: var(--md-sys-spacing-md);
+  --wg-list-cell-padding-inline-compact: var(--md-sys-spacing-sm);
+
+  /* 内联名称输入框 */
+  --wg-list-inline-field-height: 40px;
+  --wg-list-inline-field-padding-inline: var(--md-sys-spacing-md);
+  --wg-list-inline-field-radius: var(--md-sys-shape-corner-small);
+  --wg-list-inline-field-max-width: 220px;
+  --wg-list-inline-field-color: var(--md-sys-color-on-surface);
+  --wg-list-inline-field-hover-surface: var(--md-sys-color-surface-container-highest);
+  --wg-list-inline-field-focus-surface: var(--md-sys-color-surface-container-highest);
+  --wg-list-inline-field-focus-indicator: var(--md-sys-color-primary);
+
+  /* 行内操作与引用 */
+  --wg-list-action-button-size: 36px;
+  --wg-list-action-icon-size: 18px;
+  --wg-row-action-size: var(--wg-list-action-button-size);
+  --wg-row-action-gap: var(--md-sys-spacing-xs);
+  --wg-row-action-opacity: 1;
+  --wg-list-usage-button-padding-block: var(--md-sys-spacing-xs);
+  --wg-list-usage-button-padding-inline: var(--md-sys-spacing-sm);
+  --wg-list-usage-button-radius: var(--md-sys-shape-corner-extra-small);
+
+  /* 手势方向箭头 */
+  --wg-list-arrow-size: 14px;
+  --wg-list-arrow-stroke-width: 2.2;
+
+  /* 空态面板（EmptyState 组件） */
+  --wg-list-empty-min-height: 146px;
+  --wg-list-empty-compact-min-height: 60px;
+  --wg-list-empty-margin: var(--md-sys-spacing-md);
+  --wg-list-empty-padding-block: var(--md-sys-spacing-xl);
+  --wg-list-empty-padding-inline: var(--md-sys-spacing-lg);
+  --wg-list-empty-compact-padding-block: 20px;
+  --wg-list-empty-compact-padding-block-plain: var(--md-sys-spacing-md);
+  --wg-list-empty-compact-padding-inline: var(--wg-list-padding-inline);
+  --wg-list-empty-gap: var(--md-sys-spacing-xs);
+  --wg-list-empty-border-color: var(--md-sys-color-outline);
+  --wg-list-empty-compact-border-color: var(--md-sys-color-outline-variant);
+  --wg-list-empty-radius: var(--md-sys-shape-corner-medium);
+  --wg-list-empty-background: transparent;
+  --wg-list-empty-compact-background: var(--md-sys-color-surface-container-low);
+  --wg-list-empty-color: var(--md-sys-color-on-surface-variant);
+  --wg-list-empty-title-color: var(--md-sys-color-on-surface);
+  --wg-list-empty-title-font-size: var(--md-sys-typescale-title-small-size);
+  --wg-list-empty-title-line-height: var(--md-sys-typescale-title-small-line-height);
+  --wg-list-empty-title-font-weight: var(--md-sys-typescale-title-small-weight);
+  --wg-list-empty-description-font-size: var(--md-sys-typescale-body-large-size);
+  --wg-list-empty-description-line-height: var(--md-sys-typescale-body-large-line-height);
+  --wg-list-empty-description-max-width: 28rem;
+  /* 行内文本式空态（如排除项） */
+  --wg-list-empty-inline-padding: var(--md-sys-spacing-lg);
+  --wg-list-empty-inline-border-color: var(--wg-list-empty-compact-border-color);
+  --wg-list-empty-inline-background: var(--wg-list-empty-background);
+  --wg-list-empty-inline-font-size: var(--md-sys-typescale-body-small-size);
+  --wg-list-empty-inline-line-height: var(--md-sys-typescale-body-small-line-height);
+
+  /* 通用列表行（排除项、程序项、程序关联分类） */
+  --wg-row-min-height: var(--md-sys-size-row-single);
+  --wg-row-surface: transparent;
+  --wg-row-border-width: var(--wg-list-border-width);
+  --wg-row-border-color: var(--wg-list-border-color);
+  --wg-row-padding-block: var(--md-sys-spacing-sm);
+  --wg-row-padding-inline: var(--md-sys-spacing-lg);
+  --wg-row-gap: var(--md-sys-spacing-md);
+  --wg-row-content-gap: 2px;
+  --wg-row-icon-size: 32px;
+  --wg-row-icon-radius: var(--md-sys-shape-corner-small);
+  --wg-row-icon-surface: var(--md-sys-color-surface-container-high);
+  --wg-row-icon-color: var(--md-sys-color-primary);
+  --wg-row-icon-font-size: var(--md-sys-typescale-title-small-size);
+  --wg-row-icon-font-weight: var(--md-sys-typescale-title-small-weight);
+  --wg-row-title-color: var(--md-sys-color-on-surface);
+  --wg-row-title-font-size: var(--md-sys-typescale-body-medium-size);
+  --wg-row-title-line-height: var(--md-sys-typescale-body-medium-line-height);
+  --wg-row-title-font-weight: var(--md-sys-typescale-label-large-weight);
+  --wg-row-subtitle-color: var(--md-sys-color-on-surface-variant);
+  --wg-row-subtitle-font-size: var(--md-sys-typescale-body-small-size);
+  --wg-row-subtitle-line-height: var(--md-sys-typescale-body-small-line-height);
+  --wg-row-link-color: var(--md-sys-color-primary);
+  --wg-row-warning-color: var(--md-sys-color-warning);
+  --wg-row-selected-surface: var(--wg-list-row-selected-surface);
+  /* 程序项「路径缺失」角标 */
+  --wg-row-badge-size: 14px;
+  --wg-row-badge-offset: -4px;
+  --wg-row-badge-border-width: 1px;
+  --wg-row-badge-border-color: var(--md-sys-color-surface-container-lowest);
+  --wg-row-badge-radius: var(--md-sys-shape-corner-full);
+  --wg-row-badge-surface: var(--md-sys-color-warning-container);
+  --wg-row-badge-color: var(--md-sys-color-on-warning-container);
+  --wg-row-badge-font-size: 10px;
+  --wg-row-badge-font-weight: 600;
+
+  /* 可排序列表（程序页关联分类） */
+  --wg-sortable-item-padding-block: var(--md-sys-spacing-sm);
+  --wg-sortable-item-padding-inline: var(--md-sys-spacing-md);
+  --wg-sortable-handle-font-size: 18px;
+  --wg-sortable-handle-line-height: 1;
+  --wg-sortable-handle-color: var(--md-sys-color-on-surface-variant);
+  --wg-sortable-rank-size: 24px;
+  --wg-sortable-rank-surface: var(--md-sys-color-surface-container-high);
+  --wg-sortable-rank-color: var(--md-sys-color-primary);
+  --wg-sortable-action-padding-block: var(--md-sys-spacing-xs);
+  --wg-sortable-action-padding-inline: var(--md-sys-spacing-sm);
+  --wg-sortable-action-border-width: var(--wg-list-border-width);
+  --wg-sortable-action-border-color: var(--wg-list-border-color);
+  --wg-sortable-action-hover-border-color: var(--md-sys-color-outline);
+  --wg-sortable-action-radius: var(--md-sys-shape-corner-small);
+
+  /* 键帽 */
+  --wg-keycap-height: 24px;
+  --wg-keycap-padding-inline: var(--md-sys-spacing-sm);
+  --wg-keycap-gap: 6px;
+  --wg-keycap-radius: var(--md-sys-shape-corner-extra-small);
+  --wg-keycap-border-color: var(--md-sys-color-outline-variant);
+  --wg-keycap-background: var(--md-sys-color-surface-container-highest);
+  --wg-keycap-color: var(--md-sys-color-on-surface);
+  --wg-keycap-subtle-color: var(--md-sys-color-on-surface-variant);
+  --wg-keycap-font-size: var(--md-sys-typescale-label-small-size);
+  --wg-keycap-line-height: var(--md-sys-typescale-label-small-line-height);
+  --wg-keycap-font-weight: var(--md-sys-typescale-label-small-weight);
+  --wg-keycap-letter-spacing: 0.01em;
+}

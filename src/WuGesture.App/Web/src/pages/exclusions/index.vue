@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import AppShell from '@/components/layout/AppShell.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import IconActionButton from '@/components/ui/IconActionButton.vue'
 import ToggleCheckbox from '@/components/form/ToggleCheckbox.vue'
 import RulesSection from '@/components/rules/RulesSection.vue'
@@ -11,6 +12,10 @@ import { getApplicationKey } from '@/gestureEditor/stores/useGestureQuickSearchS
 const exclusionsStore = useGestureExclusionsStore()
 const route = useRoute()
 const selectedExclusion = computed(() => String(route.query.selected || ''))
+
+function isSelected(application, index) {
+  return getApplicationKey(application, index) === selectedExclusion.value
+}
 
 function toggleDisableEdgeActions(application) {
   exclusionsStore.updateExcludedApplication(application, {
@@ -48,9 +53,9 @@ function toggleDisableEdgeActions(application) {
               v-for="({ application, icon, fallbackGlyph }, index) in exclusionsStore.exclusionsWithIcons"
               :key="application.path || application.name || index"
               class="exclusion-item"
-              :class="{
-                'exclusion-item--selected': getApplicationKey(application, index) === selectedExclusion
-              }"
+              :class="{ 'exclusion-item--selected': isSelected(application, index) }"
+              data-list-row
+              :data-row-state="isSelected(application, index) ? 'selected' : undefined"
             >
               <span
                 class="exclusion-item__icon"
@@ -76,19 +81,19 @@ function toggleDisableEdgeActions(application) {
               <IconActionButton
                 icon="delete"
                 label="删除排除项"
-                class="exclusion-item__delete ghost-button"
+                class="exclusion-item__delete"
                 tone="danger"
+                data-row-action
                 @click="exclusionsStore.removeExcludedApplication(index)"
               />
             </article>
           </section>
 
-          <p
+          <EmptyState
             v-else
-            class="exclusion-empty"
-          >
-            暂无排除项。
-          </p>
+            variant="inline"
+            description="暂无排除项。"
+          />
         </RulesSection>
       </section>
     </template>
@@ -96,14 +101,14 @@ function toggleDisableEdgeActions(application) {
 </template>
 
 <style scoped lang="scss">
-@use '../../styles/tokens/state' as *;
+@use '../../styles/tokens/list' as *;
 
 .exclusion-list {
   display: grid;
   overflow: hidden;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-medium);
-  background: var(--md-sys-color-surface-container-lowest);
+  border: var(--wg-list-border-width) solid var(--wg-list-border-color);
+  border-radius: var(--wg-list-radius);
+  background: var(--wg-list-surface-lowest);
 }
 
 .rules-panel {
@@ -115,23 +120,24 @@ function toggleDisableEdgeActions(application) {
 }
 
 .exclusion-item {
-  @include state-layer(var(--md-sys-color-on-surface));
+  @include list-row-state-layer();
 
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: var(--md-sys-spacing-md);
-  min-height: var(--md-sys-size-row-single);
-  padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-sm) var(--md-sys-spacing-sm) var(--md-sys-spacing-lg);
-  background: transparent;
+  gap: var(--wg-row-gap);
+  min-height: var(--wg-row-min-height);
+  padding: var(--wg-row-padding-block) var(--wg-row-padding-block) var(--wg-row-padding-block)
+    var(--wg-row-padding-inline);
+  background: var(--wg-row-surface);
 
-  &--selected {
-    background: var(--md-sys-color-secondary-container);
+  &[data-row-state='selected'] {
+    background: var(--wg-row-selected-surface);
   }
 }
 
 .exclusion-item + .exclusion-item {
-  border-top: 1px solid var(--md-sys-color-outline-variant);
+  border-top: var(--wg-row-border-width) solid var(--wg-row-border-color);
 }
 
 .exclusion-item__icon {
@@ -139,21 +145,21 @@ function toggleDisableEdgeActions(application) {
   z-index: 1;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: var(--wg-row-icon-size);
+  height: var(--wg-row-icon-size);
   overflow: hidden;
-  border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-primary);
-  font-size: var(--md-sys-typescale-title-small-size);
-  font-weight: var(--md-sys-typescale-title-small-weight);
+  border-radius: var(--wg-row-icon-radius);
+  background: var(--wg-row-icon-surface);
+  color: var(--wg-row-icon-color);
+  font-size: var(--wg-row-icon-font-size);
+  font-weight: var(--wg-row-icon-font-weight);
 }
 
 .exclusion-item__main {
   position: relative;
   z-index: 1;
   display: grid;
-  gap: 2px;
+  gap: var(--wg-row-content-gap);
   min-width: 0;
 
   strong,
@@ -164,16 +170,16 @@ function toggleDisableEdgeActions(application) {
   }
 
   strong {
-    color: var(--md-sys-color-on-surface);
-    font-size: var(--md-sys-typescale-body-medium-size);
-    line-height: var(--md-sys-typescale-body-medium-line-height);
-    font-weight: 500;
+    color: var(--wg-row-title-color);
+    font-size: var(--wg-row-title-font-size);
+    line-height: var(--wg-row-title-line-height);
+    font-weight: var(--wg-row-title-font-weight);
   }
 
   span {
-    color: var(--md-sys-color-on-surface-variant);
-    font-size: var(--md-sys-typescale-body-small-size);
-    line-height: var(--md-sys-typescale-body-small-line-height);
+    color: var(--wg-row-subtitle-color);
+    font-size: var(--wg-row-subtitle-font-size);
+    line-height: var(--wg-row-subtitle-line-height);
   }
 }
 
@@ -187,24 +193,13 @@ function toggleDisableEdgeActions(application) {
   gap: var(--md-sys-spacing-md);
 }
 
-.exclusion-empty {
-  margin: 0;
-  padding: var(--md-sys-spacing-lg);
-  border: 1px dashed var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-medium);
-  background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
-  font-size: var(--md-sys-typescale-body-small-size);
-  line-height: var(--md-sys-typescale-body-small-line-height);
-}
-
 @media (max-width: 720px) {
   .exclusion-item {
     grid-template-columns: auto minmax(0, 1fr);
   }
 
   .exclusion-item :deep(.toggle-checkbox),
-  .exclusion-item :deep(.icon-action-button) {
+  .exclusion-item :deep(.exclusion-item__delete) {
     grid-column: 2;
   }
 }

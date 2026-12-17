@@ -5,6 +5,7 @@ import AppShell from '@/components/layout/AppShell.vue'
 import ActionCommandLabel from '@/components/gesture/ActionCommandLabel.vue'
 import ActionDialog from '@/components/gesture/ActionDialog.vue'
 import SearchField from '@/components/form/SearchField.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import IconActionButton from '@/components/ui/IconActionButton.vue'
 import RulesSection from '@/components/rules/RulesSection.vue'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
@@ -220,6 +221,7 @@ function scopeLabel(rule) {
                   v-for="action in filteredActions"
                   :key="action.id"
                   class="action-table__row"
+                  data-list-row
                   @dblclick="openEdit(action)"
                 >
                   <input
@@ -253,27 +255,28 @@ function scopeLabel(rule) {
                       icon="delete"
                       label="删除动作"
                       tone="danger"
+                      data-row-action
                       @click.stop="remove(action)"
                     />
                   </div>
                 </div>
               </div>
 
-              <div
+              <EmptyState
                 v-else-if="isFiltering"
-                class="action-table__empty empty-state empty-state--compact"
-              >
-                <strong>没有匹配的动作</strong>
-                <span>换个名称或命令关键词试试。</span>
-              </div>
+                variant="compact"
+                class="action-table__empty"
+                title="没有匹配的动作"
+                description="换个名称或命令关键词试试。"
+              />
 
-              <div
+              <EmptyState
                 v-else
-                class="action-table__empty empty-state empty-state--compact"
-              >
-                <strong>动作库还是空的</strong>
-                <span>保存手势或边缘操作后会自动加入动作库，也可以点击右上角手动新增。</span>
-              </div>
+                variant="compact"
+                class="action-table__empty"
+                title="动作库还是空的"
+                description="保存手势或边缘操作后会自动加入动作库，也可以点击右上角手动新增。"
+              />
             </div>
           </div>
         </RulesSection>
@@ -321,34 +324,42 @@ function scopeLabel(rule) {
   gap: 0;
   overflow-x: auto;
   overflow-y: hidden;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-medium);
-  background: var(--md-sys-color-surface-container-low);
+  border: var(--wg-list-border-width) solid var(--wg-list-border-color);
+  border-radius: var(--wg-list-radius);
+  background: var(--wg-list-surface);
 
   &__head,
-  &__row,
-  &__empty {
+  &__row {
     margin: 0;
-    min-width: 560px;
-    padding: 0 var(--md-sys-spacing-md);
+    min-width: var(--wg-list-action-min-width);
+    padding: 0 var(--wg-list-padding-inline);
   }
 
   &__head,
   &__row {
     display: grid;
-    grid-template-columns: minmax(150px, 1fr) minmax(200px, 1.4fr) 90px 88px;
-    gap: var(--md-sys-spacing-sm);
+    grid-template-columns: var(--wg-list-action-columns);
+    gap: var(--wg-list-column-gap);
     align-items: center;
   }
 
   &__head {
-    min-height: 40px;
-    color: var(--md-sys-color-on-surface-variant);
-    font-size: var(--md-sys-typescale-label-medium-size);
-    line-height: var(--md-sys-typescale-label-medium-line-height);
-    font-weight: var(--md-sys-typescale-label-medium-weight);
-    background: var(--md-sys-color-surface-container);
-    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    min-height: var(--wg-list-header-height);
+    color: var(--wg-list-header-color);
+    font-size: var(--wg-list-header-font-size);
+    line-height: var(--wg-list-header-line-height);
+    font-weight: var(--wg-list-header-font-weight);
+    background: var(--wg-list-header-surface);
+    border-bottom: var(--wg-list-border-width) solid var(--wg-list-header-border-color);
+  }
+
+  &__head-name,
+  &__head-command {
+    padding-inline: var(--wg-list-header-padding-inline);
+  }
+
+  &__head-usage {
+    padding-inline: var(--wg-list-cell-padding-inline-compact);
   }
 
   &__body {
@@ -357,16 +368,22 @@ function scopeLabel(rule) {
 
   &__rows {
     display: grid;
-    gap: 0;
+    gap: var(--wg-list-row-gap);
   }
 
   &__row {
-    min-height: var(--md-sys-size-row-single);
-    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    min-height: var(--wg-list-row-height);
+    border-bottom: var(--wg-list-border-width) solid var(--wg-list-row-border-color);
+    border-radius: var(--wg-list-row-radius);
+    background: var(--wg-list-body-surface);
     transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
     &:hover {
-      background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
+      background: var(--wg-list-row-hover-surface);
+    }
+
+    &:focus-within {
+      background: var(--wg-list-row-focus-surface);
     }
 
     &:last-child {
@@ -380,7 +397,7 @@ function scopeLabel(rule) {
 
   &__cell--name {
     justify-self: start;
-    width: min(100%, 220px);
+    width: min(100%, var(--wg-list-inline-field-max-width));
   }
 
   &__usage {
@@ -391,9 +408,9 @@ function scopeLabel(rule) {
 
   &__usage-button {
     justify-self: start;
-    padding: 4px 8px;
+    padding: var(--wg-list-usage-button-padding-block) var(--wg-list-usage-button-padding-inline);
     border: 1px solid transparent;
-    border-radius: var(--md-sys-shape-corner-extra-small);
+    border-radius: var(--wg-list-usage-button-radius);
     background: transparent;
     text-align: left;
     cursor: pointer;
@@ -403,7 +420,7 @@ function scopeLabel(rule) {
       border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
     &:hover:not(:disabled) {
-      border-color: var(--md-sys-color-outline-variant);
+      border-color: var(--wg-list-border-color);
       color: var(--md-sys-color-primary);
       background: var(--md-sys-color-surface-container-high);
     }
@@ -423,13 +440,11 @@ function scopeLabel(rule) {
   &__actions {
     display: flex;
     justify-content: flex-end;
-    gap: 4px;
+    gap: var(--wg-row-action-gap);
   }
 
   &__empty {
-    display: grid;
-    gap: 4px;
-    padding-block: 20px;
+    min-width: var(--wg-list-action-min-width);
   }
 }
 
@@ -437,12 +452,12 @@ function scopeLabel(rule) {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 var(--md-sys-spacing-sm);
+  gap: var(--wg-list-inline-gap);
+  min-height: var(--wg-list-cell-height);
+  padding: 0 var(--wg-list-cell-padding-inline);
   overflow: hidden;
   border: none;
-  border-radius: var(--md-sys-shape-corner-small);
+  border-radius: var(--wg-list-cell-radius);
   appearance: none;
   background: transparent;
   color: var(--md-sys-color-on-surface);
@@ -454,7 +469,7 @@ function scopeLabel(rule) {
     color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
   &:hover {
-    background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
+    background: var(--wg-list-row-hover-surface);
   }
 }
 </style>

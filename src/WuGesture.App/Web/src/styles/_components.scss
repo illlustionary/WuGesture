@@ -1,13 +1,6 @@
-// 全局组件类：存量页面共用的容器、按钮、键帽、弹窗外壳。
-// 阶段 2–4 会把这些类替换为独立组件，这里先统一到 MD3 令牌。
-@use './tokens/state' as *;
-
-.surface-card {
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-medium);
-  background: var(--md-sys-color-surface-container-low);
-  box-shadow: var(--md-sys-elevation-level0);
-}
+// 全局组件类：存量页面共用的容器、键帽、弹窗外壳与列表辅助类。
+// 页面级容器（page-stack / section-card / section-title / section-actions）的权威定义在这里，
+// uno.config.js 不再生成同名 shortcuts，避免两套规则级联顺序决定最终样式。
 
 /* Filled Card：12 圆角、surfaceContainerLow、1px 描边、无阴影。 */
 .section-card {
@@ -16,9 +9,9 @@
   flex-direction: column;
   gap: var(--md-sys-spacing-lg);
   padding: var(--md-sys-spacing-xl);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-medium);
-  background: var(--md-sys-color-surface-container-low);
+  border: var(--wg-list-border-width) solid var(--wg-list-border-color);
+  border-radius: var(--wg-list-radius);
+  background: var(--wg-list-surface);
   box-shadow: var(--md-sys-elevation-level0);
 }
 
@@ -33,17 +26,30 @@
   display: grid;
   gap: 0;
   overflow: hidden;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-medium);
-  background: var(--md-sys-color-surface-container-low);
+  border: var(--wg-list-border-width) solid var(--wg-list-border-color);
+  border-radius: var(--wg-list-radius);
+  background: var(--wg-list-surface);
 }
 
 .list-stack > * + * {
-  border-top: 1px solid var(--md-sys-color-outline-variant);
+  border-top: var(--wg-list-border-width) solid var(--wg-list-border-color);
 }
 
-.rules-panel > .section-card + .section-card {
-  margin-top: var(--md-sys-spacing-lg);
+/*
+ * 列表行状态与操作约定（配合标记属性，供 [data-ui-style] 风格层按稳定钩子覆盖）：
+ * - 行元素标记 data-list-row；有选中态的列表在选中行附加 data-row-state="selected"（当前仅排除项）。
+ *   行表面与 hover / focus 叠层继续由各列表引用 --wg-list-row-* / --wg-row-selected-surface 应用。
+ * - 常显的行内图标操作标记 data-row-action，尺寸取 --wg-row-action-*，默认 opacity 为可见值；
+ *   需要悬停才显示的列表（如侧栏子项）不挂该属性，继续使用各自的显隐策略与变量。
+ */
+[data-row-action] {
+  --wg-icon-action-button-size: var(--wg-row-action-size);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  opacity: var(--wg-row-action-opacity);
 }
 
 .section-title {
@@ -53,61 +59,13 @@
   font-weight: var(--md-sys-typescale-title-medium-weight);
 }
 
+/* 合并自原 uno shortcut：flex / flex-wrap / justify-end / gap-8px 与 align-items 居中。 */
 .section-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--md-sys-spacing-sm);
-}
-
-.primary-button,
-.secondary-button,
-.danger-button,
-.ghost-button {
-  @include state-layer(currentColor);
-
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 24px;
-  overflow: hidden;
-  border: 1px solid transparent;
-  border-radius: var(--md-sys-shape-corner-full);
-  font-family: inherit;
-  font-size: var(--md-sys-typescale-label-large-size);
-  line-height: var(--md-sys-typescale-label-large-line-height);
-  font-weight: var(--md-sys-typescale-label-large-weight);
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: var(--md-sys-state-disabled-content-opacity);
-  }
-}
-
-.primary-button {
-  color: var(--md-sys-color-on-primary);
-  border-color: transparent;
-  background: var(--md-sys-color-primary);
-  box-shadow: var(--md-sys-elevation-level0);
-}
-
-.secondary-button,
-.ghost-button {
-  color: var(--md-sys-color-primary);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  background: transparent;
-}
-
-.danger-button {
-  color: var(--md-sys-color-error);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  background: transparent;
 }
 
 .scope-input {
@@ -134,47 +92,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 24px;
-  padding: 0 8px;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-extra-small);
-  background: var(--md-sys-color-surface-container-highest);
-  color: var(--md-sys-color-on-surface);
-  font-size: var(--md-sys-typescale-label-small-size);
-  line-height: var(--md-sys-typescale-label-small-line-height);
-  font-weight: var(--md-sys-typescale-label-small-weight);
-  letter-spacing: 0.01em;
+  min-height: var(--wg-keycap-height);
+  padding: 0 var(--wg-keycap-padding-inline);
+  border: 1px solid var(--wg-keycap-border-color);
+  border-radius: var(--wg-keycap-radius);
+  background: var(--wg-keycap-background);
+  color: var(--wg-keycap-color);
+  font-size: var(--wg-keycap-font-size);
+  line-height: var(--wg-keycap-line-height);
+  font-weight: var(--wg-keycap-font-weight);
+  letter-spacing: var(--wg-keycap-letter-spacing);
   white-space: nowrap;
 }
 
 .keycap--subtle {
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.icon-button {
-  @include state-layer(currentColor);
-
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  overflow: hidden;
-  border: none;
-  border-radius: var(--md-sys-shape-corner-full);
-  color: var(--md-sys-color-on-surface-variant);
-  background-color: transparent;
-  cursor: pointer;
-}
-
-.icon-button--danger {
-  color: var(--md-sys-color-on-surface-variant);
-
-  &:hover,
-  &:focus-visible {
-    color: var(--md-sys-color-error);
-  }
+  color: var(--wg-keycap-subtle-color);
 }
 
 .modal-backdrop {
@@ -227,37 +159,18 @@
   height: 20px;
 }
 
-.empty-state {
-  display: grid;
-  place-items: center;
-  min-height: 120px;
-  padding: 12px;
-  border: 1px dashed var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-medium);
-  color: var(--md-sys-color-on-surface-variant);
-  background: var(--md-sys-color-surface-container-low);
-}
-
-.empty-state--large {
-  min-height: 280px;
-}
-
-.empty-state--compact {
-  min-height: 60px;
-}
-
 /*
  * 列表内可编辑的名称输入框。手势规则表和动作库共用同一套视觉状态，
  * 组件只负责列宽，不再各自定义 hover / focus 样式。
  */
 .inline-name-field {
   min-width: 0;
-  min-height: 40px;
-  padding: 0 var(--md-sys-spacing-md);
+  min-height: var(--wg-list-inline-field-height);
+  padding: 0 var(--wg-list-inline-field-padding-inline);
   border: 1px solid transparent;
-  border-radius: var(--md-sys-shape-corner-small);
+  border-radius: var(--wg-list-inline-field-radius);
   background: transparent;
-  color: var(--md-sys-color-on-surface);
+  color: var(--wg-list-inline-field-color);
   font-size: var(--md-sys-typescale-body-medium-size);
   line-height: var(--md-sys-typescale-body-medium-line-height);
   font-weight: var(--md-sys-typescale-label-large-weight);
@@ -268,13 +181,13 @@
     background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 
   &:hover {
-    background: var(--md-sys-color-surface-container-highest);
+    background: var(--wg-list-inline-field-hover-surface);
   }
 
   &:focus {
     outline: none;
     border-color: transparent;
-    background: var(--md-sys-color-surface-container-highest);
-    box-shadow: inset 0 -2px 0 0 var(--md-sys-color-primary);
+    background: var(--wg-list-inline-field-focus-surface);
+    box-shadow: inset 0 -2px 0 0 var(--wg-list-inline-field-focus-indicator);
   }
 }

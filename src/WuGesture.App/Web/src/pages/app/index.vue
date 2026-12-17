@@ -6,6 +6,7 @@ import AppShell from '@/components/layout/AppShell.vue'
 import GestureRuleList from '@/components/gesture/GestureRuleList.vue'
 import SearchField from '@/components/form/SearchField.vue'
 import RulesSection from '@/components/rules/RulesSection.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import IconActionButton from '@/components/ui/IconActionButton.vue'
 import ApplicationListItem from '@/components/scope/ApplicationListItem.vue'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
@@ -93,12 +94,11 @@ const orderedCategories = computed({
           title="关联分类"
           compact
         >
-          <div
+          <EmptyState
             v-if="orderedCategories.length === 0"
-            class="empty-state empty-state--compact"
-          >
-            当前程序还没有关联分类。
-          </div>
+            variant="compact"
+            description="当前程序还没有关联分类。"
+          />
           <VueDraggable
             v-else
             v-model="orderedCategories"
@@ -110,6 +110,7 @@ const orderedCategories = computed({
               v-for="(category, index) in orderedCategories"
               :key="category"
               class="category-order-item"
+              data-list-row
             >
               <span
                 class="category-order-item__drag-handle"
@@ -190,7 +191,7 @@ const orderedCategories = computed({
 </template>
 
 <style scoped lang="scss">
-@use '../../styles/tokens/state' as *;
+@use '../../styles/tokens/list' as *;
 
 .rules-panel {
   display: flex;
@@ -219,34 +220,34 @@ const orderedCategories = computed({
   display: grid;
   gap: 0;
   overflow: hidden;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-medium);
-  background: var(--md-sys-color-surface-container-lowest);
+  border: var(--wg-list-border-width) solid var(--wg-list-border-color);
+  border-radius: var(--wg-list-radius);
+  background: var(--wg-list-surface-lowest);
 }
 
 .category-order-item {
-  @include state-layer(var(--md-sys-color-on-surface));
+  @include list-row-state-layer();
 
   display: flex;
   align-items: center;
   gap: var(--md-sys-spacing-sm);
-  min-height: var(--md-sys-size-row-single);
-  padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-md);
-  background: transparent;
+  min-height: var(--wg-row-min-height);
+  padding: var(--wg-sortable-item-padding-block) var(--wg-sortable-item-padding-inline);
+  background: var(--wg-row-surface);
 
   &--ghost {
     opacity: var(--md-sys-state-disabled-content-opacity);
   }
 
   & + & {
-    border-top: 1px solid var(--md-sys-color-outline-variant);
+    border-top: var(--wg-row-border-width) solid var(--wg-row-border-color);
   }
 
   &__drag-handle {
     cursor: grab;
-    color: var(--md-sys-color-on-surface-variant);
-    font-size: 18px;
-    line-height: 1;
+    color: var(--wg-sortable-handle-color);
+    font-size: var(--wg-sortable-handle-font-size);
+    line-height: var(--wg-sortable-handle-line-height);
     user-select: none;
 
     &:active {
@@ -256,12 +257,12 @@ const orderedCategories = computed({
 
   &__rank {
     display: grid;
-    width: 24px;
-    height: 24px;
+    width: var(--wg-sortable-rank-size);
+    height: var(--wg-sortable-rank-size);
     place-items: center;
     border-radius: var(--md-sys-shape-corner-full);
-    background: var(--md-sys-color-surface-container-high);
-    color: var(--md-sys-color-primary);
+    background: var(--wg-sortable-rank-surface);
+    color: var(--wg-sortable-rank-color);
     font-size: var(--md-sys-typescale-label-medium-size);
     font-weight: var(--md-sys-typescale-label-medium-weight);
   }
@@ -270,10 +271,10 @@ const orderedCategories = computed({
     min-width: 0;
     flex: 1;
     overflow: hidden;
-    color: var(--md-sys-color-on-surface);
-    font-size: var(--md-sys-typescale-body-medium-size);
-    line-height: var(--md-sys-typescale-body-medium-line-height);
-    font-weight: 500;
+    color: var(--wg-row-title-color);
+    font-size: var(--wg-row-title-font-size);
+    line-height: var(--wg-row-title-line-height);
+    font-weight: var(--wg-row-title-font-weight);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -286,17 +287,17 @@ const orderedCategories = computed({
   }
 
   &__button {
-    padding: var(--md-sys-spacing-xs) var(--md-sys-spacing-sm);
-    border: 1px solid var(--md-sys-color-outline-variant);
-    border-radius: var(--md-sys-shape-corner-small);
+    padding: var(--wg-sortable-action-padding-block) var(--wg-sortable-action-padding-inline);
+    border: var(--wg-sortable-action-border-width) solid var(--wg-sortable-action-border-color);
+    border-radius: var(--wg-sortable-action-radius);
     background: transparent;
     color: var(--md-sys-color-on-surface-variant);
     font-size: var(--md-sys-typescale-label-medium-size);
     line-height: var(--md-sys-typescale-label-medium-line-height);
 
     &:hover:not(:disabled) {
-      border-color: var(--md-sys-color-outline);
-      color: var(--md-sys-color-on-surface);
+      border-color: var(--wg-sortable-action-hover-border-color);
+      color: var(--wg-row-title-color);
     }
 
     &:disabled {

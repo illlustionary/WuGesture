@@ -41,20 +41,20 @@ const emit = defineEmits(['open'])
 .edge-section {
   display: flex;
   flex-direction: column;
-  gap: var(--md-sys-spacing-lg);
+  gap: var(--wg-edge-section-gap);
 
   &__head {
     display: flex;
     justify-content: space-between;
-    gap: var(--md-sys-spacing-md);
+    gap: var(--wg-edge-section-head-gap);
   }
 }
 
 .edge-grid {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--md-sys-spacing-md);
+  grid-template-columns: var(--wg-edge-grid-columns);
+  gap: var(--wg-edge-grid-gap);
   align-content: start;
 }
 

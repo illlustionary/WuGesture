@@ -254,7 +254,7 @@ function closeFromMask(event: PointerEvent) {
               v-if="showClose"
               icon="close"
               label="关闭"
-              class="base-dialog__close ghost-button"
+              class="base-dialog__close"
               tone="muted"
               @click="emit('close')"
             />

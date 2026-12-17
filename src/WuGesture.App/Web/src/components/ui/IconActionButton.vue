@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, useAttrs } from 'vue'
 import type { IconButtonVariant } from '@/types/ui'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import HoverBubble from '@/components/ui/HoverBubble.vue'
@@ -23,15 +24,50 @@ withDefaults(
     variant: 'standard'
   }
 )
+
+const attrs = useAttrs()
+
+/*
+ * 落点约定：class / style / data-* 属于外层触发节点（HoverBubble 根 span，即页面里的 grid / flex item），
+ * 保证调用方的布局类（对齐、定位、尺寸、竖向居中等）作用在真正的容器上；
+ * 其余属性（@click、disabled、aria-* 等）仍落到内部 <button>，不改变按钮语义与键盘行为。
+ */
+const rootAttrs = computed(() => {
+  const root: Record<string, unknown> = {}
+  if (attrs.class !== undefined) {
+    root.class = attrs.class
+  }
+  if (attrs.style !== undefined) {
+    root.style = attrs.style
+  }
+  for (const key of Object.keys(attrs)) {
+    if (key.startsWith('data-')) {
+      root[key] = attrs[key]
+    }
+  }
+  return root
+})
+
+const buttonAttrs = computed(() => {
+  const rest: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key === 'class' || key === 'style' || key.startsWith('data-')) {
+      continue
+    }
+    rest[key] = value
+  }
+  return rest
+})
 </script>
 
 <template>
   <HoverBubble
+    v-bind="rootAttrs"
     :text="label"
     :disabled="!showTooltip"
   >
     <button
-      v-bind="$attrs"
+      v-bind="buttonAttrs"
       type="button"
       class="icon-action-button"
       :aria-label="label"
@@ -58,10 +94,10 @@ withDefaults(
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  min-height: 36px;
+  width: var(--wg-icon-action-button-size);
+  height: var(--wg-icon-action-button-size);
+  min-width: var(--wg-icon-action-button-size);
+  min-height: var(--wg-icon-action-button-size);
   padding: 0;
   overflow: hidden;
   border: 0;
@@ -112,24 +148,12 @@ withDefaults(
     background: var(--md-sys-color-surface-container-highest);
     color: var(--md-sys-color-on-surface);
   }
-
-  &.ghost-button {
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  &.icon-button {
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  &.icon-button--danger {
-    color: var(--md-sys-color-error);
-  }
 }
 
 .icon-action-button__icon {
   display: inline-block;
-  width: 20px;
-  height: 20px;
+  width: var(--wg-icon-action-button-icon-size);
+  height: var(--wg-icon-action-button-icon-size);
   flex: 0 0 auto;
   color: inherit;
 

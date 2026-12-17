@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import AppShell from '@/components/layout/AppShell.vue'
 import GestureRuleList from '@/components/gesture/GestureRuleList.vue'
 import SearchField from '@/components/form/SearchField.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import IconActionButton from '@/components/ui/IconActionButton.vue'
 import ApplicationListItem from '@/components/scope/ApplicationListItem.vue'
 import RulesSection from '@/components/rules/RulesSection.vue'
@@ -86,12 +87,11 @@ function addApplication() {
             />
           </template>
 
-          <div
+          <EmptyState
             v-if="editor.getApplicationsForCategory().length === 0"
-            class="empty-state empty-state--compact"
-          >
-            当前分类还没有关联程序。
-          </div>
+            variant="compact"
+            description="当前分类还没有关联程序。"
+          />
           <div
             v-else
             class="list-stack"

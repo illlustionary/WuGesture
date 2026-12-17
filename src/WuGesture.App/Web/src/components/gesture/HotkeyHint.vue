@@ -54,7 +54,7 @@ const keys = computed(() => getHotkeyKeyList(props.keysText, props.keyDisplayNam
 .hotkey-hint__keycaps {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--wg-keycap-gap);
 }
 
 .hotkey-hint__empty {

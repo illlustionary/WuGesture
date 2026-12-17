@@ -43,10 +43,9 @@ export default defineConfig({
       'inverse-on-surface': 'var(--md-sys-color-inverse-on-surface)'
     }
   },
+  // page-stack / section-title / section-actions 由 styles/_components.scss 统一提供权威定义，
+  // 这里不再生成同名 shortcut，避免与 SCSS 规则重名竞争级联顺序；section-head 仍由 Uno 提供。
   shortcuts: {
-    'page-stack': 'grid gap-0',
-    'section-head': 'flex items-start justify-between gap-10px mb-16px',
-    'section-title': 'text-16px font-500',
-    'section-actions': 'flex flex-wrap justify-end gap-8px'
+    'section-head': 'flex items-start justify-between gap-10px mb-16px'
   }
 })
