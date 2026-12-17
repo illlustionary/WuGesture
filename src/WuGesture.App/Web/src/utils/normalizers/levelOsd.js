@@ -1,7 +1,7 @@
 import { DEFAULT_UI_SETTINGS } from '@/constants/gestureEditorUiDefaults'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
 import { clampInteger, normalizeColor, normalizeObjectKeys } from './primitives.js'
-import { normalizeOverlayAppearanceTheme } from '@/utils/overlayAppearance'
+import { normalizeOverlayAppearanceTheme, resolveOverlayCornerRadiusFollowPreset } from '@/utils/overlayAppearance'
 
 export function normalizeLevelOsdSettings(settings) {
   settings = normalizeObjectKeys(settings)
@@ -16,6 +16,21 @@ export function normalizeLevelOsdSettings(settings) {
 export function normalizeLevelOsdCardSettings(card, kind = 'volume') {
   card = normalizeObjectKeys(card)
   const defaults = kind === 'brightness' ? DEFAULT_UI_SETTINGS.levelOsd.brightness : DEFAULT_UI_SETTINGS.levelOsd.volume
+  let cornerRadius = clampInteger(
+    card?.cornerRadius,
+    GESTURE_EDITOR_LIMITS.levelOsdCornerRadius.min,
+    GESTURE_EDITOR_LIMITS.levelOsdCornerRadius.max,
+    defaults.cornerRadius
+  )
+  const cornerRadiusFollowPreset = resolveOverlayCornerRadiusFollowPreset(
+    card?.cornerRadiusFollowPreset,
+    cornerRadius,
+    defaults.cornerRadius
+  )
+  // 跟随预设时仍保留一个可用的自定义回退值，便于用户之后关闭“跟随造型预设”。
+  if (cornerRadiusFollowPreset && cornerRadius <= 0) {
+    cornerRadius = defaults.cornerRadius
+  }
   return {
     displayDurationMs: clampInteger(
       card?.displayDurationMs,
@@ -45,19 +60,16 @@ export function normalizeLevelOsdCardSettings(card, kind = 'volume') {
       GESTURE_EDITOR_LIMITS.levelOsdWidth.max,
       defaults.width
     ),
-    height: clampInteger(
-      card?.height,
-      GESTURE_EDITOR_LIMITS.levelOsdHeight.min,
-      GESTURE_EDITOR_LIMITS.levelOsdHeight.max,
-      defaults.height
+    // 旧配置缺 autoWidth 时按旧 autoSize 推断（缺省 true）；旧 height 不再读取。
+    autoWidth: Boolean(card?.autoWidth ?? card?.autoSize ?? defaults.autoWidth),
+    heightPercent: clampInteger(
+      card?.heightPercent,
+      GESTURE_EDITOR_LIMITS.levelOsdHeightPercent.min,
+      GESTURE_EDITOR_LIMITS.levelOsdHeightPercent.max,
+      defaults.heightPercent
     ),
-    cornerRadius: clampInteger(
-      card?.cornerRadius,
-      GESTURE_EDITOR_LIMITS.levelOsdCornerRadius.min,
-      GESTURE_EDITOR_LIMITS.levelOsdCornerRadius.max,
-      defaults.cornerRadius
-    ),
-    autoSize: Boolean(card?.autoSize ?? defaults.autoSize),
+    cornerRadiusFollowPreset,
+    cornerRadius,
     appearanceTheme: normalizeOverlayAppearanceTheme(card?.appearanceTheme),
     classicRowGap: clampInteger(
       card?.classicRowGap,

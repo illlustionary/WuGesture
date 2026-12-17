@@ -104,7 +104,7 @@ public sealed class LevelOsdClassicRowGapTests
             Volume = new LevelOsdCardUiSettings
             {
                 AppearanceTheme = theme,
-                AutoSize = true,
+                AutoWidth = true,
                 ClassicRowGap = classicRowGap,
                 TextScale = textScale,
                 IconScale = iconScale,

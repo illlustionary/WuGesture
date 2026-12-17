@@ -29,9 +29,21 @@ public sealed class GestureConfigStoreTests
         Assert.Equal(GestureConfigContract.Schema.CurrentVersion, loaded.Config.SchemaVersion);
         Assert.Equal("保留的手势", loaded.Config.Rules[0].ActionName);
         Assert.Equal(300, loaded.Config.UiSettings.GestureHint.DisplayDurationMs);
-        Assert.Equal(10, loaded.Config.UiSettings.GestureHint.WidthPercent);
-        Assert.True(loaded.Config.UiSettings.GestureHint.AutoWidth);
+        Assert.Equal(20, loaded.Config.UiSettings.GestureHint.HorizontalPadding);
+        Assert.Equal(5, loaded.Config.UiSettings.GestureHint.HeightPercent);
+        Assert.True(loaded.Config.UiSettings.GestureHint.CornerRadiusFollowPreset);
+        Assert.Equal(16f, loaded.Config.UiSettings.GestureHint.CornerRadius);
         Assert.True(loaded.Config.UiSettings.GestureHint.EasterEggEnabled);
+        Assert.True(loaded.Config.UiSettings.LevelOsd.Volume.CornerRadiusFollowPreset);
+        Assert.Equal(20, loaded.Config.UiSettings.LevelOsd.Volume.CornerRadius);
+        Assert.True(loaded.Config.UiSettings.LevelOsd.Volume.AutoWidth);
+        Assert.Equal(100, loaded.Config.UiSettings.LevelOsd.Volume.HeightPercent);
+        Assert.Null(loaded.Config.UiSettings.LevelOsd.Volume.LegacyAutoSize);
+        Assert.True(loaded.Config.UiSettings.LevelOsd.Brightness.CornerRadiusFollowPreset);
+        Assert.Equal(20, loaded.Config.UiSettings.LevelOsd.Brightness.CornerRadius);
+        Assert.True(loaded.Config.UiSettings.LevelOsd.Brightness.AutoWidth);
+        Assert.Equal(100, loaded.Config.UiSettings.LevelOsd.Brightness.HeightPercent);
+        Assert.Null(loaded.Config.UiSettings.LevelOsd.Brightness.LegacyAutoSize);
         Assert.Equal(GestureConfigContract.AppearanceUiStyles.Default, loaded.Config.UiSettings.Appearance.UiStyle);
         var backups = Directory.GetFiles(directory.Path, "wugesture.settings.backup-*.json");
         Assert.Single(backups);
@@ -41,6 +53,38 @@ public sealed class GestureConfigStoreTests
         Assert.Equal(
             GestureConfigContract.Schema.CurrentVersion,
             document.RootElement.GetProperty("schemaVersion").GetInt32());
+    }
+
+    [Fact]
+    public void LoadOrCreate_MigratesLegacyLevelOsdAutoSizeToAutoWidthAndDropsHeight()
+    {
+        using var directory = new TemporaryDirectory();
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
+        File.WriteAllText(
+            path,
+            "{\"rules\":[{\"actionName\":\"保留的手势\"}],\"uiSettings\":{\"levelOsd\":{\"volume\":{\"width\":333,\"height\":240,\"autoSize\":false},\"brightness\":{\"autoSize\":true}}}}");
+
+        var loaded = new GestureConfigStore(path).LoadOrCreate();
+
+        var volume = loaded.Config.UiSettings.LevelOsd.Volume;
+        Assert.False(volume.AutoWidth);
+        Assert.Equal(333, volume.Width);
+        Assert.Equal(100, volume.HeightPercent);
+        Assert.Null(volume.LegacyAutoSize);
+        var brightness = loaded.Config.UiSettings.LevelOsd.Brightness;
+        Assert.True(brightness.AutoWidth);
+        Assert.Equal(100, brightness.HeightPercent);
+        Assert.Null(brightness.LegacyAutoSize);
+
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        var persistedVolume = document.RootElement
+            .GetProperty("uiSettings")
+            .GetProperty("levelOsd")
+            .GetProperty("volume");
+        Assert.False(persistedVolume.GetProperty("autoWidth").GetBoolean());
+        Assert.Equal(100, persistedVolume.GetProperty("heightPercent").GetInt32());
+        Assert.False(persistedVolume.TryGetProperty("autoSize", out _));
+        Assert.False(persistedVolume.TryGetProperty("height", out _));
     }
 
     [Fact]

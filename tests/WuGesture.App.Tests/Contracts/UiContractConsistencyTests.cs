@@ -40,18 +40,22 @@ public sealed class UiContractConsistencyTests
         ("hintFontSize", (ui, value) => ui.GestureHint.FontSize = value, ui => (int)ui.GestureHint.FontSize),
         ("hintDisplayDuration", (ui, value) => ui.GestureHint.DisplayDurationMs = value, ui => ui.GestureHint.DisplayDurationMs),
         ("hintFadeDuration", (ui, value) => ui.GestureHint.FadeDurationMs = value, ui => ui.GestureHint.FadeDurationMs),
-        ("hintWidthPercent", (ui, value) => ui.GestureHint.WidthPercent = value, ui => ui.GestureHint.WidthPercent),
+        ("hintHorizontalPadding", (ui, value) => ui.GestureHint.HorizontalPadding = value, ui => ui.GestureHint.HorizontalPadding),
         ("hintHeightPercent", (ui, value) => ui.GestureHint.HeightPercent = value, ui => ui.GestureHint.HeightPercent),
-        ("hintCornerRadius", (ui, value) => ui.GestureHint.CornerRadius = value, ui => (int)ui.GestureHint.CornerRadius),
+        ("hintCornerRadius", (ui, value) =>
+        {
+            ui.GestureHint.CornerRadiusFollowPreset = false;
+            ui.GestureHint.CornerRadius = value;
+        }, ui => (int)ui.GestureHint.CornerRadius),
         ("hintOffset", (ui, value) => ui.GestureHint.OffsetX = value, ui => ui.GestureHint.OffsetX),
         ("levelOsdDisplayDuration", (ui, value) => ui.LevelOsd.Volume.DisplayDurationMs = value, ui => ui.LevelOsd.Volume.DisplayDurationMs),
         ("levelOsdFadeDuration", (ui, value) => ui.LevelOsd.Volume.FadeDurationMs = value, ui => ui.LevelOsd.Volume.FadeDurationMs),
         ("levelOsdWidth", (ui, value) => ui.LevelOsd.Volume.Width = value, ui => ui.LevelOsd.Volume.Width),
-        ("levelOsdHeight", (ui, value) => ui.LevelOsd.Volume.Height = value, ui => ui.LevelOsd.Volume.Height),
+        ("levelOsdHeightPercent", (ui, value) => ui.LevelOsd.Volume.HeightPercent = value, ui => ui.LevelOsd.Volume.HeightPercent),
         ("levelOsdCornerRadius", (ui, value) =>
         {
             ui.LevelOsd.Volume.Width = 480;
-            ui.LevelOsd.Volume.Height = 420;
+            ui.LevelOsd.Volume.CornerRadiusFollowPreset = false;
             ui.LevelOsd.Volume.CornerRadius = value;
         }, ui => ui.LevelOsd.Volume.CornerRadius),
         ("levelOsdOffset", (ui, value) => ui.LevelOsd.Volume.OffsetX = value, ui => ui.LevelOsd.Volume.OffsetX),
@@ -148,11 +152,44 @@ public sealed class UiContractConsistencyTests
     [Fact]
     public void UiDefaults_MatchContractSnapshot()
     {
-        var actual = JsonNode.Parse(JsonSerializer.Serialize(new GestureUiSettings(), CamelCaseJsonOptions));
+        // 比较归一化后的默认 UI 设置：CornerRadiusFollowPreset 在归一化后固定为非 null 布尔值。
+        var normalized = GestureConfigNormalizer.Normalize(new GestureConfig());
+        var actual = JsonNode.Parse(JsonSerializer.Serialize(normalized.UiSettings, CamelCaseJsonOptions));
 
         Assert.True(
             JsonNode.DeepEquals(Snapshot.Value["uiDefaults"], actual),
             $"Default UI settings drifted from the contract snapshot: {actual?.ToJsonString()}");
+    }
+
+    [Fact]
+    public void ContractSnapshot_RemovesLegacyHintWidthFields()
+    {
+        var gestureHint = Snapshot.Value["uiDefaults"]!["gestureHint"]!.AsObject();
+        Assert.False(gestureHint.ContainsKey("widthPercent"));
+        Assert.False(gestureHint.ContainsKey("autoWidth"));
+        Assert.True(gestureHint.ContainsKey("horizontalPadding"));
+        Assert.True(gestureHint.ContainsKey("cornerRadiusFollowPreset"));
+        Assert.False(Snapshot.Value["limits"]!.AsObject().ContainsKey("hintWidthPercent"));
+    }
+
+    [Fact]
+    public void ContractSnapshot_LevelOsdUsesAutoWidthAndHeightPercent()
+    {
+        var levelOsd = Snapshot.Value["uiDefaults"]!["levelOsd"]!.AsObject();
+        foreach (var cardName in new[] { "volume", "brightness" })
+        {
+            var card = levelOsd[cardName]!.AsObject();
+            Assert.False(card.ContainsKey("height"));
+            Assert.False(card.ContainsKey("autoSize"));
+            Assert.True(card["autoWidth"]!.GetValue<bool>());
+            Assert.Equal(100, card["heightPercent"]!.GetValue<int>());
+        }
+
+        var limits = Snapshot.Value["limits"]!.AsObject();
+        Assert.False(limits.ContainsKey("levelOsdHeight"));
+        var heightPercent = limits["levelOsdHeightPercent"]!.AsObject();
+        Assert.Equal(50, heightPercent["min"]!.GetValue<int>());
+        Assert.Equal(200, heightPercent["max"]!.GetValue<int>());
     }
 
     private static int NormalizeBoundary(

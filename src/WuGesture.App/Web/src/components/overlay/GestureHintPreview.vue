@@ -53,7 +53,7 @@ const props = defineProps({
   min-height: var(--hint-min-height);
   max-width: 100%;
   margin: 28px 0 44px;
-  padding: 0 20px;
+  padding: 0 var(--hint-padding-x, 20px);
   border-radius: var(--hint-radius);
   color: var(--hint-color);
   background: var(--hint-background);
@@ -62,27 +62,18 @@ const props = defineProps({
   transition:
     transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
     border-radius var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    padding var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
     min-height var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
 
-.gesture-hint-preview__bubble--classic {
-  padding: 0 22px;
-}
-
-.gesture-hint-preview__bubble--expressive {
+.gesture-hint-preview__bubble--expressive,
+.gesture-hint-preview__bubble--minimal,
+.gesture-hint-preview__bubble--fluent {
   gap: 8px;
-  padding: 0 20px 0 18px;
-}
-
-.gesture-hint-preview__bubble--minimal {
-  gap: 8px;
-  padding: 0 16px;
 }
 
 /* Fluent 轻量：8px 小圆角、紧凑单行、次级色小字路径，无徽章 */
 .gesture-hint-preview__bubble--fluent {
-  gap: 8px;
-  padding: 0 16px;
   box-shadow: 0 1px 2px color-mix(in srgb, var(--md-sys-color-shadow) 10%, transparent);
 }
 

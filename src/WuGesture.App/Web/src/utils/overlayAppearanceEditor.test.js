@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_UI_SETTINGS } from '@/constants/gestureEditorUiDefaults'
 import { createDefaultUiSettings, normalizeUiSettings } from '@/utils/gestureEditorNormalizers'
 import {
+  OVERLAY_EDITOR_RESET_FIELDS,
   OVERLAY_EDITOR_TARGETS,
   applyOverlayEditorSave,
   createOverlayEditorDraft,
   getOverlayStyleLabel,
   normalizeOverlayEditorTarget,
   resetOverlayEditorTarget,
-  resolveOverlayEditorSupport
+  resolveOverlayEditorSupport,
+  resolveOverlayOsdEffectiveHeight,
+  setOverlayOsdAutoHeight,
+  setOverlayOsdAutoWidth
 } from './overlayAppearanceEditor'
 
 describe('全屏外观编辑器纯逻辑', () => {
@@ -70,16 +74,17 @@ describe('全屏外观编辑器纯逻辑', () => {
     expect(next.gestureHint.fontSize).toBe(30)
   })
 
-  it('重置仅恢复当前对象的外观/内容参数（含宽高与 autoSize），不影响其它对象、总开关与偏移', () => {
+  it('重置仅恢复当前对象的外观/内容参数（含宽度自适应与高度百分比），不影响其它对象、总开关与偏移', () => {
     const draft = createOverlayEditorDraft(createDefaultUiSettings())
 
     Object.assign(draft.volume, {
       backgroundColor: '#010203',
       width: 320,
-      height: 260,
-      autoSize: false,
+      heightPercent: 180,
+      autoWidth: false,
       accentColor: '#123456',
       cornerRadius: 12,
+      cornerRadiusFollowPreset: false,
       displayDurationMs: 900,
       classicRowGap: 10,
       textScale: 120,
@@ -91,7 +96,8 @@ describe('全屏外观编辑器纯逻辑', () => {
     Object.assign(draft.brightness, {
       backgroundColor: '#111111',
       width: 280,
-      autoSize: false,
+      heightPercent: 65,
+      autoWidth: false,
       accentColor: '#222222'
     })
     Object.assign(draft.gestureHint, {
@@ -100,6 +106,10 @@ describe('全屏外观编辑器纯逻辑', () => {
       showGesturePath: false,
       easterEggEnabled: false,
       appearanceTheme: 'fluent',
+      horizontalPadding: 48,
+      heightPercent: 18,
+      cornerRadius: 6,
+      cornerRadiusFollowPreset: false,
       offsetX: 44
     })
 
@@ -107,10 +117,13 @@ describe('全屏外观编辑器纯逻辑', () => {
 
     expect(draft.volume.backgroundColor).toBe(DEFAULT_UI_SETTINGS.levelOsd.volume.backgroundColor)
     expect(draft.volume.width).toBe(DEFAULT_UI_SETTINGS.levelOsd.volume.width)
-    expect(draft.volume.height).toBe(DEFAULT_UI_SETTINGS.levelOsd.volume.height)
-    expect(draft.volume.autoSize).toBe(true)
+    expect(draft.volume.autoWidth).toBe(true)
+    expect(draft.volume.heightPercent).toBe(100)
+    expect(draft.volume).not.toHaveProperty('height')
+    expect(draft.volume).not.toHaveProperty('autoSize')
     expect(draft.volume.accentColor).toBe(DEFAULT_UI_SETTINGS.levelOsd.volume.accentColor)
-    expect(draft.volume.cornerRadius).toBe(0)
+    expect(draft.volume.cornerRadiusFollowPreset).toBe(true)
+    expect(draft.volume.cornerRadius).toBe(20)
     expect(draft.volume.classicRowGap).toBe(24)
     expect(draft.volume.textScale).toBe(100)
     expect(draft.volume.iconScale).toBe(100)
@@ -129,13 +142,18 @@ describe('全屏外观编辑器纯逻辑', () => {
     resetOverlayEditorTarget(draft, 'brightness')
     expect(draft.brightness.backgroundColor).toBe(DEFAULT_UI_SETTINGS.levelOsd.brightness.backgroundColor)
     expect(draft.brightness.accentColor).toBe('#FFC828')
-    expect(draft.brightness.autoSize).toBe(true)
+    expect(draft.brightness.autoWidth).toBe(true)
+    expect(draft.brightness.heightPercent).toBe(100)
     expect(draft.volume.offsetX).toBe(120)
 
     resetOverlayEditorTarget(draft, 'gestureHint')
     expect(draft.gestureHint.textColor).toBe(DEFAULT_UI_SETTINGS.gestureHint.textColor)
     expect(draft.gestureHint.fontSize).toBe(DEFAULT_UI_SETTINGS.gestureHint.fontSize)
     expect(draft.gestureHint.showGesturePath).toBe(true)
+    expect(draft.gestureHint.horizontalPadding).toBe(20)
+    expect(draft.gestureHint.heightPercent).toBe(5)
+    expect(draft.gestureHint.cornerRadiusFollowPreset).toBe(true)
+    expect(draft.gestureHint.cornerRadius).toBe(16)
     expect(draft.gestureHint.appearanceTheme).toBe('follow')
     expect(draft.gestureHint.offsetX).toBe(44)
     // 彩蛋开关属于设置页行为开关，不属于外观重置范围。
@@ -194,6 +212,52 @@ describe('全屏外观编辑器纯逻辑', () => {
     const classicHint = resolveOverlayEditorSupport('gestureHint', 'classic', 'default')
     expect(classicHint.supportsClassicRowGap).toBe(false)
     expect(classicHint.supportsGesturePath).toBe(true)
+  })
+
+  it('重置字段清单移除旧高度/autoSize，纳入 autoWidth/heightPercent 与圆角跟随开关', () => {
+    expect(OVERLAY_EDITOR_RESET_FIELDS.gestureHint).not.toContain('widthPercent')
+    expect(OVERLAY_EDITOR_RESET_FIELDS.gestureHint).not.toContain('autoWidth')
+    expect(OVERLAY_EDITOR_RESET_FIELDS.gestureHint).toEqual(
+      expect.arrayContaining(['horizontalPadding', 'heightPercent', 'cornerRadius', 'cornerRadiusFollowPreset'])
+    )
+    for (const key of ['volume', 'brightness']) {
+      const fields = OVERLAY_EDITOR_RESET_FIELDS[key]
+      expect(fields).not.toContain('height')
+      expect(fields).not.toContain('autoSize')
+      expect(fields).toEqual(
+        expect.arrayContaining(['width', 'autoWidth', 'heightPercent', 'cornerRadius', 'cornerRadiusFollowPreset'])
+      )
+    }
+  })
+
+  it('自适应宽度/高度按钮逻辑与有效高度换算', () => {
+    const card = { autoWidth: false, width: 300, heightPercent: 150 }
+    expect(setOverlayOsdAutoWidth(card, true)).toBe(true)
+    expect(card.autoWidth).toBe(true)
+    // 幂等：已自适应时再次点击仍为自适应，且不改动手动宽度与高度百分比。
+    expect(setOverlayOsdAutoWidth(card)).toBe(true)
+    expect(card.autoWidth).toBe(true)
+    expect(card.width).toBe(300)
+    expect(card.heightPercent).toBe(150)
+
+    expect(setOverlayOsdAutoHeight(card)).toBe(true)
+    expect(card.heightPercent).toBe(DEFAULT_UI_SETTINGS.levelOsd.volume.heightPercent)
+    expect(card.autoWidth).toBe(true)
+
+    // 拖动宽度滑杆会切回手动宽度，高度保持独立。
+    expect(setOverlayOsdAutoWidth(card, false)).toBe(true)
+    expect(card.autoWidth).toBe(false)
+    expect(card.heightPercent).toBe(100)
+    expect(setOverlayOsdAutoWidth(null)).toBe(false)
+    expect(setOverlayOsdAutoHeight(undefined)).toBe(false)
+
+    expect(resolveOverlayOsdEffectiveHeight(120, 50)).toBe(60)
+    expect(resolveOverlayOsdEffectiveHeight(120, 100)).toBe(120)
+    expect(resolveOverlayOsdEffectiveHeight(120, 150)).toBe(180)
+    expect(resolveOverlayOsdEffectiveHeight(120, 200)).toBe(240)
+    expect(resolveOverlayOsdEffectiveHeight(120, 10)).toBe(60)
+    expect(resolveOverlayOsdEffectiveHeight(120, 999)).toBe(240)
+    expect(resolveOverlayOsdEffectiveHeight(120, undefined)).toBe(120)
   })
 
   it('提供设置页与编辑器共用的造型文案', () => {

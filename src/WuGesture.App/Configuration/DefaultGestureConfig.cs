@@ -34,15 +34,16 @@ public static class DefaultGestureConfig
                 ShowGesturePath = true,
                 EasterEggEnabled = true,
                 DisplayDurationMs = 300,
-                WidthPercent = 10,
-                AutoWidth = true,
-                HeightPercent = 5
+                HorizontalPadding = 20,
+                HeightPercent = 5,
+                CornerRadiusFollowPreset = true,
+                CornerRadius = 16f
             },
             LevelOsd = new LevelOsdUiSettings
             {
                 Enabled = true,
-                Volume = new LevelOsdCardUiSettings { AccentColor = "#64C8FF" },
-                Brightness = new LevelOsdCardUiSettings { AccentColor = "#FFC828" }
+                Volume = new LevelOsdCardUiSettings { AccentColor = "#64C8FF", AutoWidth = true, HeightPercent = 100, CornerRadiusFollowPreset = true, CornerRadius = 20 },
+                Brightness = new LevelOsdCardUiSettings { AccentColor = "#FFC828", AutoWidth = true, HeightPercent = 100, CornerRadiusFollowPreset = true, CornerRadius = 20 }
             },
             GestureSensitivity = new GestureSensitivityUiSettings
             {

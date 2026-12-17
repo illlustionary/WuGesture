@@ -102,6 +102,21 @@ export function getGestureHintPreset(style) {
   return GESTURE_HINT_PRESETS[style] ?? GESTURE_HINT_PRESETS.classic
 }
 
+/**
+ * 解析浮层圆角是否跟随造型预设，并兼容旧配置未提供布尔字段时的哨兵推断：
+ * 旧版以 `cornerRadius <= 0`（或恰为默认值）表示“跟随预设”，其余正值视为自定义。
+ * @param {any} followPreset
+ * @param {any} cornerRadius
+ * @param {number} defaultCornerRadius
+ */
+export function resolveOverlayCornerRadiusFollowPreset(followPreset, cornerRadius, defaultCornerRadius) {
+  if (followPreset !== undefined && followPreset !== null) {
+    return Boolean(followPreset)
+  }
+  const radius = Number(cornerRadius)
+  return !Number.isFinite(radius) || radius <= 0 || Math.abs(radius - defaultCornerRadius) < 0.001
+}
+
 const LEVEL_OSD_PREVIEW_MAX_SCALE = 0.86
 const LEVEL_OSD_PREVIEW_MAX_WIDTH = 250
 const LEVEL_OSD_PREVIEW_MAX_HEIGHT = 190
@@ -123,6 +138,8 @@ function roundPx(value) {
  * 实机绘制在 96 DPI 下把预设卡片的宽高与预设尺寸的较小比值夹到 0.55–1.6 作为布局单位 u，
  * 所有内边距、字号、图标、进度条都乘以 u；预览卡片再整体乘以受舞台尺寸约束的 scale，
  * 因此预览与实机保持同一比例。所有数值都从同一个 unit 推导，不做额外下限或取整。
+ * @param {any} [cornerRadiusFollowPreset] true 跟随造型预设，false 使用 cornerRadius（允许 0 直角）；
+ * 缺省时按旧版哨兵（cornerRadius > 0 为自定义）推断，保持与宿主渲染一致。
  */
 export function computeLevelOsdPreviewMetrics(
   style,
@@ -131,7 +148,8 @@ export function computeLevelOsdPreviewMetrics(
   cornerRadius = 0,
   classicRowGap = LEVEL_OSD_CLASSIC_ROW_GAP.default,
   textScale = LEVEL_OSD_SCALE.default,
-  iconScale = LEVEL_OSD_SCALE.default
+  iconScale = LEVEL_OSD_SCALE.default,
+  cornerRadiusFollowPreset
 ) {
   const resolvedStyle =
     style === OVERLAY_CARD_STYLES.expressive ||
@@ -157,13 +175,16 @@ export function computeLevelOsdPreviewMetrics(
   // 配置与滑块保留 25–400%，预览渲染实际生效缩放收敛到 25–150%，避免极端缩放溢出/重叠。
   const textFactor = clampNumber(LEVEL_OSD_SCALE.min, LEVEL_OSD_SCALE.renderMax, Number(textScale) || 0) / 100
   const iconFactor = clampNumber(LEVEL_OSD_SCALE.min, LEVEL_OSD_SCALE.renderMax, Number(iconScale) || 0) / 100
-  const configuredRadius = Number(cornerRadius) > 0 ? Number(cornerRadius) : 0
-  const radiusDip =
-    configuredRadius > 0
-      ? Math.min(configuredRadius, Math.min(cardWidth, cardHeight) / 2)
-      : resolvedStyle === OVERLAY_CARD_STYLES.minimal
-        ? cardHeight / 2
-        : preset.cornerRadius
+  const followPreset =
+    cornerRadiusFollowPreset === undefined || cornerRadiusFollowPreset === null
+      ? !(Number(cornerRadius) > 0)
+      : Boolean(cornerRadiusFollowPreset)
+  const configuredRadius = followPreset ? 0 : Math.max(0, Number(cornerRadius) || 0)
+  const radiusDip = followPreset
+    ? resolvedStyle === OVERLAY_CARD_STYLES.minimal
+      ? cardHeight / 2
+      : preset.cornerRadius
+    : Math.min(configuredRadius, Math.min(cardWidth, cardHeight) / 2)
 
   const base = {
     scale,

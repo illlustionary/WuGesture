@@ -190,15 +190,13 @@ internal sealed class LevelOsdRenderer : IDisposable
     internal (int Width, int Height) GetEffectiveSize(LevelOsdKind value)
     {
         var card = GetCard(value);
-        if (!card.AutoSize)
-        {
-            return (Math.Clamp(card.Width, 120, 480), Math.Clamp(card.Height, 100, 420));
-        }
-
         var preset = OverlayMetrics.GetLevelOsdPreset(ResolveCardStyle(value));
-        return (
-            Math.Max(1, (int)Math.Round(preset.Width * dpiScale)),
-            Math.Max(1, (int)Math.Round(preset.Height * dpiScale)));
+        var width = card.AutoWidth == false
+            ? Math.Clamp(card.Width, 120, 480)
+            : Math.Max(1, (int)Math.Round(preset.Width * dpiScale));
+        var heightPercent = Math.Clamp(card.HeightPercent, 50, 200);
+        var height = Math.Max(1, (int)Math.Round(preset.Height * dpiScale * heightPercent / 100d));
+        return (width, height);
     }
 
     internal float ResolveCornerRadius(Rectangle bounds, OverlayCardStyle style)
@@ -209,8 +207,9 @@ internal sealed class LevelOsdRenderer : IDisposable
     internal float ResolveCornerRadius(Rectangle bounds, OverlayCardStyle style, LevelOsdKind value)
     {
         var card = GetCard(value);
-        if (card.CornerRadius > 0)
+        if (card.CornerRadiusFollowPreset == false)
         {
+            // 自定义圆角（允许 0 直角），仍按短边一半夹取避免路径自交。
             return Math.Min(card.CornerRadius, Math.Min(bounds.Width, bounds.Height) / 2f);
         }
 
@@ -701,6 +700,31 @@ internal sealed class LevelOsdRenderer : IDisposable
     private static LevelOsdCardUiSettings NormalizeCard(LevelOsdCardUiSettings? value, bool brightness)
     {
         value ??= new LevelOsdCardUiSettings { AccentColor = brightness ? "#FFC828" : "#64C8FF" };
+        var followPreset = value.CornerRadiusFollowPreset;
+        var cornerRadius = value.CornerRadius;
+        if (followPreset is null)
+        {
+            if (cornerRadius <= 0 || cornerRadius == LevelOsdCardUiSettings.DefaultCornerRadius)
+            {
+                followPreset = true;
+                if (cornerRadius <= 0)
+                {
+                    cornerRadius = LevelOsdCardUiSettings.DefaultCornerRadius;
+                }
+            }
+            else
+            {
+                followPreset = false;
+            }
+        }
+
+        cornerRadius = Math.Clamp(cornerRadius, 0, 210);
+        if (followPreset.Value && cornerRadius <= 0)
+        {
+            cornerRadius = LevelOsdCardUiSettings.DefaultCornerRadius;
+        }
+
+        var autoWidth = value.AutoWidth ?? value.LegacyAutoSize ?? true;
         return new LevelOsdCardUiSettings
         {
             DisplayDurationMs = Math.Clamp(value.DisplayDurationMs, 0, 10000),
@@ -713,9 +737,10 @@ internal sealed class LevelOsdRenderer : IDisposable
                 ? (brightness ? "#FFC828" : "#64C8FF")
                 : value.AccentColor,
             Width = Math.Clamp(value.Width, 120, 480),
-            Height = Math.Clamp(value.Height, 100, 420),
-            CornerRadius = Math.Clamp(value.CornerRadius, 0, 210),
-            AutoSize = value.AutoSize,
+            AutoWidth = autoWidth,
+            HeightPercent = Math.Clamp(value.HeightPercent, 50, 200),
+            CornerRadiusFollowPreset = followPreset,
+            CornerRadius = cornerRadius,
             AppearanceTheme = OverlayThemePalette.NormalizeTheme(value.AppearanceTheme),
             ClassicRowGap = Math.Clamp(
                 value.ClassicRowGap,
@@ -730,7 +755,8 @@ internal sealed class LevelOsdRenderer : IDisposable
                 OverlayMetrics.LevelOsdIconScaleMin,
                 OverlayMetrics.LevelOsdIconScaleMax),
             OffsetX = Math.Clamp(value.OffsetX, -2000, 2000),
-            OffsetY = Math.Clamp(value.OffsetY, -2000, 2000)
+            OffsetY = Math.Clamp(value.OffsetY, -2000, 2000),
+            LegacyAutoSize = null
         };
     }
 

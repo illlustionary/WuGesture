@@ -1,18 +1,31 @@
 import { DEFAULT_UI_SETTINGS } from '@/constants/gestureEditorUiDefaults'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
 import { clampFloat, clampInteger, normalizeObjectKeys } from './primitives.js'
-import { normalizeOverlayAppearanceTheme } from '@/utils/overlayAppearance'
+import { normalizeOverlayAppearanceTheme, resolveOverlayCornerRadiusFollowPreset } from '@/utils/overlayAppearance'
 
 export function normalizeGestureHintSettings(settings) {
   settings = normalizeObjectKeys(settings)
   // 旧版 bottomOffsetPercent 只用于识别旧配置下的圆角默认值，不再参与位置换算。
   const legacy = settings?.bottomOffsetPercent !== undefined
-  const rawCornerRadius = clampFloat(
+  let rawCornerRadius = clampFloat(
     settings?.cornerRadius,
     GESTURE_EDITOR_LIMITS.hintCornerRadius.min,
     GESTURE_EDITOR_LIMITS.hintCornerRadius.max,
     DEFAULT_UI_SETTINGS.gestureHint.cornerRadius
   )
+  // 旧版默认圆角 28 表示“未自定义”；迁移时按旧 0 哨兵处理，后续推断为跟随预设。
+  if (legacy && Math.abs(rawCornerRadius - 28) < 0.001) {
+    rawCornerRadius = 0
+  }
+  const cornerRadiusFollowPreset = resolveOverlayCornerRadiusFollowPreset(
+    settings?.cornerRadiusFollowPreset,
+    rawCornerRadius,
+    DEFAULT_UI_SETTINGS.gestureHint.cornerRadius
+  )
+  // 跟随预设时仍保留一个可用的自定义回退值，便于用户之后关闭“跟随造型预设”。
+  if (cornerRadiusFollowPreset && rawCornerRadius <= 0) {
+    rawCornerRadius = DEFAULT_UI_SETTINGS.gestureHint.cornerRadius
+  }
   const heightPercent = clampInteger(
     settings?.heightPercent,
     GESTURE_EDITOR_LIMITS.hintHeightPercent.min,
@@ -69,16 +82,15 @@ export function normalizeGestureHintSettings(settings) {
       GESTURE_EDITOR_LIMITS.opacityPercent.max,
       DEFAULT_UI_SETTINGS.gestureHint.backgroundOpacity
     ),
-    widthPercent: clampInteger(
-      settings?.widthPercent,
-      GESTURE_EDITOR_LIMITS.hintWidthPercent.min,
-      GESTURE_EDITOR_LIMITS.hintWidthPercent.max,
-      DEFAULT_UI_SETTINGS.gestureHint.widthPercent
+    horizontalPadding: clampInteger(
+      settings?.horizontalPadding,
+      GESTURE_EDITOR_LIMITS.hintHorizontalPadding.min,
+      GESTURE_EDITOR_LIMITS.hintHorizontalPadding.max,
+      DEFAULT_UI_SETTINGS.gestureHint.horizontalPadding
     ),
-    autoWidth: Boolean(settings?.autoWidth ?? DEFAULT_UI_SETTINGS.gestureHint.autoWidth),
     heightPercent,
-    // 旧版默认圆角 28 表示“未自定义”；迁移时归为 0（跟随外观主题预设圆角）。
-    cornerRadius: legacy && rawCornerRadius === 28 ? 0 : rawCornerRadius,
+    cornerRadiusFollowPreset,
+    cornerRadius: rawCornerRadius,
     appearanceTheme: normalizeOverlayAppearanceTheme(settings?.appearanceTheme),
     // 旧配置没有新偏移字段，直接回落到居中（0）；旧 bottomOffsetPercent 不参与换算。
     offsetX,

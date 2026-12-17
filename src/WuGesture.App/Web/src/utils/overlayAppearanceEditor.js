@@ -37,9 +37,10 @@ export const OVERLAY_EDITOR_RESET_FIELDS = {
     'trackColor',
     'accentColor',
     'width',
-    'height',
+    'autoWidth',
+    'heightPercent',
+    'cornerRadiusFollowPreset',
     'cornerRadius',
-    'autoSize',
     'appearanceTheme',
     'classicRowGap',
     'textScale',
@@ -54,9 +55,10 @@ export const OVERLAY_EDITOR_RESET_FIELDS = {
     'trackColor',
     'accentColor',
     'width',
-    'height',
+    'autoWidth',
+    'heightPercent',
+    'cornerRadiusFollowPreset',
     'cornerRadius',
-    'autoSize',
     'appearanceTheme',
     'classicRowGap',
     'textScale',
@@ -70,9 +72,9 @@ export const OVERLAY_EDITOR_RESET_FIELDS = {
     'textColor',
     'backgroundColor',
     'backgroundOpacity',
-    'widthPercent',
-    'autoWidth',
+    'horizontalPadding',
     'heightPercent',
+    'cornerRadiusFollowPreset',
     'cornerRadius',
     'appearanceTheme'
   ]
@@ -112,6 +114,37 @@ export function resetOverlayEditorTarget(draft, target) {
     section[field] = defaults[field]
   }
   return draft
+}
+
+/**
+ * 切换 OSD 卡片宽度为自适应（true，使用当前造型预设宽度）或手动（false，使用 width）。
+ * 顶部按钮点击与宽度滑杆拖动共用，确保宽度与高度各自独立自适应。
+ */
+export function setOverlayOsdAutoWidth(card, autoWidth = true) {
+  if (!card) {
+    return false
+  }
+  card.autoWidth = Boolean(autoWidth)
+  return true
+}
+
+/** 「自适应高度」：高度百分比恢复 100%（即造型预设高度）。 */
+export function setOverlayOsdAutoHeight(card) {
+  if (!card) {
+    return false
+  }
+  card.heightPercent = DEFAULT_UI_SETTINGS.levelOsd.volume.heightPercent
+  return true
+}
+
+/** OSD 有效高度（像素）：round(造型预设高度 × heightPercent / 100)，范围 50–200%。 */
+export function resolveOverlayOsdEffectiveHeight(presetHeight, heightPercent) {
+  const raw = Number(heightPercent)
+  const percent =
+    heightPercent === undefined || heightPercent === null || heightPercent === '' || !Number.isFinite(raw)
+      ? DEFAULT_UI_SETTINGS.levelOsd.volume.heightPercent
+      : Math.max(50, Math.min(200, raw))
+  return Math.max(1, Math.round((Number(presetHeight) * percent) / 100))
 }
 
 export function getOverlayStyleLabel(target, style) {

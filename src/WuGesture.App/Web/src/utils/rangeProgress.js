@@ -13,5 +13,7 @@ export function getRangeProgress(value, min, max) {
   }
 
   const progress = ((numericValue - numericMin) / (numericMax - numericMin)) * 100
-  return `${Math.max(0, Math.min(100, progress))}%`
+  // 保留两位小数，避免 110/200 这类比例输出 55.00000000000001% 的浮点噪声。
+  const rounded = Math.round(progress * 100) / 100
+  return `${Math.max(0, Math.min(100, rounded))}%`
 }

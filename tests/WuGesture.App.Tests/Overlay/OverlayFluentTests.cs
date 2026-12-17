@@ -196,7 +196,7 @@ public sealed class OverlayFluentTests
         using var renderer = new LevelOsdRenderer(() => { }, () => { }, dpiScale: 1f);
         renderer.ApplySettings(new LevelOsdUiSettings
         {
-            Volume = new LevelOsdCardUiSettings { AppearanceTheme = "fluent", AutoSize = true }
+            Volume = new LevelOsdCardUiSettings { AppearanceTheme = "fluent", AutoWidth = true }
         });
         Assert.Equal((300, 56), renderer.GetEffectiveSize());
 
@@ -205,22 +205,23 @@ public sealed class OverlayFluentTests
 
         renderer.ApplySettings(new LevelOsdUiSettings
         {
-            Volume = new LevelOsdCardUiSettings { AppearanceTheme = "fluent", AutoSize = true, CornerRadius = 12 }
+            Volume = new LevelOsdCardUiSettings { AppearanceTheme = "fluent", AutoWidth = true, CornerRadius = 12 }
         });
         Assert.Equal(12f, renderer.ResolveCornerRadius(bounds, OverlayCardStyle.Fluent));
     }
 
     [Fact]
-    public void FluentGestureHintRenderer_UsesPresetHeightAndRadius()
+    public void FluentGestureHintRenderer_UsesDefaultHeightPercentAndPresetRadius()
     {
         using var bitmap = new Bitmap(Screen.Width, Screen.Height);
         using var graphics = Graphics.FromImage(bitmap);
         using var renderer = new GestureHintRenderer(() => { }, () => { });
-        renderer.ApplySettings(new GestureHintUiSettings { AppearanceTheme = "fluent", AutoWidth = true });
+        renderer.ApplySettings(new GestureHintUiSettings { AppearanceTheme = "fluent" });
         renderer.Show("切换上一个标签页", new Point(400, 300), autoHide: false, "↗");
         var bounds = renderer.ResolveBounds(graphics, Screen, Screen);
 
-        Assert.Equal(48, bounds.Height);
+        // 默认高度百分比 5：600 高工作区约 30px，不再被造型预设高度 48 吞掉。
+        Assert.Equal(30, bounds.Height);
         Assert.Equal(8f, renderer.ResolveCornerRadius(bounds, OverlayCardStyle.Fluent));
         Assert.True(bounds.Width >= 140);
     }
@@ -231,7 +232,7 @@ public sealed class OverlayFluentTests
         using var renderer = new LevelOsdRenderer(() => { }, () => { }, dpiScale: 1f);
         renderer.ApplySettings(new LevelOsdUiSettings
         {
-            Volume = new LevelOsdCardUiSettings { AppearanceTheme = "fluent", AutoSize = true }
+            Volume = new LevelOsdCardUiSettings { AppearanceTheme = "fluent", AutoWidth = true }
         });
         renderer.ApplyAppearance(CreateAppearance(uiStyle: "fluent", theme: "light"));
         var workArea = new Rectangle(0, 0, 1920, 1040);
@@ -251,7 +252,7 @@ public sealed class OverlayFluentTests
         using var bitmap = new Bitmap(Screen.Width, Screen.Height);
         using var graphics = Graphics.FromImage(bitmap);
         using var renderer = new GestureHintRenderer(() => { }, () => { });
-        renderer.ApplySettings(new GestureHintUiSettings { AppearanceTheme = "follow", AutoWidth = true });
+        renderer.ApplySettings(new GestureHintUiSettings { AppearanceTheme = "follow" });
         renderer.ApplyAppearance(CreateAppearance(uiStyle: "fluent", theme: "light"));
         renderer.Show("触发的规则", new Point(400, 300), autoHide: false, "↗");
         var finalBounds = renderer.ResolveBounds(graphics, Screen, Screen);

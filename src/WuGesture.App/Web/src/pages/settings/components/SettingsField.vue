@@ -3,15 +3,20 @@ withDefaults(
   defineProps<{
     label: string
     note?: string
+    as?: 'label' | 'div'
   }>(),
   {
-    note: ''
+    note: '',
+    as: 'label'
   }
 )
 </script>
 
 <template>
-  <label class="settings-field">
+  <component
+    :is="as"
+    class="settings-field"
+  >
     <span class="settings-field__label">
       {{ label }}
       <small
@@ -22,7 +27,7 @@ withDefaults(
       </small>
     </span>
     <slot />
-  </label>
+  </component>
 </template>
 
 <style scoped lang="scss">

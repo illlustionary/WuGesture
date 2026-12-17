@@ -5,16 +5,26 @@
 
 import { resolveAppearance } from '@/theme/applyScheme'
 import { normalizeThemeMode } from '@/theme/scheme'
+import { DEFAULT_UI_SETTINGS } from '@/constants/gestureEditorUiDefaults'
+import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
 import {
   computeLevelOsdPreviewMetrics,
   getGestureHintPreset,
   getLevelOsdPreset,
   isFollowOverlayTheme,
-  resolveOverlayCardStyle
+  resolveOverlayCardStyle,
+  resolveOverlayCornerRadiusFollowPreset
 } from '@/utils/overlayAppearance'
 
 const PREVIEW_MIN_SCALE = 0.3
 const PREVIEW_MAX_SCALE = 1
+// 手势提示预览高度按配置的 heightPercent 全区间（2–25）线性映射，避免上下段被预设高度吞掉。
+const HINT_PREVIEW_HEIGHT_MIN = 32
+const HINT_PREVIEW_HEIGHT_MAX = 180
+
+function roundPx(value) {
+  return Math.round(value * 100) / 100
+}
 
 export function resolveOverlayPreviewPalette(appearance, options = {}) {
   const scheme = resolveAppearance(appearance)
@@ -57,13 +67,39 @@ export function buildGestureHintPreviewStyle(hint, { uiStyle, palette } = {}) {
   const muted = usesPalette ? palette.onSurfaceVariant : hexToRgba(hint.textColor, 0.72)
   const badgeBackground = usesPalette ? palette.secondaryContainer : hexToRgba(text, 0.12)
   const badgeColor = usesPalette ? palette.onSecondaryContainer : text
-  const previewHeight = Math.max(preset.height, Math.min(160, hint.heightPercent * 6))
-  const baseRadius = hint.cornerRadius > 0 ? hint.cornerRadius : preset.cornerRadius
-  const radius = style === 'minimal' ? previewHeight / 2 : Math.min(baseRadius, previewHeight / 2)
+  const heightPercent = clampNumber(
+    GESTURE_EDITOR_LIMITS.hintHeightPercent.min,
+    GESTURE_EDITOR_LIMITS.hintHeightPercent.max,
+    Number(hint.heightPercent) || DEFAULT_UI_SETTINGS.gestureHint.heightPercent
+  )
+  const previewHeight = roundPx(
+    HINT_PREVIEW_HEIGHT_MIN +
+      ((heightPercent - GESTURE_EDITOR_LIMITS.hintHeightPercent.min) /
+        (GESTURE_EDITOR_LIMITS.hintHeightPercent.max - GESTURE_EDITOR_LIMITS.hintHeightPercent.min)) *
+        (HINT_PREVIEW_HEIGHT_MAX - HINT_PREVIEW_HEIGHT_MIN)
+  )
+  const followPreset = resolveOverlayCornerRadiusFollowPreset(
+    hint.cornerRadiusFollowPreset,
+    hint.cornerRadius,
+    DEFAULT_UI_SETTINGS.gestureHint.cornerRadius
+  )
+  const requestedRadius = followPreset
+    ? style === 'minimal'
+      ? previewHeight / 2
+      : preset.cornerRadius
+    : Math.max(0, Number(hint.cornerRadius) || 0)
+  const radius = roundPx(Math.min(requestedRadius, previewHeight / 2))
+  const rawPadding = Number(hint.horizontalPadding)
+  const horizontalPadding = clampNumber(
+    GESTURE_EDITOR_LIMITS.hintHorizontalPadding.min,
+    GESTURE_EDITOR_LIMITS.hintHorizontalPadding.max,
+    Number.isFinite(rawPadding) ? rawPadding : DEFAULT_UI_SETTINGS.gestureHint.horizontalPadding
+  )
 
   return {
     opacity: hint.enabled ? 1 : 0.42,
-    width: hint.autoWidth ? 'fit-content' : `${hint.widthPercent}%`,
+    // 手势提示宽度始终按内容自适应，左右留白由 horizontalPadding 控制。
+    width: 'fit-content',
     maxWidth: '100%',
     '--hint-background': hexToRgba(background, hint.backgroundOpacity / 100),
     '--hint-color': text,
@@ -71,11 +107,27 @@ export function buildGestureHintPreviewStyle(hint, { uiStyle, palette } = {}) {
     '--hint-badge-bg': badgeBackground,
     '--hint-badge-fg': badgeColor,
     '--hint-font-size': `${hint.fontSize}px`,
+    '--hint-padding-x': `${horizontalPadding}px`,
     '--hint-radius': `${radius}px`,
     '--hint-min-height': `${previewHeight}px`,
     '--hint-offset-x': `${clampNumber(-72, 72, hint.offsetX / 10)}px`,
     '--hint-offset-y': `${clampNumber(-48, 48, hint.offsetY / 10)}px`
   }
+}
+
+function resolveOsdPreviewHeightPercent(value) {
+  if (value === undefined || value === null || value === '') {
+    return DEFAULT_UI_SETTINGS.levelOsd.volume.heightPercent
+  }
+  const numeric = Number(value)
+  if (!Number.isFinite(numeric)) {
+    return DEFAULT_UI_SETTINGS.levelOsd.volume.heightPercent
+  }
+  return clampNumber(
+    GESTURE_EDITOR_LIMITS.levelOsdHeightPercent.min,
+    GESTURE_EDITOR_LIMITS.levelOsdHeightPercent.max,
+    numeric
+  )
 }
 
 /**
@@ -85,8 +137,10 @@ export function buildGestureHintPreviewStyle(hint, { uiStyle, palette } = {}) {
 export function buildLevelOsdPreviewStyle(card, { uiStyle, palette, kind = 'volume' } = {}) {
   const style = resolveOverlayCardStyle(card.appearanceTheme, uiStyle)
   const preset = getLevelOsdPreset(style)
-  const width = Number(card.autoSize ? preset.width : card.width) || preset.width
-  const height = Number(card.autoSize ? preset.height : card.height) || preset.height
+  const autoWidth = card.autoWidth !== false
+  const width = Number(autoWidth ? preset.width : card.width) || preset.width
+  const heightPercent = resolveOsdPreviewHeightPercent(card.heightPercent)
+  const height = Math.max(1, Math.round((preset.height * heightPercent) / 100))
   const metrics = computeLevelOsdPreviewMetrics(
     style,
     width,
@@ -94,7 +148,8 @@ export function buildLevelOsdPreviewStyle(card, { uiStyle, palette, kind = 'volu
     card.cornerRadius,
     card.classicRowGap,
     card.textScale,
-    card.iconScale
+    card.iconScale,
+    card.cornerRadiusFollowPreset
   )
   const follow = isFollowOverlayTheme(card.appearanceTheme)
   const fluent = style === 'fluent'

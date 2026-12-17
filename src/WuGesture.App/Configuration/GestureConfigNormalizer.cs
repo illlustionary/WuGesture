@@ -199,16 +199,42 @@ internal static class GestureConfigNormalizer
         gestureHint.TextColor = NormalizeColor(gestureHint.TextColor, defaultGestureHint.TextColor);
         gestureHint.BackgroundColor = NormalizeColor(gestureHint.BackgroundColor, defaultGestureHint.BackgroundColor);
         gestureHint.BackgroundOpacity = ClampInteger(gestureHint.BackgroundOpacity, 0, 100);
-        gestureHint.WidthPercent = ClampInteger(gestureHint.WidthPercent, 10, 90);
-        gestureHint.HeightPercent = ClampInteger(gestureHint.HeightPercent, 5, 40);
+        gestureHint.HorizontalPadding = ClampInteger(gestureHint.HorizontalPadding, 0, 64);
+        gestureHint.HeightPercent = ClampInteger(gestureHint.HeightPercent, 2, 25);
         var legacyBottomOffsetPercent = gestureHint.LegacyBottomOffsetPercent;
-        if (legacyBottomOffsetPercent is not null && Math.Abs(gestureHint.CornerRadius - 28f) < 0.001f)
+        var hintFollowPreset = gestureHint.CornerRadiusFollowPreset;
+        var hintCornerRadius = gestureHint.CornerRadius;
+        if (legacyBottomOffsetPercent is not null && Math.Abs(hintCornerRadius - 28f) < 0.001f)
         {
             // 旧版默认圆角 28 表示“未自定义”；迁移后使用外观主题预设圆角。
-            gestureHint.CornerRadius = 0f;
+            hintCornerRadius = 0f;
         }
 
-        gestureHint.CornerRadius = ClampFloat(gestureHint.CornerRadius, 0f, 80f);
+        if (hintFollowPreset is null)
+        {
+            // 旧配置没有 FollowPreset：旧版用 0 作为“跟随预设”哨兵；新模型默认值与缺省字段同样视为跟随预设。
+            if (hintCornerRadius <= 0f || Math.Abs(hintCornerRadius - GestureHintUiSettings.DefaultCornerRadius) < 0.001f)
+            {
+                hintFollowPreset = true;
+                hintCornerRadius = hintCornerRadius <= 0f
+                    ? GestureHintUiSettings.DefaultCornerRadius
+                    : hintCornerRadius;
+            }
+            else
+            {
+                hintFollowPreset = false;
+            }
+        }
+
+        hintCornerRadius = ClampFloat(hintCornerRadius, 0f, 80f);
+        if (hintFollowPreset.Value && hintCornerRadius <= 0f)
+        {
+            // 跟随预设时仍保留一个可用的自定义回退值，便于用户之后取消“跟随预设”。
+            hintCornerRadius = GestureHintUiSettings.DefaultCornerRadius;
+        }
+
+        gestureHint.CornerRadiusFollowPreset = hintFollowPreset;
+        gestureHint.CornerRadius = hintCornerRadius;
         gestureHint.AppearanceTheme = NormalizeOverlayAppearanceTheme(gestureHint.AppearanceTheme);
         // 旧版 bottomOffsetPercent 只用于识别旧配置，不再换算位置：旧配置直接回落到居中（偏移 0）。
         gestureHint.LegacyBottomOffsetPercent = null;
@@ -539,6 +565,32 @@ internal static class GestureConfigNormalizer
     private static LevelOsdCardUiSettings NormalizeLevelOsdCard(LevelOsdCardUiSettings? card, bool brightness)
     {
         card ??= new LevelOsdCardUiSettings { AccentColor = brightness ? "#FFC828" : "#64C8FF" };
+        var followPreset = card.CornerRadiusFollowPreset;
+        var cornerRadius = card.CornerRadius;
+        if (followPreset is null)
+        {
+            // 旧配置没有 FollowPreset：0 哨兵与模型默认值视为跟随预设，其余正值按旧自定义圆角保留。
+            if (cornerRadius <= 0 || cornerRadius == LevelOsdCardUiSettings.DefaultCornerRadius)
+            {
+                followPreset = true;
+                if (cornerRadius <= 0)
+                {
+                    cornerRadius = LevelOsdCardUiSettings.DefaultCornerRadius;
+                }
+            }
+            else
+            {
+                followPreset = false;
+            }
+        }
+
+        cornerRadius = ClampInteger(cornerRadius, 0, 210);
+        if (followPreset.Value && cornerRadius <= 0)
+        {
+            cornerRadius = LevelOsdCardUiSettings.DefaultCornerRadius;
+        }
+
+        var autoWidth = card.AutoWidth ?? card.LegacyAutoSize ?? true;
         return new LevelOsdCardUiSettings
         {
             DisplayDurationMs = ClampInteger(card.DisplayDurationMs, 0, 10000),
@@ -549,15 +601,17 @@ internal static class GestureConfigNormalizer
             TrackColor = NormalizeColor(card.TrackColor, "#464646"),
             AccentColor = NormalizeColor(card.AccentColor, brightness ? "#FFC828" : "#64C8FF"),
             Width = ClampInteger(card.Width, 120, 480),
-            Height = ClampInteger(card.Height, 100, 420),
-            CornerRadius = ClampInteger(card.CornerRadius, 0, 210),
-            AutoSize = card.AutoSize,
+            AutoWidth = autoWidth,
+            HeightPercent = ClampInteger(card.HeightPercent, 50, 200),
+            CornerRadiusFollowPreset = followPreset,
+            CornerRadius = cornerRadius,
             AppearanceTheme = NormalizeOverlayAppearanceTheme(card.AppearanceTheme),
             ClassicRowGap = ClampInteger(card.ClassicRowGap, 0, 48),
             TextScale = ClampInteger(card.TextScale, 25, 400),
             IconScale = ClampInteger(card.IconScale, 25, 400),
             OffsetX = ClampInteger(card.OffsetX, -2000, 2000),
-            OffsetY = ClampInteger(card.OffsetY, -2000, 2000)
+            OffsetY = ClampInteger(card.OffsetY, -2000, 2000),
+            LegacyAutoSize = null
         };
     }
 

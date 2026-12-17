@@ -7,6 +7,7 @@ import BaseInput from '@/components/form/BaseInput.vue'
 import BaseRange from '@/components/form/BaseRange.vue'
 import ToggleCheckbox from '@/components/form/ToggleCheckbox.vue'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
+import { DEFAULT_UI_SETTINGS } from '@/constants/gestureEditorUiDefaults'
 
 defineProps({
   draft: { type: Object, required: true },
@@ -64,6 +65,7 @@ function commit() {
           v-model.number="draft.mouseTrail.inactiveOpacity"
           :min="GESTURE_EDITOR_LIMITS.opacityPercent.min"
           :max="GESTURE_EDITOR_LIMITS.opacityPercent.max"
+          :default-value="DEFAULT_UI_SETTINGS.mouseTrail.inactiveOpacity"
           @input="emit('queue-persist')"
           @change="emit('flush-persist')"
         />
@@ -76,6 +78,7 @@ function commit() {
           v-model.number="draft.mouseTrail.inactiveThickness"
           :min="GESTURE_EDITOR_LIMITS.mouseTrailThickness.min"
           :max="GESTURE_EDITOR_LIMITS.mouseTrailThickness.max"
+          :default-value="DEFAULT_UI_SETTINGS.mouseTrail.inactiveThickness"
           @input="emit('queue-persist')"
           @change="emit('flush-persist')"
         />
@@ -97,6 +100,7 @@ function commit() {
           v-model.number="draft.mouseTrail.activeOpacity"
           :min="GESTURE_EDITOR_LIMITS.opacityPercent.min"
           :max="GESTURE_EDITOR_LIMITS.opacityPercent.max"
+          :default-value="DEFAULT_UI_SETTINGS.mouseTrail.activeOpacity"
           @input="emit('queue-persist')"
           @change="emit('flush-persist')"
         />
@@ -109,6 +113,7 @@ function commit() {
           v-model.number="draft.mouseTrail.activeThickness"
           :min="GESTURE_EDITOR_LIMITS.mouseTrailThickness.min"
           :max="GESTURE_EDITOR_LIMITS.mouseTrailThickness.max"
+          :default-value="DEFAULT_UI_SETTINGS.mouseTrail.activeThickness"
           @input="emit('queue-persist')"
           @change="emit('flush-persist')"
         />

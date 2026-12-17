@@ -286,6 +286,7 @@ public sealed class GestureConfigStore
         var source = JsonNode.Parse(json) as JsonObject
             ?? throw new JsonException("配置根节点不是对象。");
         MigrateLegacyAppBehavior(source);
+        MigrateLegacyLevelOsdAutoSize(source);
         // Old configurations have no action library. Seed an empty array so the merge does not
         // inject the first-run default actions; inline actions are promoted afterwards by
         // GestureActionLibrary.Normalize.
@@ -318,6 +319,32 @@ public sealed class GestureConfigStore
         appBehavior["startMode"] = runAsAdministrator
             ? GestureConfigContract.AppStartModes.Admin
             : GestureConfigContract.AppStartModes.Normal;
+    }
+
+    /// <summary>
+    /// 旧版 OSD 卡片用单个 autoSize 同时控制宽高。现宽度拆出独立 autoWidth、高度改为 heightPercent，
+    /// 在默认值合并前先把只有 autoSize、没有 autoWidth 的旧字段映射到 autoWidth，避免被默认合并丢弃。
+    /// </summary>
+    private static void MigrateLegacyLevelOsdAutoSize(JsonObject root)
+    {
+        if (root["uiSettings"] is not JsonObject uiSettings ||
+            uiSettings["levelOsd"] is not JsonObject levelOsd)
+        {
+            return;
+        }
+
+        foreach (var cardName in new[] { "volume", "brightness" })
+        {
+            if (levelOsd[cardName] is not JsonObject card ||
+                card.ContainsKey("autoWidth") ||
+                card["autoSize"] is not JsonValue legacyValue ||
+                !legacyValue.TryGetValue<bool>(out var legacyAutoSize))
+            {
+                continue;
+            }
+
+            card["autoWidth"] = legacyAutoSize;
+        }
     }
 
     private static JsonNode MergeWithDefaults(JsonNode defaults, JsonNode? source)

@@ -3,6 +3,10 @@ import { createSSRApp, h, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import LevelOsdSettings from './LevelOsdSettings.vue'
 import GestureHintSettings from './GestureHintSettings.vue'
+import GestureSensitivitySettings from './GestureSensitivitySettings.vue'
+import MouseTrailSettings from './MouseTrailSettings.vue'
+import OverlayOffsetControls from './OverlayOffsetControls.vue'
+import SidebarSettings from './SidebarSettings.vue'
 import { createDefaultUiSettings } from '@/utils/gestureEditorNormalizers'
 import {
   buildGestureHintPreviewStyle,
@@ -89,6 +93,7 @@ describe('设置页外观入口精简', () => {
     expect(html).toContain('在屏幕中定位')
     expect(html).toContain('居中重置')
     expect(html).toContain('触发的规则')
+    expect(html).toContain('--hint-padding-x')
 
     expect(html).not.toContain('外观主题')
     expect(html).not.toContain('custom-select')
@@ -100,5 +105,62 @@ describe('设置页外观入口精简', () => {
     expect(html).not.toContain('字体大小')
     expect(html).not.toContain('自动适应内容宽度')
     expect(html).not.toContain('>圆角 <small')
+  })
+
+  it('设置页双预览与手势提示预览使用新尺寸默认值（autoWidth=true、heightPercent=100、手势提示高度 2–25 映射）', async () => {
+    const props = createSettingsProps()
+
+    // 默认 classic 造型：宽 260、高 120 × 100% → 预览 223.6×103.2px。
+    expect(props.volumePreviewStyle['--osd-width']).toBe('223.6px')
+    expect(props.volumePreviewStyle['--osd-height']).toBe('103.2px')
+    expect(props.brightnessPreviewStyle['--osd-height']).toBe('103.2px')
+    // 手势提示默认 5%（2–25 区间）映射到可见预览高度 51.3px。
+    expect(props.hintPreviewStyle['--hint-min-height']).toBe('51.3px')
+    expect(props.hintPreviewStyle.width).toBe('fit-content')
+
+    const osdHtml = await renderComponent(LevelOsdSettings as unknown as Component, {
+      draft: props.draft,
+      volumePreviewStyle: props.volumePreviewStyle,
+      brightnessPreviewStyle: props.brightnessPreviewStyle,
+      positioningTarget: ''
+    })
+    expect(osdHtml).toContain('--osd-height:103.2px')
+
+    const hintHtml = await renderComponent(GestureHintSettings as unknown as Component, {
+      draft: props.draft,
+      previewStyle: props.hintPreviewStyle,
+      positioningTarget: ''
+    })
+    expect(hintHtml).toContain('--hint-min-height:51.3px')
+  })
+
+  it('设置页各滑杆传入默认值并渲染默认位置标记，标记位于区间内部比例位置', async () => {
+    const draft = createDefaultUiSettings()
+
+    const sensitivityHtml = await renderComponent(GestureSensitivitySettings as unknown as Component, { draft })
+    expect(sensitivityHtml).toContain('data-range-default')
+    expect(sensitivityHtml).toContain('data-range-default-progress="55%"')
+    expect(sensitivityHtml).toMatch(/left:\s*55%/)
+
+    const trailHtml = await renderComponent(MouseTrailSettings as unknown as Component, {
+      draft,
+      previewStyle: {}
+    })
+    expect(trailHtml.match(/data-range-default-progress/g)).toHaveLength(4)
+    expect(trailHtml).toContain('data-range-default-progress="74%"')
+    expect(trailHtml).toContain('data-range-default-progress="100%"')
+    expect(trailHtml).toContain('data-range-default-marker')
+
+    const sidebarHtml = await renderComponent(SidebarSettings as unknown as Component, { draft })
+    expect(sidebarHtml).toContain('data-range-default-progress="26.32%"')
+
+    const offsetHtml = await renderComponent(OverlayOffsetControls as unknown as Component, {
+      title: '音量提示位置',
+      offsetX: 400,
+      offsetY: -400
+    })
+    const offsetProgresses = offsetHtml.match(/data-range-default-progress="[^"]+"/g) ?? []
+    expect(offsetProgresses).toHaveLength(2)
+    expect(offsetProgresses).toEqual(['data-range-default-progress="50%"', 'data-range-default-progress="50%"'])
   })
 })

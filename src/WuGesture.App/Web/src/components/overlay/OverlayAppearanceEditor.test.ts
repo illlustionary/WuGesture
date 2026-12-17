@@ -30,7 +30,7 @@ describe('OverlayAppearanceEditor', () => {
     expect(html).not.toContain('自定义外观')
   })
 
-  it('以音量提示为初始对象渲染三对象切换、预览、参数卡、当前项重置与底部测试/取消/保存', async () => {
+  it('以音量提示为初始对象渲染三对象切换、预览、参数卡、当前项重置与底部测试按钮（取消/保存已移除）', async () => {
     const html = await renderEditor({ initialTarget: 'volume' })
 
     expect(html).toContain('role="dialog"')
@@ -51,12 +51,29 @@ describe('OverlayAppearanceEditor', () => {
     expect(html).toContain('data-overlay-editor-group="layout"')
     expect(html).toContain('data-overlay-editor-group="colors"')
     expect(html).toContain('data-overlay-editor-group="content"')
+    expect(html).toContain('修改后自动保存')
     expect(html).toContain('data-editor-reset')
+    expect(html).toContain('data-range-default')
+    expect(html).toContain('data-range-default-marker')
+    expect(html).toContain('跟随造型预设')
+    expect(html).toContain('max="210"')
     expect(html).toContain('> 重置 <!--')
     expect(html).not.toContain('>自动尺寸</span>')
     expect(html).not.toContain('恢复默认')
     expect(html).toContain('行间距')
     expect(html).toContain('24 DIP')
+    expect(html).toContain('data-editor-auto-width')
+    expect(html).toContain('data-editor-auto-height')
+    expect(html).toContain('自适应宽度')
+    expect(html).toContain('自适应高度')
+    expect(html).toContain('自适应（预设 260 px）')
+    expect(html).toContain('预设高度 120 px × 100% = 实际 120 px（默认 100%）')
+    expect(html).toContain('data-osd-width-range="auto"')
+    expect(html).toContain('data-osd-height-percent-range')
+    expect(html).toContain('min="50"')
+    expect(html).toContain('max="200"')
+    expect(html).not.toContain('含宽高恢复自动尺寸')
+    expect(html).not.toContain('自动尺寸')
     expect(html).toContain('文字大小')
     expect(html).toContain('图标大小')
     expect(html).toContain('min="25"')
@@ -68,17 +85,35 @@ describe('OverlayAppearanceEditor', () => {
     // 编辑器内不包含留在设置页的定位控件。
     expect(html).not.toContain('在屏幕中定位')
 
-    // 底部操作：三个测试按钮 + 取消/保存；不再有全局恢复默认。
+    // 底部操作：保留三个测试按钮，取消/保存改为修改后自动保存；不再有全局恢复默认。
     expect(html).toContain('data-editor-test-volume')
     expect(html).toContain('data-editor-test-brightness')
     expect(html).toContain('data-editor-test-gesture-hint')
     expect(html).toContain('测试音量提示')
     expect(html).toContain('测试亮度提示')
     expect(html).toContain('测试手势提示')
-    expect(html).toContain('data-editor-cancel')
-    expect(html).toContain('data-editor-save')
-    expect(html).toContain('保存')
+    expect(html).not.toContain('data-editor-cancel')
+    expect(html).not.toContain('data-editor-save')
+    expect(html).not.toContain('>取消')
     expect(html).not.toContain('app-button--danger')
+  })
+
+  it('OSD 宽度/高度滑杆与自适应按钮各自独立：预设宽度、默认高度百分比与默认标记', async () => {
+    const html = await renderEditor({ initialTarget: 'volume' })
+
+    // 宽度滑杆 120–480、步进 10，默认 210；高度滑杆 50–200%，默认 100%。
+    expect(html).toContain('min="120"')
+    expect(html).toContain('max="480"')
+    expect(html).toContain('step="10"')
+    expect(html).toContain('data-range-default-progress="25%"')
+    expect(html).toContain('data-range-default-progress="33.33%"')
+    expect(html).toContain('aria-pressed="true"')
+    expect(html).toMatch(/data-editor-auto-width[\s\S]*?自适应宽度/)
+    expect(html).toMatch(/data-editor-auto-height[\s\S]*?自适应高度/)
+    // 旧的像素高度滑杆已移除，高度以百分比与预设高度换算显示。
+    expect(html).not.toContain('data-osd-height-range')
+    expect(html).toContain('预设高度')
+    expect(html).toContain('实际 120 px')
   })
 
   it('亮度提示初始对象展示独立预览与默认黄色强调色', async () => {
@@ -90,13 +125,24 @@ describe('OverlayAppearanceEditor', () => {
     expect(html).toContain('亮度提示')
   })
 
-  it('手势提示初始对象展示手势提示预览与内容参数', async () => {
+  it('手势提示初始对象展示手势提示预览与内容参数，宽度开关改为左右内边距与圆角跟随开关', async () => {
     const html = await renderEditor({ initialTarget: 'gestureHint' })
 
     expect(html).toContain('触发的规则')
-    expect(html).toContain('自动适应内容宽度')
+    expect(html).toContain('左右内边距')
+    expect(html).toContain('跟随造型预设')
     expect(html).toContain('显示手势路径')
     expect(html).toContain('字体大小')
+    expect(html).toContain('--hint-padding-x')
+    expect(html).toContain('--hint-min-height')
+    expect(html).toContain('--hint-radius')
+    expect(html).toContain('min="2"')
+    expect(html).toContain('max="25"')
+    expect(html).toContain('max="64"')
+    expect(html).toContain('max="80"')
+    expect(html).toContain('data-range-default')
+    expect(html).not.toContain('自动适应内容宽度')
+    expect(html).not.toContain('宽度')
     expect(html).toContain('data-style-option="classic"')
     expect(html).toContain('data-style-option="expressive"')
     expect(html).toContain('data-style-option="fluent"')
@@ -170,6 +216,21 @@ describe('OverlayAppearanceEditor', () => {
     expect(minimalHtml).toContain('字体颜色')
     expect(minimalHtml).not.toContain('>显示手势路径</span>')
     expect(minimalHtml).toContain('极简胶囊造型仅显示动作名称')
+  })
+
+  it('草稿自动保存文案与重置提示不再要求点击保存', () => {
+    expect(editorSource).toContain('修改后自动保存')
+    expect(editorSource).toContain('确认后立即应用并保存')
+    expect(editorSource).not.toContain('点击保存后生效')
+    expect(editorSource).not.toContain('data-editor-cancel')
+    expect(editorSource).not.toContain('data-editor-save')
+  })
+
+  it('预览内容使用固定舞台尺寸，避免自动缩放抵消高度/字号变化', () => {
+    expect(editorSource).toContain('width: 560px;')
+    expect(editorSource).toContain('height: 360px;')
+    expect(editorSource).toContain('height: 100%;')
+    expect(editorSource).not.toContain('zoom:')
   })
 
   it('覆盖层层级压过侧栏与全局弹窗，窄屏断点压缩预览并单列参数卡', () => {

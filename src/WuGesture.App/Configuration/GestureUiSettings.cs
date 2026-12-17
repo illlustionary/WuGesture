@@ -244,14 +244,23 @@ public sealed class GestureHintUiSettings
 
     public int BackgroundOpacity { get; set; } = 90;
 
-    public int WidthPercent { get; set; } = 10;
+    /// <summary>左右内边距（DIP，0–64，默认 20）；手势提示宽度始终按内容自适应。</summary>
+    public int HorizontalPadding { get; set; } = 20;
 
-    public bool AutoWidth { get; set; } = true;
-
+    /// <summary>提示高度占工作区高度的百分比（2–25，默认 5）。</summary>
     public int HeightPercent { get; set; } = 5;
 
-    /// <summary>0 表示跟随外观主题预设圆角（classic 16 / expressive 32 / minimal 胶囊）；大于 0 为自定义像素。</summary>
-    public float CornerRadius { get; set; }
+    /// <summary>
+    /// 是否跟随外观主题预设圆角。旧配置没有该字段时为 null，归一化时按旧版
+    /// <see cref="CornerRadius"/> 哨兵（0 表示跟随预设）推断并写回非 null 布尔值。
+    /// </summary>
+    public bool? CornerRadiusFollowPreset { get; set; }
+
+    /// <summary>自定义圆角（像素，0–80，默认 16）；仅在 <see cref="CornerRadiusFollowPreset"/> 为 false 时用于渲染。</summary>
+    public float CornerRadius { get; set; } = DefaultCornerRadius;
+
+    /// <summary>圆角默认值，同时用于旧配置缺少圆角字段时识别“跟随预设”语义。</summary>
+    public const float DefaultCornerRadius = 16f;
 
     /// <summary>follow（跟随界面风格）/ classic / expressive / minimal。</summary>
     public string AppearanceTheme { get; set; } = GestureConfigContract.OverlayAppearanceThemes.Follow;
@@ -300,13 +309,30 @@ public sealed class LevelOsdCardUiSettings
 
     public int Width { get; set; } = 210;
 
-    public int Height { get; set; } = 190;
+    /// <summary>
+    /// 是否按当前造型预设宽度自适应：true 时使用造型预设宽度（classic 260 / expressive 240 /
+    /// fluent 300 / minimal 300）；false 时使用 <see cref="Width"/>。
+    /// 旧配置没有该字段时为 null，归一化时按旧版 autoSize 推断并写回非 null 布尔值，缺省为 true。
+    /// </summary>
+    public bool? AutoWidth { get; set; }
 
-    /// <summary>0 表示跟随外观主题预设圆角；大于 0 为自定义像素。</summary>
-    public int CornerRadius { get; set; }
+    /// <summary>
+    /// 高度占造型预设高度的百分比（50–200，默认 100）。
+    /// 有效高度 = round(造型预设高度 × HeightPercent / 100)，预设高度 classic 120 / expressive 220 / fluent 56 / minimal 64。
+    /// </summary>
+    public int HeightPercent { get; set; } = 100;
 
-    /// <summary>true 时忽略 <see cref="Width"/>/<see cref="Height"/>，使用外观主题预设尺寸。</summary>
-    public bool AutoSize { get; set; } = true;
+    /// <summary>
+    /// 是否跟随外观主题预设圆角。旧配置没有该字段时为 null，归一化时按旧版
+    /// <see cref="CornerRadius"/> 哨兵（0 表示跟随预设）推断并写回非 null 布尔值。
+    /// </summary>
+    public bool? CornerRadiusFollowPreset { get; set; }
+
+    /// <summary>自定义圆角（像素，0–210，默认 20）；仅在 <see cref="CornerRadiusFollowPreset"/> 为 false 时用于渲染。</summary>
+    public int CornerRadius { get; set; } = DefaultCornerRadius;
+
+    /// <summary>圆角默认值，同时用于旧配置缺少圆角字段时识别“跟随预设”语义。</summary>
+    public const int DefaultCornerRadius = 20;
 
     /// <summary>follow（跟随界面风格）/ classic / expressive / fluent / minimal。</summary>
     public string AppearanceTheme { get; set; } = GestureConfigContract.OverlayAppearanceThemes.Follow;
@@ -328,6 +354,14 @@ public sealed class LevelOsdCardUiSettings
 
     /// <summary>以屏幕工作区中心为原点的垂直偏移。</summary>
     public int OffsetY { get; set; }
+
+    /// <summary>
+    /// 旧版“自动尺寸”开关。仅用于迁移旧配置：只有旧 autoSize、没有新 autoWidth 时据此推断
+    /// <see cref="AutoWidth"/>；归一化后清空、不再写回。
+    /// </summary>
+    [JsonPropertyName("autoSize")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? LegacyAutoSize { get; set; } = true;
 }
 
 public sealed class GestureSensitivityUiSettings

@@ -283,11 +283,12 @@ internal sealed class GestureHintRenderer : IDisposable
         var preset = OverlayMetrics.GetGestureHintPreset(style);
         var presetHeight = (int)Math.Round(preset.Height * dpiScale);
         var isUnmatchedPreview = kind != GestureHintContentKind.Rule;
+        var minRuleHeight = Math.Min(
+            Math.Max(1, (int)Math.Round(24 * dpiScale)),
+            Math.Max(1, area.Height));
         var height = isUnmatchedPreview
             ? ResolveUnmatchedHeight(graphics, area, style, presetHeight, text, kind)
-            : Math.Max(
-                presetHeight,
-                ResolvePercent(area.Height, settings.HeightPercent, presetHeight, area.Height));
+            : ResolvePercent(area.Height, settings.HeightPercent, minRuleHeight, Math.Max(1, area.Height));
         var unit = GetUnit(height, style);
         using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(style), kind);
         using var smallFont = CreateFont(settings.FontFamily, Math.Max(8f, settings.FontSize * 0.68f * unit), FontStyle.Regular);
@@ -300,22 +301,12 @@ internal sealed class GestureHintRenderer : IDisposable
             OverlayCardStyle.Fluent => (int)Math.Round(140 * dpiScale),
             _ => (int)Math.Round(MinimumWidth * dpiScale)
         };
-        int width;
-        if (isUnmatchedPreview)
-        {
-            // 未匹配方向/彩蛋预览始终按内容自适应：忽略固定宽度/宽度百分比与高度百分比，
-            // 单行横向展开并夹紧到工作区（不接受 autoWidth=false 的固定窄宽）。
-            var maxWidth = Math.Max(1, area.Width);
-            var adaptiveMinWidth = Math.Min(minWidth, maxWidth);
-            width = Math.Min(maxWidth, Math.Max(adaptiveMinWidth, (int)Math.Ceiling(contentWidth)));
-        }
-        else
-        {
-            var maxWidth = Math.Max(minWidth, area.Width - (int)Math.Round(24 * dpiScale));
-            width = settings.AutoWidth
-                ? Math.Min(maxWidth, Math.Max(minWidth, (int)Math.Ceiling(contentWidth)))
-                : Math.Max(minWidth, ResolvePercent(area.Width, settings.WidthPercent, minWidth, area.Width));
-        }
+        // 宽度始终按内容自适应（含新配置的左右内边距），未匹配预览单行横向展开并夹紧到工作区。
+        var maxWidth = isUnmatchedPreview
+            ? Math.Max(1, area.Width)
+            : Math.Max(minWidth, area.Width - (int)Math.Round(24 * dpiScale));
+        var adaptiveMinWidth = Math.Min(minWidth, maxWidth);
+        var width = Math.Min(maxWidth, Math.Max(adaptiveMinWidth, (int)Math.Ceiling(contentWidth)));
 
         var x = area.Left + ((area.Width - width) / 2) + offsetX;
         var y = area.Top + ((area.Height - height) / 2) + offsetY;
@@ -360,8 +351,9 @@ internal sealed class GestureHintRenderer : IDisposable
 
     internal float ResolveCornerRadius(Rectangle bounds, OverlayCardStyle style)
     {
-        if (settings.CornerRadius > 0f)
+        if (settings.CornerRadiusFollowPreset == false)
         {
+            // 自定义圆角（允许 0 直角），仍按短边一半夹取避免路径自交。
             return Math.Min(settings.CornerRadius, Math.Min(bounds.Width, bounds.Height) / 2f);
         }
 
@@ -372,6 +364,8 @@ internal sealed class GestureHintRenderer : IDisposable
 
         return OverlayMetrics.GetGestureHintPreset(style).CornerRadius * dpiScale;
     }
+
+    private float HorizontalPadding => settings.HorizontalPadding * dpiScale;
 
     private void RefreshColors()
     {
@@ -407,20 +401,21 @@ internal sealed class GestureHintRenderer : IDisposable
         var titleSize = graphics.MeasureString(text, titleFont);
         var titleWidth = titleSize.Width + 4f;
         var hasPath = !string.IsNullOrEmpty(path);
+        var horizontalPadding = HorizontalPadding;
         return style switch
         {
             OverlayCardStyle.Expressive =>
-                (40f * unit) +
+                (2f * horizontalPadding) +
                 titleWidth +
                 (hasPath ? (8f * unit) + MeasureBadgeWidth(graphics, unit, arrowFont, path) : 0f),
             OverlayCardStyle.Fluent =>
-                (32f * unit) +
+                (2f * horizontalPadding) +
                 titleWidth +
                 (hasPath ? (8f * unit) + graphics.MeasureString(path, smallFont).Width + 4f : 0f),
             OverlayCardStyle.Minimal =>
-                (32f * unit) + titleWidth,
+                (2f * horizontalPadding) + titleWidth,
             _ =>
-                (44f * unit) +
+                (2f * horizontalPadding) +
                 titleWidth +
                 (hasPath ? (10f * unit) + graphics.MeasureString(path, smallFont).Width + 4f : 0f)
         };
@@ -431,7 +426,7 @@ internal sealed class GestureHintRenderer : IDisposable
         var unit = ResolveDrawUnit(graphics, bounds, OverlayCardStyle.Classic, text, kind);
         using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(OverlayCardStyle.Classic), kind);
         using var smallFont = CreateFont(settings.FontFamily, Math.Max(8f, settings.FontSize * 0.68f * unit), FontStyle.Regular);
-        var paddingX = 22f * unit;
+        var paddingX = HorizontalPadding;
         var titleWidth = graphics.MeasureString(text, titleFont).Width + 4f;
         var hasPath = !string.IsNullOrEmpty(path);
         var pathWidth = hasPath ? graphics.MeasureString(path, smallFont).Width + 4f : 0f;
@@ -482,8 +477,8 @@ internal sealed class GestureHintRenderer : IDisposable
         var badgeWidth = hasPath ? MeasureBadgeWidth(graphics, unit, arrowFont, path) : 0f;
         var badgeHeight = 24f * unit;
         var badgeGap = hasPath ? 8f * unit : 0f;
-        var paddingLeft = 18f * unit;
-        var paddingRight = 20f * unit;
+        var paddingLeft = HorizontalPadding;
+        var paddingRight = HorizontalPadding;
         var total = titleWidth + (hasPath ? badgeGap + badgeWidth : 0f);
         var titleLeft = bounds.Left + Math.Max(paddingLeft, (bounds.Width - total) / 2f);
 
@@ -542,7 +537,7 @@ internal sealed class GestureHintRenderer : IDisposable
         var unit = ResolveDrawUnit(graphics, bounds, OverlayCardStyle.Fluent, text, kind);
         using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(OverlayCardStyle.Fluent), kind);
         using var smallFont = CreateFont(settings.FontFamily, Math.Max(8f, settings.FontSize * 0.68f * unit), FontStyle.Regular);
-        var paddingX = 16f * unit;
+        var paddingX = HorizontalPadding;
         var titleWidth = graphics.MeasureString(text, titleFont).Width + 4f;
         var hasPath = !string.IsNullOrEmpty(path);
         var pathWidth = hasPath ? graphics.MeasureString(path, smallFont).Width + 4f : 0f;
@@ -587,7 +582,7 @@ internal sealed class GestureHintRenderer : IDisposable
     {
         var unit = ResolveDrawUnit(graphics, bounds, OverlayCardStyle.Minimal, text, kind);
         using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(OverlayCardStyle.Minimal), kind);
-        var paddingX = 16f * unit;
+        var paddingX = HorizontalPadding;
         var titleWidth = graphics.MeasureString(text, titleFont).Width + 4f;
         var titleLeft = bounds.Left + Math.Max(paddingX, (bounds.Width - titleWidth) / 2f);
         var availableTitle = Math.Max(1f, bounds.Right - paddingX - titleLeft);
@@ -627,13 +622,7 @@ internal sealed class GestureHintRenderer : IDisposable
     {
         using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(style), kind);
         var titleWidth = graphics.MeasureString(text, titleFont).Width + 4f;
-        var padding = style switch
-        {
-            OverlayCardStyle.Expressive => 40f * unit,
-            OverlayCardStyle.Fluent => 32f * unit,
-            OverlayCardStyle.Minimal => 32f * unit,
-            _ => 44f * unit
-        };
+        var padding = 2f * HorizontalPadding;
         return padding + titleWidth;
     }
 
@@ -705,10 +694,34 @@ internal sealed class GestureHintRenderer : IDisposable
     private static GestureHintUiSettings NormalizeSettings(GestureHintUiSettings? value)
     {
         value ??= new GestureHintUiSettings();
+        var followPreset = value.CornerRadiusFollowPreset;
+        var cornerRadius = value.CornerRadius;
+        if (followPreset is null)
+        {
+            if (cornerRadius <= 0f || Math.Abs(cornerRadius - GestureHintUiSettings.DefaultCornerRadius) < 0.001f)
+            {
+                followPreset = true;
+                cornerRadius = cornerRadius <= 0f
+                    ? GestureHintUiSettings.DefaultCornerRadius
+                    : cornerRadius;
+            }
+            else
+            {
+                followPreset = false;
+            }
+        }
+
+        cornerRadius = Math.Clamp(cornerRadius, 0f, 80f);
+        if (followPreset.Value && cornerRadius <= 0f)
+        {
+            cornerRadius = GestureHintUiSettings.DefaultCornerRadius;
+        }
+
         return new GestureHintUiSettings
         {
             Enabled = value.Enabled ?? true,
             ShowGesturePath = value.ShowGesturePath,
+            EasterEggEnabled = value.EasterEggEnabled,
             DisplayDurationMs = Math.Clamp(value.DisplayDurationMs, 0, 10000),
             FadeDurationMs = Math.Clamp(value.FadeDurationMs, 0, 1000),
             FontFamily = string.IsNullOrWhiteSpace(value.FontFamily) ? "Segoe UI Semibold" : value.FontFamily.Trim(),
@@ -716,10 +729,10 @@ internal sealed class GestureHintRenderer : IDisposable
             TextColor = value.TextColor,
             BackgroundColor = value.BackgroundColor,
             BackgroundOpacity = Math.Clamp(value.BackgroundOpacity, 0, 100),
-            WidthPercent = Math.Clamp(value.WidthPercent, 10, 90),
-            AutoWidth = value.AutoWidth,
-            HeightPercent = Math.Clamp(value.HeightPercent, 5, 40),
-            CornerRadius = Math.Clamp(value.CornerRadius, 0f, 80f),
+            HorizontalPadding = Math.Clamp(value.HorizontalPadding, 0, 64),
+            HeightPercent = Math.Clamp(value.HeightPercent, 2, 25),
+            CornerRadiusFollowPreset = followPreset,
+            CornerRadius = cornerRadius,
             AppearanceTheme = OverlayThemePalette.NormalizeTheme(value.AppearanceTheme),
             OffsetX = Math.Clamp(value.OffsetX, -2000, 2000),
             OffsetY = Math.Clamp(value.OffsetY, -2000, 2000)

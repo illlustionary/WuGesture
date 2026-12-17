@@ -1,6 +1,7 @@
 <script setup>
 import BaseRange from '@/components/form/BaseRange.vue'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
+import { DEFAULT_UI_SETTINGS } from '@/constants/gestureEditorUiDefaults'
 import SettingsField from './SettingsField.vue'
 import SettingsSectionCard from './SettingsSectionCard.vue'
 
@@ -24,6 +25,7 @@ const emit = defineEmits(['queue-persist', 'flush-persist'])
         v-model.number="draft.sidebar.revealDistance"
         :min="GESTURE_EDITOR_LIMITS.sidebarRevealDistance.min"
         :max="GESTURE_EDITOR_LIMITS.sidebarRevealDistance.max"
+        :default-value="DEFAULT_UI_SETTINGS.sidebar.revealDistance"
         step="2"
         @input="emit('queue-persist')"
         @change="emit('flush-persist')"

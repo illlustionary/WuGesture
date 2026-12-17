@@ -349,6 +349,63 @@ public sealed class WebViewRulesPayloadFactoryTests
     }
 
     [Fact]
+    public void Create_IncludesGestureHintPaddingAndCornerRadiusFollowPreset()
+    {
+        var config = GestureConfigNormalizer.Normalize(TestData.ConfigWithUi(ui =>
+        {
+            ui.GestureHint.HorizontalPadding = 36;
+            ui.GestureHint.CornerRadiusFollowPreset = false;
+            ui.GestureHint.CornerRadius = 24f;
+            ui.LevelOsd.Volume.CornerRadiusFollowPreset = false;
+            ui.LevelOsd.Volume.CornerRadius = 12;
+        }));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+
+        var uiSettings = document.RootElement.GetProperty("uiSettings");
+        var gestureHint = uiSettings.GetProperty("gestureHint");
+        Assert.Equal(36, gestureHint.GetProperty("HorizontalPadding").GetInt32());
+        Assert.False(gestureHint.GetProperty("CornerRadiusFollowPreset").GetBoolean());
+        Assert.Equal(24f, gestureHint.GetProperty("CornerRadius").GetSingle());
+
+        var levelOsd = uiSettings.GetProperty("levelOsd");
+        var volume = levelOsd.GetProperty("Volume");
+        Assert.False(volume.GetProperty("CornerRadiusFollowPreset").GetBoolean());
+        Assert.Equal(12, volume.GetProperty("CornerRadius").GetInt32());
+        var brightness = levelOsd.GetProperty("Brightness");
+        Assert.True(brightness.GetProperty("CornerRadiusFollowPreset").GetBoolean());
+        Assert.Equal(20, brightness.GetProperty("CornerRadius").GetInt32());
+    }
+
+    [Fact]
+    public void Create_IncludesLevelOsdAutoWidthAndHeightPercentWithoutLegacyFields()
+    {
+        var config = GestureConfigNormalizer.Normalize(TestData.ConfigWithUi(ui =>
+        {
+            ui.LevelOsd.Volume.AutoWidth = false;
+            ui.LevelOsd.Volume.Width = 333;
+            ui.LevelOsd.Volume.HeightPercent = 150;
+        }));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+
+        var levelOsd = document.RootElement.GetProperty("uiSettings").GetProperty("levelOsd");
+        var volume = levelOsd.GetProperty("Volume");
+        Assert.False(volume.GetProperty("AutoWidth").GetBoolean());
+        Assert.Equal(333, volume.GetProperty("Width").GetInt32());
+        Assert.Equal(150, volume.GetProperty("HeightPercent").GetInt32());
+        Assert.False(volume.TryGetProperty("autoSize", out _));
+        Assert.False(volume.TryGetProperty("LegacyAutoSize", out _));
+        Assert.False(volume.TryGetProperty("Height", out _));
+
+        var brightness = levelOsd.GetProperty("Brightness");
+        Assert.True(brightness.GetProperty("AutoWidth").GetBoolean());
+        Assert.Equal(100, brightness.GetProperty("HeightPercent").GetInt32());
+        Assert.False(brightness.TryGetProperty("autoSize", out _));
+        Assert.False(brightness.TryGetProperty("Height", out _));
+    }
+
+    [Fact]
     public void Create_IncludesEdgeScrollHintSettings()
     {
         var config = TestData.ConfigWithEdgeActions(

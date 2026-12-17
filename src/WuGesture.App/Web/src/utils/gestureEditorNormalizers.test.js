@@ -160,9 +160,10 @@ describe('界面设置规范化', () => {
       trackColor: '#464646',
       accentColor: '#64C8FF',
       width: 210,
-      height: 190,
-      cornerRadius: 0,
-      autoSize: true,
+      autoWidth: true,
+      heightPercent: 100,
+      cornerRadiusFollowPreset: true,
+      cornerRadius: 20,
       appearanceTheme: 'follow',
       classicRowGap: 24,
       textScale: 100,
@@ -182,7 +183,7 @@ describe('界面设置规范化', () => {
       enabled: false,
       volume: {
         width: 9999,
-        height: 1,
+        heightPercent: 999,
         cornerRadius: 999,
         classicRowGap: 999,
         textScale: 1,
@@ -195,7 +196,7 @@ describe('界面设置规范化', () => {
       },
       brightness: {
         width: 300,
-        height: 240,
+        heightPercent: 25,
         cornerRadius: 50,
         classicRowGap: -5,
         textScale: 400,
@@ -210,7 +211,9 @@ describe('界面设置规范化', () => {
     expect(osd.enabled).toBe(false)
     expect(osd.volume).toMatchObject({
       width: 480,
-      height: 100,
+      autoWidth: true,
+      heightPercent: 200,
+      cornerRadiusFollowPreset: false,
       cornerRadius: 210,
       classicRowGap: 48,
       textScale: 25,
@@ -223,7 +226,9 @@ describe('界面设置规范化', () => {
     })
     expect(osd.brightness).toMatchObject({
       width: 300,
-      height: 240,
+      autoWidth: true,
+      heightPercent: 50,
+      cornerRadiusFollowPreset: false,
       cornerRadius: 50,
       classicRowGap: 0,
       textScale: 400,
@@ -253,6 +258,36 @@ describe('界面设置规范化', () => {
     expect(osd.brightness.accentColor).toBe('#FFC828')
   })
 
+  it('OSD 新 schema：autoWidth 缺省按旧 autoSize 推断，heightPercent 夹紧 50–200 默认 100，旧 height 忽略', () => {
+    const defaults = normalizeLevelOsdSettings({})
+    expect(defaults.volume).not.toHaveProperty('height')
+    expect(defaults.volume).not.toHaveProperty('autoSize')
+    expect(defaults.volume.autoWidth).toBe(true)
+    expect(defaults.volume.heightPercent).toBe(100)
+
+    const legacyOff = normalizeLevelOsdSettings({
+      volume: { autoSize: false, height: 320, width: 300 },
+      brightness: { autoSize: false, autoWidth: true }
+    })
+    expect(legacyOff.volume.autoWidth).toBe(false)
+    expect(legacyOff.volume.heightPercent).toBe(100)
+    expect(legacyOff.volume).not.toHaveProperty('height')
+    expect(legacyOff.volume).not.toHaveProperty('autoSize')
+    expect(legacyOff.brightness.autoWidth).toBe(true)
+
+    // PascalCase 兼容与边界：autoWidth 优先于 autoSize；heightPercent 夹紧到 50–200。
+    const clamped = normalizeLevelOsdSettings({
+      volume: { AutoWidth: false, AutoSize: true, HeightPercent: 10, Height: 400 },
+      brightness: { AutoSize: false, HeightPercent: 999 }
+    })
+    expect(clamped.volume.autoWidth).toBe(false)
+    expect(clamped.volume.heightPercent).toBe(50)
+    expect(clamped.volume).not.toHaveProperty('height')
+    expect(clamped.brightness.autoWidth).toBe(false)
+    expect(clamped.brightness.heightPercent).toBe(200)
+    expect(normalizeLevelOsdSettings({ volume: { heightPercent: 150 } }).volume.heightPercent).toBe(150)
+  })
+
   it('OSD 外观主题只接受白名单，未知值回退 follow', () => {
     expect(normalizeLevelOsdSettings({ volume: { appearanceTheme: ' EXPRESSIVE ' } }).volume.appearanceTheme).toBe(
       'expressive'
@@ -262,14 +297,105 @@ describe('界面设置规范化', () => {
     expect(normalizeLevelOsdSettings({ volume: { appearanceTheme: 'neon' } }).volume.appearanceTheme).toBe('follow')
   })
 
-  it('旧手势提示底部偏移不再换算位置：偏移回落居中并归零旧默认圆角', () => {
+  it('旧手势提示底部偏移不再换算位置：偏移回落居中并把旧默认圆角归为跟随预设', () => {
     const hint = normalizeGestureHintSettings({ bottomOffsetPercent: 6, heightPercent: 5, cornerRadius: 28 })
 
     expect(hint.offsetX).toBe(0)
     expect(hint.offsetY).toBe(0)
-    expect(hint.cornerRadius).toBe(0)
+    expect(hint.cornerRadiusFollowPreset).toBe(true)
+    expect(hint.cornerRadius).toBe(16)
     expect(hint.appearanceTheme).toBe('follow')
     expect(hint).not.toHaveProperty('bottomOffsetPercent')
+    expect(hint).not.toHaveProperty('widthPercent')
+    expect(hint).not.toHaveProperty('autoWidth')
+  })
+
+  it('手势提示默认使用左右内边距、高度百分比与跟随预设圆角，不再包含宽度字段', () => {
+    const hint = normalizeGestureHintSettings({})
+
+    expect(hint.horizontalPadding).toBe(20)
+    expect(hint.heightPercent).toBe(5)
+    expect(hint.cornerRadiusFollowPreset).toBe(true)
+    expect(hint.cornerRadius).toBe(16)
+    expect(hint).not.toHaveProperty('widthPercent')
+    expect(hint).not.toHaveProperty('autoWidth')
+  })
+
+  it('手势提示左右内边距夹紧到 0–64、默认 20，高度百分比夹紧到 2–25、默认 5', () => {
+    expect(normalizeGestureHintSettings({ horizontalPadding: -8 }).horizontalPadding).toBe(0)
+    expect(normalizeGestureHintSettings({ horizontalPadding: 120 }).horizontalPadding).toBe(64)
+    expect(normalizeGestureHintSettings({ horizontalPadding: 33 }).horizontalPadding).toBe(33)
+    expect(normalizeGestureHintSettings({ heightPercent: 0 }).heightPercent).toBe(2)
+    expect(normalizeGestureHintSettings({ heightPercent: 99 }).heightPercent).toBe(25)
+    expect(normalizeGestureHintSettings({ heightPercent: 12 }).heightPercent).toBe(12)
+  })
+
+  it('手势提示圆角跟随预设：兼容旧 0 哨兵与默认值推断，显式关闭后允许 0 直角', () => {
+    expect(normalizeGestureHintSettings({ cornerRadius: 0 })).toMatchObject({
+      cornerRadiusFollowPreset: true,
+      cornerRadius: 16
+    })
+    expect(normalizeGestureHintSettings({ cornerRadius: 16 })).toMatchObject({
+      cornerRadiusFollowPreset: true,
+      cornerRadius: 16
+    })
+    expect(normalizeGestureHintSettings({ cornerRadius: 30 })).toMatchObject({
+      cornerRadiusFollowPreset: false,
+      cornerRadius: 30
+    })
+    expect(normalizeGestureHintSettings({ cornerRadiusFollowPreset: false, cornerRadius: 0 })).toMatchObject({
+      cornerRadiusFollowPreset: false,
+      cornerRadius: 0
+    })
+    expect(normalizeGestureHintSettings({ cornerRadiusFollowPreset: true, cornerRadius: 0 })).toMatchObject({
+      cornerRadiusFollowPreset: true,
+      cornerRadius: 16
+    })
+    expect(normalizeGestureHintSettings({ CornerRadiusFollowPreset: false, CornerRadius: 999 })).toMatchObject({
+      cornerRadiusFollowPreset: false,
+      cornerRadius: 80
+    })
+    expect(normalizeGestureHintSettings({ CornerRadiusFollowPreset: true, CornerRadius: 42 })).toMatchObject({
+      cornerRadiusFollowPreset: true,
+      cornerRadius: 42
+    })
+  })
+
+  it('OSD 卡片圆角跟随预设：旧 0 哨兵/默认值视为跟随，其余正值保留自定义，允许显式 0 直角', () => {
+    expect(normalizeLevelOsdSettings({}).volume).toMatchObject({
+      cornerRadiusFollowPreset: true,
+      cornerRadius: 20
+    })
+    expect(normalizeLevelOsdSettings({ volume: { cornerRadius: 0 } }).volume).toMatchObject({
+      cornerRadiusFollowPreset: true,
+      cornerRadius: 20
+    })
+    expect(normalizeLevelOsdSettings({ volume: { cornerRadius: 20 } }).volume).toMatchObject({
+      cornerRadiusFollowPreset: true,
+      cornerRadius: 20
+    })
+    expect(normalizeLevelOsdSettings({ volume: { cornerRadius: 50 } }).volume).toMatchObject({
+      cornerRadiusFollowPreset: false,
+      cornerRadius: 50
+    })
+    expect(
+      normalizeLevelOsdSettings({ volume: { cornerRadiusFollowPreset: false, cornerRadius: 0 } }).volume
+    ).toMatchObject({
+      cornerRadiusFollowPreset: false,
+      cornerRadius: 0
+    })
+    expect(
+      normalizeLevelOsdSettings({ volume: { cornerRadiusFollowPreset: true, cornerRadius: 0 } }).volume
+    ).toMatchObject({
+      cornerRadiusFollowPreset: true,
+      cornerRadius: 20
+    })
+    expect(
+      normalizeLevelOsdSettings({ volume: { CornerRadiusFollowPreset: false, CornerRadius: 999 } }).volume
+    ).toMatchObject({
+      cornerRadiusFollowPreset: false,
+      cornerRadius: 210
+    })
   })
 
   it('手势提示显示手势路径默认开启，并保留用户关闭后的值', () => {

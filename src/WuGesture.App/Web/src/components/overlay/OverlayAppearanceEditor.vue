@@ -11,10 +11,17 @@ import LevelOsdPreview from '@/components/overlay/LevelOsdPreview.vue'
 import SettingsField from '@/pages/settings/components/SettingsField.vue'
 import { useOverlayAppearanceEditor } from '@/composables/useOverlayAppearanceEditor'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
+import { DEFAULT_UI_SETTINGS } from '@/constants/gestureEditorUiDefaults'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
 import { consumeOverlayEditorEscape } from '@/utils/overlayEditorKeyboard'
 import { OVERLAY_APPEARANCE_THEMES, getGestureHintPreset, getLevelOsdPreset } from '@/utils/overlayAppearance'
-import { OVERLAY_EDITOR_TARGETS, OVERLAY_EDITOR_TARGET_OPTIONS } from '@/utils/overlayAppearanceEditor'
+import {
+  OVERLAY_EDITOR_TARGETS,
+  OVERLAY_EDITOR_TARGET_OPTIONS,
+  resolveOverlayOsdEffectiveHeight,
+  setOverlayOsdAutoHeight,
+  setOverlayOsdAutoWidth
+} from '@/utils/overlayAppearanceEditor'
 import { computeOverlayPreviewScale } from '@/utils/overlayPreview'
 
 const FOCUSABLE_SELECTOR = [
@@ -50,7 +57,7 @@ const {
   requestReset,
   cancelReset,
   confirmReset,
-  save: saveEditorDraft
+  flushPendingSave: flushEditorSave
 } = useOverlayAppearanceEditor(editor)
 
 const rootRef = ref(null)
@@ -66,10 +73,24 @@ const activeTargetLabel = computed(
 )
 const isOsd = computed(() => support.value.isOsd)
 const osdPreset = computed(() => getLevelOsdPreset(support.value.style))
+const osdEffectiveHeight = computed(() =>
+  resolveOverlayOsdEffectiveHeight(osdPreset.value.height, activeSettings.value.heightPercent)
+)
 const hintPreset = computed(() => getGestureHintPreset(support.value.style))
+const resetScopeNote = computed(() => (isOsd.value ? '宽度自适应与高度百分比' : '高度百分比、左右内边距与圆角'))
 const resetConfirmMessage = computed(
   () =>
-    `将把「${activeTargetLabel.value}」的外观与内容参数恢复为默认值（含宽高恢复自动尺寸，不影响其它对象、启用状态和屏幕位置偏移）；点击保存后生效。`
+    `将把「${activeTargetLabel.value}」的外观与内容参数重置为默认值（含${resetScopeNote.value}，不影响其它对象、启用状态和屏幕位置偏移），确认后立即应用并保存。`
+)
+const defaultBackgroundOpacity = computed(() =>
+  isOsd.value
+    ? DEFAULT_UI_SETTINGS.levelOsd.volume.backgroundOpacity
+    : DEFAULT_UI_SETTINGS.gestureHint.backgroundOpacity
+)
+const defaultDisplayDuration = computed(() =>
+  isOsd.value
+    ? DEFAULT_UI_SETTINGS.levelOsd.volume.displayDurationMs
+    : DEFAULT_UI_SETTINGS.gestureHint.displayDurationMs
 )
 const previewNote = computed(() => {
   if (support.value.usesPaletteColors) {
@@ -257,11 +278,6 @@ function requestCancel() {
   emit('close')
 }
 
-function saveAndClose() {
-  saveEditorDraft()
-  emit('close')
-}
-
 function previewVolume() {
   editor.previewLevelOsd('volume')
 }
@@ -300,6 +316,7 @@ watch([activeTarget, activeOsdPreviewStyle, gestureHintPreviewStyle], () => {
 })
 
 onBeforeUnmount(() => {
+  flushEditorSave()
   detachKeydown()
   disconnectPreviewObserver()
   restoreTarget = null
@@ -327,7 +344,7 @@ onBeforeUnmount(() => {
             自定义外观
           </h2>
           <p class="overlay-appearance-editor__description">
-            音量提示、亮度提示与手势提示各自独立编辑；保存后生效，启用开关与屏幕位置偏移仍在设置页调整。
+            音量提示、亮度提示与手势提示各自独立编辑，修改后自动保存；启用开关与屏幕位置偏移仍在设置页调整。
           </p>
         </div>
         <div class="overlay-appearance-editor__toolbar">
@@ -451,66 +468,104 @@ onBeforeUnmount(() => {
                 </AppButton>
               </div>
               <div class="overlay-editor__reset-note">
-                重置当前「{{ activeTargetLabel }}」的外观与内容参数（含宽高恢复自动尺寸），不影响其它对象。
+                重置当前「{{ activeTargetLabel }}」的外观与内容参数（含{{
+                  resetScopeNote
+                }}重置为默认值），不影响其它对象；确认后立即应用并保存。
               </div>
               <div class="overlay-editor__fields">
                 <template v-if="isOsd">
                   <SettingsField
                     label="宽度"
+                    as="div"
                     :note="
-                      activeSettings.autoSize
-                        ? `自动（${osdPreset.width} px，拖动滑块改为自定义）`
-                        : `${activeSettings.width} px`
+                      activeSettings.autoWidth
+                        ? `自适应（预设 ${osdPreset.width} px）`
+                        : `${activeSettings.width} px（默认 ${DEFAULT_UI_SETTINGS.levelOsd.volume.width} px）`
                     "
                   >
-                    <BaseRange
-                      v-model.number="activeSettings.width"
-                      :min="GESTURE_EDITOR_LIMITS.levelOsdWidth.min"
-                      :max="GESTURE_EDITOR_LIMITS.levelOsdWidth.max"
-                      step="10"
-                      @input="activeSettings.autoSize = false"
-                    />
+                    <div class="overlay-editor__range-with-action">
+                      <BaseRange
+                        v-model.number="activeSettings.width"
+                        :min="GESTURE_EDITOR_LIMITS.levelOsdWidth.min"
+                        :max="GESTURE_EDITOR_LIMITS.levelOsdWidth.max"
+                        :default-value="DEFAULT_UI_SETTINGS.levelOsd.volume.width"
+                        step="10"
+                        :data-osd-width-range="activeSettings.autoWidth ? 'auto' : 'manual'"
+                        @input="setOverlayOsdAutoWidth(activeSettings, false)"
+                      />
+                      <AppButton
+                        variant="outlined"
+                        size="sm"
+                        data-editor-auto-width
+                        :aria-pressed="activeSettings.autoWidth"
+                        @click="setOverlayOsdAutoWidth(activeSettings, true)"
+                      >
+                        自适应宽度
+                      </AppButton>
+                    </div>
                   </SettingsField>
                   <SettingsField
                     label="高度"
-                    :note="
-                      activeSettings.autoSize
-                        ? `自动（${osdPreset.height} px，拖动滑块改为自定义）`
-                        : `${activeSettings.height} px`
-                    "
+                    as="div"
+                    :note="`预设高度 ${osdPreset.height} px × ${activeSettings.heightPercent}% = 实际 ${osdEffectiveHeight} px（默认 ${DEFAULT_UI_SETTINGS.levelOsd.volume.heightPercent}%）`"
                   >
-                    <BaseRange
-                      v-model.number="activeSettings.height"
-                      :min="GESTURE_EDITOR_LIMITS.levelOsdHeight.min"
-                      :max="GESTURE_EDITOR_LIMITS.levelOsdHeight.max"
-                      step="10"
-                      @input="activeSettings.autoSize = false"
-                    />
+                    <div class="overlay-editor__range-with-action">
+                      <BaseRange
+                        v-model.number="activeSettings.heightPercent"
+                        :min="GESTURE_EDITOR_LIMITS.levelOsdHeightPercent.min"
+                        :max="GESTURE_EDITOR_LIMITS.levelOsdHeightPercent.max"
+                        :default-value="DEFAULT_UI_SETTINGS.levelOsd.volume.heightPercent"
+                        step="1"
+                        data-osd-height-percent-range
+                      />
+                      <AppButton
+                        variant="outlined"
+                        size="sm"
+                        data-editor-auto-height
+                        :aria-pressed="
+                          activeSettings.heightPercent === DEFAULT_UI_SETTINGS.levelOsd.volume.heightPercent
+                        "
+                        @click="setOverlayOsdAutoHeight(activeSettings)"
+                      >
+                        自适应高度
+                      </AppButton>
+                    </div>
                   </SettingsField>
                   <SettingsField
                     label="圆角"
+                    as="div"
                     :note="
-                      activeSettings.cornerRadius === 0
+                      activeSettings.cornerRadiusFollowPreset
                         ? `跟随预设（${osdPreset.cornerRadius} px）`
-                        : `${activeSettings.cornerRadius} px`
+                        : `${activeSettings.cornerRadius} px（默认 ${DEFAULT_UI_SETTINGS.levelOsd.volume.cornerRadius} px）`
                     "
                   >
-                    <BaseRange
-                      v-model.number="activeSettings.cornerRadius"
-                      :min="GESTURE_EDITOR_LIMITS.levelOsdCornerRadius.min"
-                      :max="GESTURE_EDITOR_LIMITS.levelOsdCornerRadius.max"
-                      step="1"
-                    />
+                    <div class="overlay-editor__range-with-toggle">
+                      <ToggleCheckbox
+                        v-model="activeSettings.cornerRadiusFollowPreset"
+                        label="跟随造型预设"
+                        class="overlay-editor__toggle"
+                      />
+                      <BaseRange
+                        v-model.number="activeSettings.cornerRadius"
+                        :min="GESTURE_EDITOR_LIMITS.levelOsdCornerRadius.min"
+                        :max="GESTURE_EDITOR_LIMITS.levelOsdCornerRadius.max"
+                        :default-value="DEFAULT_UI_SETTINGS.levelOsd.volume.cornerRadius"
+                        :disabled="activeSettings.cornerRadiusFollowPreset"
+                        step="1"
+                      />
+                    </div>
                   </SettingsField>
                   <SettingsField
                     v-if="support.supportsClassicRowGap"
                     label="行间距"
-                    :note="`${activeSettings.classicRowGap} DIP（顶部行与进度条之间，默认 24）`"
+                    :note="`${activeSettings.classicRowGap} DIP（顶部行与进度条之间，默认 ${DEFAULT_UI_SETTINGS.levelOsd.volume.classicRowGap}）`"
                   >
                     <BaseRange
                       v-model.number="activeSettings.classicRowGap"
                       :min="GESTURE_EDITOR_LIMITS.levelOsdClassicRowGap.min"
                       :max="GESTURE_EDITOR_LIMITS.levelOsdClassicRowGap.max"
+                      :default-value="DEFAULT_UI_SETTINGS.levelOsd.volume.classicRowGap"
                       step="1"
                     />
                   </SettingsField>
@@ -522,6 +577,7 @@ onBeforeUnmount(() => {
                       v-model.number="activeSettings.textScale"
                       :min="GESTURE_EDITOR_LIMITS.levelOsdTextScale.min"
                       :max="GESTURE_EDITOR_LIMITS.levelOsdTextScale.max"
+                      :default-value="DEFAULT_UI_SETTINGS.levelOsd.volume.textScale"
                       step="1"
                     />
                   </SettingsField>
@@ -533,53 +589,60 @@ onBeforeUnmount(() => {
                       v-model.number="activeSettings.iconScale"
                       :min="GESTURE_EDITOR_LIMITS.levelOsdIconScale.min"
                       :max="GESTURE_EDITOR_LIMITS.levelOsdIconScale.max"
+                      :default-value="DEFAULT_UI_SETTINGS.levelOsd.volume.iconScale"
                       step="1"
                     />
                   </SettingsField>
                 </template>
 
                 <template v-else>
-                  <div class="overlay-editor__toggle-span">
-                    <ToggleCheckbox
-                      v-model="activeSettings.autoWidth"
-                      label="自动适应内容宽度"
-                      class="overlay-editor__toggle"
-                    />
-                  </div>
                   <SettingsField
-                    label="宽度"
-                    :note="activeSettings.autoWidth ? '自适应内容' : `${activeSettings.widthPercent}%`"
+                    label="左右内边距"
+                    :note="`${activeSettings.horizontalPadding} px（默认 ${DEFAULT_UI_SETTINGS.gestureHint.horizontalPadding} px）`"
                   >
                     <BaseRange
-                      v-model.number="activeSettings.widthPercent"
-                      :min="GESTURE_EDITOR_LIMITS.hintWidthPercent.min"
-                      :max="GESTURE_EDITOR_LIMITS.hintWidthPercent.max"
-                      :disabled="activeSettings.autoWidth"
+                      v-model.number="activeSettings.horizontalPadding"
+                      :min="GESTURE_EDITOR_LIMITS.hintHorizontalPadding.min"
+                      :max="GESTURE_EDITOR_LIMITS.hintHorizontalPadding.max"
+                      :default-value="DEFAULT_UI_SETTINGS.gestureHint.horizontalPadding"
+                      step="1"
                     />
                   </SettingsField>
                   <SettingsField
                     label="高度"
-                    :note="`${activeSettings.heightPercent}%（造型预设高度 ${hintPreset.height} px）`"
+                    :note="`${activeSettings.heightPercent}%（默认 ${DEFAULT_UI_SETTINGS.gestureHint.heightPercent}%，造型预设高度 ${hintPreset.height} px）`"
                   >
                     <BaseRange
                       v-model.number="activeSettings.heightPercent"
                       :min="GESTURE_EDITOR_LIMITS.hintHeightPercent.min"
                       :max="GESTURE_EDITOR_LIMITS.hintHeightPercent.max"
+                      :default-value="DEFAULT_UI_SETTINGS.gestureHint.heightPercent"
                     />
                   </SettingsField>
                   <SettingsField
                     label="圆角"
+                    as="div"
                     :note="
-                      activeSettings.cornerRadius === 0
+                      activeSettings.cornerRadiusFollowPreset
                         ? `跟随预设（${hintPreset.cornerRadius} px）`
-                        : `${activeSettings.cornerRadius} px`
+                        : `${activeSettings.cornerRadius} px（默认 ${DEFAULT_UI_SETTINGS.gestureHint.cornerRadius} px）`
                     "
                   >
-                    <BaseRange
-                      v-model.number="activeSettings.cornerRadius"
-                      :min="GESTURE_EDITOR_LIMITS.hintCornerRadius.min"
-                      :max="GESTURE_EDITOR_LIMITS.hintCornerRadius.max"
-                    />
+                    <div class="overlay-editor__range-with-toggle">
+                      <ToggleCheckbox
+                        v-model="activeSettings.cornerRadiusFollowPreset"
+                        label="跟随造型预设"
+                        class="overlay-editor__toggle"
+                      />
+                      <BaseRange
+                        v-model.number="activeSettings.cornerRadius"
+                        :min="GESTURE_EDITOR_LIMITS.hintCornerRadius.min"
+                        :max="GESTURE_EDITOR_LIMITS.hintCornerRadius.max"
+                        :default-value="DEFAULT_UI_SETTINGS.gestureHint.cornerRadius"
+                        :disabled="activeSettings.cornerRadiusFollowPreset"
+                        step="1"
+                      />
+                    </div>
                   </SettingsField>
                 </template>
               </div>
@@ -659,12 +722,13 @@ onBeforeUnmount(() => {
                 </p>
                 <SettingsField
                   label="背景透明度"
-                  :note="`${activeSettings.backgroundOpacity}%`"
+                  :note="`${activeSettings.backgroundOpacity}%（默认 ${defaultBackgroundOpacity}%）`"
                 >
                   <BaseRange
                     v-model.number="activeSettings.backgroundOpacity"
                     :min="GESTURE_EDITOR_LIMITS.opacityPercent.min"
                     :max="GESTURE_EDITOR_LIMITS.opacityPercent.max"
+                    :default-value="defaultBackgroundOpacity"
                   />
                 </SettingsField>
               </div>
@@ -697,12 +761,13 @@ onBeforeUnmount(() => {
                   </p>
                   <SettingsField
                     label="字体大小"
-                    :note="`${activeSettings.fontSize} px`"
+                    :note="`${activeSettings.fontSize} px（默认 ${DEFAULT_UI_SETTINGS.gestureHint.fontSize} px）`"
                   >
                     <BaseRange
                       v-model.number="activeSettings.fontSize"
                       :min="GESTURE_EDITOR_LIMITS.hintFontSize.min"
                       :max="GESTURE_EDITOR_LIMITS.hintFontSize.max"
+                      :default-value="DEFAULT_UI_SETTINGS.gestureHint.fontSize"
                     />
                   </SettingsField>
                 </template>
@@ -713,7 +778,7 @@ onBeforeUnmount(() => {
                       ? activeSettings.fadeDurationMs === 0
                         ? '立即消失'
                         : '立即淡出'
-                      : `${activeSettings.displayDurationMs} ms`
+                      : `${activeSettings.displayDurationMs} ms（默认 ${defaultDisplayDuration} ms）`
                   "
                 >
                   <BaseRange
@@ -728,12 +793,17 @@ onBeforeUnmount(() => {
                         ? GESTURE_EDITOR_LIMITS.levelOsdDisplayDuration.max
                         : GESTURE_EDITOR_LIMITS.hintDisplayDuration.max
                     "
+                    :default-value="defaultDisplayDuration"
                     step="100"
                   />
                 </SettingsField>
                 <SettingsField
                   label="淡出时长"
-                  :note="activeSettings.fadeDurationMs === 0 ? '立即消失' : `${activeSettings.fadeDurationMs} ms`"
+                  :note="
+                    activeSettings.fadeDurationMs === 0
+                      ? '立即消失'
+                      : `${activeSettings.fadeDurationMs} ms（默认 ${DEFAULT_UI_SETTINGS.gestureHint.fadeDurationMs} ms）`
+                  "
                 >
                   <BaseRange
                     v-model.number="activeSettings.fadeDurationMs"
@@ -747,6 +817,7 @@ onBeforeUnmount(() => {
                         ? GESTURE_EDITOR_LIMITS.levelOsdFadeDuration.max
                         : GESTURE_EDITOR_LIMITS.hintFadeDuration.max
                     "
+                    :default-value="DEFAULT_UI_SETTINGS.gestureHint.fadeDurationMs"
                     step="20"
                   />
                 </SettingsField>
@@ -790,22 +861,6 @@ onBeforeUnmount(() => {
               <AppIcon name="test" />
             </template>
             测试手势提示
-          </AppButton>
-        </div>
-        <div class="overlay-appearance-editor__footer-actions">
-          <AppButton
-            variant="text"
-            data-editor-cancel
-            @click="requestCancel"
-          >
-            取消
-          </AppButton>
-          <AppButton
-            variant="filled"
-            data-editor-save
-            @click="saveAndClose"
-          >
-            保存
           </AppButton>
         </div>
       </footer>
@@ -956,22 +1011,20 @@ onBeforeUnmount(() => {
 }
 
 .overlay-editor__preview-content {
+  display: grid;
+  place-items: center;
   width: 560px;
+  height: 360px;
   transform-origin: center center;
   transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
 
-.overlay-editor__osd-stage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
+.overlay-editor__osd-stage,
 .overlay-editor__hint-stage {
   display: grid;
-  justify-items: center;
+  place-items: center;
   width: 100%;
-  padding: var(--md-sys-spacing-md) 0;
+  height: 100%;
 }
 
 .overlay-appearance-editor__preview-note {
@@ -1090,6 +1143,30 @@ onBeforeUnmount(() => {
   padding: 0;
 }
 
+.overlay-editor__range-with-toggle {
+  display: grid;
+  align-content: start;
+  gap: var(--md-sys-spacing-xs);
+  min-width: 0;
+}
+
+.overlay-editor__range-with-action {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-sm);
+  min-width: 0;
+
+  > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  > :last-child {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
 .overlay-editor__color {
   width: 100%;
 }
@@ -1116,8 +1193,7 @@ onBeforeUnmount(() => {
   background: var(--md-sys-color-surface-container-low);
 }
 
-.overlay-appearance-editor__footer-tests,
-.overlay-appearance-editor__footer-actions {
+.overlay-appearance-editor__footer-tests {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
