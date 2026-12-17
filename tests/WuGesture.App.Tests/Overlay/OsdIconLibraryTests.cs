@@ -1,5 +1,6 @@
 namespace WuGesture.App.Tests;
 
+[Collection("OverlayRendering")]
 public sealed class OsdIconLibraryTests
 {
     [Theory]

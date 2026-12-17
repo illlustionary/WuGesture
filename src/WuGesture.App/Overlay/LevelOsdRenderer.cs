@@ -21,7 +21,7 @@ internal sealed class LevelOsdRenderer : IDisposable
         this.dpiScale = Math.Max(1f, dpiScale);
         fadeController = new OverlayFadeController(
             () => HasOsd,
-            () => settings.FadeDurationMs,
+            () => GetCard(kind).FadeDurationMs,
             opacity => Opacity = opacity,
             requestRedraw,
             requestHide);
@@ -75,7 +75,7 @@ internal sealed class LevelOsdRenderer : IDisposable
         RefreshColors();
         Opacity = 255;
         HasOsd = true;
-        fadeController.ScheduleAutoHide(settings.DisplayDurationMs);
+        fadeController.ScheduleAutoHide(GetCard(kind).DisplayDurationMs);
         return true;
     }
 
@@ -120,7 +120,7 @@ internal sealed class LevelOsdRenderer : IDisposable
     internal void RenderPreview(Graphics graphics, Rectangle bounds, LevelOsdKind previewKind, int previewValue, bool previewMuted = false)
     {
         var previewColors = OverlayThemePalette.ResolveLevelOsdColors(
-            settings,
+            GetCard(previewKind),
             appearance,
             OverlayThemePalette.ResolveUseDark(appearance),
             previewKind);
@@ -134,11 +134,11 @@ internal sealed class LevelOsdRenderer : IDisposable
             return;
         }
 
-        var style = ResolveCardStyle();
+        var style = ResolveCardStyle(visual.Kind);
         var surfaceBounds = Rectangle.Inflate(bounds, 2, 2);
         fadeSurface.Draw(graphics, surfaceBounds, opacity, surfaceGraphics =>
         {
-            using var backgroundPath = OverlayGeometry.RoundedRect(bounds, ResolveCornerRadius(bounds, style));
+            using var backgroundPath = OverlayGeometry.RoundedRect(bounds, ResolveCornerRadius(bounds, style, visual.Kind));
             using var backgroundBrush = new SolidBrush(visual.Colors.Surface);
             surfaceGraphics.FillPath(backgroundBrush, backgroundPath);
 
@@ -166,19 +166,36 @@ internal sealed class LevelOsdRenderer : IDisposable
         fadeSurface.Dispose();
     }
 
+    private LevelOsdCardUiSettings GetCard(LevelOsdKind value)
+    {
+        return value == LevelOsdKind.Volume ? settings.Volume : settings.Brightness;
+    }
+
     internal OverlayCardStyle ResolveCardStyle()
     {
-        return OverlayThemePalette.ResolveCardStyle(settings.AppearanceTheme, appearance.UiStyle);
+        return ResolveCardStyle(kind);
+    }
+
+    internal OverlayCardStyle ResolveCardStyle(LevelOsdKind value)
+    {
+        var card = GetCard(value);
+        return OverlayThemePalette.ResolveCardStyle(card.AppearanceTheme, appearance.UiStyle);
     }
 
     internal (int Width, int Height) GetEffectiveSize()
     {
-        if (!settings.AutoSize)
+        return GetEffectiveSize(kind);
+    }
+
+    internal (int Width, int Height) GetEffectiveSize(LevelOsdKind value)
+    {
+        var card = GetCard(value);
+        if (!card.AutoSize)
         {
-            return (Math.Clamp(settings.Width, 120, 480), Math.Clamp(settings.Height, 100, 420));
+            return (Math.Clamp(card.Width, 120, 480), Math.Clamp(card.Height, 100, 420));
         }
 
-        var preset = OverlayMetrics.GetLevelOsdPreset(ResolveCardStyle());
+        var preset = OverlayMetrics.GetLevelOsdPreset(ResolveCardStyle(value));
         return (
             Math.Max(1, (int)Math.Round(preset.Width * dpiScale)),
             Math.Max(1, (int)Math.Round(preset.Height * dpiScale)));
@@ -186,9 +203,15 @@ internal sealed class LevelOsdRenderer : IDisposable
 
     internal float ResolveCornerRadius(Rectangle bounds, OverlayCardStyle style)
     {
-        if (settings.CornerRadius > 0)
+        return ResolveCornerRadius(bounds, style, kind);
+    }
+
+    internal float ResolveCornerRadius(Rectangle bounds, OverlayCardStyle style, LevelOsdKind value)
+    {
+        var card = GetCard(value);
+        if (card.CornerRadius > 0)
         {
-            return Math.Min(settings.CornerRadius, Math.Min(bounds.Width, bounds.Height) / 2f);
+            return Math.Min(card.CornerRadius, Math.Min(bounds.Width, bounds.Height) / 2f);
         }
 
         if (style == OverlayCardStyle.Minimal)
@@ -218,16 +241,20 @@ internal sealed class LevelOsdRenderer : IDisposable
             return null;
         }
 
-        var (width, height) = GetEffectiveSize();
-        var offsetX = kind == LevelOsdKind.Volume ? settings.VolumeOffsetX : settings.BrightnessOffsetX;
-        var offsetY = kind == LevelOsdKind.Volume ? settings.VolumeOffsetY : settings.BrightnessOffsetY;
-        return ComputeBoundsCore(screenBounds, workArea, width, height, offsetX, offsetY);
+        var (width, height) = GetEffectiveSize(kind);
+        var card = GetCard(kind);
+        return ComputeBoundsCore(screenBounds, workArea, width, height, card.OffsetX, card.OffsetY);
     }
 
     /// <summary>定位预览的屏幕局部矩形：与正式显示使用同一尺寸和夹紧公式，但使用预览偏移。</summary>
-    internal Rectangle ComputePreviewBounds(Rectangle screenBounds, Rectangle workArea, int offsetX, int offsetY)
+    internal Rectangle ComputePreviewBounds(
+        Rectangle screenBounds,
+        Rectangle workArea,
+        int offsetX,
+        int offsetY,
+        LevelOsdKind previewKind = LevelOsdKind.Volume)
     {
-        var (width, height) = GetEffectiveSize();
+        var (width, height) = GetEffectiveSize(previewKind);
         return ComputeBoundsCore(screenBounds, workArea, width, height, offsetX, offsetY);
     }
 
@@ -251,7 +278,7 @@ internal sealed class LevelOsdRenderer : IDisposable
     private void RefreshColors()
     {
         colors = OverlayThemePalette.ResolveLevelOsdColors(
-            settings,
+            GetCard(kind),
             appearance,
             OverlayThemePalette.ResolveUseDark(appearance),
             kind);
@@ -266,11 +293,22 @@ internal sealed class LevelOsdRenderer : IDisposable
         return (float)(dpiScale * Math.Clamp(ratio, 0.55d, 1.6d));
     }
 
+    /// <summary>
+    /// 配置与滑块保留 25–400%，渲染时实际生效因子收敛到 25–150%，避免极端放大导致溢出/严重重叠。
+    /// </summary>
+    private static float ResolveRenderScaleFactor(int scalePercent)
+    {
+        return Math.Clamp(scalePercent, OverlayMetrics.LevelOsdTextScaleMin, OverlayMetrics.LevelOsdRenderScaleMax) / 100f;
+    }
+
     private void DrawClassic(Graphics graphics, Rectangle bounds, OsdVisual visual)
     {
+        var card = GetCard(visual.Kind);
         var u = GetUnit(bounds, OverlayCardStyle.Classic);
+        var textFactor = ResolveRenderScaleFactor(card.TextScale);
+        var iconFactor = ResolveRenderScaleFactor(card.IconScale);
         var padding = 20f * u;
-        var iconSize = 28f * u;
+        var iconSize = 28f * iconFactor * u;
         var rowCenterY = bounds.Top + (42f * u);
         var iconBounds = new Rectangle(
             (int)Math.Round(bounds.Left + padding),
@@ -280,10 +318,11 @@ internal sealed class LevelOsdRenderer : IDisposable
         DrawIcon(graphics, iconBounds, visual.Colors.Accent, visual.Kind, visual.Value, visual.Muted);
 
         var labelLeft = iconBounds.Right + (10f * u);
-        var readingWidth = 96f * u;
+        // 文字放大时同步扩宽读数预留区，避免「100%」读数挤占标签；文字缩小时保持原预留宽度。
+        var readingWidth = 96f * Math.Max(1f, textFactor) * u;
         var readingLeft = Math.Max(labelLeft, bounds.Right - padding - readingWidth);
         var labelColor = visual.Colors.OnSurfaceVariant;
-        using (var labelFont = CreateFont("Segoe UI", Math.Max(8f, 13f * u), FontStyle.Bold))
+        using (var labelFont = CreateFont("Segoe UI", Math.Max(8f, 13f * textFactor * u), FontStyle.Bold))
         using (var labelBrush = new SolidBrush(labelColor))
         using (var format = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
         {
@@ -295,25 +334,62 @@ internal sealed class LevelOsdRenderer : IDisposable
             graphics,
             visual,
             new RectangleF(bounds.Left + padding, bounds.Top + (16f * u), bounds.Width - (padding * 2f), 52f * u),
-            30f * u,
+            Math.Max(8f, 30f * textFactor * u),
             StringAlignment.Far);
 
+        var rowGap = ComputeClassicRowGap(bounds, u, card.ClassicRowGap);
         var trackHeight = Math.Max(2f, 4f * u);
         var track = new RectangleF(
             bounds.Left + padding,
-            bounds.Bottom - (24f * u) - trackHeight,
+            bounds.Top + ((OverlayMetrics.ClassicRowTop + OverlayMetrics.ClassicRowHeight + rowGap) * u),
             Math.Max(1f, bounds.Width - (padding * 2f)),
             trackHeight);
         DrawTrack(graphics, visual, track);
     }
 
+    /// <summary>
+    /// classic 顶部内容行与底部进度条行之间的实际行间距（单位 u，对应 DIP 数值）：
+    /// 在 0–48 内取值并按卡片高度收敛，保证进度条下方至少保留 8u 底边距、不溢出卡片。
+    /// </summary>
+    internal static float ComputeClassicRowGap(Rectangle bounds, float unit, int classicRowGap)
+    {
+        if (unit <= 0f)
+        {
+            return 0f;
+        }
+
+        var requested = Math.Clamp(
+            classicRowGap,
+            OverlayMetrics.ClassicRowGapMin,
+            OverlayMetrics.ClassicRowGapMax);
+        var cardHeightUnits = bounds.Height / unit;
+        var reserved = OverlayMetrics.ClassicRowTop +
+            OverlayMetrics.ClassicRowHeight +
+            OverlayMetrics.ClassicTrackHeight +
+            OverlayMetrics.ClassicBottomMinMargin;
+        var maxGap = Math.Max(0f, cardHeightUnits - reserved);
+        return Math.Min(requested, maxGap);
+    }
+
     private void DrawExpressive(Graphics graphics, Rectangle bounds, OsdVisual visual)
     {
+        var card = GetCard(visual.Kind);
         var u = GetUnit(bounds, OverlayCardStyle.Expressive);
-        var circleSize = 56f * u;
+        var textFactor = ResolveRenderScaleFactor(card.TextScale);
+        var iconFactor = ResolveRenderScaleFactor(card.IconScale);
+        var circleTop = bounds.Top + (28f * u);
+        var trackHeight = Math.Max(4f, 12f * u);
+        var trackTop = bounds.Bottom - (24f * u) - trackHeight;
+        var readingHeight = 72f * u;
+        var maxReadingTop = trackTop - readingHeight - (1f * u);
+        // 圆形图标放大后按可用纵向空间收敛（顶部距 28u，底部与读数保留 4u 间距、读数与进度条保留 1u），小卡片不重叠、不溢出。
+        var desiredCircleSize = 56f * iconFactor * u;
+        var maxCircleSize = Math.Max(0f, maxReadingTop - (4f * u) - circleTop);
+        var maxCircleByWidth = Math.Max(1f, bounds.Width - (32f * u));
+        var circleSize = Math.Max(1f, Math.Min(desiredCircleSize, Math.Min(maxCircleSize, maxCircleByWidth)));
         var circle = new RectangleF(
             bounds.Left + ((bounds.Width - circleSize) / 2f),
-            bounds.Top + (28f * u),
+            circleTop,
             circleSize,
             circleSize);
         using (var circleBrush = new SolidBrush(visual.Colors.AccentContainer))
@@ -325,18 +401,20 @@ internal sealed class LevelOsdRenderer : IDisposable
         var iconBounds = Rectangle.Round(RectangleF.Inflate(circle, -iconInset, -iconInset));
         DrawIcon(graphics, iconBounds, visual.Colors.OnAccentContainer, visual.Kind, visual.Value, visual.Muted);
 
+        // 图标放大后下移读数，避免与圆形图标重叠；同时限制在进度条上方（保留 1u 安全间距）。
+        var readingTop = Math.Min(Math.Max(92f * u, circleTop + circleSize + (4f * u)), maxReadingTop);
+
         DrawReading(
             graphics,
             visual,
-            new RectangleF(bounds.Left + (16f * u), bounds.Top + (92f * u), bounds.Width - (32f * u), 72f * u),
-            visual.Muted ? 32f * u : 48f * u,
+            new RectangleF(bounds.Left + (16f * u), readingTop, bounds.Width - (32f * u), readingHeight),
+            (visual.Muted ? 32f : 48f) * textFactor * u,
             StringAlignment.Center);
 
         var padding = 24f * u;
-        var trackHeight = Math.Max(4f, 12f * u);
         var track = new RectangleF(
             bounds.Left + padding,
-            bounds.Bottom - (24f * u) - trackHeight,
+            trackTop,
             Math.Max(1f, bounds.Width - (padding * 2f)),
             trackHeight);
         DrawTrack(graphics, visual, track);
@@ -344,9 +422,12 @@ internal sealed class LevelOsdRenderer : IDisposable
 
     private void DrawMinimal(Graphics graphics, Rectangle bounds, OsdVisual visual)
     {
+        var card = GetCard(visual.Kind);
         var u = GetUnit(bounds, OverlayCardStyle.Minimal);
+        var textFactor = ResolveRenderScaleFactor(card.TextScale);
+        var iconFactor = ResolveRenderScaleFactor(card.IconScale);
         var padding = 20f * u;
-        var iconSize = 24f * u;
+        var iconSize = 24f * iconFactor * u;
         var iconBounds = new Rectangle(
             (int)Math.Round(bounds.Left + padding),
             (int)Math.Round(bounds.Top + ((bounds.Height - iconSize) / 2f)),
@@ -354,13 +435,13 @@ internal sealed class LevelOsdRenderer : IDisposable
             Math.Max(1, (int)Math.Round(iconSize)));
         DrawIcon(graphics, iconBounds, visual.Colors.Accent, visual.Kind, visual.Value, visual.Muted);
 
-        var readingWidth = 68f * u;
+        var readingWidth = 68f * Math.Max(1f, textFactor) * u;
         var readingRect = new RectangleF(
             bounds.Right - padding - readingWidth,
             bounds.Top,
             readingWidth,
             bounds.Height);
-        DrawReading(graphics, visual, readingRect, 20f * u, StringAlignment.Far);
+        DrawReading(graphics, visual, readingRect, Math.Max(8f, 20f * textFactor * u), StringAlignment.Far);
 
         var trackLeft = iconBounds.Right + (12f * u);
         var trackRight = readingRect.Left - (10f * u);
@@ -382,10 +463,13 @@ internal sealed class LevelOsdRenderer : IDisposable
     /// </summary>
     private void DrawFluent(Graphics graphics, Rectangle bounds, OsdVisual visual)
     {
+        var card = GetCard(visual.Kind);
         var u = GetUnit(bounds, OverlayCardStyle.Fluent);
+        var textFactor = ResolveRenderScaleFactor(card.TextScale);
+        var iconFactor = ResolveRenderScaleFactor(card.IconScale);
         var centerY = bounds.Top + (bounds.Height / 2f);
         var padding = 16f * u;
-        var iconSize = 24f * u;
+        var iconSize = 24f * iconFactor * u;
         var iconBounds = new Rectangle(
             (int)Math.Round(bounds.Left + padding),
             (int)Math.Round(centerY - (iconSize / 2f)),
@@ -393,13 +477,13 @@ internal sealed class LevelOsdRenderer : IDisposable
             Math.Max(1, (int)Math.Round(iconSize)));
         DrawIcon(graphics, iconBounds, visual.Colors.Accent, visual.Kind, visual.Value, visual.Muted);
 
-        var readingWidth = 60f * u;
+        var readingWidth = 60f * Math.Max(1f, textFactor) * u;
         var readingRect = new RectangleF(
             bounds.Right - padding - readingWidth,
             bounds.Top,
             readingWidth,
             bounds.Height);
-        DrawReading(graphics, visual, readingRect, 18f * u, StringAlignment.Far);
+        DrawReading(graphics, visual, readingRect, Math.Max(8f, 18f * textFactor * u), StringAlignment.Far);
 
         var middleLeft = iconBounds.Right + (12f * u);
         var middleRight = readingRect.Left - (10f * u);
@@ -409,7 +493,7 @@ internal sealed class LevelOsdRenderer : IDisposable
             return;
         }
 
-        using (var labelFont = CreateFont("Segoe UI", Math.Max(8f, 12f * u), FontStyle.Bold))
+        using (var labelFont = CreateFont("Segoe UI", Math.Max(8f, 12f * textFactor * u), FontStyle.Bold))
         using (var labelBrush = new SolidBrush(visual.Colors.OnSurfaceVariant))
         using (var format = new StringFormat
         {
@@ -419,7 +503,9 @@ internal sealed class LevelOsdRenderer : IDisposable
             FormatFlags = StringFormatFlags.NoWrap
         })
         {
-            var labelRect = new RectangleF(middleLeft, centerY - (17f * u), middleWidth, 18f * u);
+            var labelCenterY = centerY - (8f * u);
+            var labelHeight = Math.Max(18f, 16f * textFactor) * u;
+            var labelRect = new RectangleF(middleLeft, labelCenterY - (labelHeight / 2f), middleWidth, labelHeight);
             graphics.DrawString(GetKindLabel(visual.Kind), labelFont, labelBrush, labelRect, format);
         }
 
@@ -604,29 +690,47 @@ internal sealed class LevelOsdRenderer : IDisposable
     private static LevelOsdUiSettings NormalizeSettings(LevelOsdUiSettings? value)
     {
         value ??= new LevelOsdUiSettings();
-        var autoSize = value.AutoSize;
-        var width = Math.Clamp(value.Width, 120, 480);
-        var height = Math.Clamp(value.Height, 100, 420);
         return new LevelOsdUiSettings
         {
             Enabled = value.Enabled ?? true,
+            Volume = NormalizeCard(value.Volume, brightness: false),
+            Brightness = NormalizeCard(value.Brightness, brightness: true)
+        };
+    }
+
+    private static LevelOsdCardUiSettings NormalizeCard(LevelOsdCardUiSettings? value, bool brightness)
+    {
+        value ??= new LevelOsdCardUiSettings { AccentColor = brightness ? "#FFC828" : "#64C8FF" };
+        return new LevelOsdCardUiSettings
+        {
             DisplayDurationMs = Math.Clamp(value.DisplayDurationMs, 0, 10000),
             FadeDurationMs = Math.Clamp(value.FadeDurationMs, 0, 1000),
             BackgroundColor = value.BackgroundColor,
             BackgroundOpacity = Math.Clamp(value.BackgroundOpacity, 0, 100),
             TextColor = value.TextColor,
             TrackColor = value.TrackColor,
-            VolumeColor = value.VolumeColor,
-            BrightnessColor = value.BrightnessColor,
-            Width = width,
-            Height = height,
+            AccentColor = string.IsNullOrWhiteSpace(value.AccentColor)
+                ? (brightness ? "#FFC828" : "#64C8FF")
+                : value.AccentColor,
+            Width = Math.Clamp(value.Width, 120, 480),
+            Height = Math.Clamp(value.Height, 100, 420),
             CornerRadius = Math.Clamp(value.CornerRadius, 0, 210),
-            AutoSize = autoSize,
+            AutoSize = value.AutoSize,
             AppearanceTheme = OverlayThemePalette.NormalizeTheme(value.AppearanceTheme),
-            VolumeOffsetX = Math.Clamp(value.VolumeOffsetX, -2000, 2000),
-            VolumeOffsetY = Math.Clamp(value.VolumeOffsetY, -2000, 2000),
-            BrightnessOffsetX = Math.Clamp(value.BrightnessOffsetX, -2000, 2000),
-            BrightnessOffsetY = Math.Clamp(value.BrightnessOffsetY, -2000, 2000)
+            ClassicRowGap = Math.Clamp(
+                value.ClassicRowGap,
+                OverlayMetrics.ClassicRowGapMin,
+                OverlayMetrics.ClassicRowGapMax),
+            TextScale = Math.Clamp(
+                value.TextScale,
+                OverlayMetrics.LevelOsdTextScaleMin,
+                OverlayMetrics.LevelOsdTextScaleMax),
+            IconScale = Math.Clamp(
+                value.IconScale,
+                OverlayMetrics.LevelOsdIconScaleMin,
+                OverlayMetrics.LevelOsdIconScaleMax),
+            OffsetX = Math.Clamp(value.OffsetX, -2000, 2000),
+            OffsetY = Math.Clamp(value.OffsetY, -2000, 2000)
         };
     }
 

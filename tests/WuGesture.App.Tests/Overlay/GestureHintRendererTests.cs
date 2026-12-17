@@ -2,6 +2,7 @@ using System.Drawing;
 
 namespace WuGesture.App.Tests;
 
+[Collection("OverlayRendering")]
 public sealed class GestureHintRendererTests
 {
     private static readonly Rectangle Screen = new(0, 0, 800, 600);

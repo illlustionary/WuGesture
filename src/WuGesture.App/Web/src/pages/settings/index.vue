@@ -35,7 +35,8 @@ const {
   draft,
   trailPreviewStyle,
   hintPreviewStyle,
-  levelOsdPreviewStyle,
+  volumePreviewStyle,
+  brightnessPreviewStyle,
   queuePersistDraft,
   flushPersistDraft,
   discardPendingPersist,
@@ -106,9 +107,14 @@ function positionOverlay(target) {
   settingsStore.startOverlayPositioning(target)
 }
 
-function previewLevelOsd(kind) {
+/**
+ * 打开全屏外观编辑器：先落盘设置页尚未提交的草稿并丢弃本地保护窗口，
+ * 让编辑器基于最新配置开始，保存后设置页草稿也会正常同步回来。
+ */
+function openOverlayAppearanceEditor(target) {
   flushPersistDraft()
-  settingsStore.previewLevelOsd(kind)
+  discardPendingPersist()
+  settingsStore.openOverlayAppearanceEditor(target)
 }
 
 function diagnoseBrightness() {
@@ -167,12 +173,13 @@ function confirmPortableSwitch() {
         <LevelOsdSettings
           v-else-if="props.section === 'level-osd'"
           :draft="draft"
-          :preview-style="levelOsdPreviewStyle"
+          :volume-preview-style="volumePreviewStyle"
+          :brightness-preview-style="brightnessPreviewStyle"
           :positioning-target="overlayPositioningTarget"
           @queue-persist="queuePersistDraft"
           @flush-persist="flushPersistDraft"
-          @preview="previewLevelOsd"
           @position="positionOverlay"
+          @customize="openOverlayAppearanceEditor('volume')"
         />
         <BrightnessDiagnosticCard
           v-if="props.section === 'level-osd'"
@@ -188,6 +195,7 @@ function confirmPortableSwitch() {
           @queue-persist="queuePersistDraft"
           @flush-persist="flushPersistDraft"
           @position="positionOverlay"
+          @customize="openOverlayAppearanceEditor('gestureHint')"
         />
         <GestureSensitivitySettings
           v-else-if="props.section === 'sensitivity'"

@@ -69,25 +69,44 @@ export const DEFAULT_UI_SETTINGS = {
   },
   levelOsd: {
     enabled: true,
-    displayDurationMs: 1800,
-    fadeDurationMs: 240,
-    backgroundColor: '#28282C',
-    backgroundOpacity: 88,
-    textColor: '#DCDCDC',
-    trackColor: '#464646',
-    volumeColor: '#64C8FF',
-    brightnessColor: '#FFC828',
-    width: 210,
-    height: 190,
-    // 0 表示跟随外观主题预设圆角。
-    cornerRadius: 0,
-    // true 时忽略 width/height，使用外观主题预设尺寸；关闭后尊重下方自定义宽高。
-    autoSize: true,
-    appearanceTheme: 'follow',
-    volumeOffsetX: 0,
-    volumeOffsetY: 0,
-    brightnessOffsetX: 0,
-    brightnessOffsetY: 0
+    volume: {
+      displayDurationMs: 1800,
+      fadeDurationMs: 240,
+      backgroundColor: '#28282C',
+      backgroundOpacity: 88,
+      textColor: '#DCDCDC',
+      trackColor: '#464646',
+      accentColor: '#64C8FF',
+      width: 210,
+      height: 190,
+      cornerRadius: 0,
+      autoSize: true,
+      appearanceTheme: 'follow',
+      classicRowGap: 24,
+      textScale: 100,
+      iconScale: 100,
+      offsetX: 0,
+      offsetY: 0
+    },
+    brightness: {
+      displayDurationMs: 1800,
+      fadeDurationMs: 240,
+      backgroundColor: '#28282C',
+      backgroundOpacity: 88,
+      textColor: '#DCDCDC',
+      trackColor: '#464646',
+      accentColor: '#FFC828',
+      width: 210,
+      height: 190,
+      cornerRadius: 0,
+      autoSize: true,
+      appearanceTheme: 'follow',
+      classicRowGap: 24,
+      textScale: 100,
+      iconScale: 100,
+      offsetX: 0,
+      offsetY: 0
+    }
   },
   gestureSensitivity: {
     percent: 110

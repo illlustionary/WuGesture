@@ -44,17 +44,20 @@ public sealed class UiContractConsistencyTests
         ("hintHeightPercent", (ui, value) => ui.GestureHint.HeightPercent = value, ui => ui.GestureHint.HeightPercent),
         ("hintCornerRadius", (ui, value) => ui.GestureHint.CornerRadius = value, ui => (int)ui.GestureHint.CornerRadius),
         ("hintOffset", (ui, value) => ui.GestureHint.OffsetX = value, ui => ui.GestureHint.OffsetX),
-        ("levelOsdDisplayDuration", (ui, value) => ui.LevelOsd.DisplayDurationMs = value, ui => ui.LevelOsd.DisplayDurationMs),
-        ("levelOsdFadeDuration", (ui, value) => ui.LevelOsd.FadeDurationMs = value, ui => ui.LevelOsd.FadeDurationMs),
-        ("levelOsdWidth", (ui, value) => ui.LevelOsd.Width = value, ui => ui.LevelOsd.Width),
-        ("levelOsdHeight", (ui, value) => ui.LevelOsd.Height = value, ui => ui.LevelOsd.Height),
+        ("levelOsdDisplayDuration", (ui, value) => ui.LevelOsd.Volume.DisplayDurationMs = value, ui => ui.LevelOsd.Volume.DisplayDurationMs),
+        ("levelOsdFadeDuration", (ui, value) => ui.LevelOsd.Volume.FadeDurationMs = value, ui => ui.LevelOsd.Volume.FadeDurationMs),
+        ("levelOsdWidth", (ui, value) => ui.LevelOsd.Volume.Width = value, ui => ui.LevelOsd.Volume.Width),
+        ("levelOsdHeight", (ui, value) => ui.LevelOsd.Volume.Height = value, ui => ui.LevelOsd.Volume.Height),
         ("levelOsdCornerRadius", (ui, value) =>
         {
-            ui.LevelOsd.Width = 480;
-            ui.LevelOsd.Height = 420;
-            ui.LevelOsd.CornerRadius = value;
-        }, ui => ui.LevelOsd.CornerRadius),
-        ("levelOsdOffset", (ui, value) => ui.LevelOsd.VolumeOffsetX = value, ui => ui.LevelOsd.VolumeOffsetX),
+            ui.LevelOsd.Volume.Width = 480;
+            ui.LevelOsd.Volume.Height = 420;
+            ui.LevelOsd.Volume.CornerRadius = value;
+        }, ui => ui.LevelOsd.Volume.CornerRadius),
+        ("levelOsdOffset", (ui, value) => ui.LevelOsd.Volume.OffsetX = value, ui => ui.LevelOsd.Volume.OffsetX),
+        ("levelOsdClassicRowGap", (ui, value) => ui.LevelOsd.Volume.ClassicRowGap = value, ui => ui.LevelOsd.Volume.ClassicRowGap),
+        ("levelOsdTextScale", (ui, value) => ui.LevelOsd.Volume.TextScale = value, ui => ui.LevelOsd.Volume.TextScale),
+        ("levelOsdIconScale", (ui, value) => ui.LevelOsd.Volume.IconScale = value, ui => ui.LevelOsd.Volume.IconScale),
         ("gestureSensitivityPercent", (ui, value) => ui.GestureSensitivity.Percent = value, ui => ui.GestureSensitivity.Percent),
         ("webViewReleaseMinutes", (ui, value) => ui.AppBehavior.WebViewReleaseMinutes = value, ui => ui.AppBehavior.WebViewReleaseMinutes),
         ("edgeClickThickness", (ui, value) => ui.AppBehavior.EdgeClickThickness = value, ui => ui.AppBehavior.EdgeClickThickness)

@@ -1,0 +1,1175 @@
+<script setup>
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import ConfirmDialog from '@/components/dialog/ConfirmDialog.vue'
+import BaseInput from '@/components/form/BaseInput.vue'
+import BaseRange from '@/components/form/BaseRange.vue'
+import ToggleCheckbox from '@/components/form/ToggleCheckbox.vue'
+import GestureHintPreview from '@/components/overlay/GestureHintPreview.vue'
+import LevelOsdPreview from '@/components/overlay/LevelOsdPreview.vue'
+import SettingsField from '@/pages/settings/components/SettingsField.vue'
+import { useOverlayAppearanceEditor } from '@/composables/useOverlayAppearanceEditor'
+import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
+import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
+import { consumeOverlayEditorEscape } from '@/utils/overlayEditorKeyboard'
+import { OVERLAY_APPEARANCE_THEMES, getGestureHintPreset, getLevelOsdPreset } from '@/utils/overlayAppearance'
+import { OVERLAY_EDITOR_TARGETS, OVERLAY_EDITOR_TARGET_OPTIONS } from '@/utils/overlayAppearanceEditor'
+import { computeOverlayPreviewScale } from '@/utils/overlayPreview'
+
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[contenteditable="true"]',
+  '[tabindex]:not([tabindex="-1"])'
+].join(',')
+
+const props = defineProps({
+  open: { type: Boolean, default: false },
+  initialTarget: { type: String, default: OVERLAY_EDITOR_TARGETS.volume }
+})
+
+const emit = defineEmits(['close'])
+
+const editor = useGestureEditorContext()
+const {
+  activeTarget,
+  resetConfirmOpen,
+  activeSettings,
+  support,
+  styleLabel,
+  activeOsdPreviewStyle,
+  gestureHintPreviewStyle,
+  open: openEditorDraft,
+  close: closeEditorDraft,
+  selectTarget,
+  selectAppearanceTheme,
+  requestReset,
+  cancelReset,
+  confirmReset,
+  save: saveEditorDraft
+} = useOverlayAppearanceEditor(editor)
+
+const rootRef = ref(null)
+const viewportRef = ref(null)
+const contentRef = ref(null)
+const previewScale = ref(1)
+let restoreTarget = null
+let keydownAttached = false
+let previewObserver = null
+
+const activeTargetLabel = computed(
+  () => OVERLAY_EDITOR_TARGET_OPTIONS.find(option => option.value === activeTarget.value)?.label ?? '音量提示'
+)
+const isOsd = computed(() => support.value.isOsd)
+const osdPreset = computed(() => getLevelOsdPreset(support.value.style))
+const hintPreset = computed(() => getGestureHintPreset(support.value.style))
+const resetConfirmMessage = computed(
+  () =>
+    `将把「${activeTargetLabel.value}」的外观与内容参数恢复为默认值（含宽高恢复自动尺寸，不影响其它对象、启用状态和屏幕位置偏移）；点击保存后生效。`
+)
+const previewNote = computed(() => {
+  if (support.value.usesPaletteColors) {
+    return '跟随界面风格：颜色随当前界面配色与浅/深色自动切换；选择其它外观造型后可自定义颜色。'
+  }
+  return '当前使用自定义颜色，可在右侧「颜色」中调整。'
+})
+
+function listFocusable(container) {
+  return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(element => {
+    return element.getAttribute('aria-hidden') !== 'true' && element.getClientRects().length > 0
+  })
+}
+
+function focusEditorContent() {
+  const container = rootRef.value
+  if (!container || !props.open) {
+    return
+  }
+
+  const active = document.activeElement
+  if (active instanceof HTMLElement && container.contains(active)) {
+    return
+  }
+
+  const [first] = listFocusable(container)
+  ;(first ?? container).focus()
+}
+
+function updatePreviewScale() {
+  const viewport = viewportRef.value
+  const content = contentRef.value
+  if (!viewport || !content) {
+    previewScale.value = 1
+    return
+  }
+
+  previewScale.value = computeOverlayPreviewScale({
+    viewportWidth: viewport.clientWidth,
+    viewportHeight: viewport.clientHeight,
+    contentWidth: content.offsetWidth,
+    contentHeight: content.offsetHeight
+  })
+}
+
+function refreshPreviewObserver() {
+  updatePreviewScale()
+  if (typeof ResizeObserver === 'undefined') {
+    return
+  }
+
+  if (!previewObserver) {
+    previewObserver = new ResizeObserver(() => updatePreviewScale())
+  } else {
+    previewObserver.disconnect()
+  }
+
+  if (viewportRef.value) {
+    previewObserver.observe(viewportRef.value)
+  }
+  if (contentRef.value) {
+    previewObserver.observe(contentRef.value)
+  }
+}
+
+function disconnectPreviewObserver() {
+  if (previewObserver) {
+    previewObserver.disconnect()
+    previewObserver = null
+  }
+}
+
+function handleDocumentKeydown(event) {
+  if (!props.open) {
+    return
+  }
+
+  if (event.key === 'Tab') {
+    // 恢复默认确认弹窗自身有焦点陷阱，打开时交给它处理 Tab。
+    if (resetConfirmOpen.value) {
+      return
+    }
+
+    const container = rootRef.value
+    if (!container) {
+      return
+    }
+
+    const focusable = listFocusable(container)
+    if (!focusable.length) {
+      event.preventDefault()
+      container.focus()
+      return
+    }
+
+    const first = focusable[0]
+    const last = focusable[focusable.length - 1]
+    const active = document.activeElement
+
+    if (!(active instanceof HTMLElement) || !container.contains(active)) {
+      event.preventDefault()
+      ;(event.shiftKey ? last : first).focus()
+      return
+    }
+
+    if (event.shiftKey) {
+      if (active === first || active === container) {
+        event.preventDefault()
+        last.focus()
+      }
+      return
+    }
+
+    if (active === last) {
+      event.preventDefault()
+      first.focus()
+    }
+    return
+  }
+
+  if (event.key === 'Escape') {
+    if (consumeOverlayEditorEscape(event, { confirmOpen: resetConfirmOpen.value })) {
+      requestCancel()
+    }
+  }
+}
+
+function attachKeydown() {
+  if (keydownAttached || typeof document === 'undefined') {
+    return
+  }
+
+  keydownAttached = true
+  document.addEventListener('keydown', handleDocumentKeydown, true)
+}
+
+function detachKeydown() {
+  if (!keydownAttached || typeof document === 'undefined') {
+    return
+  }
+
+  keydownAttached = false
+  document.removeEventListener('keydown', handleDocumentKeydown, true)
+}
+
+function rememberFocus() {
+  const active = document.activeElement
+  restoreTarget = active instanceof HTMLElement ? active : null
+  attachKeydown()
+  nextTick(() => {
+    focusEditorContent()
+    refreshPreviewObserver()
+  })
+}
+
+function releaseFocus() {
+  detachKeydown()
+  disconnectPreviewObserver()
+
+  const target = restoreTarget
+  restoreTarget = null
+
+  nextTick(() => {
+    if (!target || !target.isConnected || target === document.body) {
+      return
+    }
+
+    const active = document.activeElement
+    const focusIsFree =
+      !active ||
+      active === document.body ||
+      active === document.documentElement ||
+      (active instanceof HTMLElement && Boolean(rootRef.value?.contains(active)))
+
+    if (!focusIsFree) {
+      return
+    }
+
+    target.focus()
+  })
+}
+
+function requestCancel() {
+  closeEditorDraft()
+  emit('close')
+}
+
+function saveAndClose() {
+  saveEditorDraft()
+  emit('close')
+}
+
+function previewVolume() {
+  editor.previewLevelOsd('volume')
+}
+
+function previewBrightness() {
+  editor.previewLevelOsd('brightness')
+}
+
+function previewGestureHint() {
+  editor.previewGestureHint()
+}
+
+watch(
+  () => props.open,
+  isOpen => {
+    if (isOpen) {
+      openEditorDraft(props.initialTarget)
+      if (typeof document !== 'undefined') {
+        rememberFocus()
+      }
+      return
+    }
+
+    closeEditorDraft()
+    if (typeof document !== 'undefined') {
+      releaseFocus()
+    }
+  },
+  { immediate: true }
+)
+
+watch([activeTarget, activeOsdPreviewStyle, gestureHintPreviewStyle], () => {
+  if (props.open) {
+    nextTick(refreshPreviewObserver)
+  }
+})
+
+onBeforeUnmount(() => {
+  detachKeydown()
+  disconnectPreviewObserver()
+  restoreTarget = null
+})
+</script>
+
+<template>
+  <Transition name="overlay-editor">
+    <section
+      v-if="props.open"
+      ref="rootRef"
+      class="overlay-appearance-editor"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="overlay-appearance-editor-title"
+      tabindex="-1"
+      data-overlay-editor
+    >
+      <header class="overlay-appearance-editor__header">
+        <div class="overlay-appearance-editor__heading">
+          <h2
+            id="overlay-appearance-editor-title"
+            class="overlay-appearance-editor__title"
+          >
+            自定义外观
+          </h2>
+          <p class="overlay-appearance-editor__description">
+            音量提示、亮度提示与手势提示各自独立编辑；保存后生效，启用开关与屏幕位置偏移仍在设置页调整。
+          </p>
+        </div>
+        <div class="overlay-appearance-editor__toolbar">
+          <div
+            class="overlay-editor__segmented"
+            role="group"
+            aria-label="编辑对象"
+          >
+            <button
+              v-for="option in OVERLAY_EDITOR_TARGET_OPTIONS"
+              :key="option.value"
+              type="button"
+              class="overlay-editor__segment"
+              :class="{ 'is-active': activeTarget === option.value }"
+              :aria-pressed="activeTarget === option.value"
+              :data-editor-target="option.value"
+              @click="selectTarget(option.value)"
+            >
+              {{ option.label }}
+            </button>
+          </div>
+          <AppButton
+            variant="text"
+            class="overlay-appearance-editor__close"
+            @click="requestCancel"
+          >
+            <template #leading>
+              <AppIcon name="close" />
+            </template>
+            关闭
+          </AppButton>
+        </div>
+      </header>
+
+      <div class="overlay-appearance-editor__body">
+        <section
+          class="overlay-appearance-editor__preview"
+          aria-label="实时预览"
+          data-overlay-editor-preview
+        >
+          <div class="overlay-appearance-editor__preview-head">
+            <span class="overlay-editor__group-label">实时预览</span>
+            <span class="overlay-appearance-editor__preview-meta">{{ activeTargetLabel }} · {{ styleLabel }}</span>
+          </div>
+          <div
+            ref="viewportRef"
+            class="overlay-editor__preview-viewport"
+          >
+            <div
+              ref="contentRef"
+              class="overlay-editor__preview-content"
+              :style="{ transform: `scale(${previewScale})` }"
+            >
+              <div
+                v-if="isOsd"
+                class="overlay-editor__osd-stage"
+              >
+                <LevelOsdPreview
+                  :kind="activeTarget"
+                  :style-key="support.style"
+                  :preview-style="activeOsdPreviewStyle"
+                />
+              </div>
+              <div
+                v-else
+                class="overlay-editor__hint-stage"
+              >
+                <GestureHintPreview
+                  :style-key="support.style"
+                  :preview-style="gestureHintPreviewStyle"
+                  :show-gesture-path="activeSettings.showGesturePath"
+                />
+              </div>
+            </div>
+          </div>
+          <p class="overlay-appearance-editor__preview-note">{{ previewNote }}</p>
+        </section>
+
+        <section
+          class="overlay-appearance-editor__controls"
+          aria-label="外观参数"
+          data-overlay-editor-controls
+        >
+          <div class="overlay-editor__style-row">
+            <span class="overlay-editor__group-label">外观造型</span>
+            <div
+              class="overlay-editor__chips"
+              role="group"
+              aria-label="外观造型"
+            >
+              <button
+                v-for="option in OVERLAY_APPEARANCE_THEMES"
+                :key="option.value"
+                type="button"
+                class="overlay-editor__chip"
+                :class="{ 'is-active': activeSettings.appearanceTheme === option.value }"
+                :aria-pressed="activeSettings.appearanceTheme === option.value"
+                :data-style-option="option.value"
+                @click="selectAppearanceTheme(option.value)"
+              >
+                {{ option.label }}
+              </button>
+            </div>
+          </div>
+
+          <div class="overlay-editor__cards">
+            <section
+              class="overlay-editor__card overlay-editor__card--wide"
+              data-overlay-editor-group="layout"
+              aria-label="布局"
+            >
+              <div class="overlay-editor__card-head">
+                <h3 class="overlay-editor__card-title">布局</h3>
+                <AppButton
+                  variant="outlined"
+                  size="sm"
+                  data-editor-reset
+                  @click="requestReset"
+                >
+                  重置
+                </AppButton>
+              </div>
+              <div class="overlay-editor__reset-note">
+                重置当前「{{ activeTargetLabel }}」的外观与内容参数（含宽高恢复自动尺寸），不影响其它对象。
+              </div>
+              <div class="overlay-editor__fields">
+                <template v-if="isOsd">
+                  <SettingsField
+                    label="宽度"
+                    :note="
+                      activeSettings.autoSize
+                        ? `自动（${osdPreset.width} px，拖动滑块改为自定义）`
+                        : `${activeSettings.width} px`
+                    "
+                  >
+                    <BaseRange
+                      v-model.number="activeSettings.width"
+                      :min="GESTURE_EDITOR_LIMITS.levelOsdWidth.min"
+                      :max="GESTURE_EDITOR_LIMITS.levelOsdWidth.max"
+                      step="10"
+                      @input="activeSettings.autoSize = false"
+                    />
+                  </SettingsField>
+                  <SettingsField
+                    label="高度"
+                    :note="
+                      activeSettings.autoSize
+                        ? `自动（${osdPreset.height} px，拖动滑块改为自定义）`
+                        : `${activeSettings.height} px`
+                    "
+                  >
+                    <BaseRange
+                      v-model.number="activeSettings.height"
+                      :min="GESTURE_EDITOR_LIMITS.levelOsdHeight.min"
+                      :max="GESTURE_EDITOR_LIMITS.levelOsdHeight.max"
+                      step="10"
+                      @input="activeSettings.autoSize = false"
+                    />
+                  </SettingsField>
+                  <SettingsField
+                    label="圆角"
+                    :note="
+                      activeSettings.cornerRadius === 0
+                        ? `跟随预设（${osdPreset.cornerRadius} px）`
+                        : `${activeSettings.cornerRadius} px`
+                    "
+                  >
+                    <BaseRange
+                      v-model.number="activeSettings.cornerRadius"
+                      :min="GESTURE_EDITOR_LIMITS.levelOsdCornerRadius.min"
+                      :max="GESTURE_EDITOR_LIMITS.levelOsdCornerRadius.max"
+                      step="1"
+                    />
+                  </SettingsField>
+                  <SettingsField
+                    v-if="support.supportsClassicRowGap"
+                    label="行间距"
+                    :note="`${activeSettings.classicRowGap} DIP（顶部行与进度条之间，默认 24）`"
+                  >
+                    <BaseRange
+                      v-model.number="activeSettings.classicRowGap"
+                      :min="GESTURE_EDITOR_LIMITS.levelOsdClassicRowGap.min"
+                      :max="GESTURE_EDITOR_LIMITS.levelOsdClassicRowGap.max"
+                      step="1"
+                    />
+                  </SettingsField>
+                  <SettingsField
+                    label="文字大小"
+                    :note="`${activeSettings.textScale}%（25–400%，渲染上限 150%）`"
+                  >
+                    <BaseRange
+                      v-model.number="activeSettings.textScale"
+                      :min="GESTURE_EDITOR_LIMITS.levelOsdTextScale.min"
+                      :max="GESTURE_EDITOR_LIMITS.levelOsdTextScale.max"
+                      step="1"
+                    />
+                  </SettingsField>
+                  <SettingsField
+                    label="图标大小"
+                    :note="`${activeSettings.iconScale}%（25–400%，渲染上限 150%）`"
+                  >
+                    <BaseRange
+                      v-model.number="activeSettings.iconScale"
+                      :min="GESTURE_EDITOR_LIMITS.levelOsdIconScale.min"
+                      :max="GESTURE_EDITOR_LIMITS.levelOsdIconScale.max"
+                      step="1"
+                    />
+                  </SettingsField>
+                </template>
+
+                <template v-else>
+                  <div class="overlay-editor__toggle-span">
+                    <ToggleCheckbox
+                      v-model="activeSettings.autoWidth"
+                      label="自动适应内容宽度"
+                      class="overlay-editor__toggle"
+                    />
+                  </div>
+                  <SettingsField
+                    label="宽度"
+                    :note="activeSettings.autoWidth ? '自适应内容' : `${activeSettings.widthPercent}%`"
+                  >
+                    <BaseRange
+                      v-model.number="activeSettings.widthPercent"
+                      :min="GESTURE_EDITOR_LIMITS.hintWidthPercent.min"
+                      :max="GESTURE_EDITOR_LIMITS.hintWidthPercent.max"
+                      :disabled="activeSettings.autoWidth"
+                    />
+                  </SettingsField>
+                  <SettingsField
+                    label="高度"
+                    :note="`${activeSettings.heightPercent}%（造型预设高度 ${hintPreset.height} px）`"
+                  >
+                    <BaseRange
+                      v-model.number="activeSettings.heightPercent"
+                      :min="GESTURE_EDITOR_LIMITS.hintHeightPercent.min"
+                      :max="GESTURE_EDITOR_LIMITS.hintHeightPercent.max"
+                    />
+                  </SettingsField>
+                  <SettingsField
+                    label="圆角"
+                    :note="
+                      activeSettings.cornerRadius === 0
+                        ? `跟随预设（${hintPreset.cornerRadius} px）`
+                        : `${activeSettings.cornerRadius} px`
+                    "
+                  >
+                    <BaseRange
+                      v-model.number="activeSettings.cornerRadius"
+                      :min="GESTURE_EDITOR_LIMITS.hintCornerRadius.min"
+                      :max="GESTURE_EDITOR_LIMITS.hintCornerRadius.max"
+                    />
+                  </SettingsField>
+                </template>
+              </div>
+            </section>
+
+            <section
+              class="overlay-editor__card"
+              data-overlay-editor-group="colors"
+              :data-palette-colors="support.usesPaletteColors ? 'true' : 'false'"
+              aria-label="颜色"
+            >
+              <h3 class="overlay-editor__card-title">颜色</h3>
+              <div class="overlay-editor__fields">
+                <template v-if="support.supportsCustomColors">
+                  <SettingsField
+                    v-if="isOsd"
+                    label="背景颜色"
+                  >
+                    <BaseInput
+                      v-model="activeSettings.backgroundColor"
+                      type="color"
+                      class="overlay-editor__color"
+                    />
+                  </SettingsField>
+                  <SettingsField
+                    v-else
+                    label="背景颜色"
+                  >
+                    <BaseInput
+                      v-model="activeSettings.backgroundColor"
+                      type="color"
+                      class="overlay-editor__color"
+                    />
+                  </SettingsField>
+                  <SettingsField
+                    v-if="isOsd"
+                    label="文字颜色"
+                  >
+                    <BaseInput
+                      v-model="activeSettings.textColor"
+                      type="color"
+                      class="overlay-editor__color"
+                    />
+                  </SettingsField>
+                  <SettingsField
+                    v-else
+                    label="字体颜色"
+                  >
+                    <BaseInput
+                      v-model="activeSettings.textColor"
+                      type="color"
+                      class="overlay-editor__color"
+                    />
+                  </SettingsField>
+                  <template v-if="isOsd">
+                    <SettingsField label="进度条底色">
+                      <BaseInput
+                        v-model="activeSettings.trackColor"
+                        type="color"
+                        class="overlay-editor__color"
+                      />
+                    </SettingsField>
+                    <SettingsField label="强调色">
+                      <BaseInput
+                        v-model="activeSettings.accentColor"
+                        type="color"
+                        class="overlay-editor__color"
+                      />
+                    </SettingsField>
+                  </template>
+                </template>
+                <p
+                  v-else
+                  class="overlay-editor__palette-note overlay-editor__span"
+                >
+                  {{ previewNote }}
+                </p>
+                <SettingsField
+                  label="背景透明度"
+                  :note="`${activeSettings.backgroundOpacity}%`"
+                >
+                  <BaseRange
+                    v-model.number="activeSettings.backgroundOpacity"
+                    :min="GESTURE_EDITOR_LIMITS.opacityPercent.min"
+                    :max="GESTURE_EDITOR_LIMITS.opacityPercent.max"
+                  />
+                </SettingsField>
+              </div>
+            </section>
+
+            <section
+              class="overlay-editor__card"
+              data-overlay-editor-group="content"
+              aria-label="内容"
+            >
+              <h3 class="overlay-editor__card-title">内容</h3>
+              <div class="overlay-editor__fields">
+                <template v-if="!isOsd">
+                  <div
+                    v-if="support.supportsGesturePath"
+                    class="overlay-editor__toggle-span"
+                  >
+                    <ToggleCheckbox
+                      v-model="activeSettings.showGesturePath"
+                      label="显示手势路径"
+                      note="在提示窗右侧显示本次识别到的手势方向；关闭后只显示动作名称。"
+                      class="overlay-editor__toggle"
+                    />
+                  </div>
+                  <p
+                    v-else
+                    class="overlay-editor__palette-note overlay-editor__span"
+                  >
+                    极简胶囊造型仅显示动作名称，不显示手势路径。
+                  </p>
+                  <SettingsField
+                    label="字体大小"
+                    :note="`${activeSettings.fontSize} px`"
+                  >
+                    <BaseRange
+                      v-model.number="activeSettings.fontSize"
+                      :min="GESTURE_EDITOR_LIMITS.hintFontSize.min"
+                      :max="GESTURE_EDITOR_LIMITS.hintFontSize.max"
+                    />
+                  </SettingsField>
+                </template>
+                <SettingsField
+                  label="显示时长"
+                  :note="
+                    activeSettings.displayDurationMs === 0
+                      ? activeSettings.fadeDurationMs === 0
+                        ? '立即消失'
+                        : '立即淡出'
+                      : `${activeSettings.displayDurationMs} ms`
+                  "
+                >
+                  <BaseRange
+                    v-model.number="activeSettings.displayDurationMs"
+                    :min="
+                      isOsd
+                        ? GESTURE_EDITOR_LIMITS.levelOsdDisplayDuration.min
+                        : GESTURE_EDITOR_LIMITS.hintDisplayDuration.min
+                    "
+                    :max="
+                      isOsd
+                        ? GESTURE_EDITOR_LIMITS.levelOsdDisplayDuration.max
+                        : GESTURE_EDITOR_LIMITS.hintDisplayDuration.max
+                    "
+                    step="100"
+                  />
+                </SettingsField>
+                <SettingsField
+                  label="淡出时长"
+                  :note="activeSettings.fadeDurationMs === 0 ? '立即消失' : `${activeSettings.fadeDurationMs} ms`"
+                >
+                  <BaseRange
+                    v-model.number="activeSettings.fadeDurationMs"
+                    :min="
+                      isOsd
+                        ? GESTURE_EDITOR_LIMITS.levelOsdFadeDuration.min
+                        : GESTURE_EDITOR_LIMITS.hintFadeDuration.min
+                    "
+                    :max="
+                      isOsd
+                        ? GESTURE_EDITOR_LIMITS.levelOsdFadeDuration.max
+                        : GESTURE_EDITOR_LIMITS.hintFadeDuration.max
+                    "
+                    step="20"
+                  />
+                </SettingsField>
+              </div>
+            </section>
+          </div>
+        </section>
+      </div>
+
+      <footer class="overlay-appearance-editor__footer">
+        <div class="overlay-appearance-editor__footer-tests">
+          <AppButton
+            variant="outlined"
+            size="sm"
+            data-editor-test-volume
+            @click="previewVolume"
+          >
+            <template #leading>
+              <AppIcon name="test" />
+            </template>
+            测试音量提示
+          </AppButton>
+          <AppButton
+            variant="outlined"
+            size="sm"
+            data-editor-test-brightness
+            @click="previewBrightness"
+          >
+            <template #leading>
+              <AppIcon name="test" />
+            </template>
+            测试亮度提示
+          </AppButton>
+          <AppButton
+            variant="outlined"
+            size="sm"
+            data-editor-test-gesture-hint
+            @click="previewGestureHint"
+          >
+            <template #leading>
+              <AppIcon name="test" />
+            </template>
+            测试手势提示
+          </AppButton>
+        </div>
+        <div class="overlay-appearance-editor__footer-actions">
+          <AppButton
+            variant="text"
+            data-editor-cancel
+            @click="requestCancel"
+          >
+            取消
+          </AppButton>
+          <AppButton
+            variant="filled"
+            data-editor-save
+            @click="saveAndClose"
+          >
+            保存
+          </AppButton>
+        </div>
+      </footer>
+
+      <ConfirmDialog
+        :open="resetConfirmOpen"
+        title="重置当前浮层外观"
+        :message="resetConfirmMessage"
+        confirm-text="重置"
+        cancel-text="取消"
+        tone="danger"
+        @close="cancelReset"
+        @confirm="confirmReset"
+      />
+    </section>
+  </Transition>
+</template>
+
+<style scoped lang="scss">
+.overlay-appearance-editor {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+}
+
+.overlay-appearance-editor__header {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md-sys-spacing-md);
+  padding: var(--md-sys-spacing-lg) var(--md-sys-spacing-xl);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.overlay-appearance-editor__heading {
+  display: grid;
+  min-width: 0;
+  gap: var(--md-sys-spacing-xs);
+}
+
+.overlay-appearance-editor__title {
+  font-size: var(--md-sys-typescale-title-large-size);
+  line-height: var(--md-sys-typescale-title-large-line-height);
+  font-weight: var(--md-sys-typescale-title-large-weight);
+}
+
+.overlay-appearance-editor__description {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line-height);
+}
+
+.overlay-appearance-editor__toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--md-sys-spacing-sm);
+  margin-left: auto;
+}
+
+.overlay-editor__segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.overlay-editor__segment {
+  min-height: var(--wg-control-height-sm);
+  padding: 0 var(--md-sys-spacing-lg);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line-height);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  cursor: pointer;
+  transition:
+    background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+
+  &.is-active {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+}
+
+.overlay-appearance-editor__body {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--md-sys-spacing-xl);
+  min-height: 0;
+  padding: var(--md-sys-spacing-xl);
+}
+
+.overlay-appearance-editor__preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-sm);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--md-sys-spacing-lg);
+  overflow: hidden;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background:
+    linear-gradient(color-mix(in srgb, var(--md-sys-color-outline-variant) 60%, transparent) 1px, transparent 1px),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--md-sys-color-outline-variant) 60%, transparent) 1px,
+      transparent 1px
+    ),
+    var(--md-sys-color-surface-container);
+  background-size: 24px 24px;
+}
+
+.overlay-appearance-editor__preview-head {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--md-sys-spacing-sm);
+}
+
+.overlay-appearance-editor__preview-meta {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-small-size);
+}
+
+.overlay-editor__preview-viewport {
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.overlay-editor__preview-content {
+  width: 560px;
+  transform-origin: center center;
+  transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.overlay-editor__osd-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.overlay-editor__hint-stage {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  padding: var(--md-sys-spacing-md) 0;
+}
+
+.overlay-appearance-editor__preview-note {
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line-height);
+}
+
+.overlay-appearance-editor__controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-lg);
+  min-width: 0;
+  min-height: 0;
+  padding-right: var(--md-sys-spacing-xs);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.overlay-editor__style-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-sm);
+}
+
+.overlay-editor__group-label {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line-height);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+}
+
+.overlay-editor__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--md-sys-spacing-xs);
+}
+
+.overlay-editor__chip {
+  min-height: var(--wg-control-height-sm);
+  padding: 0 var(--md-sys-spacing-lg);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line-height);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
+  cursor: pointer;
+  transition:
+    background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+
+  &.is-active {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+}
+
+.overlay-editor__cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--md-sys-spacing-lg);
+  align-content: start;
+}
+
+.overlay-editor__card {
+  display: grid;
+  gap: var(--md-sys-spacing-md);
+  min-width: 0;
+  padding: var(--md-sys-spacing-md);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.overlay-editor__card--wide {
+  grid-column: 1 / -1;
+}
+
+.overlay-editor__card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md-sys-spacing-sm);
+}
+
+.overlay-editor__reset-note {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line-height);
+}
+
+.overlay-editor__card-title {
+  color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-title-small-size);
+  line-height: var(--md-sys-typescale-title-small-line-height);
+  font-weight: var(--md-sys-typescale-title-small-weight);
+}
+
+.overlay-editor__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--md-sys-spacing-md);
+  align-content: start;
+}
+
+.overlay-editor__toggle-span,
+.overlay-editor__span {
+  grid-column: 1 / -1;
+}
+
+.overlay-editor__toggle {
+  padding: 0;
+}
+
+.overlay-editor__color {
+  width: 100%;
+}
+
+.overlay-editor__palette-note {
+  margin: 0;
+  padding: var(--md-sys-spacing-md);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line-height);
+}
+
+.overlay-appearance-editor__footer {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md-sys-spacing-md);
+  padding: var(--md-sys-spacing-md) var(--md-sys-spacing-xl);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.overlay-appearance-editor__footer-tests,
+.overlay-appearance-editor__footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--md-sys-spacing-sm);
+}
+
+.overlay-editor-enter-active,
+.overlay-editor-leave-active {
+  transition: opacity var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard);
+}
+
+.overlay-editor-enter-from,
+.overlay-editor-leave-to {
+  opacity: 0;
+}
+
+/* 窄屏：不整体缩小 UI；预览压缩到顶部固定区域，参数卡单列滚动，卡内字段双列转单列。 */
+@media (max-width: 960px) {
+  .overlay-appearance-editor__header {
+    padding: var(--md-sys-spacing-md) var(--md-sys-spacing-lg);
+  }
+
+  .overlay-appearance-editor__body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--md-sys-spacing-md);
+    padding: var(--md-sys-spacing-md) var(--md-sys-spacing-lg);
+  }
+
+  .overlay-appearance-editor__preview {
+    height: 220px;
+    padding: var(--md-sys-spacing-md);
+  }
+
+  .overlay-appearance-editor__preview-note {
+    display: none;
+  }
+
+  .overlay-appearance-editor__controls {
+    padding-right: 0;
+  }
+
+  .overlay-editor__cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .overlay-editor__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .overlay-appearance-editor__footer {
+    padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-lg);
+  }
+}
+</style>

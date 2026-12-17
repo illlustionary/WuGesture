@@ -45,6 +45,9 @@ const editorState = reactive({
   webDavOperation: '',
   webDavTestState: 'idle',
   webDavTestedSignature: '',
+  // 全屏外观编辑器（App 根部固定覆盖层）：open 与初始编辑对象（levelOsd / gestureHint）。
+  overlayAppearanceEditorOpen: false,
+  overlayAppearanceEditorTarget: 'levelOsd',
   // 最近一次宿主回传的浮层拖拽定位状态：{ target, phase, offsetX, offsetY }；null 表示尚未收到。
   overlayPositioning: null,
   // 亮度调节检测状态：diagnosing 为等待宿主回传期间；diagnostics 为 null 或 { ok, error, displays }。

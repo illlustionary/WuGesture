@@ -18,6 +18,7 @@
     "open-update-page",
     "overlay-positioning",
     "pick-application-window",
+    "preview-gesture-hint",
     "preview-level-osd",
     "reload-rules",
     "reset-rules",
@@ -49,46 +50,205 @@
     "webdav-test"
   ],
   "enums": {
-    "scopes": ["app", "category", "global"],
-    "mouseButtons": ["left", "middle", "right"],
-    "actionTypes": ["brightness", "hotkey", "program", "volume", "window"],
-    "operations": ["close", "decrease", "increase", "minimize", "mute", "toggle-maximize", "toggle-topmost"],
-    "edgeTriggerTypes": ["click", "corner", "friction", "wheel"],
-    "edgeLocations": ["bottom", "bottom-left", "bottom-right", "left", "right", "top", "top-left", "top-right"],
-    "wheelDirections": ["down", "up"],
-    "closeButtonBehaviors": ["exit", "minimize-to-taskbar", "minimize-to-tray"],
-    "windowTargetModes": ["current-window", "start-window"],
-    "webViewReleaseModes": ["10m", "30m", "5m", "custom", "immediate", "never"],
-    "appStartModes": ["admin", "normal", "skip-uac"],
-    "appearanceThemes": ["dark", "light", "system"],
-    "appearanceColorSources": ["custom", "preset", "system"],
-    "appearanceSchemeVariants": ["expressive", "monochrome", "neutral", "tonalSpot", "vibrant"],
-    "updateSources": ["gitee", "github"],
-    "overlayAppearanceThemes": ["classic", "expressive", "fluent", "follow", "minimal"],
-    "iconVariants": ["auto", "filled", "line"]
+    "scopes": [
+      "app",
+      "category",
+      "global"
+    ],
+    "mouseButtons": [
+      "left",
+      "middle",
+      "right"
+    ],
+    "actionTypes": [
+      "brightness",
+      "hotkey",
+      "program",
+      "volume",
+      "window"
+    ],
+    "operations": [
+      "close",
+      "decrease",
+      "increase",
+      "minimize",
+      "mute",
+      "toggle-maximize",
+      "toggle-topmost"
+    ],
+    "edgeTriggerTypes": [
+      "click",
+      "corner",
+      "friction",
+      "wheel"
+    ],
+    "edgeLocations": [
+      "bottom",
+      "bottom-left",
+      "bottom-right",
+      "left",
+      "right",
+      "top",
+      "top-left",
+      "top-right"
+    ],
+    "wheelDirections": [
+      "down",
+      "up"
+    ],
+    "closeButtonBehaviors": [
+      "exit",
+      "minimize-to-taskbar",
+      "minimize-to-tray"
+    ],
+    "windowTargetModes": [
+      "current-window",
+      "start-window"
+    ],
+    "webViewReleaseModes": [
+      "10m",
+      "30m",
+      "5m",
+      "custom",
+      "immediate",
+      "never"
+    ],
+    "appStartModes": [
+      "admin",
+      "normal",
+      "skip-uac"
+    ],
+    "appearanceThemes": [
+      "dark",
+      "light",
+      "system"
+    ],
+    "appearanceColorSources": [
+      "custom",
+      "preset",
+      "system"
+    ],
+    "appearanceSchemeVariants": [
+      "expressive",
+      "monochrome",
+      "neutral",
+      "tonalSpot",
+      "vibrant"
+    ],
+    "updateSources": [
+      "gitee",
+      "github"
+    ],
+    "overlayAppearanceThemes": [
+      "classic",
+      "expressive",
+      "fluent",
+      "follow",
+      "minimal"
+    ],
+    "iconVariants": [
+      "auto",
+      "filled",
+      "line"
+    ]
   },
   "limits": {
-    "amount": { "min": 1, "max": 100 },
-    "frictionCount": { "min": 1, "max": 20 },
-    "edgeClickThickness": { "min": 1, "max": 16 },
-    "gestureSensitivityPercent": { "min": 0, "max": 200 },
-    "levelOsdDisplayDuration": { "min": 0, "max": 10000 },
-    "levelOsdFadeDuration": { "min": 0, "max": 1000 },
-    "levelOsdWidth": { "min": 120, "max": 480 },
-    "levelOsdHeight": { "min": 100, "max": 420 },
-    "levelOsdCornerRadius": { "min": 0, "max": 210 },
-    "levelOsdOffset": { "min": -2000, "max": 2000 },
-    "mouseTrailThickness": { "min": 1, "max": 20 },
-    "opacityPercent": { "min": 0, "max": 100 },
-    "hintFontSize": { "min": 10, "max": 48 },
-    "hintDisplayDuration": { "min": 0, "max": 10000 },
-    "hintFadeDuration": { "min": 0, "max": 1000 },
-    "hintWidthPercent": { "min": 10, "max": 90 },
-    "hintHeightPercent": { "min": 5, "max": 40 },
-    "hintCornerRadius": { "min": 0, "max": 80 },
-    "sidebarRevealDistance": { "min": 4, "max": 80 },
-    "webViewReleaseMinutes": { "min": 1, "max": 1440 },
-    "hintOffset": { "min": -2000, "max": 2000 }
+    "amount": {
+      "min": 1,
+      "max": 100
+    },
+    "frictionCount": {
+      "min": 1,
+      "max": 20
+    },
+    "edgeClickThickness": {
+      "min": 1,
+      "max": 16
+    },
+    "gestureSensitivityPercent": {
+      "min": 0,
+      "max": 200
+    },
+    "levelOsdDisplayDuration": {
+      "min": 0,
+      "max": 10000
+    },
+    "levelOsdFadeDuration": {
+      "min": 0,
+      "max": 1000
+    },
+    "levelOsdWidth": {
+      "min": 120,
+      "max": 480
+    },
+    "levelOsdHeight": {
+      "min": 100,
+      "max": 420
+    },
+    "levelOsdCornerRadius": {
+      "min": 0,
+      "max": 210
+    },
+    "levelOsdClassicRowGap": {
+      "min": 0,
+      "max": 48
+    },
+    "levelOsdTextScale": {
+      "min": 25,
+      "max": 400
+    },
+    "levelOsdIconScale": {
+      "min": 25,
+      "max": 400
+    },
+    "levelOsdOffset": {
+      "min": -2000,
+      "max": 2000
+    },
+    "mouseTrailThickness": {
+      "min": 1,
+      "max": 20
+    },
+    "opacityPercent": {
+      "min": 0,
+      "max": 100
+    },
+    "hintFontSize": {
+      "min": 10,
+      "max": 48
+    },
+    "hintDisplayDuration": {
+      "min": 0,
+      "max": 10000
+    },
+    "hintFadeDuration": {
+      "min": 0,
+      "max": 1000
+    },
+    "hintWidthPercent": {
+      "min": 10,
+      "max": 90
+    },
+    "hintHeightPercent": {
+      "min": 5,
+      "max": 40
+    },
+    "hintCornerRadius": {
+      "min": 0,
+      "max": 80
+    },
+    "sidebarRevealDistance": {
+      "min": 4,
+      "max": 80
+    },
+    "webViewReleaseMinutes": {
+      "min": 1,
+      "max": 1440
+    },
+    "hintOffset": {
+      "min": -2000,
+      "max": 2000
+    }
   },
   "uiDefaults": {
     "appearance": {
@@ -170,23 +330,44 @@
     },
     "levelOsd": {
       "enabled": true,
-      "displayDurationMs": 1800,
-      "fadeDurationMs": 240,
-      "backgroundColor": "#28282C",
-      "backgroundOpacity": 88,
-      "textColor": "#DCDCDC",
-      "trackColor": "#464646",
-      "volumeColor": "#64C8FF",
-      "brightnessColor": "#FFC828",
-      "width": 210,
-      "height": 190,
-      "cornerRadius": 0,
-      "autoSize": true,
-      "appearanceTheme": "follow",
-      "volumeOffsetX": 0,
-      "volumeOffsetY": 0,
-      "brightnessOffsetX": 0,
-      "brightnessOffsetY": 0
+      "volume": {
+        "displayDurationMs": 1800,
+        "fadeDurationMs": 240,
+        "backgroundColor": "#28282C",
+        "backgroundOpacity": 88,
+        "textColor": "#DCDCDC",
+        "trackColor": "#464646",
+        "accentColor": "#64C8FF",
+        "width": 210,
+        "height": 190,
+        "cornerRadius": 0,
+        "autoSize": true,
+        "appearanceTheme": "follow",
+        "classicRowGap": 24,
+        "textScale": 100,
+        "iconScale": 100,
+        "offsetX": 0,
+        "offsetY": 0
+      },
+      "brightness": {
+        "displayDurationMs": 1800,
+        "fadeDurationMs": 240,
+        "backgroundColor": "#28282C",
+        "backgroundOpacity": 88,
+        "textColor": "#DCDCDC",
+        "trackColor": "#464646",
+        "accentColor": "#FFC828",
+        "width": 210,
+        "height": 190,
+        "cornerRadius": 0,
+        "autoSize": true,
+        "appearanceTheme": "follow",
+        "classicRowGap": 24,
+        "textScale": 100,
+        "iconScale": 100,
+        "offsetX": 0,
+        "offsetY": 0
+      }
     },
     "gestureSensitivity": {
       "percent": 110

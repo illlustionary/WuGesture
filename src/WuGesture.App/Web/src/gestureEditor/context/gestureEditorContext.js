@@ -8,6 +8,7 @@ import {
   WINDOW_OPERATIONS
 } from '@/constants/gestureEditorOptions'
 import { getActionLabel, getEdgeActionLabel, getGestureMnemonic } from '@/utils/gestureEditorFormatters'
+import { normalizeOverlayEditorTarget } from '@/utils/overlayAppearanceEditor'
 import { createMessageDeduplicator } from '@/utils/gestureEditorRuntimeMessages'
 import {
   collectAppItems as collectAppItemsFromState,
@@ -65,6 +66,7 @@ const {
   resetUiSettings,
   diagnoseBrightness,
   previewLevelOsd,
+  previewGestureHint,
   startOverlayPositioning,
   stopOverlayPositioning,
   restoreConfigFromWebDav,
@@ -371,6 +373,7 @@ export function useGestureEditorContext() {
     resetUiSettings,
     diagnoseBrightness,
     previewLevelOsd,
+    previewGestureHint,
     startOverlayPositioning,
     stopOverlayPositioning,
     testWebDavConnection,
@@ -381,6 +384,8 @@ export function useGestureEditorContext() {
     setMessage,
     getWebDavSignature,
     isWebDavTested,
+    openOverlayAppearanceEditor,
+    closeOverlayAppearanceEditor,
 
     // 便携模式
     openDataFolder,
@@ -401,6 +406,15 @@ export function useGestureEditorContext() {
     brightnessOperations: BRIGHTNESS_OPERATIONS,
     edgeLocations: EDGE_LOCATIONS
   })
+}
+
+function openOverlayAppearanceEditor(target = 'levelOsd') {
+  state.overlayAppearanceEditorTarget = normalizeOverlayEditorTarget(target)
+  state.overlayAppearanceEditorOpen = true
+}
+
+function closeOverlayAppearanceEditor() {
+  state.overlayAppearanceEditorOpen = false
 }
 
 function setMessage(message, stateName = 'idle', options = {}) {

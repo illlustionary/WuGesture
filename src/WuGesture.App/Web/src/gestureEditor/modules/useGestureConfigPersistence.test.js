@@ -187,3 +187,13 @@ describe('useGestureConfigPersistence.diagnoseBrightness', () => {
     expect(state.brightnessDiagnostics.error).toContain('浏览器预览')
   })
 })
+
+describe('useGestureConfigPersistence.previewGestureHint', () => {
+  it('发送 preview-gesture-hint 消息，复用宿主真实手势提示预览', () => {
+    const { persistence, webView } = createHarness()
+
+    persistence.previewGestureHint()
+
+    expect(webView.post).toHaveBeenCalledWith({ type: 'preview-gesture-hint' })
+  })
+})

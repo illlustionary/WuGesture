@@ -141,6 +141,17 @@ export function useGestureConfigPersistence({
     })
   }
 
+  function previewGestureHint() {
+    if (!webView.isAvailable()) {
+      setMessage('浏览器预览中无法显示系统手势提示。', 'error')
+      return
+    }
+
+    webView.post({
+      type: WEBVIEW_MESSAGE_TYPES.previewGestureHint
+    })
+  }
+
   function diagnoseBrightness() {
     if (state.brightnessDiagnosing) {
       return
@@ -335,6 +346,7 @@ export function useGestureConfigPersistence({
     resetUiSettings,
     diagnoseBrightness,
     previewLevelOsd,
+    previewGestureHint,
     startOverlayPositioning,
     stopOverlayPositioning,
     restoreConfigFromWebDav,

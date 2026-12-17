@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter, RouterView } from 'vue-router'
 import AppSidebar from '@/components/sidebar/AppSidebar.vue'
 import AppGlobalDialogs from '@/components/app/AppGlobalDialogs.vue'
+import OverlayAppearanceEditor from '@/components/overlay/OverlayAppearanceEditor.vue'
 import { useAppearanceTheme } from '@/composables/useAppearanceTheme'
 import { useExistingProgramPicker } from '@/composables/useExistingProgramPicker'
 import { useGestureEditorEventListeners } from '@/composables/useGestureEditorEventListeners'
@@ -84,6 +85,10 @@ function closeRouteDialogs() {
 
   if (overlay.gestureEditorOpen) {
     overlay.closeGestureEditor()
+  }
+
+  if (editor.state.overlayAppearanceEditorOpen) {
+    editor.closeOverlayAppearanceEditor()
   }
 
   if (quickSearch.isOpen) {
@@ -182,6 +187,12 @@ watch(
       @update:category-draft="categoryDraft = $event"
       @update:category-rename-draft="categoryRenameDraft = $event"
       @update:app-rename-draft="appRenameDraft = $event"
+    />
+
+    <OverlayAppearanceEditor
+      :open="editor.state.overlayAppearanceEditorOpen"
+      :initial-target="editor.state.overlayAppearanceEditorTarget"
+      @close="editor.closeOverlayAppearanceEditor()"
     />
   </div>
 </template>

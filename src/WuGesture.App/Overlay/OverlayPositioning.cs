@@ -81,8 +81,8 @@ internal static class OverlayPositioningTargets
     {
         return target switch
         {
-            OverlayPositionTarget.Volume => (uiSettings.LevelOsd.VolumeOffsetX, uiSettings.LevelOsd.VolumeOffsetY),
-            OverlayPositionTarget.Brightness => (uiSettings.LevelOsd.BrightnessOffsetX, uiSettings.LevelOsd.BrightnessOffsetY),
+            OverlayPositionTarget.Volume => (uiSettings.LevelOsd.Volume.OffsetX, uiSettings.LevelOsd.Volume.OffsetY),
+            OverlayPositionTarget.Brightness => (uiSettings.LevelOsd.Brightness.OffsetX, uiSettings.LevelOsd.Brightness.OffsetY),
             _ => (uiSettings.GestureHint.OffsetX, uiSettings.GestureHint.OffsetY)
         };
     }
@@ -92,12 +92,12 @@ internal static class OverlayPositioningTargets
         switch (target)
         {
             case OverlayPositionTarget.Volume:
-                uiSettings.LevelOsd.VolumeOffsetX = offsetX;
-                uiSettings.LevelOsd.VolumeOffsetY = offsetY;
+                uiSettings.LevelOsd.Volume.OffsetX = offsetX;
+                uiSettings.LevelOsd.Volume.OffsetY = offsetY;
                 break;
             case OverlayPositionTarget.Brightness:
-                uiSettings.LevelOsd.BrightnessOffsetX = offsetX;
-                uiSettings.LevelOsd.BrightnessOffsetY = offsetY;
+                uiSettings.LevelOsd.Brightness.OffsetX = offsetX;
+                uiSettings.LevelOsd.Brightness.OffsetY = offsetY;
                 break;
             default:
                 uiSettings.GestureHint.OffsetX = offsetX;

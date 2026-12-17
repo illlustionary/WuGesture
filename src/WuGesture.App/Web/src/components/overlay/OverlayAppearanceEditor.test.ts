@@ -1,0 +1,184 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { createSSRApp, h, type Component } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+import editorSource from 'virtual:raw-source?path=./src/components/overlay/OverlayAppearanceEditor.vue&raw'
+import OverlayAppearanceEditor from './OverlayAppearanceEditor.vue'
+import { editorState } from '@/gestureEditor/context/editorState'
+import { createDefaultUiSettings } from '@/utils/gestureEditorNormalizers'
+
+function resetEditorState() {
+  editorState.uiSettings = createDefaultUiSettings()
+  editorState.overlayAppearanceEditorOpen = false
+  editorState.overlayAppearanceEditorTarget = 'volume'
+}
+
+async function renderEditor(props: { open?: boolean; initialTarget?: string } = {}): Promise<string> {
+  const component = OverlayAppearanceEditor as unknown as Component
+  return renderToString(
+    createSSRApp({
+      render: () => h(component, { open: true, initialTarget: 'volume', ...props })
+    })
+  )
+}
+
+describe('OverlayAppearanceEditor', () => {
+  beforeEach(resetEditorState)
+
+  it('关闭时不渲染覆盖层', async () => {
+    const html = await renderEditor({ open: false })
+    expect(html).not.toContain('data-overlay-editor')
+    expect(html).not.toContain('自定义外观')
+  })
+
+  it('以音量提示为初始对象渲染三对象切换、预览、参数卡、当前项重置与底部测试/取消/保存', async () => {
+    const html = await renderEditor({ initialTarget: 'volume' })
+
+    expect(html).toContain('role="dialog"')
+    expect(html).toContain('aria-modal="true"')
+    expect(html).toContain('自定义外观')
+    expect(html).toContain('data-editor-target="volume"')
+    expect(html).toContain('data-editor-target="brightness"')
+    expect(html).toContain('data-editor-target="gestureHint"')
+    expect(html).toContain('aria-pressed="true"')
+
+    // 预览只渲染当前对象（音量提示）的卡片。
+    expect(html).toContain('data-overlay-editor-preview')
+    expect(html).toContain('data-osd-preview-kind="volume"')
+    expect(html).not.toContain('data-osd-preview-kind="brightness"')
+    expect(html).toContain('72%')
+
+    // 三组参数卡；自动尺寸开关已移除，改为当前项「重置」按钮；缩放范围 25–400。
+    expect(html).toContain('data-overlay-editor-group="layout"')
+    expect(html).toContain('data-overlay-editor-group="colors"')
+    expect(html).toContain('data-overlay-editor-group="content"')
+    expect(html).toContain('data-editor-reset')
+    expect(html).toContain('> 重置 <!--')
+    expect(html).not.toContain('>自动尺寸</span>')
+    expect(html).not.toContain('恢复默认')
+    expect(html).toContain('行间距')
+    expect(html).toContain('24 DIP')
+    expect(html).toContain('文字大小')
+    expect(html).toContain('图标大小')
+    expect(html).toContain('min="25"')
+    expect(html).toContain('max="400"')
+    expect(html).toContain('100%（25–400%，渲染上限 150%）')
+    expect(html).toContain('显示时长')
+    expect(html).toContain('淡出时长')
+
+    // 编辑器内不包含留在设置页的定位控件。
+    expect(html).not.toContain('在屏幕中定位')
+
+    // 底部操作：三个测试按钮 + 取消/保存；不再有全局恢复默认。
+    expect(html).toContain('data-editor-test-volume')
+    expect(html).toContain('data-editor-test-brightness')
+    expect(html).toContain('data-editor-test-gesture-hint')
+    expect(html).toContain('测试音量提示')
+    expect(html).toContain('测试亮度提示')
+    expect(html).toContain('测试手势提示')
+    expect(html).toContain('data-editor-cancel')
+    expect(html).toContain('data-editor-save')
+    expect(html).toContain('保存')
+    expect(html).not.toContain('app-button--danger')
+  })
+
+  it('亮度提示初始对象展示独立预览与默认黄色强调色', async () => {
+    const html = await renderEditor({ initialTarget: 'brightness' })
+
+    expect(html).toContain('data-osd-preview-kind="brightness"')
+    expect(html).not.toContain('data-osd-preview-kind="volume"')
+    expect(html).toContain('62%')
+    expect(html).toContain('亮度提示')
+  })
+
+  it('手势提示初始对象展示手势提示预览与内容参数', async () => {
+    const html = await renderEditor({ initialTarget: 'gestureHint' })
+
+    expect(html).toContain('触发的规则')
+    expect(html).toContain('自动适应内容宽度')
+    expect(html).toContain('显示手势路径')
+    expect(html).toContain('字体大小')
+    expect(html).toContain('data-style-option="classic"')
+    expect(html).toContain('data-style-option="expressive"')
+    expect(html).toContain('data-style-option="fluent"')
+    expect(html).toContain('data-style-option="minimal"')
+    expect(html).not.toContain('行间距')
+    expect(html).not.toContain('文字大小')
+    expect(html).not.toContain('图标大小')
+  })
+
+  it('行间距仅在音量/亮度提示解析为 classic 造型时显示，文字图标缩放在 OSD 各造型始终显示', async () => {
+    editorState.uiSettings.levelOsd.volume.appearanceTheme = 'classic'
+    const classicHtml = await renderEditor({ initialTarget: 'volume' })
+    expect(classicHtml).toContain('行间距')
+    expect(classicHtml).toContain('24 DIP')
+    expect(classicHtml).toContain('文字大小')
+
+    resetEditorState()
+    editorState.uiSettings.levelOsd.volume.appearanceTheme = 'follow'
+    editorState.uiSettings.appearance.uiStyle = 'expressive'
+    const expressiveHtml = await renderEditor({ initialTarget: 'volume' })
+    expect(expressiveHtml).not.toContain('行间距')
+    expect(expressiveHtml).toContain('文字大小')
+    expect(expressiveHtml).toContain('图标大小')
+
+    resetEditorState()
+    editorState.uiSettings.levelOsd.volume.appearanceTheme = 'fluent'
+    const fluentHtml = await renderEditor({ initialTarget: 'volume' })
+    expect(fluentHtml).not.toContain('行间距')
+    expect(fluentHtml).toContain('文字大小')
+
+    resetEditorState()
+    editorState.uiSettings.levelOsd.brightness.appearanceTheme = 'minimal'
+    const minimalHtml = await renderEditor({ initialTarget: 'brightness' })
+    expect(minimalHtml).not.toContain('行间距')
+    expect(minimalHtml).toContain('文字大小')
+  })
+
+  it('按对象显示支持的颜色参数组：仅 follow 显示色板说明，其它造型含显式 Fluent 显示颜色输入', async () => {
+    editorState.uiSettings.levelOsd.volume.appearanceTheme = 'classic'
+    const classicHtml = await renderEditor({ initialTarget: 'volume' })
+    expect(classicHtml).toContain('data-palette-colors="false"')
+    expect(classicHtml).toContain('背景颜色')
+    expect(classicHtml).toContain('强调色')
+    expect(classicHtml).not.toContain('颜色随当前界面配色与浅/深色自动切换')
+
+    resetEditorState()
+    const followHtml = await renderEditor({ initialTarget: 'volume' })
+    expect(followHtml).toContain('data-palette-colors="true"')
+    expect(followHtml).not.toContain('背景颜色')
+    expect(followHtml).toContain('跟随界面风格：颜色随当前界面配色与浅/深色自动切换')
+
+    resetEditorState()
+    editorState.uiSettings.levelOsd.volume.appearanceTheme = 'fluent'
+    const fluentHtml = await renderEditor({ initialTarget: 'volume' })
+    expect(fluentHtml).toContain('data-palette-colors="false"')
+    expect(fluentHtml).toContain('背景颜色')
+    expect(fluentHtml).toContain('强调色')
+    expect(fluentHtml).not.toContain('Fluent 造型取用界面色板')
+
+    resetEditorState()
+    editorState.uiSettings.gestureHint.appearanceTheme = 'fluent'
+    const fluentHintHtml = await renderEditor({ initialTarget: 'gestureHint' })
+    expect(fluentHintHtml).toContain('data-palette-colors="false"')
+    expect(fluentHintHtml).toContain('字体颜色')
+    expect(fluentHintHtml).toContain('背景颜色')
+
+    resetEditorState()
+    editorState.uiSettings.gestureHint.appearanceTheme = 'minimal'
+    const minimalHtml = await renderEditor({ initialTarget: 'gestureHint' })
+    expect(minimalHtml).toContain('data-palette-colors="false"')
+    expect(minimalHtml).toContain('字体颜色')
+    expect(minimalHtml).not.toContain('>显示手势路径</span>')
+    expect(minimalHtml).toContain('极简胶囊造型仅显示动作名称')
+  })
+
+  it('覆盖层层级压过侧栏与全局弹窗，窄屏断点压缩预览并单列参数卡', () => {
+    expect(editorSource).toContain('z-index: 1000;')
+    expect(editorSource).toContain('grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);')
+    expect(editorSource).toContain('@media (max-width: 960px)')
+    expect(editorSource).toContain('grid-template-rows: auto minmax(0, 1fr);')
+    expect(editorSource).toContain('grid-template-columns: minmax(0, 1fr);')
+    expect(editorSource).toContain('height: 220px;')
+    expect(editorSource).not.toContain('zoom:')
+  })
+})

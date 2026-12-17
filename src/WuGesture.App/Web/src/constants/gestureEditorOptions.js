@@ -145,6 +145,7 @@ export const WEBVIEW_MESSAGE_TYPES = {
   reloadRules: 'reload-rules',
   resetRules: 'reset-rules',
   previewLevelOsd: 'preview-level-osd',
+  previewGestureHint: 'preview-gesture-hint',
   diagnoseBrightness: 'diagnose-brightness',
   startOverlayPositioning: 'start-overlay-positioning',
   stopOverlayPositioning: 'stop-overlay-positioning',

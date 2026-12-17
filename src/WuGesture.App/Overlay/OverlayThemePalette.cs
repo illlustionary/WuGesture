@@ -41,7 +41,7 @@ internal readonly record struct OverlayCardColors(
 /// <summary>
 /// 浮层外观主题与颜色的统一解析入口：
 /// - 外观主题 <c>follow</c> 按界面风格（default/expressive/fluent）映射到 classic/expressive/fluent，其余值手动覆盖；
-/// - 跟随主题或 Fluent 造型且 <c>overlayPalette</c> 颜色齐全时使用主题色板；缺失（旧配置）或其它自定义主题时回退到各自颜色配置；
+/// - 仅跟随主题（follow）且 <c>overlayPalette</c> 颜色齐全时使用主题色板；缺失（旧配置）或显式选择造型（含显式 fluent）时使用各自颜色配置；
 /// - 深浅色由 <c>appearance.theme</c> 与 Windows 应用模式（系统主题）共同决定。
 /// </summary>
 internal static class OverlayThemePalette
@@ -168,14 +168,14 @@ internal static class OverlayThemePalette
     }
 
     public static OverlayCardColors ResolveLevelOsdColors(
-        LevelOsdUiSettings settings,
+        LevelOsdCardUiSettings settings,
         AppearanceUiSettings? appearance,
         bool useDark,
         LevelOsdKind kind)
     {
         var style = ResolveCardStyle(settings.AppearanceTheme, appearance?.UiStyle);
-        // Fluent 造型（follow+fluent 或显式 fluent）与跟随主题一样优先取用主题色板；无 palette 时回退自定义颜色。
-        if ((IsFollowTheme(settings.AppearanceTheme) || style == OverlayCardStyle.Fluent) &&
+        // 仅 follow 跟随界面主题色板（follow 解析为 Fluent 时仍取色板派生 Fluent 表面/轨道色）；显式 fluent 与其它造型走自定义颜色。
+        if (IsFollowTheme(settings.AppearanceTheme) &&
             TryResolvePalette(appearance, useDark, out var palette))
         {
             var isVolume = kind == LevelOsdKind.Volume;
@@ -209,9 +209,9 @@ internal static class OverlayThemePalette
 
         var surfaceBase = GestureColorParser.Parse(settings.BackgroundColor, Color.FromArgb(40, 40, 44));
         var onSurface = GestureColorParser.Parse(settings.TextColor, Color.FromArgb(220, 220, 220));
-        var accent = kind == LevelOsdKind.Volume
-            ? GestureColorParser.Parse(settings.VolumeColor, Color.FromArgb(100, 200, 255))
-            : GestureColorParser.Parse(settings.BrightnessColor, Color.FromArgb(255, 200, 40));
+        var accent = GestureColorParser.Parse(
+            settings.AccentColor,
+            kind == LevelOsdKind.Volume ? Color.FromArgb(100, 200, 255) : Color.FromArgb(255, 200, 40));
         return new OverlayCardColors(
             OverlayColor.WithConfiguredOpacity(surfaceBase, settings.BackgroundOpacity),
             onSurface,
@@ -230,8 +230,8 @@ internal static class OverlayThemePalette
         bool useDark)
     {
         var style = ResolveCardStyle(settings.AppearanceTheme, appearance?.UiStyle);
-        // Fluent 造型（follow+fluent 或显式 fluent）与跟随主题一样优先取用主题色板；无 palette 时回退自定义颜色。
-        if ((IsFollowTheme(settings.AppearanceTheme) || style == OverlayCardStyle.Fluent) &&
+        // 仅 follow 跟随界面主题色板（follow 解析为 Fluent 时仍取色板派生 Fluent 表面/轨道色）；显式 fluent 与其它造型走自定义颜色。
+        if (IsFollowTheme(settings.AppearanceTheme) &&
             TryResolvePalette(appearance, useDark, out var palette))
         {
             if (style == OverlayCardStyle.Fluent)

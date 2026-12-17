@@ -24,6 +24,7 @@ internal static class WebViewMessageTypes
     public const string ReloadRules = "reload-rules";
     public const string ResetRules = "reset-rules";
     public const string PreviewLevelOsd = "preview-level-osd";
+    public const string PreviewGestureHint = "preview-gesture-hint";
     public const string DiagnoseBrightness = "diagnose-brightness";
     public const string StartOverlayPositioning = "start-overlay-positioning";
     public const string StopOverlayPositioning = "stop-overlay-positioning";

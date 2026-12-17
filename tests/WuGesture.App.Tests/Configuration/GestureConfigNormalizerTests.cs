@@ -139,27 +139,27 @@ public sealed class GestureConfigNormalizerTests
         config.UiSettings.GestureHint.DisplayDurationMs = -1;
         config.UiSettings.GestureHint.WidthPercent = 5;
         config.UiSettings.GestureSensitivity.Percent = 500;
-        config.UiSettings.LevelOsd.CornerRadius = 500;
+        config.UiSettings.LevelOsd.Volume.CornerRadius = 500;
 
         GestureConfigNormalizer.Normalize(config);
 
         Assert.Equal(0, config.UiSettings.GestureHint.DisplayDurationMs);
         Assert.Equal(10, config.UiSettings.GestureHint.WidthPercent);
         Assert.Equal(200, config.UiSettings.GestureSensitivity.Percent);
-        Assert.Equal(210, config.UiSettings.LevelOsd.CornerRadius);
+        Assert.Equal(210, config.UiSettings.LevelOsd.Volume.CornerRadius);
     }
 
     [Fact]
     public void Normalize_KeepsCornerRadiusWithinHalfOfTheOsdSize()
     {
         var config = new GestureConfig();
-        config.UiSettings.LevelOsd.Width = 120;
-        config.UiSettings.LevelOsd.Height = 100;
-        config.UiSettings.LevelOsd.CornerRadius = 50;
+        config.UiSettings.LevelOsd.Volume.Width = 120;
+        config.UiSettings.LevelOsd.Volume.Height = 100;
+        config.UiSettings.LevelOsd.Volume.CornerRadius = 50;
 
         GestureConfigNormalizer.Normalize(config);
 
-        Assert.Equal(50, config.UiSettings.LevelOsd.CornerRadius);
+        Assert.Equal(50, config.UiSettings.LevelOsd.Volume.CornerRadius);
     }
 
     [Theory]
@@ -209,11 +209,11 @@ public sealed class GestureConfigNormalizerTests
             TestData.ConfigWithUi(ui =>
             {
                 ui.GestureHint.AppearanceTheme = theme;
-                ui.LevelOsd.AppearanceTheme = theme;
+                ui.LevelOsd.Volume.AppearanceTheme = theme;
             }));
 
         Assert.Equal(GestureConfigContract.OverlayAppearanceThemes.Fluent, config.UiSettings.GestureHint.AppearanceTheme);
-        Assert.Equal(GestureConfigContract.OverlayAppearanceThemes.Fluent, config.UiSettings.LevelOsd.AppearanceTheme);
+        Assert.Equal(GestureConfigContract.OverlayAppearanceThemes.Fluent, config.UiSettings.LevelOsd.Volume.AppearanceTheme);
     }
 
     [Theory]
@@ -481,46 +481,42 @@ public sealed class GestureConfigNormalizerTests
     }
 
     [Fact]
-    public void Normalize_DropsLegacyOverlayPositionFieldsAndClampsNewOffsets()
+    public void Normalize_ClampsEachOsdCardIndependentlyAndKeepsBrightnessAccentDefault()
     {
         var config = new GestureConfig();
-        config.UiSettings.GestureHint.OffsetX = 5000;
-        config.UiSettings.GestureHint.OffsetY = -5000;
-        config.UiSettings.GestureHint.LegacyBottomOffsetPercent = 6;
-        config.UiSettings.GestureHint.CornerRadius = 28f;
-
-        config.UiSettings.LevelOsd.LegacyPosition = "bottom-right";
-        config.UiSettings.LevelOsd.LegacyOffsetX = 10;
-        config.UiSettings.LevelOsd.LegacyOffsetY = -20;
-        config.UiSettings.LevelOsd.CornerRadius = 22;
-        config.UiSettings.LevelOsd.Width = 300;
-        config.UiSettings.LevelOsd.Height = 240;
-        config.UiSettings.LevelOsd.VolumeOffsetX = 9000;
-        config.UiSettings.LevelOsd.VolumeOffsetY = -9000;
-        config.UiSettings.LevelOsd.BrightnessOffsetX = 9000;
-        config.UiSettings.LevelOsd.BrightnessOffsetY = -9000;
+        config.UiSettings.LevelOsd.Volume.OffsetX = 9000;
+        config.UiSettings.LevelOsd.Volume.OffsetY = -9000;
+        config.UiSettings.LevelOsd.Volume.Width = 300;
+        config.UiSettings.LevelOsd.Volume.Height = 240;
+        config.UiSettings.LevelOsd.Volume.AutoSize = false;
+        config.UiSettings.LevelOsd.Volume.TextScale = 999;
+        config.UiSettings.LevelOsd.Volume.IconScale = 1;
+        config.UiSettings.LevelOsd.Volume.CornerRadius = 22;
+        config.UiSettings.LevelOsd.Brightness.OffsetX = -5000;
+        config.UiSettings.LevelOsd.Brightness.OffsetY = 5000;
+        config.UiSettings.LevelOsd.Brightness.AccentColor = "  ";
+        config.UiSettings.LevelOsd.Brightness.BackgroundOpacity = -10;
 
         GestureConfigNormalizer.Normalize(config);
 
-        var hint = config.UiSettings.GestureHint;
-        Assert.Null(hint.LegacyBottomOffsetPercent);
-        Assert.Equal(2000, hint.OffsetX);
-        Assert.Equal(-2000, hint.OffsetY);
-        Assert.Equal(0f, hint.CornerRadius);
-
-        var osd = config.UiSettings.LevelOsd;
-        Assert.Null(osd.LegacyPosition);
-        Assert.Null(osd.LegacyOffsetX);
-        Assert.Null(osd.LegacyOffsetY);
-        Assert.Equal(2000, osd.VolumeOffsetX);
-        Assert.Equal(-2000, osd.VolumeOffsetY);
-        Assert.Equal(2000, osd.BrightnessOffsetX);
-        Assert.Equal(-2000, osd.BrightnessOffsetY);
-        Assert.Equal(0, osd.CornerRadius);
-        // 旧配置的自定义尺寸在迁移时仍保留为自定义尺寸。
-        Assert.False(osd.AutoSize);
-        Assert.Equal(300, osd.Width);
-        Assert.Equal(240, osd.Height);
+        var volume = config.UiSettings.LevelOsd.Volume;
+        var brightness = config.UiSettings.LevelOsd.Brightness;
+        Assert.Equal(2000, volume.OffsetX);
+        Assert.Equal(-2000, volume.OffsetY);
+        Assert.False(volume.AutoSize);
+        Assert.Equal(300, volume.Width);
+        Assert.Equal(240, volume.Height);
+        Assert.Equal(22, volume.CornerRadius);
+        Assert.Equal(400, volume.TextScale);
+        Assert.Equal(25, volume.IconScale);
+        Assert.Equal(-2000, brightness.OffsetX);
+        Assert.Equal(2000, brightness.OffsetY);
+        Assert.Equal("#FFC828", brightness.AccentColor);
+        Assert.Equal(0, brightness.BackgroundOpacity);
+        // 修改音量卡片不会影响亮度卡片的其它字段。
+        Assert.True(brightness.AutoSize);
+        Assert.Equal(210, brightness.Width);
+        Assert.Equal(190, brightness.Height);
     }
 
     [Fact]
@@ -538,23 +534,19 @@ public sealed class GestureConfigNormalizerTests
     }
 
     [Fact]
-    public void Normalize_LegacyPositionFieldsDefaultOffsetsToCenter()
+    public void Normalize_FillsMissingCardsWithDefaults()
     {
         var config = new GestureConfig();
-        config.UiSettings.LevelOsd.LegacyPosition = "top-left";
-        config.UiSettings.LevelOsd.LegacyOffsetX = 40;
-        config.UiSettings.LevelOsd.LegacyOffsetY = -40;
+        config.UiSettings.LevelOsd.Volume = null!;
+        config.UiSettings.LevelOsd.Brightness = null!;
 
-        GestureConfigNormalizer.Normalize(config);
+        var normalized = GestureConfigNormalizer.Normalize(config);
 
-        var osd = config.UiSettings.LevelOsd;
-        Assert.Equal(0, osd.VolumeOffsetX);
-        Assert.Equal(0, osd.VolumeOffsetY);
-        Assert.Equal(0, osd.BrightnessOffsetX);
-        Assert.Equal(0, osd.BrightnessOffsetY);
-        Assert.True(osd.AutoSize);
-        Assert.Null(osd.LegacyPosition);
-        Assert.Null(osd.LegacyOffsetX);
-        Assert.Null(osd.LegacyOffsetY);
+        Assert.Equal("#64C8FF", normalized.UiSettings.LevelOsd.Volume.AccentColor);
+        Assert.Equal("#FFC828", normalized.UiSettings.LevelOsd.Brightness.AccentColor);
+        Assert.True(normalized.UiSettings.LevelOsd.Volume.AutoSize);
+        Assert.Equal(24, normalized.UiSettings.LevelOsd.Volume.ClassicRowGap);
+        Assert.Equal(100, normalized.UiSettings.LevelOsd.Brightness.TextScale);
     }
+
 }

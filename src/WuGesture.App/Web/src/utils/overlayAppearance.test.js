@@ -57,6 +57,65 @@ describe('音量/亮度 OSD 预览尺寸换算', () => {
     expectPx(metrics.trackBottom, 24 * scale)
   })
 
+  it('classic 行间距默认 24 保持原布局，调小/调大按卡片高度收敛', () => {
+    const base = computeLevelOsdPreviewMetrics('classic', 260, 120)
+    const tight = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 0)
+    const wide = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 48)
+    const clamped = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 999)
+
+    expectPx(base.trackTop, 92 * 0.86)
+    expectPx(base.trackBottom, 24 * 0.86)
+    expectPx(tight.trackTop, 68 * 0.86)
+    // 预设高度 120u 时行距最大 40u（底部保留 8u），因此 48 与 999 都收敛到 40u。
+    expectPx(wide.trackTop, 108 * 0.86)
+    expectPx(wide.trackBottom, 8 * 0.86)
+    expect(wide.trackTop).toBe(clamped.trackTop)
+
+    // 其它造型不使用该字段：trackTop 不因 classicRowGap 变化（expressive 记录自己的 trackTop）。
+    const expressive = computeLevelOsdPreviewMetrics('expressive', 240, 220, 0, 0)
+    expectPx(expressive.trackTop, (220 - 24 - 12) * 0.86)
+  })
+
+  it('文字/图标缩放百分比作用于四种造型，配置 25–400%，渲染实际生效收敛到 25–150%', () => {
+    const classic = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 150, 150)
+    expectPx(classic.numberSize, 30 * 1.5 * 0.86)
+    expectPx(classic.labelSize, 13 * 1.5 * 0.86)
+    expectPx(classic.iconSize, 28 * 1.5 * 0.86)
+    expectPx(classic.readingWidth, 96 * 1.5 * 0.86)
+
+    const expressiveBase = computeLevelOsdPreviewMetrics('expressive', 240, 220)
+    const expressive = computeLevelOsdPreviewMetrics('expressive', 240, 220, 0, 24, 150, 150)
+    // 圆形图标在 150% 时受纵向可用空间收敛（不强制达到 150%），但必须大于默认且不压到进度条。
+    expect(expressive.circleSize).toBeGreaterThan(expressiveBase.circleSize)
+    expect(expressive.circleSize).toBeLessThanOrEqual(56 * 1.5 * 0.86)
+    expectPx(expressive.numberSize, 48 * 1.5 * 0.86)
+    expect(expressive.readingTop).toBeGreaterThan(expressiveBase.readingTop)
+    expect(expressive.readingTop + expressive.readingHeight).toBeLessThan(expressive.trackTop)
+
+    const fluent = computeLevelOsdPreviewMetrics('fluent', 300, 56, 0, 24, 150, 150)
+    expectPx(fluent.iconSize, 24 * 1.5 * (250 / 300))
+    expectPx(fluent.numberSize, 18 * 1.5 * (250 / 300))
+    expectPx(fluent.labelSize, 12 * 1.5 * (250 / 300))
+    expectPx(fluent.readingWidth, 60 * 1.5 * (250 / 300))
+
+    const minimal = computeLevelOsdPreviewMetrics('minimal', 300, 64, 0, 24, 150, 150)
+    expectPx(minimal.iconSize, 24 * 1.5 * (250 / 300))
+    expectPx(minimal.numberSize, 20 * 1.5 * (250 / 300))
+    expectPx(minimal.readingWidth, 68 * 1.5 * (250 / 300))
+    expectPx(minimal.trackLeft, (20 + 24 * 1.5 + 12) * (250 / 300))
+    expectPx(minimal.trackRight, (20 + 68 * 1.5 + 10) * (250 / 300))
+
+    // 缩放下限 25%：文字缩小但读数预留宽度不缩小，避免布局抖动。
+    const small = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 25, 25)
+    expectPx(small.numberSize, 30 * 0.25 * 0.86)
+    expectPx(small.readingWidth, 96 * 0.86)
+
+    // 契约值与滑块允许到 400%，预览渲染安全上限为 150%（与 150 输出一致）。
+    const capped = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 400, 400)
+    expect(capped.numberSize).toBe(classic.numberSize)
+    expect(capped.iconSize).toBe(classic.iconSize)
+  })
+
   it('Expressive 造型的圆形图标、大号读数与粗进度条跟随同一单位', () => {
     const scale = 0.86
     const metrics = computeLevelOsdPreviewMetrics('expressive', 240, 220)

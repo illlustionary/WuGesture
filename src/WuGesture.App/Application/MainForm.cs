@@ -1131,6 +1131,7 @@ public sealed partial class MainForm : Form
             [WebViewMessageTypes.ReloadRules] = _ => configurationCoordinator.Reload(),
             [WebViewMessageTypes.ResetRules] = _ => configurationCoordinator.Reset(),
             [WebViewMessageTypes.PreviewLevelOsd] = PreviewLevelOsd,
+            [WebViewMessageTypes.PreviewGestureHint] = _ => PreviewGestureHint(),
             [WebViewMessageTypes.DiagnoseBrightness] = _ => DiagnoseBrightness(),
             [WebViewMessageTypes.StartOverlayPositioning] = StartOverlayPositioning,
             [WebViewMessageTypes.StopOverlayPositioning] = _ => StopOverlayPositioning(),
@@ -1220,6 +1221,26 @@ public sealed partial class MainForm : Form
         {
             AppLogger.Warning("MainForm", "open-directory-failed", $"Unable to open the {label} in Explorer.", exception);
             PostConfigResult(false, $"无法打开目录：{exception.Message}", "open-folder");
+        }
+    }
+
+    private void PreviewGestureHint()
+    {
+        try
+        {
+            if (!CanUseUi())
+            {
+                return;
+            }
+
+            // 用当前已保存/生效配置在鼠标所在位置弹出一条真实手势提示（示例动作名 + 方向箭头）。
+            var form = EnsureMouseTrailForm();
+            form.Preload();
+            form.ShowGestureHint("示例手势", Cursor.Position, autoHide: true, "↗");
+        }
+        catch (Exception exception)
+        {
+            PostConfigResult(false, exception.Message);
         }
     }
 

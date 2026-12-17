@@ -11,6 +11,28 @@ internal static class OverlayMetrics
     public const int ClassicHeight = 120;
     public const int ClassicCornerRadius = 20;
 
+    /// <summary>classic 顶部内容行与底部进度条行之间的纵向行间距（DIP）：0–48，默认 24 保持原布局。</summary>
+    public const int ClassicRowGapMin = 0;
+    public const int ClassicRowGapMax = 48;
+    public const int ClassicRowGapDefault = 24;
+
+    /// <summary>classic 布局基准（DIP/u）：顶行 top 16、行高 52、进度条高 4、底部最小留白 8。</summary>
+    public const float ClassicRowTop = 16f;
+    public const float ClassicRowHeight = 52f;
+    public const float ClassicTrackHeight = 4f;
+    public const float ClassicBottomMinMargin = 8f;
+
+    /// <summary>OSD 文字/图标缩放百分比契约范围（25–400，默认 100）。</summary>
+    public const int LevelOsdTextScaleMin = 25;
+    public const int LevelOsdTextScaleMax = 400;
+    public const int LevelOsdTextScaleDefault = 100;
+    public const int LevelOsdIconScaleMin = 25;
+    public const int LevelOsdIconScaleMax = 400;
+    public const int LevelOsdIconScaleDefault = 100;
+
+    /// <summary>渲染/预览时的实际生效缩放上限（150%）：配置值与滑块保留 25–400，超出部分收敛以避免溢出重叠。</summary>
+    public const int LevelOsdRenderScaleMax = 150;
+
     public const int ExpressiveWidth = 240;
     public const int ExpressiveHeight = 220;
     public const int ExpressiveCornerRadius = 32;

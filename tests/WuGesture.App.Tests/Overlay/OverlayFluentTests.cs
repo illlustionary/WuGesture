@@ -2,6 +2,7 @@ using System.Drawing;
 
 namespace WuGesture.App.Tests;
 
+[Collection("OverlayRendering")]
 public sealed class OverlayFluentTests
 {
     private static readonly Rectangle Screen = new(0, 0, 800, 600);
@@ -56,21 +57,21 @@ public sealed class OverlayFluentTests
     }
 
     [Fact]
-    public void FluentLevelOsdColors_UsePaletteForFollowAndExplicitFluent()
+    public void FluentLevelOsdColors_UsePaletteOnlyForFollow()
     {
         var appearance = CreateAppearance(uiStyle: "fluent", theme: "light");
         var volume = OverlayThemePalette.ResolveLevelOsdColors(
-            new LevelOsdUiSettings { AppearanceTheme = "follow", BackgroundOpacity = 80 },
+            new LevelOsdCardUiSettings { AppearanceTheme = "follow", BackgroundOpacity = 80 },
             appearance,
             useDark: false,
             LevelOsdKind.Volume);
         var brightness = OverlayThemePalette.ResolveLevelOsdColors(
-            new LevelOsdUiSettings { AppearanceTheme = "follow", BackgroundOpacity = 80 },
+            new LevelOsdCardUiSettings { AppearanceTheme = "follow", BackgroundOpacity = 80 },
             appearance,
             useDark: false,
             LevelOsdKind.Brightness);
 
-        // 低对比表面取 surface 与 surface-container-high 的中间调，alpha 按配置透明度缩放。
+        // follow 解析为 Fluent：低对比表面取 surface 与 surface-container-high 的中间调，alpha 按配置透明度缩放。
         var expectedSurface = OverlayColor.Mix(Color.FromArgb(0xF8, 0xF9, 0xFF), Color.FromArgb(0xE7, 0xE8, 0xEE), 0.42);
         Assert.Equal(204, volume.Surface.A);
         Assert.Equal(expectedSurface.R, volume.Surface.R);
@@ -81,15 +82,64 @@ public sealed class OverlayFluentTests
         Assert.Equal(Color.FromArgb(0x19, 0x1C, 0x20), volume.OnSurface);
         Assert.Equal(Color.FromArgb(0x43, 0x47, 0x4E), volume.OnSurfaceVariant);
 
-        // 显式 fluent 与跟随界面风格取用同一套色板。
+        // 显式 fluent 不再强制取用色板，而是完整走自定义颜色字段（含 BadgeContainer 等角色）。
+        var explicitSettings = new LevelOsdCardUiSettings
+        {
+            AppearanceTheme = "fluent",
+            BackgroundColor = "#203040",
+            BackgroundOpacity = 100,
+            TextColor = "#F0F0F0",
+            TrackColor = "#445566",
+            AccentColor = "#112233"
+        };
         var explicitFluent = OverlayThemePalette.ResolveLevelOsdColors(
-            new LevelOsdUiSettings { AppearanceTheme = "fluent", BackgroundOpacity = 80 },
+            explicitSettings,
             appearance,
             useDark: false,
             LevelOsdKind.Volume);
-        Assert.Equal(volume.Surface.ToArgb(), explicitFluent.Surface.ToArgb());
-        Assert.Equal(volume.Accent, explicitFluent.Accent);
-        Assert.Equal(volume.Track, explicitFluent.Track);
+        var explicitBrightnessSettings = new LevelOsdCardUiSettings
+        {
+            AppearanceTheme = "fluent",
+            BackgroundColor = "#203040",
+            BackgroundOpacity = 100,
+            TextColor = "#F0F0F0",
+            TrackColor = "#445566",
+            AccentColor = "#AABBCC"
+        };
+        var explicitBrightness = OverlayThemePalette.ResolveLevelOsdColors(
+            explicitBrightnessSettings,
+            appearance,
+            useDark: false,
+            LevelOsdKind.Brightness);
+        var customSurface = Color.FromArgb(0x20, 0x30, 0x40);
+        var volumeAccent = Color.FromArgb(0x11, 0x22, 0x33);
+        Assert.Equal(customSurface.ToArgb(), explicitFluent.Surface.ToArgb());
+        Assert.Equal(Color.FromArgb(0xF0, 0xF0, 0xF0), explicitFluent.OnSurface);
+        Assert.Equal(Color.FromArgb(0x44, 0x55, 0x66), explicitFluent.Track);
+        Assert.Equal(volumeAccent, explicitFluent.Accent);
+        Assert.Equal(Color.FromArgb(0xAA, 0xBB, 0xCC), explicitBrightness.Accent);
+        Assert.Equal(OverlayColor.Mix(customSurface, volumeAccent, 0.24d), explicitFluent.AccentContainer);
+        Assert.Equal(volumeAccent, explicitFluent.OnAccentContainer);
+        Assert.Equal(OverlayColor.Mix(customSurface, volumeAccent, 0.14d), explicitFluent.BadgeContainer);
+        Assert.Equal(volumeAccent, explicitFluent.OnBadgeContainer);
+
+        var explicitHint = OverlayThemePalette.ResolveGestureHintColors(
+            new GestureHintUiSettings
+            {
+                AppearanceTheme = "fluent",
+                BackgroundColor = "#101820",
+                BackgroundOpacity = 100,
+                TextColor = "#F0F0F0"
+            },
+            appearance,
+            useDark: false);
+        var hintSurface = Color.FromArgb(0x10, 0x18, 0x20);
+        var hintText = Color.FromArgb(0xF0, 0xF0, 0xF0);
+        Assert.Equal(hintSurface.ToArgb(), explicitHint.Surface.ToArgb());
+        Assert.Equal(hintText, explicitHint.OnSurface);
+        Assert.Equal(OverlayColor.Mix(hintSurface, hintText, 0.18d), explicitHint.AccentContainer);
+        Assert.Equal(OverlayColor.Mix(hintSurface, hintText, 0.12d), explicitHint.BadgeContainer);
+        Assert.Equal(hintText, explicitHint.OnBadgeContainer);
     }
 
     [Fact]
@@ -97,12 +147,12 @@ public sealed class OverlayFluentTests
     {
         var appearance = new AppearanceUiSettings { UiStyle = "fluent", Theme = "light" };
         var osd = OverlayThemePalette.ResolveLevelOsdColors(
-            new LevelOsdUiSettings
+            new LevelOsdCardUiSettings
             {
                 AppearanceTheme = "fluent",
                 BackgroundColor = "#203040",
                 BackgroundOpacity = 100,
-                VolumeColor = "#112233",
+                AccentColor = "#112233",
                 TextColor = "#FFFFFF",
                 TrackColor = "#445566"
             },
@@ -132,7 +182,7 @@ public sealed class OverlayFluentTests
     {
         var appearance = CreateAppearance(uiStyle: "fluent", theme: "dark");
         var colors = OverlayThemePalette.ResolveGestureHintColors(
-            new GestureHintUiSettings { AppearanceTheme = "fluent", BackgroundOpacity = 100 },
+            new GestureHintUiSettings { AppearanceTheme = "follow", BackgroundOpacity = 100 },
             appearance,
             useDark: true);
         Assert.Equal(Color.FromArgb(0xE1, 0xE2, 0xE8), colors.OnSurface);
@@ -144,13 +194,19 @@ public sealed class OverlayFluentTests
     public void FluentLevelOsdRenderer_UsesPresetSizeAndEightPixelRadius()
     {
         using var renderer = new LevelOsdRenderer(() => { }, () => { }, dpiScale: 1f);
-        renderer.ApplySettings(new LevelOsdUiSettings { AppearanceTheme = "fluent", AutoSize = true });
+        renderer.ApplySettings(new LevelOsdUiSettings
+        {
+            Volume = new LevelOsdCardUiSettings { AppearanceTheme = "fluent", AutoSize = true }
+        });
         Assert.Equal((300, 56), renderer.GetEffectiveSize());
 
         var bounds = new Rectangle(0, 0, 300, 56);
         Assert.Equal(8f, renderer.ResolveCornerRadius(bounds, OverlayCardStyle.Fluent));
 
-        renderer.ApplySettings(new LevelOsdUiSettings { AppearanceTheme = "fluent", AutoSize = true, CornerRadius = 12 });
+        renderer.ApplySettings(new LevelOsdUiSettings
+        {
+            Volume = new LevelOsdCardUiSettings { AppearanceTheme = "fluent", AutoSize = true, CornerRadius = 12 }
+        });
         Assert.Equal(12f, renderer.ResolveCornerRadius(bounds, OverlayCardStyle.Fluent));
     }
 
@@ -173,7 +229,10 @@ public sealed class OverlayFluentTests
     public void FluentPreview_MatchesFinalSizeAndDrawsInsideBounds()
     {
         using var renderer = new LevelOsdRenderer(() => { }, () => { }, dpiScale: 1f);
-        renderer.ApplySettings(new LevelOsdUiSettings { AppearanceTheme = "fluent", AutoSize = true });
+        renderer.ApplySettings(new LevelOsdUiSettings
+        {
+            Volume = new LevelOsdCardUiSettings { AppearanceTheme = "fluent", AutoSize = true }
+        });
         renderer.ApplyAppearance(CreateAppearance(uiStyle: "fluent", theme: "light"));
         var workArea = new Rectangle(0, 0, 1920, 1040);
         var previewBounds = renderer.ComputePreviewBounds(workArea, workArea, 0, 0);

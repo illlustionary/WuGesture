@@ -33,6 +33,24 @@ export const LEVEL_OSD_PRESETS = {
   minimal: { width: 300, height: 64, cornerRadius: 32 }
 }
 
+/**
+ * MD3 经典（classic）造型顶部内容行（图标/标签/读数）与底部进度条行之间的纵向行间距（DIP）：
+ * 默认 24 保持原布局（顶行 16–68、进度条 92–96、底部留白 24）；0–48 内按卡片高度收敛，
+ * 进度条下方至少保留 8u 底边距避免溢出。与宿主 OverlayMetrics.ClassicRowGap* 保持一致。
+ */
+export const LEVEL_OSD_CLASSIC_ROW_GAP = {
+  min: 0,
+  max: 48,
+  default: 24,
+  rowTop: 16,
+  rowHeight: 52,
+  trackHeight: 4,
+  bottomMinMargin: 8
+}
+
+/** OSD 文字/图标缩放百分比（相对各造型预设尺寸），四种造型共用。 */
+export const LEVEL_OSD_SCALE = { min: 25, max: 400, default: 100, renderMax: 150 }
+
 export const GESTURE_HINT_PRESETS = {
   classic: { height: 64, cornerRadius: 16 },
   expressive: { height: 88, cornerRadius: 32 },
@@ -106,7 +124,15 @@ function roundPx(value) {
  * 所有内边距、字号、图标、进度条都乘以 u；预览卡片再整体乘以受舞台尺寸约束的 scale，
  * 因此预览与实机保持同一比例。所有数值都从同一个 unit 推导，不做额外下限或取整。
  */
-export function computeLevelOsdPreviewMetrics(style, width, height, cornerRadius = 0) {
+export function computeLevelOsdPreviewMetrics(
+  style,
+  width,
+  height,
+  cornerRadius = 0,
+  classicRowGap = LEVEL_OSD_CLASSIC_ROW_GAP.default,
+  textScale = LEVEL_OSD_SCALE.default,
+  iconScale = LEVEL_OSD_SCALE.default
+) {
   const resolvedStyle =
     style === OVERLAY_CARD_STYLES.expressive ||
     style === OVERLAY_CARD_STYLES.fluent ||
@@ -128,6 +154,9 @@ export function computeLevelOsdPreviewMetrics(style, width, height, cornerRadius
   )
   const unit = scale * unitRatio
   const dip = value => roundPx(value * unit)
+  // 配置与滑块保留 25–400%，预览渲染实际生效缩放收敛到 25–150%，避免极端缩放溢出/重叠。
+  const textFactor = clampNumber(LEVEL_OSD_SCALE.min, LEVEL_OSD_SCALE.renderMax, Number(textScale) || 0) / 100
+  const iconFactor = clampNumber(LEVEL_OSD_SCALE.min, LEVEL_OSD_SCALE.renderMax, Number(iconScale) || 0) / 100
   const configuredRadius = Number(cornerRadius) > 0 ? Number(cornerRadius) : 0
   const radiusDip =
     configuredRadius > 0
@@ -160,69 +189,99 @@ export function computeLevelOsdPreviewMetrics(style, width, height, cornerRadius
     labelGap: 0,
     readingWidth: 0,
     trackLeft: 0,
+    trackTop: 0,
     trackRight: 0
   }
 
   if (resolvedStyle === OVERLAY_CARD_STYLES.expressive) {
+    const circleTop = dip(28)
+    const readingHeight = dip(72)
+    const trackHeight = dip(12)
+    const trackTop = roundPx(cardHeight * scale - dip(24) - trackHeight)
+    const maxReadingTop = roundPx(trackTop - readingHeight - unit)
+    // 圆形图标放大后按可用纵向空间收敛（底部与读数保留 4u、读数与进度条保留 1u），小卡片不重叠、不溢出。
+    const desiredCircleSize = dip(56 * iconFactor)
+    const maxCircleSize = Math.max(0, maxReadingTop - dip(4) - circleTop)
+    const maxCircleByWidth = Math.max(1, cardWidth * scale - dip(32))
+    const circleSize = Math.max(1, Math.min(desiredCircleSize, Math.min(maxCircleSize, maxCircleByWidth)))
+    // 图标放大后下移读数以免与圆形图标重叠，并限制在进度条上方。
+    const readingTop = Math.min(Math.max(dip(92), circleTop + circleSize + dip(4)), maxReadingTop)
     return {
       ...base,
       padding: dip(24),
-      circleSize: dip(56),
-      circleTop: dip(28),
-      readingTop: dip(92),
-      readingHeight: dip(72),
+      circleSize,
+      circleTop,
+      readingTop,
+      trackTop,
+      readingHeight,
       readingInset: dip(16),
-      numberSize: dip(48),
-      trackHeight: dip(12),
+      numberSize: dip(48 * textFactor),
+      trackHeight,
       trackBottom: dip(24)
     }
   }
 
   if (resolvedStyle === OVERLAY_CARD_STYLES.fluent) {
     const padding = 16
-    const icon = 24
-    const readingWidth = 60
+    const icon = 24 * iconFactor
+    const readingWidth = 60 * Math.max(1, textFactor)
     return {
       ...base,
       padding: dip(padding),
       iconSize: dip(icon),
       iconGap: dip(12),
       labelGap: dip(6),
-      labelSize: dip(12),
+      labelSize: dip(12 * textFactor),
       readingWidth: dip(readingWidth),
-      numberSize: dip(18),
+      numberSize: dip(18 * textFactor),
       trackHeight: dip(3)
     }
   }
 
   if (resolvedStyle === OVERLAY_CARD_STYLES.minimal) {
     const padding = 20
-    const icon = 24
-    const readingWidth = 68
+    const icon = 24 * iconFactor
+    const readingWidth = 68 * Math.max(1, textFactor)
     return {
       ...base,
       padding: dip(padding),
       iconSize: dip(icon),
       readingWidth: dip(readingWidth),
-      numberSize: dip(20),
+      numberSize: dip(20 * textFactor),
       trackHeight: dip(6),
       trackLeft: dip(padding + icon + 12),
       trackRight: dip(padding + readingWidth + 10)
     }
   }
 
+  const requestedGap = clampNumber(
+    LEVEL_OSD_CLASSIC_ROW_GAP.min,
+    LEVEL_OSD_CLASSIC_ROW_GAP.max,
+    Number(classicRowGap) || 0
+  )
+  const heightUnits = (cardHeight * scale) / unit
+  const reservedUnits =
+    LEVEL_OSD_CLASSIC_ROW_GAP.rowTop +
+    LEVEL_OSD_CLASSIC_ROW_GAP.rowHeight +
+    LEVEL_OSD_CLASSIC_ROW_GAP.trackHeight +
+    LEVEL_OSD_CLASSIC_ROW_GAP.bottomMinMargin
+  const effectiveGap = Math.min(requestedGap, Math.max(0, heightUnits - reservedUnits))
+  const trackHeight = dip(LEVEL_OSD_CLASSIC_ROW_GAP.trackHeight)
+  const trackTop = dip(LEVEL_OSD_CLASSIC_ROW_GAP.rowTop + LEVEL_OSD_CLASSIC_ROW_GAP.rowHeight + effectiveGap)
+
   return {
     ...base,
     padding: dip(20),
-    iconSize: dip(28),
-    rowTop: dip(16),
-    rowHeight: dip(52),
+    iconSize: dip(28 * iconFactor),
+    rowTop: dip(LEVEL_OSD_CLASSIC_ROW_GAP.rowTop),
+    rowHeight: dip(LEVEL_OSD_CLASSIC_ROW_GAP.rowHeight),
     iconGap: dip(10),
     labelGap: dip(6),
-    readingWidth: dip(96),
-    numberSize: dip(30),
-    labelSize: dip(13),
-    trackHeight: dip(4),
-    trackBottom: dip(24)
+    readingWidth: dip(96 * Math.max(1, textFactor)),
+    numberSize: dip(30 * textFactor),
+    labelSize: dip(13 * textFactor),
+    trackHeight,
+    trackTop,
+    trackBottom: roundPx(cardHeight * scale - trackTop - trackHeight)
   }
 }

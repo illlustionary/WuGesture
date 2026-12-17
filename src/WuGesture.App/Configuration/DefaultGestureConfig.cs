@@ -40,17 +40,8 @@ public static class DefaultGestureConfig
             LevelOsd = new LevelOsdUiSettings
             {
                 Enabled = true,
-                DisplayDurationMs = 1800,
-                FadeDurationMs = 240,
-                BackgroundColor = "#28282C",
-                BackgroundOpacity = 88,
-                TextColor = "#DCDCDC",
-                TrackColor = "#464646",
-                VolumeColor = "#64C8FF",
-                BrightnessColor = "#FFC828",
-                Width = 210,
-                Height = 190,
-                AutoSize = true
+                Volume = new LevelOsdCardUiSettings { AccentColor = "#64C8FF" },
+                Brightness = new LevelOsdCardUiSettings { AccentColor = "#FFC828" }
             },
             GestureSensitivity = new GestureSensitivityUiSettings
             {

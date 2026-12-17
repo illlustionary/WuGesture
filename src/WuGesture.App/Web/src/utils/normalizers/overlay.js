@@ -14,14 +14,16 @@ export const OVERLAY_POSITION_TARGETS = {
 const OVERLAY_OFFSET_FIELDS = {
   [OVERLAY_POSITION_TARGETS.volume]: {
     section: 'levelOsd',
-    offsetX: 'volumeOffsetX',
-    offsetY: 'volumeOffsetY',
+    card: 'volume',
+    offsetX: 'offsetX',
+    offsetY: 'offsetY',
     limit: 'levelOsdOffset'
   },
   [OVERLAY_POSITION_TARGETS.brightness]: {
     section: 'levelOsd',
-    offsetX: 'brightnessOffsetX',
-    offsetY: 'brightnessOffsetY',
+    card: 'brightness',
+    offsetX: 'offsetX',
+    offsetY: 'offsetY',
     limit: 'levelOsdOffset'
   },
   [OVERLAY_POSITION_TARGETS.gestureHint]: {
@@ -54,11 +56,15 @@ export function clampOverlayOffset(value, target) {
  */
 export function applyOverlayPositionOffsets(settings, target, offsetX, offsetY) {
   const fields = resolveOverlayOffsetFields(target)
-  if (!fields || !settings?.[fields.section]) {
+  if (!fields) {
     return false
   }
 
-  const section = settings[fields.section]
+  const section = fields.card ? settings?.[fields.section]?.[fields.card] : settings?.[fields.section]
+  if (!section) {
+    return false
+  }
+
   section[fields.offsetX] = clampOverlayOffset(offsetX, target)
   section[fields.offsetY] = clampOverlayOffset(offsetY, target)
   return true

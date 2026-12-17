@@ -217,42 +217,8 @@ internal static class GestureConfigNormalizer
 
         var levelOsd = settings.LevelOsd;
         levelOsd.Enabled ??= true;
-        levelOsd.DisplayDurationMs = ClampInteger(levelOsd.DisplayDurationMs, 0, 10000);
-        levelOsd.FadeDurationMs = ClampInteger(levelOsd.FadeDurationMs, 0, 1000);
-        levelOsd.BackgroundColor = NormalizeColor(levelOsd.BackgroundColor, "#28282C");
-        levelOsd.BackgroundOpacity = ClampInteger(levelOsd.BackgroundOpacity, 0, 100);
-        levelOsd.TextColor = NormalizeColor(levelOsd.TextColor, "#DCDCDC");
-        levelOsd.TrackColor = NormalizeColor(levelOsd.TrackColor, "#464646");
-        levelOsd.VolumeColor = NormalizeColor(levelOsd.VolumeColor, "#64C8FF");
-        levelOsd.BrightnessColor = NormalizeColor(levelOsd.BrightnessColor, "#FFC828");
-        levelOsd.Width = ClampInteger(levelOsd.Width, 120, 480);
-        levelOsd.Height = ClampInteger(levelOsd.Height, 100, 420);
-        levelOsd.AppearanceTheme = NormalizeOverlayAppearanceTheme(levelOsd.AppearanceTheme);
-        var legacyPosition = levelOsd.LegacyPosition;
-        var legacyOffsetX = levelOsd.LegacyOffsetX;
-        var legacyOffsetY = levelOsd.LegacyOffsetY;
-        var hasLegacyFields = legacyPosition is not null || legacyOffsetX is not null || legacyOffsetY is not null;
-        if (hasLegacyFields && levelOsd.CornerRadius == 22)
-        {
-            // 旧版默认圆角 22 表示“未自定义”；迁移后使用外观主题预设圆角。
-            levelOsd.CornerRadius = 0;
-        }
-
-        levelOsd.CornerRadius = ClampInteger(levelOsd.CornerRadius, 0, 210);
-        if (hasLegacyFields)
-        {
-            // 旧配置没有 autoSize 字段：旧默认尺寸（210×190）迁到预设自动尺寸，自定义尺寸保留。
-            levelOsd.AutoSize = levelOsd.Width == 210 && levelOsd.Height == 190;
-        }
-
-        // 旧版 position/offsetX/offsetY 只用于识别旧配置，不再换算位置：旧配置直接回落到居中（偏移 0）。
-        levelOsd.LegacyPosition = null;
-        levelOsd.LegacyOffsetX = null;
-        levelOsd.LegacyOffsetY = null;
-        levelOsd.VolumeOffsetX = ClampInteger(levelOsd.VolumeOffsetX, -2000, 2000);
-        levelOsd.VolumeOffsetY = ClampInteger(levelOsd.VolumeOffsetY, -2000, 2000);
-        levelOsd.BrightnessOffsetX = ClampInteger(levelOsd.BrightnessOffsetX, -2000, 2000);
-        levelOsd.BrightnessOffsetY = ClampInteger(levelOsd.BrightnessOffsetY, -2000, 2000);
+        levelOsd.Volume = NormalizeLevelOsdCard(levelOsd.Volume, brightness: false);
+        levelOsd.Brightness = NormalizeLevelOsdCard(levelOsd.Brightness, brightness: true);
 
         var gestureSensitivity = settings.GestureSensitivity;
         gestureSensitivity.Percent = ClampInteger(gestureSensitivity.Percent, 0, 200);
@@ -568,4 +534,29 @@ internal static class GestureConfigNormalizer
     {
         return Math.Min(max, Math.Max(min, value));
     }
+    private static LevelOsdCardUiSettings NormalizeLevelOsdCard(LevelOsdCardUiSettings? card, bool brightness)
+    {
+        card ??= new LevelOsdCardUiSettings { AccentColor = brightness ? "#FFC828" : "#64C8FF" };
+        return new LevelOsdCardUiSettings
+        {
+            DisplayDurationMs = ClampInteger(card.DisplayDurationMs, 0, 10000),
+            FadeDurationMs = ClampInteger(card.FadeDurationMs, 0, 1000),
+            BackgroundColor = NormalizeColor(card.BackgroundColor, "#28282C"),
+            BackgroundOpacity = ClampInteger(card.BackgroundOpacity, 0, 100),
+            TextColor = NormalizeColor(card.TextColor, "#DCDCDC"),
+            TrackColor = NormalizeColor(card.TrackColor, "#464646"),
+            AccentColor = NormalizeColor(card.AccentColor, brightness ? "#FFC828" : "#64C8FF"),
+            Width = ClampInteger(card.Width, 120, 480),
+            Height = ClampInteger(card.Height, 100, 420),
+            CornerRadius = ClampInteger(card.CornerRadius, 0, 210),
+            AutoSize = card.AutoSize,
+            AppearanceTheme = NormalizeOverlayAppearanceTheme(card.AppearanceTheme),
+            ClassicRowGap = ClampInteger(card.ClassicRowGap, 0, 48),
+            TextScale = ClampInteger(card.TextScale, 25, 400),
+            IconScale = ClampInteger(card.IconScale, 25, 400),
+            OffsetX = ClampInteger(card.OffsetX, -2000, 2000),
+            OffsetY = ClampInteger(card.OffsetY, -2000, 2000)
+        };
+    }
+
 }

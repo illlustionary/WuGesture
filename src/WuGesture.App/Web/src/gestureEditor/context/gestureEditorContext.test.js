@@ -88,6 +88,7 @@ const FACADE_KEYS = [
   'resetUiSettings',
   'diagnoseBrightness',
   'previewLevelOsd',
+  'previewGestureHint',
   'startOverlayPositioning',
   'stopOverlayPositioning',
   'testWebDavConnection',
@@ -98,6 +99,8 @@ const FACADE_KEYS = [
   'setMessage',
   'getWebDavSignature',
   'isWebDavTested',
+  'openOverlayAppearanceEditor',
+  'closeOverlayAppearanceEditor',
   // 便携模式
   'openDataFolder',
   'setPortableMode',

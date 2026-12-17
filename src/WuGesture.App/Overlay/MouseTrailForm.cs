@@ -213,8 +213,20 @@ public sealed class MouseTrailForm : Form
             var workArea = Screen.FromPoint(Cursor.Position).WorkingArea;
             var overlaySize = target switch
             {
-                OverlayPositionTarget.Volume or OverlayPositionTarget.Brightness =>
-                    levelOsdRenderer.ComputePreviewBounds(screenBounds, workArea, offsetX, offsetY).Size,
+                OverlayPositionTarget.Volume =>
+                    levelOsdRenderer.ComputePreviewBounds(
+                        screenBounds,
+                        workArea,
+                        offsetX,
+                        offsetY,
+                        LevelOsdKind.Volume).Size,
+                OverlayPositionTarget.Brightness =>
+                    levelOsdRenderer.ComputePreviewBounds(
+                        screenBounds,
+                        workArea,
+                        offsetX,
+                        offsetY,
+                        LevelOsdKind.Brightness).Size,
                 _ => hintRenderer.ResolvePreviewBounds(surface.Graphics, screenBounds, workArea, offsetX, offsetY).Size
             };
             var session = OverlayPositioningSession.Begin(target, workArea, overlaySize, offsetX, offsetY);

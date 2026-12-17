@@ -19,18 +19,22 @@ describe('浮层拖拽定位偏移工具', () => {
 
   it('按目标写入对应偏移字段并夹紧到契约范围', () => {
     const settings = {
-      levelOsd: { volumeOffsetX: 0, volumeOffsetY: 0, brightnessOffsetX: 0, brightnessOffsetY: 0 },
+      levelOsd: {
+        volume: { offsetX: 0, offsetY: 0 },
+        brightness: { offsetX: 0, offsetY: 0 }
+      },
       gestureHint: { offsetX: 0, offsetY: 0 }
     }
 
     expect(applyOverlayPositionOffsets(settings, OVERLAY_POSITION_TARGETS.volume, 120, -80)).toBe(true)
-    expect(settings.levelOsd.volumeOffsetX).toBe(120)
-    expect(settings.levelOsd.volumeOffsetY).toBe(-80)
-    expect(settings.levelOsd.brightnessOffsetX).toBe(0)
+    expect(settings.levelOsd.volume.offsetX).toBe(120)
+    expect(settings.levelOsd.volume.offsetY).toBe(-80)
+    expect(settings.levelOsd.brightness.offsetX).toBe(0)
 
     expect(applyOverlayPositionOffsets(settings, OVERLAY_POSITION_TARGETS.brightness, 5000, -5000)).toBe(true)
-    expect(settings.levelOsd.brightnessOffsetX).toBe(2000)
-    expect(settings.levelOsd.brightnessOffsetY).toBe(-2000)
+    expect(settings.levelOsd.brightness.offsetX).toBe(2000)
+    expect(settings.levelOsd.brightness.offsetY).toBe(-2000)
+    expect(settings.levelOsd.volume.offsetX).toBe(120)
 
     expect(applyOverlayPositionOffsets(settings, OVERLAY_POSITION_TARGETS.gestureHint, -12, 34)).toBe(true)
     expect(settings.gestureHint.offsetX).toBe(-12)

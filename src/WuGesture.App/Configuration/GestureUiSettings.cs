@@ -261,8 +261,21 @@ public sealed class GestureHintUiSettings
 
 public sealed class LevelOsdUiSettings
 {
+    /// <summary>音量/亮度提示总开关；关闭后两类 OSD 都不显示。</summary>
     public bool? Enabled { get; set; } = true;
 
+    /// <summary>音量提示卡片的独立配置。</summary>
+    public LevelOsdCardUiSettings Volume { get; set; } = new();
+
+    /// <summary>亮度提示卡片的独立配置（默认强调色为亮度黄色）。</summary>
+    public LevelOsdCardUiSettings Brightness { get; set; } = new() { AccentColor = "#FFC828" };
+}
+
+/// <summary>
+/// 单个音量或亮度 OSD 的完整卡片配置。音量与亮度提示各持有一份、互不影响。
+/// </summary>
+public sealed class LevelOsdCardUiSettings
+{
     public int DisplayDurationMs { get; set; } = 1800;
 
     public int FadeDurationMs { get; set; } = 240;
@@ -275,9 +288,8 @@ public sealed class LevelOsdUiSettings
 
     public string TrackColor { get; set; } = "#464646";
 
-    public string VolumeColor { get; set; } = "#64C8FF";
-
-    public string BrightnessColor { get; set; } = "#FFC828";
+    /// <summary>进度条强调色（音量默认蓝、亮度默认黄）。</summary>
+    public string AccentColor { get; set; } = "#64C8FF";
 
     public int Width { get; set; } = 210;
 
@@ -289,31 +301,26 @@ public sealed class LevelOsdUiSettings
     /// <summary>true 时忽略 <see cref="Width"/>/<see cref="Height"/>，使用外观主题预设尺寸。</summary>
     public bool AutoSize { get; set; } = true;
 
-    /// <summary>follow（跟随界面风格）/ classic / expressive / minimal。</summary>
+    /// <summary>follow（跟随界面风格）/ classic / expressive / fluent / minimal。</summary>
     public string AppearanceTheme { get; set; } = GestureConfigContract.OverlayAppearanceThemes.Follow;
 
-    public int VolumeOffsetX { get; set; }
+    /// <summary>
+    /// MD3 经典（classic）造型下顶部内容行（图标/标签/读数）与底部进度条行之间的纵向行间距（DIP，0–48）。
+    /// 默认 24 保持原 classic 布局；按卡片高度动态收敛，其他造型忽略。
+    /// </summary>
+    public int ClassicRowGap { get; set; } = 24;
 
-    public int VolumeOffsetY { get; set; }
+    /// <summary>标签与读数文字相对各造型预设字号的缩放百分比（25–400，默认 100）。</summary>
+    public int TextScale { get; set; } = 100;
 
-    public int BrightnessOffsetX { get; set; }
+    /// <summary>图标 / Expressive 圆形图标相对各造型预设尺寸的缩放百分比（25–400，默认 100）。</summary>
+    public int IconScale { get; set; } = 100;
 
-    public int BrightnessOffsetY { get; set; }
+    /// <summary>以屏幕工作区中心为原点的水平偏移。</summary>
+    public int OffsetX { get; set; }
 
-    /// <summary>旧版九宫格位置枚举。仅用于旧配置迁移到偏移，迁移后清空、不再写回。</summary>
-    [JsonPropertyName("position")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? LegacyPosition { get; set; }
-
-    /// <summary>旧版通用水平偏移。仅用于旧配置迁移，迁移后清空、不再写回。</summary>
-    [JsonPropertyName("offsetX")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? LegacyOffsetX { get; set; }
-
-    /// <summary>旧版通用垂直偏移。仅用于旧配置迁移，迁移后清空、不再写回。</summary>
-    [JsonPropertyName("offsetY")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? LegacyOffsetY { get; set; }
+    /// <summary>以屏幕工作区中心为原点的垂直偏移。</summary>
+    public int OffsetY { get; set; }
 }
 
 public sealed class GestureSensitivityUiSettings
