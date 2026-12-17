@@ -82,7 +82,7 @@ D:\Desktop\一些项目\WuGesture
 - `docs\refactor-plan.md`：2026-12-14 代码质量整改计划（分批清单、已完成范围、未排期项、验证命令）；第 1 批已随提交 `a122e3f` 完成，第 2–4 批待办。
 - `docs\design\md3-redesign-plan.md`：配置界面 Material Design 3 重构与多主题/动态配色的实施计划书（目标、令牌、组件规范、配置扩展、阶段与验收）；阶段 0–7 已实施，保留作为设计决策、中文密度偏差与 TypeScript 迁移策略（附录 D）的依据。
 - `docs\design\gesture-button-modifier-plan.md`：鼠标键修饰与全键拦截的实施计划书（触发键/修饰键模型、吞键矩阵、配置契约、改动清单、UI 文案与验收）；已实施，保留作为吞键矩阵和 D1–D7 决策记录。
-- `docs\design\ui-followup-plan.md`：2026-12-16 的 UI 后续优化计划：弹窗与浮层主题化、外部音量/亮度 OSD 与手势提示样式、配置菜单结构调整、填充（filled）图标（第 4 项，已随 Fluent 风格之后完成）、UI 重构后的亮度调节 Bug（第 5 项已修复：移除 Gamma、按屏探测 DDC/WMI、回读校验、不支持时手势提示）、Fluent 风格与界面密度、便携模式（待办未排期）；含优先级总览与方案状态（第 1/2/3/4/5/6/7/11 项均已完成）。
+- `docs\design\ui-followup-plan.md`：2026-12-16 的 UI 后续优化计划：弹窗与浮层主题化、外部音量/亮度 OSD 与手势提示样式、配置菜单结构调整、填充（filled）图标（第 4 项，已随 Fluent 风格之后完成）、UI 重构后的亮度调节 Bug（第 5 项已修复：移除 Gamma、按屏探测 DDC/WMI、回读校验、不支持时手势提示）、Fluent 风格与界面密度、便携模式（待办未排期）；含优先级总览与方案状态（第 1/2/3/4/5/6/7/11/14 项均已完成）。
 - `docs\design\assets\stage7\`：阶段 7 的静态走查产物——`icon-compare.html`（19 个图标新旧对比 × 14/16/18/20/24px × 浅/深）、`palette-gallery.html`（8 套配色 × 浅/深组件取样）和复现说明。
 - `docs\images\`：README 使用的演示 GIF 与界面截图（统一浅色主题、含标题栏的整窗截图）。
 - `PROJECT_STRUCTURE.md`：本项目地图。
@@ -120,7 +120,8 @@ src\WuGesture.App
 - `TitleBarController.cs`：自绘标题栏本身，持有颜色、字体、悬停/按下状态和鼠标捕获，负责图标/标题/最小化/最大化/关闭按钮绘制、按钮命中（返回 `HTMINBUTTON`/`HTMAXBUTTON`/`HTCLOSE`）、顶部缩放热区、活动/非活动配色、`WM_NCCALCSIZE` 客户区扩展和 Windows 11 窗口边框配色。按钮按下只记录并按需捕获鼠标，真正的动作在 `WM_NCLBUTTONUP`/`WM_LBUTTONUP` 且仍位于同一按钮上时执行；悬停变化只失效涉及的两个按钮矩形，并在 `WM_NCMOUSEMOVE` 里请求 `WM_NCMOUSELEAVE`，让鼠标离开窗口后高亮可靠复位。
 - `WindowAppearance.cs`：把 `uiSettings.appearance` 解析成标题栏/边框配色和深浅色标记，依次同步托盘菜单、窗体底色、WebView2 首帧底色与自绘标题栏（每个颜色独立回退），并保留“外观签名（含系统明暗偏好）未变就跳过”的短路，避免自动保存的每次编辑都重设 DWM 属性并重绘标题栏。
 - `TitleBarLayout.cs`：标题栏的纯几何计算（按钮从右到左排列、点击命中、图标与标题可用区域、按 DPI 缩放），不依赖窗口句柄，便于单元测试。
-- `BootSplashForm.cs`：WebView2 重建期间显示的启动动画窗口。无边框、逐像素透明（`WS_EX_LAYERED` + `UpdateLayeredWindow`，圆角边缘不会像 `TransparencyKey` 那样出现锯齿），并带 `WS_EX_NOACTIVATE`/`WS_EX_TOOLWINDOW`/`WS_EX_TRANSPARENT`，不抢焦点、不吃鼠标、不进任务栏和 Alt+Tab；动画期间主窗口是隐藏的，所以它不设 `Owner` 而是自己保持置顶，否则会跟着隐藏的父窗口一起看不见。主窗口在页面就绪后显示到它下方，`System.Windows.Forms.Timer` 驱动逐帧重绘，入场动画播完（`BootSplashAnimation.IntroDurationMs`，1.2 秒）并收到收尾信号后再淡出（0.52 秒）关闭，窗口被收进托盘或程序退出时立即关闭。
+- `BootSplashForm.cs`：WebView2 重建期间显示的启动动画窗口。无边框、逐像素透明（`WS_EX_LAYERED` + `UpdateLayeredWindow`，圆角边缘不会像 `TransparencyKey` 那样出现锯齿），并带 `WS_EX_NOACTIVATE`/`WS_EX_TOOLWINDOW`/`WS_EX_TRANSPARENT`，不抢焦点、不吃鼠标、不进任务栏和 Alt+Tab；动画期间主窗口是隐藏的，所以它不设 `Owner` 而是自己保持置顶，否则会跟着隐藏的父窗口一起看不见。窗口固定在目标屏（优先 `Screen.FromControl(ownerForm)`，主窗口不可用/取屏失败时回退 `Screen.PrimaryScreen`）物理 `Bounds` 的正中心，按目标屏 DPI（`GetDpiForWindow`，回退 `GetDpiForMonitor` + `MonitorFromPoint` / 96）换算窗口与画布尺寸，不跟随主窗口位置/尺寸也不被 `WorkingArea` 夹紧；构造与逐帧渲染都会复核目标屏与 DPI，显示器或 DPI 变化时重建画布并重新居中。主窗口在页面就绪后显示到它下方，`System.Windows.Forms.Timer` 驱动逐帧重绘，入场动画播完（`BootSplashAnimation.IntroDurationMs`，1.2 秒）并收到收尾信号后再淡出（0.52 秒）关闭，窗口被收进托盘或程序退出时立即关闭。
+- `BootSplashPlacement.cs`：启动动画窗口的纯几何计算（不依赖窗口句柄）——按目标屏 DPI 把 Logo 与留白 DIP 换算成正方形边长（半点远离零，非正 DPI 回退 96），并计算使窗口位于目标屏物理 `Bounds` 正中心的左上角（向下取整、支持负坐标副屏、不夹紧工作区）；`LogoSizeDip` / `PaddingDip` 常量也在这里。
 - `BootSplashAnimation.cs`：启动动画的时间轴、缓动和淡出进度计算，都是纯函数，便于单测。
 - `BootSplashLogo.cs`：从 `Resources/wu.svg` 抄下来的图标折线几何（512×512 视口，只有 M/L/Z），解析后按 `FillMode.Winding` 还原 SVG 的默认填充规则；启动动画直接在 GDI+ 里重绘这些形状，图标本身改动时需要同步这里。
 - `CloseRequestPolicy.cs`：判断 `FormClosing` 的原因是否属于外部关闭请求。WinForms 只把标题栏按钮和 Alt+F4 报为 `UserClosing`，其他 `WM_CLOSE`（鼠标手势“关闭窗口”、自动化工具、任务管理器）都报为 `TaskManagerClosing`；两者都按关闭按钮行为处理，系统关机和 `Application.Exit` 仍然真正退出。
@@ -444,6 +445,7 @@ tests\WuGesture.App.Tests
 - `CloseRequestPolicy`：标题栏/Alt+F4 与外部 `WM_CLOSE`（手势“关闭窗口”、任务管理器）都视为外部关闭请求，系统关机、`Application.Exit` 和其他系统原因不拦截。
 - `TrayVisibilityPolicy`：关闭到托盘只隐藏一次、关闭过程中不再隐藏；隐藏到托盘后只有在“不是托盘恢复、也不是真正退出”的情况下才拒绝 Shell 的外部显示请求。
 - `StartupWindowPolicy`：后台启动/关闭显示/更新重启时是否隐藏配置窗口，需要显示窗口的启动是否等待 Web UI 就绪，以及就绪前拦截首次显示、放行后恢复正常显示的判定。
+- `BootSplashPlacementTests`：启动动画居中与 DPI 缩放——96 DPI 居中、忽略任务栏 `WorkingArea`、负坐标副屏（左/上/左上）、108/120/144/192 DPI 缩放后仍居中与半点远离零取整、多种屏幕尺寸、小于窗口的屏幕不夹紧、非正 DPI 回退 96。
 - `TitleBarLayout`：自绘标题栏的按钮排列（关闭/最大化/最小化从右到左）、点击命中、标题可用区域和 DPI 缩放。
 - `WindowStateStore`：DIP→物理像素换算（96/120/144 DPI）、默认尺寸居中、最小尺寸按工作区夹取、越界窗口重新居中、副屏位置保留，以及大于工作区的历史尺寸收缩。
 - `GestureConfigStore`：当前配置保存、旧/损坏配置的备份重置、未来版本保护和旧导入拒绝；保存后不残留临时文件、无效配置不会覆盖原文件；`Prepare` 不写盘、空规则被拒绝；旧 `runAsAdministrator` 字段迁移为 `startMode` 且显式 `startMode` 优先。

@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 namespace WuGesture.App;
 
 /// <summary>
-/// 无边框、逐像素透明的启动动画窗口：WebView2 需要重建时浮在主窗口中央播放 WuGesture 图标的入场动画，
+/// 无边框、逐像素透明的启动动画窗口：WebView2 需要重建时浮在目标屏幕正中央播放 WuGesture 图标的入场动画，
 /// 界面真正画好之后淡出关闭。
 /// </summary>
 /// <remarks>
@@ -18,8 +18,6 @@ namespace WuGesture.App;
 /// </remarks>
 internal sealed class BootSplashForm : Form
 {
-    private const float LogoSizeDip = 172f;
-    private const float PaddingDip = 20f;
     private const double RingStartMs = 100;
     private const double RingDurationMs = 620;
     private const double LetterStartMs = 300;
@@ -31,8 +29,8 @@ internal sealed class BootSplashForm : Form
     private const int FrameIntervalMs = 15;
 
     private readonly Form ownerForm;
-    private readonly float dipScale;
-    private readonly Bitmap canvas;
+    private Bitmap canvas;
+    private float dipScale;
     private readonly System.Windows.Forms.Timer frameTimer;
     private readonly Stopwatch clock = new();
     private readonly TaskCompletionSource introCompletion =
@@ -47,7 +45,10 @@ internal sealed class BootSplashForm : Form
     public BootSplashForm(Form ownerForm)
     {
         this.ownerForm = ownerForm;
-        dipScale = ownerForm.DeviceDpi / 96f;
+        // 窗口固定在目标屏物理边界的正中心（不跟随主窗口位置/尺寸，也不让任务栏工作区把它推开），
+        // 边长按目标屏 DPI 换算；逐帧渲染会再次复核，显示器或 DPI 变化时自动跟上。
+        var initial = ResolvePlacement();
+        dipScale = initial.Dpi / (float)BootSplashPlacement.BaseDpi;
 
         AutoScaleMode = AutoScaleMode.None;
         FormBorderStyle = FormBorderStyle.None;
@@ -57,10 +58,12 @@ internal sealed class BootSplashForm : Form
         // 动画期间主窗口是隐藏的，这个窗口必须自己保持在其它窗口之上，否则会被已经打开的程序盖住。
         TopMost = true;
 
-        var side = Math.Max(1, (int)Math.Round((LogoSizeDip + (PaddingDip * 2)) * dipScale));
-        canvas = new Bitmap(side, side, PixelFormat.Format32bppPArgb);
-        Size = new Size(side, side);
-        UpdatePlacement();
+        canvas = new Bitmap(
+            initial.Layout.Size.Width,
+            initial.Layout.Size.Height,
+            PixelFormat.Format32bppPArgb);
+        Size = initial.Layout.Size;
+        Location = initial.Layout.Location;
 
         frameTimer = new System.Windows.Forms.Timer
         {
@@ -195,7 +198,7 @@ internal sealed class BootSplashForm : Form
             scale *= 1 + (0.008 * Math.Sin(idle / 900 * Math.PI * 2));
         }
 
-        var pixelsPerUnit = (float)(LogoSizeDip * dipScale / BootSplashLogo.ViewBoxSize * scale);
+        var pixelsPerUnit = (float)(BootSplashPlacement.LogoSizeDip * dipScale / BootSplashLogo.ViewBoxSize * scale);
         var alpha = (float)Math.Clamp(opacity, 0, 1);
         graphics.TranslateTransform(canvas.Width / 2f, canvas.Height / 2f);
         graphics.ScaleTransform(pixelsPerUnit, pixelsPerUnit);
@@ -293,26 +296,125 @@ internal sealed class BootSplashForm : Form
         }
     }
 
-    /// <summary>把动画窗口对齐到主窗口中央；窗口太小或跑到屏幕外时夹回工作区。</summary>
+    /// <summary>把动画窗口对齐到目标屏物理边界的正中心；窗口尺寸与位置都由目标屏 DPI 换算，不夹紧到工作区。</summary>
     private void UpdatePlacement()
     {
-        if (ownerForm.IsDisposed || !ownerForm.IsHandleCreated)
+        var placement = ResolvePlacement();
+        var layout = placement.Layout;
+
+        if (canvas.Width != layout.Size.Width || canvas.Height != layout.Size.Height)
         {
-            return;
+            var resized = new Bitmap(layout.Size.Width, layout.Size.Height, PixelFormat.Format32bppPArgb);
+            var previous = canvas;
+            canvas = resized;
+            previous.Dispose();
         }
 
-        var screen = Screen.FromControl(ownerForm);
-        var anchor = ownerForm.WindowState == FormWindowState.Minimized ? screen.WorkingArea : ownerForm.Bounds;
-        var workArea = screen.WorkingArea;
-        var x = anchor.Left + ((anchor.Width - Width) / 2);
-        var y = anchor.Top + ((anchor.Height - Height) / 2);
-        x = Math.Clamp(x, workArea.Left, Math.Max(workArea.Left, workArea.Right - Width));
-        y = Math.Clamp(y, workArea.Top, Math.Max(workArea.Top, workArea.Bottom - Height));
-        var location = new Point(x, y);
-        if (Location != location)
+        dipScale = placement.Dpi / (float)BootSplashPlacement.BaseDpi;
+        if (Size != layout.Size)
         {
-            Location = location;
+            Size = layout.Size;
         }
+
+        if (Location != layout.Location)
+        {
+            Location = layout.Location;
+        }
+    }
+
+    /// <summary>
+    /// 取目标屏（多屏时优先主窗口所在屏，主窗口不可用或取屏失败时回退主屏）及其有效 DPI。
+    /// 主窗口在动画期间可能是隐藏的，边缘情况下句柄可能已销毁，所有取屏/取 DPI 失败都退回主屏与 96 DPI，不抛异常。
+    /// </summary>
+    private (BootSplashLayout Layout, int Dpi) ResolvePlacement()
+    {
+        if (!ownerForm.IsDisposed && ownerForm.IsHandleCreated)
+        {
+            try
+            {
+                var ownerScreen = Screen.FromControl(ownerForm);
+                var ownerDpi = TryGetWindowDpi(ownerForm.Handle);
+                if (ownerDpi > 0)
+                {
+                    return (BootSplashPlacement.Calculate(ownerScreen.Bounds, ownerDpi), ownerDpi);
+                }
+
+                var monitorDpi = QueryMonitorDpi(ownerScreen.Bounds);
+                return (BootSplashPlacement.Calculate(ownerScreen.Bounds, monitorDpi), monitorDpi);
+            }
+            catch
+            {
+                // 主窗口可能在取屏或取 DPI 的瞬间被销毁；启动动画不能因此抛异常，改走主屏兜底。
+            }
+        }
+
+        var primaryBounds = GetPrimaryScreenBounds();
+        var primaryDpi = QueryMonitorDpi(primaryBounds);
+        return (BootSplashPlacement.Calculate(primaryBounds, primaryDpi), primaryDpi);
+    }
+
+    private static int TryGetWindowDpi(IntPtr handle)
+    {
+        try
+        {
+            var dpi = NativeMethods.GetDpiForWindow(handle);
+            return dpi is >= 48 and <= 1024 ? (int)dpi : 0;
+        }
+        catch
+        {
+            // 旧系统缺少 GetDpiForWindow 导出时交给 GetDpiForMonitor / 96 DPI 兜底。
+            return 0;
+        }
+    }
+
+    private static int QueryMonitorDpi(Rectangle screenBounds)
+    {
+        try
+        {
+            var monitor = NativeMethods.MonitorFromPoint(
+                new NativeMethods.MonitorPoint
+                {
+                    X = screenBounds.Left + (screenBounds.Width / 2),
+                    Y = screenBounds.Top + (screenBounds.Height / 2)
+                },
+                NativeMethods.MonitorDefaultToNearest);
+            if (monitor != IntPtr.Zero &&
+                NativeMethods.GetDpiForMonitor(monitor, NativeMethods.MdtEffectiveDpi, out var dpiX, out _) == 0 &&
+                dpiX is >= 48 and <= 1024)
+            {
+                return (int)dpiX;
+            }
+        }
+        catch
+        {
+            // 极老系统缺少 shcore 导出时退回 96 DPI 基准。
+        }
+
+        return BootSplashPlacement.BaseDpi;
+    }
+
+    private static Rectangle GetPrimaryScreenBounds()
+    {
+        try
+        {
+            var primary = Screen.PrimaryScreen;
+            if (primary is not null)
+            {
+                return primary.Bounds;
+            }
+
+            var screens = Screen.AllScreens;
+            if (screens.Length > 0)
+            {
+                return screens[0].Bounds;
+            }
+        }
+        catch
+        {
+            // 枚举显示器失败时退回固定边界，绘制与关闭流程仍可继续。
+        }
+
+        return new Rectangle(0, 0, 1024, 768);
     }
 
     private bool PushToWindow()
@@ -407,6 +509,15 @@ internal sealed class BootSplashForm : Form
         public const int UlwAlpha = 0x2;
         public const byte AcSrcOver = 0x00;
         public const byte AcSrcAlpha = 0x01;
+        public const uint MonitorDefaultToNearest = 2;
+        public const int MdtEffectiveDpi = 0;
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct MonitorPoint
+        {
+            public int X;
+            public int Y;
+        }
 
         [DllImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
@@ -440,6 +551,15 @@ internal sealed class BootSplashForm : Form
         [DllImport("gdi32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool DeleteObject(IntPtr hObject);
+
+        [DllImport("user32.dll")]
+        public static extern uint GetDpiForWindow(IntPtr hwnd);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr MonitorFromPoint(MonitorPoint point, uint flags);
+
+        [DllImport("shcore.dll")]
+        public static extern int GetDpiForMonitor(IntPtr monitor, int dpiType, out uint dpiX, out uint dpiY);
 
         [StructLayout(LayoutKind.Sequential, Pack = 1)]
         public struct BlendFunction
