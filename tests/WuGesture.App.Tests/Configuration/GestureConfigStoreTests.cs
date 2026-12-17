@@ -34,6 +34,7 @@ public sealed class GestureConfigStoreTests
         Assert.True(loaded.Config.UiSettings.GestureHint.CornerRadiusFollowPreset);
         Assert.Equal(16f, loaded.Config.UiSettings.GestureHint.CornerRadius);
         Assert.True(loaded.Config.UiSettings.GestureHint.EasterEggEnabled);
+        Assert.False(loaded.Config.UiSettings.GestureHint.EasterEggSoundEnabled);
         Assert.True(loaded.Config.UiSettings.LevelOsd.Volume.CornerRadiusFollowPreset);
         Assert.Equal(20, loaded.Config.UiSettings.LevelOsd.Volume.CornerRadius);
         Assert.True(loaded.Config.UiSettings.LevelOsd.Volume.AutoWidth);
@@ -285,6 +286,51 @@ public sealed class GestureConfigStoreTests
         var loaded = store.LoadOrCreate();
 
         Assert.True(loaded.Config.UiSettings.Onboarding.WelcomeCompleted);
+    }
+
+    [Fact]
+    public void SaveAndLoad_DefaultEasterEggSoundDisabled_AndRoundTripsUserEnabled()
+    {
+        using var directory = new TemporaryDirectory();
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
+        var store = new GestureConfigStore(path);
+
+        var defaults = DefaultGestureConfig.Create();
+        Assert.False(defaults.UiSettings.GestureHint.EasterEggSoundEnabled);
+        store.SaveAndLoad(defaults);
+        Assert.False(store.LoadOrCreate().Config.UiSettings.GestureHint.EasterEggSoundEnabled);
+
+        defaults.UiSettings.GestureHint.EasterEggSoundEnabled = true;
+        store.SaveAndLoad(defaults);
+        var loaded = store.LoadOrCreate().Config;
+
+        Assert.True(loaded.UiSettings.GestureHint.EasterEggEnabled);
+        Assert.True(loaded.UiSettings.GestureHint.EasterEggSoundEnabled);
+    }
+
+    [Fact]
+    public void SaveAndLoad_DefaultHideTitleBarFalse_AndRoundTripsUserEnabled()
+    {
+        using var directory = new TemporaryDirectory();
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
+        var store = new GestureConfigStore(path);
+
+        var defaults = DefaultGestureConfig.Create();
+        Assert.False(defaults.UiSettings.Appearance.HideTitleBar);
+        store.SaveAndLoad(defaults);
+        Assert.False(store.LoadOrCreate().Config.UiSettings.Appearance.HideTitleBar);
+
+        defaults.UiSettings.Appearance.HideTitleBar = true;
+        store.SaveAndLoad(defaults);
+        var loaded = store.LoadOrCreate().Config;
+        Assert.True(loaded.UiSettings.Appearance.HideTitleBar);
+
+        // 旧配置缺少 hideTitleBar 字段时保持 false（显示标题栏）。
+        var legacyPath = Path.Combine(directory.Path, "legacy-hide-title-bar.json");
+        File.WriteAllText(legacyPath, "{\"uiSettings\":{\"appearance\":{\"theme\":\"dark\"}}}");
+        var legacy = new GestureConfigStore(legacyPath).LoadOrCreate();
+        Assert.False(legacy.Config.UiSettings.Appearance.HideTitleBar);
+        Assert.Equal(GestureConfigContract.AppearanceThemes.Dark, legacy.Config.UiSettings.Appearance.Theme);
     }
 
     [Fact]

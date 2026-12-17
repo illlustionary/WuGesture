@@ -152,6 +152,92 @@ public sealed class UnmatchedHintFeedbackTests
     }
 
     [Fact]
+    public void SoundDisabled_StillShowsFixedPhrase_DoesNotPlay_AndNextSessionWithSoundPlays()
+    {
+        var player = new FakeAudioPlayer();
+        var randomCalls = 0;
+        using var feedback = new UnmatchedHintFeedback(player, _ => randomCalls++);
+
+        var first = feedback.ResolveUnmatched(1, BuildPattern(21), easterEggEnabled: true, soundEnabled: false);
+        var second = feedback.ResolveUnmatched(1, BuildPattern(22), easterEggEnabled: true, soundEnabled: false);
+
+        Assert.True(first.IsEasterEggPhrase);
+        Assert.True(first.IsNewEasterEggPhrase);
+        Assert.Equal(UnmatchedGestureHint.EasterEggPhrases[0], first.Text);
+        Assert.True(second.IsEasterEggPhrase);
+        Assert.Equal(first.Text, second.Text);
+        Assert.Equal(0, second.EasterEggPhraseIndex);
+        Assert.False(second.IsNewEasterEggPhrase);
+        Assert.Equal(1, randomCalls);
+        Assert.Empty(player.PlayedClips);
+        Assert.Equal(0, player.StopCount);
+        Assert.False(feedback.IsAudioActive);
+
+        var nextSession = feedback.ResolveUnmatched(2, BuildPattern(21), easterEggEnabled: true, soundEnabled: true);
+
+        Assert.Equal(UnmatchedGestureHint.EasterEggPhrases[1], nextSession.Text);
+        Assert.True(nextSession.IsNewEasterEggPhrase);
+        Assert.Equal(2, randomCalls);
+        Assert.Equal([UnmatchedHintAudioClip.WhatAreYouDoing], player.PlayedClips);
+        Assert.True(feedback.IsAudioActive);
+    }
+
+    [Fact]
+    public void SoundDisabledMidSession_StopsActiveAudio_KeepsPhrase_AndOnlyNextSessionPlays()
+    {
+        var player = new FakeAudioPlayer();
+        var randomCalls = 0;
+        using var feedback = new UnmatchedHintFeedback(player, _ => randomCalls++);
+
+        var playing = feedback.ResolveUnmatched(1, BuildPattern(21));
+        Assert.Single(player.PlayedClips);
+        Assert.True(feedback.IsAudioActive);
+
+        var muted = feedback.ResolveUnmatched(1, BuildPattern(22), easterEggEnabled: true, soundEnabled: false);
+        Assert.True(muted.IsEasterEggPhrase);
+        Assert.Equal(playing.Text, muted.Text);
+        Assert.False(muted.IsNewEasterEggPhrase);
+        Assert.Equal(1, player.StopCount);
+        Assert.False(feedback.IsAudioActive);
+        Assert.Single(player.PlayedClips);
+        Assert.Equal(1, randomCalls);
+
+        // 同一会话重新开启音效不要求立刻重播当前手势，也不改变已选短语。
+        var reEnabledSameSession = feedback.ResolveUnmatched(1, BuildPattern(23), easterEggEnabled: true, soundEnabled: true);
+        Assert.True(reEnabledSameSession.IsEasterEggPhrase);
+        Assert.Equal(playing.Text, reEnabledSameSession.Text);
+        Assert.False(reEnabledSameSession.IsNewEasterEggPhrase);
+        Assert.Single(player.PlayedClips);
+        Assert.False(feedback.IsAudioActive);
+        Assert.Equal(1, randomCalls);
+
+        // 下一笔手势重新抽取并播放。
+        var nextSession = feedback.ResolveUnmatched(2, BuildPattern(21), easterEggEnabled: true, soundEnabled: true);
+        Assert.Equal(UnmatchedGestureHint.EasterEggPhrases[1], nextSession.Text);
+        Assert.True(nextSession.IsNewEasterEggPhrase);
+        Assert.Equal(
+            [UnmatchedHintAudioClip.IntentionalTrouble, UnmatchedHintAudioClip.WhatAreYouDoing],
+            player.PlayedClips);
+        Assert.True(feedback.IsAudioActive);
+    }
+
+    [Fact]
+    public void EasterEggDisabled_OverridesSoundEnabled_ReturnsArrowsWithoutPlaying()
+    {
+        var player = new FakeAudioPlayer();
+        var randomCalls = 0;
+        using var feedback = new UnmatchedHintFeedback(player, _ => randomCalls++);
+
+        var content = feedback.ResolveUnmatched(1, BuildPattern(21), easterEggEnabled: false, soundEnabled: true);
+
+        Assert.False(content.IsEasterEggPhrase);
+        Assert.Equal(OverlayMetrics.ToDirectionSymbols(BuildPattern(21)), content.Text);
+        Assert.Empty(player.PlayedClips);
+        Assert.Equal(0, randomCalls);
+        Assert.False(feedback.IsAudioActive);
+    }
+
+    [Fact]
     public void Dispose_StopsAudioAndDisposesPlayer_IsIdempotent()
     {
         var player = new FakeAudioPlayer();

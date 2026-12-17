@@ -24,6 +24,8 @@ export const DEFAULT_UI_SETTINGS = {
     uiStyle: 'default',
     // 图标风格偏好：default 默认（未选中线性、选中/激活实心），auto 跟随界面风格联动（default 线性，expressive / fluent 填充），line / filled 全局手动覆盖。
     iconVariant: 'default',
+    // 是否隐藏自绘标题栏（默认 false）；隐藏后页面铺满窗口，仍可用 Win+方向键 / Alt+F4 / Alt+Space 操作窗口。
+    hideTitleBar: false,
     // 仅运行时存在：宿主下发的 Windows 强调色，不写入配置文件。
     systemAccent: '',
     lightTitleBarColor: '#FFFFFF',
@@ -50,8 +52,10 @@ export const DEFAULT_UI_SETTINGS = {
     enabled: true,
     // 是否在提示窗右侧显示识别到的手势方向（Classic 路径文字 / Expressive 路径徽章；极简胶囊不显示路径）。
     showGesturePath: true,
-    // 未匹配手势方向数超过 20 时是否启用彩蛋短语与语音；关闭后仍显示方向箭头且不播放语音。
+    // 未匹配手势方向数超过 20 时是否启用彩蛋短语；关闭后仍显示方向箭头且不播放语音。
     easterEggEnabled: true,
+    // 是否播放彩蛋语音（仅在 easterEggEnabled 开启时生效）；默认关闭，关闭时仍显示彩蛋短语但不播放。
+    easterEggSoundEnabled: false,
     displayDurationMs: 300,
     fadeDurationMs: 240,
     fontFamily: 'Segoe UI Semibold',

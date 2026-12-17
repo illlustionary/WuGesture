@@ -77,6 +77,8 @@ export function normalizeAppearanceSettings(settings) {
     iconVariant: ICON_VARIANT_PREFERENCES.includes(iconVariant)
       ? iconVariant
       : DEFAULT_UI_SETTINGS.appearance.iconVariant,
+    // 是否隐藏自绘标题栏：普通 bool，默认 false，保留用户开启后的 true（兼容 PascalCase HideTitleBar）。
+    hideTitleBar: Boolean(settings?.hideTitleBar ?? false),
     // 宿主读取的 Windows 强调色只参与前端配色，不写回配置文件。
     systemAccent: normalizeSeedColor(settings?.systemAccent, DEFAULT_UI_SETTINGS.appearance.systemAccent),
     lightTitleBarColor: normalizeColor(settings?.lightTitleBarColor, DEFAULT_UI_SETTINGS.appearance.lightTitleBarColor),

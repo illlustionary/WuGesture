@@ -56,6 +56,7 @@ export function useEditorConfigBridge({
   function handleMessage(message) {
     if (message.type === WEBVIEW_MESSAGE_TYPES.status) {
       state.isPortable = Boolean(message.isPortable)
+      state.isWindowMaximized = Boolean(message.windowMaximized)
       state.dataDirectory = typeof message.dataDirectory === 'string' ? message.dataDirectory : ''
       if (message.status === 'running') {
         state.statusText = '运行中'
@@ -67,6 +68,11 @@ export function useEditorConfigBridge({
         state.statusText = message.status
         state.statusState = 'idle'
       }
+      return
+    }
+
+    if (message.type === WEBVIEW_MESSAGE_TYPES.windowState) {
+      state.isWindowMaximized = Boolean(message.maximized)
       return
     }
 

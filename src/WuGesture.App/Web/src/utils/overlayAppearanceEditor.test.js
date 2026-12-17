@@ -105,6 +105,7 @@ describe('全屏外观编辑器纯逻辑', () => {
       fontSize: 30,
       showGesturePath: false,
       easterEggEnabled: false,
+      easterEggSoundEnabled: true,
       appearanceTheme: 'fluent',
       horizontalPadding: 48,
       heightPercent: 18,
@@ -156,23 +157,28 @@ describe('全屏外观编辑器纯逻辑', () => {
     expect(draft.gestureHint.cornerRadius).toBe(16)
     expect(draft.gestureHint.appearanceTheme).toBe('follow')
     expect(draft.gestureHint.offsetX).toBe(44)
-    // 彩蛋开关属于设置页行为开关，不属于外观重置范围。
+    // 彩蛋开关与彩蛋音效属于设置页行为开关，不属于外观重置范围。
     expect(draft.gestureHint.easterEggEnabled).toBe(false)
+    expect(draft.gestureHint.easterEggSoundEnabled).toBe(true)
   })
 
-  it('外观编辑器草稿与保存保留彩蛋开关，不把它当外观字段重置', () => {
+  it('外观编辑器草稿与保存保留彩蛋开关与彩蛋音效，不把它们当外观字段重置', () => {
     const settings = createDefaultUiSettings()
     settings.gestureHint.easterEggEnabled = false
+    settings.gestureHint.easterEggSoundEnabled = true
 
     const draft = createOverlayEditorDraft(settings)
     expect(draft.gestureHint.easterEggEnabled).toBe(false)
+    expect(draft.gestureHint.easterEggSoundEnabled).toBe(true)
 
     draft.gestureHint.fontSize = 30
     resetOverlayEditorTarget(draft, 'gestureHint')
     expect(draft.gestureHint.easterEggEnabled).toBe(false)
+    expect(draft.gestureHint.easterEggSoundEnabled).toBe(true)
 
     const next = applyOverlayEditorSave(settings, draft)
     expect(next.gestureHint.easterEggEnabled).toBe(false)
+    expect(next.gestureHint.easterEggSoundEnabled).toBe(true)
     expect(next.gestureHint.fontSize).toBe(DEFAULT_UI_SETTINGS.gestureHint.fontSize)
   })
 
@@ -217,6 +223,8 @@ describe('全屏外观编辑器纯逻辑', () => {
   it('重置字段清单移除旧高度/autoSize，纳入 autoWidth/heightPercent 与圆角跟随开关', () => {
     expect(OVERLAY_EDITOR_RESET_FIELDS.gestureHint).not.toContain('widthPercent')
     expect(OVERLAY_EDITOR_RESET_FIELDS.gestureHint).not.toContain('autoWidth')
+    expect(OVERLAY_EDITOR_RESET_FIELDS.gestureHint).not.toContain('easterEggEnabled')
+    expect(OVERLAY_EDITOR_RESET_FIELDS.gestureHint).not.toContain('easterEggSoundEnabled')
     expect(OVERLAY_EDITOR_RESET_FIELDS.gestureHint).toEqual(
       expect.arrayContaining(['horizontalPadding', 'heightPercent', 'cornerRadius', 'cornerRadiusFollowPreset'])
     )

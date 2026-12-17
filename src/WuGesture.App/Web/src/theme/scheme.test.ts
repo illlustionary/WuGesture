@@ -149,12 +149,12 @@ describe('resolveSeedColor', () => {
 })
 
 describe('deriveTitleBarColors', () => {
-  it('标题栏使用 surface / onSurface，保证与页面底色一致', () => {
+  it('标题栏底色使用 surface-container-low（与侧边栏同色），文字使用 onSurface', () => {
     const { light, dark } = createColorSchemePair(SEED, 'tonalSpot')
     expect(deriveTitleBarColors(light, dark)).toEqual({
-      lightTitleBarColor: light.surface,
+      lightTitleBarColor: light['surface-container-low'],
       lightTitleBarTextColor: light['on-surface'],
-      darkTitleBarColor: dark.surface,
+      darkTitleBarColor: dark['surface-container-low'],
       darkTitleBarTextColor: dark['on-surface']
     })
   })

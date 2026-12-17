@@ -35,14 +35,24 @@ internal static class WebViewOutboundPayloadFactory
         return Status(status, AppPaths.IsPortable, AppPaths.ConfigDataDirectory);
     }
 
-    public static string Status(string status, bool isPortable, string dataDirectory)
+    public static string Status(string status, bool isPortable, string dataDirectory, bool windowMaximized = false)
     {
         return Serialize(new
         {
             type = WebViewMessageTypes.Status,
             status,
             isPortable,
-            dataDirectory
+            dataDirectory,
+            windowMaximized
+        });
+    }
+
+    public static string WindowState(bool maximized)
+    {
+        return Serialize(new
+        {
+            type = WebViewMessageTypes.WindowState,
+            maximized
         });
     }
 

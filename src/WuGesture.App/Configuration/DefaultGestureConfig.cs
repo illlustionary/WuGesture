@@ -11,7 +11,8 @@ public static class DefaultGestureConfig
         {
             Appearance = new AppearanceUiSettings
             {
-                Theme = GestureConfigContract.AppearanceThemes.Dark
+                Theme = GestureConfigContract.AppearanceThemes.Dark,
+                HideTitleBar = false
             },
             Sidebar = new SidebarUiSettings
             {
@@ -33,6 +34,7 @@ public static class DefaultGestureConfig
                 Enabled = true,
                 ShowGesturePath = true,
                 EasterEggEnabled = true,
+                EasterEggSoundEnabled = false,
                 DisplayDurationMs = 300,
                 HorizontalPadding = 20,
                 HeightPercent = 5,

@@ -166,6 +166,7 @@ internal static class GestureConfigNormalizer
         appearance.SchemeVariant = NormalizeAppearanceSchemeVariant(appearance.SchemeVariant);
         appearance.UiStyle = NormalizeAppearanceUiStyle(appearance.UiStyle);
         appearance.IconVariant = NormalizeAppearanceIconVariant(appearance.IconVariant);
+        // HideTitleBar 是普通 bool，默认 false（模型初始值）；保留用户开启后的 true，旧配置缺失该字段保持 false，无需额外处理。
         appearance.LightTitleBarColor = NormalizeColor(appearance.LightTitleBarColor, defaultAppearance.LightTitleBarColor);
         appearance.LightTitleBarTextColor = NormalizeColor(appearance.LightTitleBarTextColor, defaultAppearance.LightTitleBarTextColor);
         appearance.DarkTitleBarColor = NormalizeColor(appearance.DarkTitleBarColor, defaultAppearance.DarkTitleBarColor);
@@ -190,6 +191,7 @@ internal static class GestureConfigNormalizer
         var defaultGestureHint = new GestureHintUiSettings();
         gestureHint.Enabled ??= true;
         // bool 字段缺省即 true（由模型初始值提供），保留用户关闭后的 false；EasterEggEnabled 同样默认 true。
+        // EasterEggSoundEnabled 默认 false（模型初始值），保留用户开启后的 true，旧配置缺失该字段保持 false，无需额外处理。
         gestureHint.DisplayDurationMs = ClampInteger(gestureHint.DisplayDurationMs, 0, 10000);
         gestureHint.FadeDurationMs = ClampInteger(gestureHint.FadeDurationMs, 0, 1000);
         gestureHint.FontFamily = string.IsNullOrWhiteSpace(gestureHint.FontFamily)

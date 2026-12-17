@@ -14,6 +14,7 @@ import { useWelcomeFlow } from '@/composables/useWelcomeFlow'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
 import { useGestureEditorNavigation } from '@/gestureEditor/modules/useGestureEditorNavigation'
 import { useGestureEditorOverlayStore } from '@/gestureEditor/stores/useGestureEditorOverlayStore'
+import { resolveAppShellClasses } from '@/utils/windowChrome'
 
 const overlay = useGestureEditorOverlayStore()
 const route = useRoute()
@@ -28,6 +29,9 @@ const transitionDirection = ref('right')
 const routeTransitionName = computed(() =>
   transitionDirection.value === 'right' ? 'route-slide-right' : 'route-slide-left'
 )
+// 标题栏显示/隐藏两种模式下都启用右侧 3px 留白与右侧主内容容器 8px 圆角（左侧栏保持贴边直角）；
+// 窗口最大化时取消留白与圆角贴满屏幕；`app-shell--frameless` 仅标记标题栏已隐藏。
+const appShellClasses = computed(() => resolveAppShellClasses(editor.state.uiSettings, editor.state.isWindowMaximized))
 
 const { helpOpen, welcomeOpen, openHelp, completeWelcome, replayWelcome, closeForRouteChange } = useWelcomeFlow({
   editor
@@ -124,7 +128,10 @@ watch(
 </script>
 
 <template>
-  <div class="app-shell">
+  <div
+    class="app-shell"
+    :class="appShellClasses"
+  >
     <div class="app-shell__body">
       <AppSidebar
         :is-dark-theme="isDarkTheme"
@@ -202,8 +209,23 @@ watch(
   position: relative;
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
   height: 100vh;
   overflow: hidden;
+  /* 外层底色与左侧边栏同色：右侧 3px 留白与内容容器圆角处露出的都是这个颜色。 */
+  background: var(--wg-sidebar-surface);
+}
+
+/* 非最大化（标题栏显示/隐藏均生效）：3px 留白只留在整个应用最右边，左侧边栏不内缩。
+   左侧边栏保持贴左/贴顶/贴底与直角，只有右侧主内容容器 .app-shell__content 参与圆角。 */
+.app-shell--content-rounded {
+  padding-right: 3px;
+}
+
+.app-shell--content-rounded > .app-shell__body > .app-shell__content {
+  /* .app-shell__content 自身是纵向滚动容器（overflow-y: auto），border-radius 会随滚动容器
+     的溢出裁切一起生效，无需 clip-path（clip-path 会让页面内 fixed 弹窗被裁切/改变包含块）。 */
+  border-radius: 8px;
 }
 
 .app-shell__body {
@@ -218,6 +240,8 @@ watch(
   min-width: 0;
   flex: 1 1 auto;
   min-height: 0;
+  /* 页面底色放在内容容器上，圆角外露出 .app-shell 的 --wg-sidebar-surface。 */
+  background: var(--md-sys-color-surface);
   /* 页面切换过渡的 translateX 会短暂让内容比视口宽 16px，禁用横向滚动避免滚动条闪现。 */
   overflow-x: hidden;
   overflow-y: auto;

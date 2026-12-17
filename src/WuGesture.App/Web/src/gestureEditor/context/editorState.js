@@ -10,6 +10,8 @@ const editorState = reactive({
   appVersion: 'v0.0.0',
   configPath: '读取中',
   isPortable: false,
+  // 宿主窗口当前是否最大化，由 status / window-state 消息同步，用于无边框模式下的圆角内缩切换。
+  isWindowMaximized: false,
   dataDirectory: '',
   configMessage: '',
   configMessageState: 'idle',

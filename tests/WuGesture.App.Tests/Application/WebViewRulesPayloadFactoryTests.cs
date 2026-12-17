@@ -109,6 +109,27 @@ public sealed class WebViewRulesPayloadFactoryTests
     }
 
     [Fact]
+    public void Create_IncludesAppearanceHideTitleBar()
+    {
+        var defaultConfig = DefaultGestureConfig.Create();
+        using (var defaultDocument = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(defaultConfig))))
+        {
+            var defaultAppearance = defaultDocument.RootElement
+                .GetProperty("uiSettings")
+                .GetProperty("appearance");
+            Assert.False(defaultAppearance.GetProperty("hideTitleBar").GetBoolean());
+        }
+
+        var hiddenConfig = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui => ui.Appearance.HideTitleBar = true));
+        using var hiddenDocument = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(hiddenConfig)));
+        var hiddenAppearance = hiddenDocument.RootElement
+            .GetProperty("uiSettings")
+            .GetProperty("appearance");
+        Assert.True(hiddenAppearance.GetProperty("hideTitleBar").GetBoolean());
+    }
+
+    [Fact]
     public void Create_IncludesAppearanceColorSourceAndSystemAccent()
     {
         var config = GestureConfigNormalizer.Normalize(TestData.ConfigWithUi(ui =>
@@ -346,6 +367,26 @@ public sealed class WebViewRulesPayloadFactoryTests
 
         var gestureHint = document.RootElement.GetProperty("uiSettings").GetProperty("gestureHint");
         Assert.False(gestureHint.GetProperty("EasterEggEnabled").GetBoolean());
+    }
+
+    [Fact]
+    public void Create_IncludesGestureHintEasterEggSoundEnabled()
+    {
+        var defaultConfig = GestureConfigNormalizer.Normalize(new GestureConfig());
+        using (var defaultDocument = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(defaultConfig))))
+        {
+            var defaultGestureHint = defaultDocument.RootElement.GetProperty("uiSettings").GetProperty("gestureHint");
+            Assert.False(defaultGestureHint.GetProperty("EasterEggSoundEnabled").GetBoolean());
+            Assert.True(defaultGestureHint.GetProperty("EasterEggEnabled").GetBoolean());
+        }
+
+        var enabledConfig = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui => ui.GestureHint.EasterEggSoundEnabled = true));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(enabledConfig)));
+
+        var gestureHint = document.RootElement.GetProperty("uiSettings").GetProperty("gestureHint");
+        Assert.True(gestureHint.GetProperty("EasterEggSoundEnabled").GetBoolean());
     }
 
     [Fact]

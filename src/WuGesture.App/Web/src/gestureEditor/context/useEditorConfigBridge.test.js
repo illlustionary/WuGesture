@@ -48,10 +48,12 @@ describe('useEditorConfigBridge status and portable fields', () => {
       type: WEBVIEW_MESSAGE_TYPES.status,
       status: 'running',
       isPortable: true,
-      dataDirectory: 'D:/Portable/WuGesture'
+      dataDirectory: 'D:/Portable/WuGesture',
+      windowMaximized: true
     })
 
     expect(state.isPortable).toBe(true)
+    expect(state.isWindowMaximized).toBe(true)
     expect(state.dataDirectory).toBe('D:/Portable/WuGesture')
     expect(state.statusText).toBe('运行中')
     expect(state.statusState).toBe('running')
@@ -63,8 +65,30 @@ describe('useEditorConfigBridge status and portable fields', () => {
     bridge.handleMessage({ type: WEBVIEW_MESSAGE_TYPES.status, status: 'paused' })
 
     expect(state.isPortable).toBe(false)
+    expect(state.isWindowMaximized).toBe(false)
     expect(state.dataDirectory).toBe('')
     expect(state.statusText).toBe('已暂停')
+  })
+})
+
+describe('useEditorConfigBridge window state messages', () => {
+  it('window-state 消息同步窗口最大化状态', () => {
+    const { bridge, state } = createBridge()
+
+    bridge.handleMessage({ type: WEBVIEW_MESSAGE_TYPES.windowState, maximized: true })
+    expect(state.isWindowMaximized).toBe(true)
+
+    bridge.handleMessage({ type: WEBVIEW_MESSAGE_TYPES.windowState, maximized: false })
+    expect(state.isWindowMaximized).toBe(false)
+  })
+
+  it('window-state 缺少 maximized 字段时回落为非最大化', () => {
+    const { bridge, state } = createBridge()
+    state.isWindowMaximized = true
+
+    bridge.handleMessage({ type: WEBVIEW_MESSAGE_TYPES.windowState })
+
+    expect(state.isWindowMaximized).toBe(false)
   })
 })
 

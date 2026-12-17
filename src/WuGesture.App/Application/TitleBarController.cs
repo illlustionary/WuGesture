@@ -38,6 +38,11 @@ internal sealed class TitleBarController
     private const int DwmwaBorderColor = 34;
     private const int DwmwaCaptionColor = 35;
     private const int DwmwaTextColor = 36;
+
+    /// <summary>
+    /// <c>DWMWA_COLOR_NONE</c> (0xFFFFFFFE) tells DWM to suppress the Windows 11 window border.
+    /// </summary>
+    private const int DwmwaColorNone = unchecked((int)0xFFFFFFFE);
     private const string GlyphFontFamily = "Segoe MDL2 Assets";
     private const string MinimizeGlyph = "\uE921";
     private const string MaximizeGlyph = "\uE922";
@@ -54,6 +59,7 @@ internal sealed class TitleBarController
     private Color titleBarTextColor = FallbackTitleBarTextColor;
     private bool useDarkTitleBar = true;
     private bool isTitleBarActive = true;
+    private bool isHidden;
     private TitleBarButton hoveredTitleBarButton = TitleBarButton.None;
     private TitleBarButton pressedTitleBarButton = TitleBarButton.None;
     private Font? titleBarFont;
@@ -68,6 +74,12 @@ internal sealed class TitleBarController
     public Color CaptionColor => titleBarColor;
 
     private int TitleBarHeight => TitleBarLayout.Scale(TitleBarLayout.LogicalHeight, owner.DeviceDpi);
+
+    /// <summary>标题栏当前是否被隐藏；隐藏时客户区从窗口顶部铺满，不响应任何标题栏交互。</summary>
+    public bool IsHidden => isHidden;
+
+    /// <summary>内容宿主顶部需要让出的高度；隐藏时为 0，让 WebView 页面铺满窗口。</summary>
+    private int EffectiveHeight => isHidden ? 0 : TitleBarHeight;
 
     /// <summary>记录 WebView 宿主面板，让标题栏配色变化时同步其底色。</summary>
     public void AttachContentHost(Panel host)
@@ -90,9 +102,32 @@ internal sealed class TitleBarController
         Invalidate();
     }
 
+    /// <summary>
+    /// 切换标题栏的隐藏状态。隐藏后整条标题栏消失、不保留拖动区或窗口按钮，由页面铺满整个客户区；
+    /// 切换时清理悬停/按下状态、刷新顶部内边距（布局）并重绘。
+    /// </summary>
+    public void ApplyHidden(bool hidden)
+    {
+        if (isHidden == hidden)
+        {
+            return;
+        }
+
+        isHidden = hidden;
+        hoveredTitleBarButton = TitleBarButton.None;
+        if (pressedTitleBarButton != TitleBarButton.None)
+        {
+            pressedTitleBarButton = TitleBarButton.None;
+            _ = ReleaseCapture();
+        }
+
+        ApplyMetrics();
+        owner.PerformLayout();
+    }
+
     public void ApplyMetrics()
     {
-        var height = TitleBarHeight;
+        var height = EffectiveHeight;
         if (owner.Padding.Top != height)
         {
             owner.Padding = new Padding(owner.Padding.Left, height, owner.Padding.Right, owner.Padding.Bottom);
@@ -109,19 +144,24 @@ internal sealed class TitleBarController
     /// <summary>重绘标题栏整条区域；窗口尚未创建或正在销毁时忽略。</summary>
     public void Invalidate()
     {
-        if (owner.IsDisposed || owner.Disposing || !owner.IsHandleCreated)
+        if (isHidden || EffectiveHeight <= 0 || owner.IsDisposed || owner.Disposing || !owner.IsHandleCreated)
         {
             return;
         }
 
-        owner.Invalidate(new Rectangle(0, 0, owner.ClientSize.Width, TitleBarHeight));
+        owner.Invalidate(new Rectangle(0, 0, owner.ClientSize.Width, EffectiveHeight));
     }
 
     /// <summary>把整条标题栏画进离屏缓冲，避免悬停切换时背景与图标分帧合成导致闪烁。</summary>
     public void Paint(Graphics graphics)
     {
+        if (isHidden)
+        {
+            return;
+        }
+
         var width = owner.ClientSize.Width;
-        var height = TitleBarHeight;
+        var height = EffectiveHeight;
         if (width <= 0 || height <= 0)
         {
             return;
@@ -131,12 +171,6 @@ internal sealed class TitleBarController
         using (var background = new SolidBrush(titleBarColor))
         {
             graphics.FillRectangle(background, 0, 0, width, height);
-        }
-
-        // A hairline keeps the strip readable when the caption color matches the page background.
-        using (var separator = new Pen(Blend(titleBarColor, textColor, 0.16f)))
-        {
-            graphics.DrawLine(separator, 0, height - 1, width, height - 1);
         }
 
         var dpi = owner.DeviceDpi;
@@ -188,6 +222,14 @@ internal sealed class TitleBarController
     /// </summary>
     public bool TryHandleMessage(ref Message message)
     {
+        if (isHidden)
+        {
+            // Hidden title bar: do not intercept hit testing or caption mouse messages. The base form
+            // handles the client area and the native resize borders; Alt+Space, Alt+F4 and Win+Arrow
+            // still work because the window keeps its normal style.
+            return false;
+        }
+
         switch (message.Msg)
         {
             case WmNcHitTest:
@@ -242,8 +284,9 @@ internal sealed class TitleBarController
     }
 
     /// <summary>
-    /// Windows 11 paints a one pixel window border; matching it to the caption keeps the custom title bar
-    /// from looking like it floats over the desktop. Windows 10 ignores the attribute.
+    /// Removes the Windows 11 one pixel window border (<c>DWMWA_BORDER_COLOR = DWMWA_COLOR_NONE</c>) so the
+    /// custom title bar and the web page reach the window edge cleanly; Windows 10 ignores the attribute.
+    /// Caption/text colours are still set for compatibility with the native caption toolbar.
     /// </summary>
     private void ApplyDwmBorderColor(Color captionColor, Color textColor)
     {
@@ -252,11 +295,10 @@ internal sealed class TitleBarController
             return;
         }
 
-        var borderColor = Blend(captionColor, textColor, 0.22f);
-        var nativeBorderColor = ColorTranslator.ToWin32(borderColor);
+        var noBorder = DwmwaColorNone;
         var nativeCaptionColor = ColorTranslator.ToWin32(captionColor);
         var nativeTextColor = ColorTranslator.ToWin32(textColor);
-        _ = DwmSetWindowAttribute(owner.Handle, DwmwaBorderColor, ref nativeBorderColor, sizeof(int));
+        _ = DwmSetWindowAttribute(owner.Handle, DwmwaBorderColor, ref noBorder, sizeof(int));
         _ = DwmSetWindowAttribute(owner.Handle, DwmwaCaptionColor, ref nativeCaptionColor, sizeof(int));
         _ = DwmSetWindowAttribute(owner.Handle, DwmwaTextColor, ref nativeTextColor, sizeof(int));
     }

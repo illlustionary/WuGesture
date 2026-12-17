@@ -7,6 +7,8 @@ namespace WuGesture.App;
 /// 彩蛋语音播停规则组合成可测试的纯状态机。
 /// 规则：同一笔手势首次抽中彩蛋短语时播放一次，后续方向变化复用同一句不重播；
 /// 新会话、命中规则、提示清除/结束（松手、取消、其它提示覆盖）时停止播放并重置短语。
+/// 彩蛋总开关关闭时不显示短语也不播放；音效开关关闭时仍按单会话固定逻辑显示彩蛋短语，
+/// 但停止当前活动音频、不播放，也不改变短语选择。
 /// </summary>
 internal sealed class UnmatchedHintFeedback : IDisposable
 {
@@ -26,10 +28,17 @@ internal sealed class UnmatchedHintFeedback : IDisposable
 
     public bool IsAudioActive => audioActive;
 
+    /// <param name="easterEggEnabled">彩蛋总开关；关闭时返回方向箭头且不播放。</param>
+    /// <param name="soundEnabled">
+    /// 彩蛋音效开关；默认 <c>true</c> 仅供无配置上下文的直接调用保持旧语义，
+    /// 协调器必须传入 <c>uiSettings.gestureHint.easterEggSoundEnabled</c>（默认 <c>false</c>）。
+    /// 关闭时彩蛋短语照常按单会话固定逻辑显示，但停止活动音频且不播放。
+    /// </param>
     public UnmatchedGestureHintContent ResolveUnmatched(
         long sessionId,
         IReadOnlyList<GestureDirection>? pattern,
-        bool easterEggEnabled = true)
+        bool easterEggEnabled = true,
+        bool soundEnabled = true)
     {
         if (disposed)
         {
@@ -52,6 +61,13 @@ internal sealed class UnmatchedHintFeedback : IDisposable
 
         if (!content.IsEasterEggPhrase)
         {
+            StopAudio();
+            return content;
+        }
+
+        if (!soundEnabled)
+        {
+            // 关闭音效：短语照常显示、短语选择保持不变，只停止当前活动音频并且不播放。
             StopAudio();
             return content;
         }

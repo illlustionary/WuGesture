@@ -30,7 +30,8 @@ import {
   normalizeWindowOperation,
   parseKeys,
   parsePattern,
-  parseScope
+  parseScope,
+  createDefaultUiSettings
 } from './gestureEditorNormalizers'
 
 describe('normalizeObjectKeys', () => {
@@ -411,6 +412,16 @@ describe('界面设置规范化', () => {
     expect(normalizeGestureHintSettings({ easterEggEnabled: true }).easterEggEnabled).toBe(true)
   })
 
+  it('手势提示彩蛋音效默认关闭，保留用户开启后的值并兼容 PascalCase', () => {
+    expect(normalizeGestureHintSettings({}).easterEggSoundEnabled).toBe(false)
+    expect(normalizeGestureHintSettings(undefined).easterEggSoundEnabled).toBe(false)
+    expect(normalizeGestureHintSettings({ easterEggSoundEnabled: false }).easterEggSoundEnabled).toBe(false)
+    expect(normalizeGestureHintSettings({ easterEggSoundEnabled: true }).easterEggSoundEnabled).toBe(true)
+    expect(normalizeGestureHintSettings({ EasterEggSoundEnabled: true }).easterEggSoundEnabled).toBe(true)
+    expect(normalizeGestureHintSettings({ EasterEggEnabled: true }).easterEggSoundEnabled).toBe(false)
+    expect(createDefaultUiSettings().gestureHint.easterEggSoundEnabled).toBe(false)
+  })
+
   it('手势提示新偏移字段保留并收敛到契约范围', () => {
     const hint = normalizeGestureHintSettings({
       bottomOffsetPercent: 6,
@@ -475,6 +486,15 @@ describe('界面设置规范化', () => {
     expect(normalizeAppearanceSettings({ iconVariant: '' }).iconVariant).toBe('default')
     expect(normalizeAppearanceSettings({ iconVariant: null }).iconVariant).toBe('default')
     expect(normalizeAppearanceSettings({ iconVariant: 42 }).iconVariant).toBe('default')
+  })
+
+  it('隐藏标题栏默认关闭，保留用户开启后的值并兼容 PascalCase', () => {
+    expect(normalizeAppearanceSettings({}).hideTitleBar).toBe(false)
+    expect(normalizeAppearanceSettings(undefined).hideTitleBar).toBe(false)
+    expect(normalizeAppearanceSettings({ hideTitleBar: false }).hideTitleBar).toBe(false)
+    expect(normalizeAppearanceSettings({ hideTitleBar: true }).hideTitleBar).toBe(true)
+    expect(normalizeAppearanceSettings({ HideTitleBar: true }).hideTitleBar).toBe(true)
+    expect(createDefaultUiSettings().appearance.hideTitleBar).toBe(false)
   })
 
   it('种子色接受三位或六位十六进制并统一为六位大写', () => {

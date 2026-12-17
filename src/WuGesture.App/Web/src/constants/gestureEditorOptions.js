@@ -154,6 +154,7 @@ export const WEBVIEW_MESSAGE_TYPES = {
   cancelUpdate: 'cancel-update',
   openUpdatePage: 'open-update-page',
   status: 'status',
+  windowState: 'window-state',
   rules: 'rules',
   configResult: 'config-result',
   webDavResult: 'webdav-result',

@@ -47,7 +47,8 @@
     "webdav-restore",
     "webdav-result",
     "webdav-save",
-    "webdav-test"
+    "webdav-test",
+    "window-state"
   ],
   "enums": {
     "scopes": [
@@ -259,6 +260,7 @@
       "schemeVariant": "tonalSpot",
       "uiStyle": "default",
       "iconVariant": "default",
+      "hideTitleBar": false,
       "lightTitleBarColor": "#FFFFFF",
       "lightTitleBarTextColor": "#16202B",
       "darkTitleBarColor": "#1B222B",
@@ -315,6 +317,7 @@
       "enabled": true,
       "showGesturePath": true,
       "easterEggEnabled": true,
+      "easterEggSoundEnabled": false,
       "displayDurationMs": 300,
       "fadeDurationMs": 240,
       "fontFamily": "Segoe UI Semibold",

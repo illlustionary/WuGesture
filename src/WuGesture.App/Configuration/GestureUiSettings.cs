@@ -48,6 +48,12 @@ public sealed class AppearanceUiSettings
     /// </summary>
     public string IconVariant { get; set; } = GestureConfigContract.IconVariants.Default;
 
+    /// <summary>
+    /// 是否隐藏自绘标题栏（默认 false）。隐藏后整条标题栏消失、不保留拖动区或窗口按钮，
+    /// 由前端页面铺满整个客户区；窗口仍保留原生缩放边框、Alt+Space / Alt+F4 / Win+方向键等系统行为。
+    /// </summary>
+    public bool HideTitleBar { get; set; }
+
     public string LightTitleBarColor { get; set; } = "#FFFFFF";
 
     public string LightTitleBarTextColor { get; set; } = "#16202B";
@@ -231,6 +237,12 @@ public sealed class GestureHintUiSettings
     /// 关闭后仍显示普通方向箭头且不播放语音。默认开启。
     /// </summary>
     public bool EasterEggEnabled { get; set; } = true;
+
+    /// <summary>
+    /// 是否播放彩蛋语音（仅在 <see cref="EasterEggEnabled"/> 开启时生效）。
+    /// 默认关闭；关闭时仍按单会话固定逻辑显示彩蛋短语，但不播放语音、不改变短语选择。
+    /// </summary>
+    public bool EasterEggSoundEnabled { get; set; }
 
     public int DisplayDurationMs { get; set; } = 300;
 

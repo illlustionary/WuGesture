@@ -52,6 +52,7 @@ public sealed partial class MainForm : Form
     private bool? appliedLaunchAtStartup;
     private bool hasWebUiLoaded;
     private bool hasPostedUpdateCompleted;
+    private bool lastPostedWindowMaximized;
     private string? configWarning;
     private int overlayRecoveryScheduled;
     private int brightnessDiagnosticRunning;
@@ -416,11 +417,29 @@ public sealed partial class MainForm : Form
         InvalidateTitleBar();
         if (WindowState != FormWindowState.Minimized)
         {
+            PostWindowStateIfChanged();
+
             // An update check that finished while the window was hidden or minimized is cached until the UI is
             // promptable. Flush it as soon as the window is back on screen, otherwise it stays stuck until the
             // next check or WebView reload.
             updateCoordinator.PostPendingPrompt();
         }
+    }
+
+    /// <summary>
+    /// 最大化状态变化时通知前端（隐藏标题栏时前端据此取消窗口内边距/圆角）。
+    /// 启动最大化、Win+方向键、双击标题栏等都会触发 Resize；最小化期间不推送。
+    /// </summary>
+    private void PostWindowStateIfChanged()
+    {
+        var maximized = WindowState == FormWindowState.Maximized;
+        if (lastPostedWindowMaximized == maximized)
+        {
+            return;
+        }
+
+        lastPostedWindowMaximized = maximized;
+        TryPostWebMessage(WebViewOutboundPayloadFactory.WindowState(maximized));
     }
 
     private bool ShouldKeepWindowHidden()
@@ -1037,7 +1056,13 @@ public sealed partial class MainForm : Form
 
     private void PostStatus(string status)
     {
-        var payload = WebViewOutboundPayloadFactory.Status(status);
+        var windowMaximized = WindowState == FormWindowState.Maximized;
+        lastPostedWindowMaximized = windowMaximized;
+        var payload = WebViewOutboundPayloadFactory.Status(
+            status,
+            AppPaths.IsPortable,
+            AppPaths.ConfigDataDirectory,
+            windowMaximized);
 
         TryPostWebMessage(payload);
     }

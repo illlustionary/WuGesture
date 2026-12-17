@@ -168,6 +168,7 @@ internal static class WebViewRulesPayloadFactory
                 schemeVariant = uiSettings.Appearance.SchemeVariant,
                 uiStyle = uiSettings.Appearance.UiStyle,
                 iconVariant = uiSettings.Appearance.IconVariant,
+                hideTitleBar = uiSettings.Appearance.HideTitleBar,
                 systemAccent,
                 lightTitleBarColor = uiSettings.Appearance.LightTitleBarColor,
                 lightTitleBarTextColor = uiSettings.Appearance.LightTitleBarTextColor,

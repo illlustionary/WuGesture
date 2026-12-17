@@ -86,8 +86,12 @@ describe('设置页外观入口精简', () => {
 
     expect(html).toContain('显示触发提示')
     expect(html).toContain('启用彩蛋')
-    expect(html).toContain('未匹配手势方向超过 20 个时随机显示彩蛋语句并播放语音')
-    expect(html).toContain('关闭后仍显示方向箭头，不播放语音')
+    expect(html).toContain('彩蛋音效')
+    // 彩蛋开关刻意不配说明文字，保持彩蛋神秘感；只有「显示触发提示」保留说明。
+    expect(html).not.toContain('未匹配手势方向超过 20 个')
+    expect(html).not.toContain('关闭后仍显示方向箭头，不播放语音')
+    expect(html).not.toContain('彩蛋语句')
+    expect(html.match(/toggle-checkbox__note/g)).toHaveLength(1)
     expect(html).toContain('自定义外观…')
     expect(html).toContain('手势提示位置')
     expect(html).toContain('在屏幕中定位')

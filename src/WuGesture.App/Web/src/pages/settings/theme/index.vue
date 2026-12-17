@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import BaseInput from '@/components/form/BaseInput.vue'
+import ToggleCheckbox from '@/components/form/ToggleCheckbox.vue'
 import AppShell from '@/components/layout/AppShell.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -146,7 +147,7 @@ function applyAppearance(options: { cache?: boolean } = {}) {
  * 角色、整体替换 `<style>` 文本并写 localStorage，会让主线程持续满载。
  */
 function scheduleAppearance() {
-  if (appearanceFrame) {
+  if (appearanceFrame || typeof window === 'undefined') {
     return
   }
 
@@ -484,6 +485,18 @@ watch(
             </AppButton>
           </div>
           <p class="theme-style-note">当前实际生效：{{ effectiveIconVariantDescription }}。</p>
+        </SettingsSectionCard>
+
+        <SettingsSectionCard
+          title="窗口"
+          note="隐藏标题栏后自绘标题栏整条消失，页面铺满窗口；该设置随配置一起保存、导入导出和 WebDAV 同步。"
+        >
+          <ToggleCheckbox
+            v-model="draft.appearance.hideTitleBar"
+            label="隐藏标题栏"
+            note="隐藏自绘标题栏，页面铺满窗口；可用 Win+↑/↓/←/→、Alt+F4 与 Alt+Space 操作窗口。"
+            @change="saveAppearance"
+          />
         </SettingsSectionCard>
 
         <SettingsSectionCard

@@ -713,6 +713,78 @@ public sealed class GestureConfigNormalizerTests
     }
 
     [Fact]
+    public void Normalize_KeepsGestureHintEasterEggSoundEnabledDefaultFalseAndUserTrue()
+    {
+        var jsonOptions = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        Assert.False(new GestureHintUiSettings().EasterEggSoundEnabled);
+        Assert.False(DefaultGestureConfig.Create().UiSettings.GestureHint.EasterEggSoundEnabled);
+        Assert.False(new GestureConfig().UiSettings.GestureHint.EasterEggSoundEnabled);
+
+        var config = new GestureConfig();
+        config.UiSettings.GestureHint.EasterEggSoundEnabled = true;
+        GestureConfigNormalizer.Normalize(config);
+        Assert.True(config.UiSettings.GestureHint.EasterEggSoundEnabled);
+
+        var missingFieldConfig = System.Text.Json.JsonSerializer.Deserialize<GestureConfig>(
+            "{\"uiSettings\":{\"gestureHint\":{\"easterEggEnabled\":true}}}",
+            jsonOptions);
+        Assert.NotNull(missingFieldConfig);
+        GestureConfigNormalizer.Normalize(missingFieldConfig);
+        Assert.False(missingFieldConfig.UiSettings.GestureHint.EasterEggSoundEnabled);
+        Assert.True(missingFieldConfig.UiSettings.GestureHint.EasterEggEnabled);
+
+        var explicitFalseConfig = System.Text.Json.JsonSerializer.Deserialize<GestureConfig>(
+            "{\"uiSettings\":{\"gestureHint\":{\"easterEggSoundEnabled\":false}}}",
+            jsonOptions);
+        Assert.NotNull(explicitFalseConfig);
+        GestureConfigNormalizer.Normalize(explicitFalseConfig);
+        Assert.False(explicitFalseConfig.UiSettings.GestureHint.EasterEggSoundEnabled);
+
+        var explicitTrueConfig = System.Text.Json.JsonSerializer.Deserialize<GestureConfig>(
+            "{\"uiSettings\":{\"gestureHint\":{\"easterEggSoundEnabled\":true}}}",
+            jsonOptions);
+        Assert.NotNull(explicitTrueConfig);
+        GestureConfigNormalizer.Normalize(explicitTrueConfig);
+        Assert.True(explicitTrueConfig.UiSettings.GestureHint.EasterEggSoundEnabled);
+    }
+
+    [Fact]
+    public void Normalize_KeepsAppearanceHideTitleBarDefaultFalseAndUserTrue()
+    {
+        var jsonOptions = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        Assert.False(new AppearanceUiSettings().HideTitleBar);
+        Assert.False(DefaultGestureConfig.Create().UiSettings.Appearance.HideTitleBar);
+        Assert.False(new GestureConfig().UiSettings.Appearance.HideTitleBar);
+
+        var config = new GestureConfig();
+        config.UiSettings.Appearance.HideTitleBar = true;
+        GestureConfigNormalizer.Normalize(config);
+        Assert.True(config.UiSettings.Appearance.HideTitleBar);
+
+        var missingFieldConfig = System.Text.Json.JsonSerializer.Deserialize<GestureConfig>(
+            "{\"uiSettings\":{\"appearance\":{\"theme\":\"dark\"}}}",
+            jsonOptions);
+        Assert.NotNull(missingFieldConfig);
+        GestureConfigNormalizer.Normalize(missingFieldConfig);
+        Assert.False(missingFieldConfig.UiSettings.Appearance.HideTitleBar);
+        Assert.Equal(GestureConfigContract.AppearanceThemes.Dark, missingFieldConfig.UiSettings.Appearance.Theme);
+
+        var explicitFalseConfig = System.Text.Json.JsonSerializer.Deserialize<GestureConfig>(
+            "{\"uiSettings\":{\"appearance\":{\"hideTitleBar\":false}}}",
+            jsonOptions);
+        Assert.NotNull(explicitFalseConfig);
+        GestureConfigNormalizer.Normalize(explicitFalseConfig);
+        Assert.False(explicitFalseConfig.UiSettings.Appearance.HideTitleBar);
+
+        var explicitTrueConfig = System.Text.Json.JsonSerializer.Deserialize<GestureConfig>(
+            "{\"uiSettings\":{\"appearance\":{\"hideTitleBar\":true}}}",
+            jsonOptions);
+        Assert.NotNull(explicitTrueConfig);
+        GestureConfigNormalizer.Normalize(explicitTrueConfig);
+        Assert.True(explicitTrueConfig.UiSettings.Appearance.HideTitleBar);
+    }
+
+    [Fact]
     public void Normalize_ClampsEachOsdCardIndependentlyAndKeepsBrightnessAccentDefault()
     {
         var config = new GestureConfig();

@@ -30,14 +30,38 @@ public sealed class WebViewOutboundPayloadFactoryTests
         using var status = Parse(WebViewOutboundPayloadFactory.Status(
             "running",
             isPortable: true,
-            dataDirectory: "D:/WuGesture"));
+            dataDirectory: "D:/WuGesture",
+            windowMaximized: true));
 
         var root = status.RootElement;
         Assert.Equal(WebViewMessageTypes.Status, root.GetProperty("type").GetString());
         Assert.Equal("running", root.GetProperty("status").GetString());
         Assert.True(root.GetProperty("isPortable").GetBoolean());
         Assert.Equal("D:/WuGesture", root.GetProperty("dataDirectory").GetString());
+        Assert.True(root.GetProperty("windowMaximized").GetBoolean());
         Assert.False(root.TryGetProperty("programDirectory", out _));
+
+        using var normal = Parse(WebViewOutboundPayloadFactory.Status(
+            "running",
+            isPortable: false,
+            dataDirectory: "D:/WuGesture"));
+        Assert.False(normal.RootElement.GetProperty("windowMaximized").GetBoolean());
+
+        using var simple = Parse(WebViewOutboundPayloadFactory.Status("paused"));
+        Assert.False(simple.RootElement.GetProperty("windowMaximized").GetBoolean());
+    }
+
+    [Fact]
+    public void WindowState_SerializesMaximizedFlag()
+    {
+        using var maximized = Parse(WebViewOutboundPayloadFactory.WindowState(true));
+        Assert.Equal(WebViewMessageTypes.WindowState, maximized.RootElement.GetProperty("type").GetString());
+        Assert.Equal("window-state", maximized.RootElement.GetProperty("type").GetString());
+        Assert.True(maximized.RootElement.GetProperty("maximized").GetBoolean());
+
+        using var restored = Parse(WebViewOutboundPayloadFactory.WindowState(false));
+        Assert.Equal(WebViewMessageTypes.WindowState, restored.RootElement.GetProperty("type").GetString());
+        Assert.False(restored.RootElement.GetProperty("maximized").GetBoolean());
     }
 
     [Fact]

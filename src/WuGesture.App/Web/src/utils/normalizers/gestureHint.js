@@ -49,6 +49,10 @@ export function normalizeGestureHintSettings(settings) {
     enabled: Boolean(settings?.enabled ?? DEFAULT_UI_SETTINGS.gestureHint.enabled),
     showGesturePath: Boolean(settings?.showGesturePath ?? DEFAULT_UI_SETTINGS.gestureHint.showGesturePath),
     easterEggEnabled: Boolean(settings?.easterEggEnabled ?? DEFAULT_UI_SETTINGS.gestureHint.easterEggEnabled),
+    // 彩蛋音效默认关闭；保留用户开启后的 true，兼容宿主 PascalCase 字段（normalizeObjectKeys 已转驼峰）。
+    easterEggSoundEnabled: Boolean(
+      settings?.easterEggSoundEnabled ?? DEFAULT_UI_SETTINGS.gestureHint.easterEggSoundEnabled
+    ),
     displayDurationMs: clampInteger(
       settings?.displayDurationMs,
       GESTURE_EDITOR_LIMITS.hintDisplayDuration.min,

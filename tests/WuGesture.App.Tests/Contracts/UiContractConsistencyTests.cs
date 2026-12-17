@@ -173,6 +173,23 @@ public sealed class UiContractConsistencyTests
     }
 
     [Fact]
+    public void ContractSnapshot_GestureHintEasterEggSwitchesDefaults()
+    {
+        var gestureHint = Snapshot.Value["uiDefaults"]!["gestureHint"]!.AsObject();
+        Assert.True(gestureHint["easterEggEnabled"]!.GetValue<bool>());
+        Assert.False(gestureHint["easterEggSoundEnabled"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public void ContractSnapshot_AppearanceHideTitleBarDefaultsFalse()
+    {
+        var appearance = Snapshot.Value["uiDefaults"]!["appearance"]!.AsObject();
+        Assert.True(appearance.ContainsKey("hideTitleBar"));
+        Assert.False(appearance["hideTitleBar"]!.GetValue<bool>());
+        Assert.Contains("window-state", Snapshot.Value["webViewMessageTypes"]!.AsArray().Select(node => node!.GetValue<string>()));
+    }
+
+    [Fact]
     public void ContractSnapshot_LevelOsdUsesAutoWidthAndHeightPercent()
     {
         var levelOsd = Snapshot.Value["uiDefaults"]!["levelOsd"]!.AsObject();

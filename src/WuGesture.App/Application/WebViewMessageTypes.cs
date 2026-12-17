@@ -38,6 +38,7 @@ internal static class WebViewMessageTypes
     public const string EdgeActionFailed = "edge-action-failed";
     public const string HotkeyRecorded = "hotkey-recorded";
     public const string Status = "status";
+    public const string WindowState = "window-state";
     public const string Rules = "rules";
     public const string ApplicationSelected = "application-selected";
     public const string ConfigResult = "config-result";

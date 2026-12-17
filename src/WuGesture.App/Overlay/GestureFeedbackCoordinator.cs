@@ -102,8 +102,9 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
                     if (e.Path.Count > 0)
                     {
                         var easterEggEnabled = settings?.GestureHint.EasterEggEnabled ?? true;
+                        var soundEnabled = settings?.GestureHint.EasterEggSoundEnabled ?? false;
                         var anchor = e.Path[^1];
-                        var content = unmatchedHintFeedback.ResolveUnmatched(e.SessionId, e.Pattern, easterEggEnabled);
+                        var content = unmatchedHintFeedback.ResolveUnmatched(e.SessionId, e.Pattern, easterEggEnabled, soundEnabled);
                         if (!string.IsNullOrEmpty(content.Text))
                         {
                             ensureMouseTrailForm().ShowUnmatchedGestureHint(content, anchor);
@@ -376,6 +377,8 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
     /// <summary>
     /// 配置热更新：若手势提示或彩蛋被关闭，立即停止彩蛋语音并重置本会话固定短语；
     /// 当前正在显示的未匹配预览按新开关重新解析（关闭彩蛋时从短语切回方向箭头）。
+    /// 仅关闭彩蛋音效时立即停止活动音频，但保留当前彩蛋短语（不改变短语选择）；
+    /// 重新开启音效不会立刻重播当前手势，下一笔手势生效。
     /// </summary>
     internal void ApplyUiSettings(GestureUiSettings uiSettings)
     {
@@ -386,11 +389,16 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
     {
         var hintEnabled = IsEnabled(uiSettings.GestureHint.Enabled);
         var easterEggEnabled = uiSettings.GestureHint.EasterEggEnabled;
+        var soundEnabled = uiSettings.GestureHint.EasterEggSoundEnabled;
         if (currentUnmatchedPreview is not { } preview)
         {
             if (!hintEnabled || !easterEggEnabled)
             {
                 ResetUnmatchedHintState();
+            }
+            else if (!soundEnabled)
+            {
+                unmatchedHintFeedback.StopAudio();
             }
 
             return;
@@ -401,6 +409,12 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
             ResetUnmatchedHintState();
             getMouseTrailForm()?.ClearGestureHint();
             return;
+        }
+
+        if (!soundEnabled)
+        {
+            // 关闭音效立即停音频；当前显示中的彩蛋短语保持不变。
+            unmatchedHintFeedback.StopAudio();
         }
 
         var shouldShowEasterEgg = easterEggEnabled && UnmatchedGestureHint.IsEasterEggPattern(preview.Pattern);
@@ -414,7 +428,11 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
             unmatchedHintFeedback.Reset();
         }
 
-        var content = unmatchedHintFeedback.ResolveUnmatched(preview.SessionId, preview.Pattern, easterEggEnabled);
+        var content = unmatchedHintFeedback.ResolveUnmatched(
+            preview.SessionId,
+            preview.Pattern,
+            easterEggEnabled,
+            soundEnabled);
         if (string.IsNullOrEmpty(content.Text))
         {
             currentUnmatchedPreview = null;

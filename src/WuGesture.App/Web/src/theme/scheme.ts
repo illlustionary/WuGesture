@@ -237,13 +237,14 @@ export function resolveSeedColor(input: AppearanceInput): SeedResolution {
 
 /**
  * 自绘标题栏和托盘菜单读取同一组颜色。
- * 使用 `surface` / `onSurface` 让标题栏与页面背景、WebView 首帧底色完全一致，避免重建时闪白。
+ * 底色使用 `surface-container-low`（侧边栏 `--wg-sidebar-surface` 使用的角色），让宿主标题栏与侧边栏同色；
+ * 文字使用 `onSurface`，保证与底色对比度充足。
  */
 export function deriveTitleBarColors(light: ColorScheme, dark: ColorScheme): TitleBarColors {
   return {
-    lightTitleBarColor: toHex(light.surface),
+    lightTitleBarColor: toHex(light['surface-container-low']),
     lightTitleBarTextColor: toHex(light['on-surface']),
-    darkTitleBarColor: toHex(dark.surface),
+    darkTitleBarColor: toHex(dark['surface-container-low']),
     darkTitleBarTextColor: toHex(dark['on-surface'])
   }
 }

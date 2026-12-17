@@ -33,6 +33,7 @@ internal sealed class WindowAppearance
         owner.BackColor = captionColor;
         webViewHost.SetInitialAppearance(captionColor, useDarkPalette, appearance.UiStyle);
         owner.ApplyTitleBarTheme(captionColor, textColor, useDarkPalette);
+        owner.ApplyTitleBarHidden(appearance.HideTitleBar);
     }
 
     /// <summary>外观签名变化时才应用；自动保存的每次编辑都会走到这里。</summary>
@@ -65,6 +66,7 @@ internal sealed class WindowAppearance
             appearance.LightTitleBarTextColor,
             appearance.DarkTitleBarColor,
             appearance.DarkTitleBarTextColor,
+            appearance.HideTitleBar ? "hidden" : "visible",
             SystemTheme.PrefersDarkMode() ? "dark" : "light");
     }
 

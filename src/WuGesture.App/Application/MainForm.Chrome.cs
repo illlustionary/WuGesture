@@ -36,6 +36,11 @@ public sealed partial class MainForm
         titleBar.ApplyTheme(captionColor, textColor, useDarkPalette);
     }
 
+    internal void ApplyTitleBarHidden(bool hidden)
+    {
+        titleBar.ApplyHidden(hidden);
+    }
+
     private void ApplyTitleBarMetrics()
     {
         titleBar.ApplyMetrics();
