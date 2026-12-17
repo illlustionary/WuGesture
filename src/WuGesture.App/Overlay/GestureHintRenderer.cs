@@ -7,6 +7,7 @@ internal sealed class GestureHintRenderer : IDisposable
     private const int MinimumWidth = 120;
     private const string PreviewTitle = "触发的规则";
     private const string PreviewGesturePath = "↗";
+    private const string DirectionSymbolsFontFamily = "Segoe UI Symbol";
 
     private readonly OverlayFadeController fadeController;
     private readonly StringFormat textFormat = new()
@@ -22,6 +23,7 @@ internal sealed class GestureHintRenderer : IDisposable
     private OverlayCardColors colors;
     private string title = "";
     private string gesturePathSymbol = "";
+    private bool isDirectionSymbols;
     private Point anchor;
 
     public GestureHintRenderer(Action requestRedraw, Action requestHide, float dpiScale = 1f)
@@ -37,6 +39,9 @@ internal sealed class GestureHintRenderer : IDisposable
     }
 
     public bool HasHint { get; private set; }
+
+    /// <summary>当前提示是否为“仅方向箭头”的未匹配预览（松手/取消时需立即清除）。</summary>
+    public bool IsDirectionSymbolsHint => HasHint && isDirectionSymbols;
 
     public bool IsTiming => fadeController.IsTiming;
 
@@ -65,6 +70,7 @@ internal sealed class GestureHintRenderer : IDisposable
         Opacity = 255;
         title = string.IsNullOrWhiteSpace(ruleName) ? "已触发" : ruleName;
         gesturePathSymbol = gesturePath ?? "";
+        isDirectionSymbols = false;
         anchor = value;
         HasHint = true;
 
@@ -72,6 +78,26 @@ internal sealed class GestureHintRenderer : IDisposable
         {
             ScheduleAutoHide();
         }
+    }
+
+    /// <summary>
+    /// 显示“仅方向箭头”的未匹配手势预览：主体为绘制路径的 8 方向箭头（如 ↑→），
+    /// 不显示规则名，也不在右侧绘制手势路径徽章/文字。
+    /// </summary>
+    public void ShowDirectionSymbols(string directionSymbols, Point value)
+    {
+        if (string.IsNullOrWhiteSpace(directionSymbols))
+        {
+            return;
+        }
+
+        fadeController.Stop();
+        Opacity = 255;
+        title = directionSymbols;
+        gesturePathSymbol = "";
+        isDirectionSymbols = true;
+        anchor = value;
+        HasHint = true;
     }
 
     public bool TryExtendAutoHide()
@@ -107,6 +133,7 @@ internal sealed class GestureHintRenderer : IDisposable
         Opacity = 255;
         title = "";
         gesturePathSymbol = "";
+        isDirectionSymbols = false;
         return true;
     }
 
@@ -130,7 +157,7 @@ internal sealed class GestureHintRenderer : IDisposable
 
     internal void Render(Graphics graphics, Rectangle bounds)
     {
-        RenderCore(graphics, bounds, title, ResolveVisibleGesturePath(gesturePathSymbol), Opacity);
+        RenderCore(graphics, bounds, title, ResolveVisibleGesturePath(gesturePathSymbol), Opacity, isDirectionSymbols);
     }
 
     /// <summary>
@@ -139,7 +166,7 @@ internal sealed class GestureHintRenderer : IDisposable
     /// </summary>
     internal void RenderPreview(Graphics graphics, Rectangle bounds)
     {
-        RenderCore(graphics, bounds, PreviewTitle, ResolveVisibleGesturePath(PreviewGesturePath), byte.MaxValue);
+        RenderCore(graphics, bounds, PreviewTitle, ResolveVisibleGesturePath(PreviewGesturePath), byte.MaxValue, directionSymbols: false);
     }
 
     /// <summary>关闭「显示手势路径」后返回空串，使量宽、布局与绘制都不预留路径空间、不画路径文字或徽章。</summary>
@@ -148,7 +175,7 @@ internal sealed class GestureHintRenderer : IDisposable
         return settings.ShowGesturePath ? path : "";
     }
 
-    private void RenderCore(Graphics graphics, Rectangle bounds, string text, string path, byte opacity)
+    private void RenderCore(Graphics graphics, Rectangle bounds, string text, string path, byte opacity, bool directionSymbols)
     {
         if (bounds.Width <= 0 || bounds.Height <= 0)
         {
@@ -166,16 +193,16 @@ internal sealed class GestureHintRenderer : IDisposable
             switch (style)
             {
                 case OverlayCardStyle.Expressive:
-                    DrawExpressive(surfaceGraphics, bounds, text, path);
+                    DrawExpressive(surfaceGraphics, bounds, text, path, directionSymbols);
                     break;
                 case OverlayCardStyle.Fluent:
-                    DrawFluent(surfaceGraphics, bounds, text, path);
+                    DrawFluent(surfaceGraphics, bounds, text, path, directionSymbols);
                     break;
                 case OverlayCardStyle.Minimal:
-                    DrawMinimal(surfaceGraphics, bounds, text);
+                    DrawMinimal(surfaceGraphics, bounds, text, directionSymbols);
                     break;
                 default:
-                    DrawClassic(surfaceGraphics, bounds, text, path);
+                    DrawClassic(surfaceGraphics, bounds, text, path, directionSymbols);
                     break;
             }
         });
@@ -196,13 +223,13 @@ internal sealed class GestureHintRenderer : IDisposable
     internal Rectangle ResolveBounds(Graphics graphics, Rectangle screenBounds, Rectangle? workAreaOverride = null)
     {
         var area = workAreaOverride ?? Screen.FromPoint(anchor).WorkingArea;
-        return ResolveBoundsCore(graphics, screenBounds, area, settings.OffsetX, settings.OffsetY, title, ResolveVisibleGesturePath(gesturePathSymbol));
+        return ResolveBoundsCore(graphics, screenBounds, area, settings.OffsetX, settings.OffsetY, title, ResolveVisibleGesturePath(gesturePathSymbol), isDirectionSymbols);
     }
 
     /// <summary>定位预览的屏幕局部矩形：与正式提示使用同一尺寸计算和夹紧公式，但使用预览偏移与示例内容。</summary>
     internal Rectangle ResolvePreviewBounds(Graphics graphics, Rectangle screenBounds, Rectangle workArea, int offsetX, int offsetY)
     {
-        return ResolveBoundsCore(graphics, screenBounds, workArea, offsetX, offsetY, PreviewTitle, ResolveVisibleGesturePath(PreviewGesturePath));
+        return ResolveBoundsCore(graphics, screenBounds, workArea, offsetX, offsetY, PreviewTitle, ResolveVisibleGesturePath(PreviewGesturePath), directionSymbols: false);
     }
 
     private Rectangle ResolveBoundsCore(
@@ -212,7 +239,8 @@ internal sealed class GestureHintRenderer : IDisposable
         int offsetX,
         int offsetY,
         string text,
-        string path)
+        string path,
+        bool directionSymbols)
     {
         var style = ResolveCardStyle();
         var preset = OverlayMetrics.GetGestureHintPreset(style);
@@ -221,9 +249,9 @@ internal sealed class GestureHintRenderer : IDisposable
             presetHeight,
             ResolvePercent(area.Height, settings.HeightPercent, presetHeight, area.Height));
         var unit = GetUnit(height, style);
-        using var titleFont = CreateFont(settings.FontFamily, Math.Max(10f, settings.FontSize * unit), FontStyle.Bold);
+        using var titleFont = CreateTitleFont(unit, FontStyle.Bold, directionSymbols);
         using var smallFont = CreateFont(settings.FontFamily, Math.Max(8f, settings.FontSize * 0.68f * unit), FontStyle.Regular);
-        using var arrowFont = CreateFont("Segoe UI Symbol", Math.Max(9f, 13f * unit), FontStyle.Bold);
+        using var arrowFont = CreateFont(DirectionSymbolsFontFamily, Math.Max(9f, 13f * unit), FontStyle.Bold);
 
         var contentWidth = MeasureContentWidth(graphics, style, unit, titleFont, smallFont, arrowFont, text, path);
         var minWidth = style switch
@@ -314,10 +342,10 @@ internal sealed class GestureHintRenderer : IDisposable
         };
     }
 
-    private void DrawClassic(Graphics graphics, Rectangle bounds, string text, string path)
+    private void DrawClassic(Graphics graphics, Rectangle bounds, string text, string path, bool directionSymbols)
     {
         var unit = GetUnit(bounds.Height, OverlayCardStyle.Classic);
-        using var titleFont = CreateFont(settings.FontFamily, Math.Max(10f, settings.FontSize * unit), FontStyle.Bold);
+        using var titleFont = CreateTitleFont(unit, FontStyle.Bold, directionSymbols);
         using var smallFont = CreateFont(settings.FontFamily, Math.Max(8f, settings.FontSize * 0.68f * unit), FontStyle.Regular);
         var paddingX = 22f * unit;
         var titleWidth = graphics.MeasureString(text, titleFont).Width + 4f;
@@ -360,11 +388,11 @@ internal sealed class GestureHintRenderer : IDisposable
         }
     }
 
-    private void DrawExpressive(Graphics graphics, Rectangle bounds, string text, string path)
+    private void DrawExpressive(Graphics graphics, Rectangle bounds, string text, string path, bool directionSymbols)
     {
         var unit = GetUnit(bounds.Height, OverlayCardStyle.Expressive);
-        using var titleFont = CreateFont(settings.FontFamily, Math.Max(10f, settings.FontSize * unit), FontStyle.Bold);
-        using var arrowFont = CreateFont("Segoe UI Symbol", Math.Max(9f, 13f * unit), FontStyle.Bold);
+        using var titleFont = CreateTitleFont(unit, FontStyle.Bold, directionSymbols);
+        using var arrowFont = CreateFont(DirectionSymbolsFontFamily, Math.Max(9f, 13f * unit), FontStyle.Bold);
         var hasPath = !string.IsNullOrEmpty(path);
         var titleWidth = graphics.MeasureString(text, titleFont).Width + 4f;
         var badgeWidth = hasPath ? MeasureBadgeWidth(graphics, unit, arrowFont, path) : 0f;
@@ -425,10 +453,10 @@ internal sealed class GestureHintRenderer : IDisposable
     /// Fluent 轻量卡片：8px 圆角、单行标题；开启「显示手势路径」时在标题右侧以次级色小字附上路径，
     /// 关闭时只显示标题；不画徽章与装饰图标。
     /// </summary>
-    private void DrawFluent(Graphics graphics, Rectangle bounds, string text, string path)
+    private void DrawFluent(Graphics graphics, Rectangle bounds, string text, string path, bool directionSymbols)
     {
         var unit = GetUnit(bounds.Height, OverlayCardStyle.Fluent);
-        using var titleFont = CreateFont(settings.FontFamily, Math.Max(10f, settings.FontSize * unit), FontStyle.Regular);
+        using var titleFont = CreateTitleFont(unit, FontStyle.Regular, directionSymbols);
         using var smallFont = CreateFont(settings.FontFamily, Math.Max(8f, settings.FontSize * 0.68f * unit), FontStyle.Regular);
         var paddingX = 16f * unit;
         var titleWidth = graphics.MeasureString(text, titleFont).Width + 4f;
@@ -471,10 +499,10 @@ internal sealed class GestureHintRenderer : IDisposable
         }
     }
 
-    private void DrawMinimal(Graphics graphics, Rectangle bounds, string text)
+    private void DrawMinimal(Graphics graphics, Rectangle bounds, string text, bool directionSymbols)
     {
         var unit = GetUnit(bounds.Height, OverlayCardStyle.Minimal);
-        using var titleFont = CreateFont(settings.FontFamily, Math.Max(10f, settings.FontSize * unit), FontStyle.Bold);
+        using var titleFont = CreateTitleFont(unit, FontStyle.Bold, directionSymbols);
         var paddingX = 16f * unit;
         var titleWidth = graphics.MeasureString(text, titleFont).Width + 4f;
         var titleLeft = bounds.Left + Math.Max(paddingX, (bounds.Width - titleWidth) / 2f);
@@ -494,6 +522,12 @@ internal sealed class GestureHintRenderer : IDisposable
     {
         var value = (int)Math.Round(size * Math.Max(0, percent) / 100d);
         return Math.Max(min, Math.Min(max, value));
+    }
+
+    private Font CreateTitleFont(float unit, FontStyle style, bool directionSymbols)
+    {
+        var family = directionSymbols ? DirectionSymbolsFontFamily : settings.FontFamily;
+        return CreateFont(family, Math.Max(10f, settings.FontSize * unit), style);
     }
 
     private static Font CreateFont(string? familyName, float pixelSize, FontStyle style)

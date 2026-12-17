@@ -22,6 +22,14 @@ internal sealed class GestureSession
 
     public string? PreviewActionName { get; set; }
 
+    /// <summary>
+    /// Direction sequence of the visible unmatched-direction preview (rule preview is null).
+    /// Deduplicates arrow hints so repeated moves within the same direction do not re-render.
+    /// </summary>
+    public IReadOnlyList<GestureDirection>? PreviewDirectionPattern { get; private set; }
+
+    public bool HasPreview => PreviewActionName is not null || PreviewDirectionPattern is not null;
+
     public long PreviewSessionId { get; set; }
 
     /// <summary>
@@ -41,6 +49,7 @@ internal sealed class GestureSession
         LastProgressPattern = [];
         LastProgressPath = [];
         PreviewActionName = null;
+        PreviewDirectionPattern = null;
         PreviewSessionId = 0;
     }
 
@@ -65,6 +74,9 @@ internal sealed class GestureSession
         points.Clear();
         LastProgressPattern = [];
         LastProgressPath = [];
+        PreviewActionName = null;
+        PreviewDirectionPattern = null;
+        PreviewSessionId = 0;
     }
 
     public bool CanComplete(long sessionId) => IsCompleting && Id == sessionId;
@@ -98,6 +110,7 @@ internal sealed class GestureSession
     {
         var previewSessionId = sessionId ?? PreviewSessionId;
         PreviewActionName = null;
+        PreviewDirectionPattern = null;
         PreviewSessionId = 0;
         return previewSessionId;
     }
@@ -109,12 +122,32 @@ internal sealed class GestureSession
     /// </summary>
     public bool TryBeginPreview(long sessionId, string actionName)
     {
-        if (PreviewActionName == actionName)
+        if (PreviewActionName == actionName && PreviewDirectionPattern is null)
         {
             return false;
         }
 
         PreviewActionName = actionName;
+        PreviewDirectionPattern = null;
+        PreviewSessionId = sessionId;
+        return true;
+    }
+
+    /// <summary>
+    /// Starts an unmatched-direction preview showing the drawn direction arrows. Returns false
+    /// while the same direction sequence is already previewed and no rule preview took over.
+    /// </summary>
+    public bool TryBeginDirectionPreview(long sessionId, IReadOnlyList<GestureDirection> pattern)
+    {
+        if (PreviewActionName is null &&
+            PreviewDirectionPattern is not null &&
+            PreviewDirectionPattern.SequenceEqual(pattern))
+        {
+            return false;
+        }
+
+        PreviewActionName = null;
+        PreviewDirectionPattern = pattern.ToArray();
         PreviewSessionId = sessionId;
         return true;
     }

@@ -42,6 +42,30 @@ internal sealed class GestureSessionFeedback
         });
     }
 
+    /// <summary>
+    /// 发布“未匹配方向预览”：路径尚未命中任何规则时，提示弹窗只显示方向箭头。
+    /// </summary>
+    public void PostDirectionPreview(
+        long sessionId,
+        IReadOnlyList<Point> path,
+        IReadOnlyList<GestureDirection> pattern)
+    {
+        post(() =>
+        {
+            if (!isDisposed())
+            {
+                PreviewMatched?.Invoke(
+                    this,
+                    new GestureRecognizedEventArgs(
+                        sessionId,
+                        path,
+                        pattern,
+                        string.Empty,
+                        isUnmatchedDirectionPreview: true));
+            }
+        });
+    }
+
     public void RaisePreviewCleared(long sessionId)
     {
         post(() =>
@@ -55,7 +79,7 @@ internal sealed class GestureSessionFeedback
 
     public void ClearPreview(long? sessionId = null)
     {
-        if (session.PreviewActionName is null)
+        if (!session.HasPreview)
         {
             return;
         }

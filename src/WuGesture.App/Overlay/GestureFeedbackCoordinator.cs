@@ -81,9 +81,35 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
                 return;
             }
 
+            var settings = getUiSettings();
+            if (e.IsUnmatchedDirectionPreview)
+            {
+                // 未匹配到任何规则：提示弹窗只显示方向箭头，轨迹保持非激活色不高亮。
+                currentPreviewHintName = null;
+                scrollHintActive = false;
+                if (IsEnabled(settings?.MouseTrail.Enabled))
+                {
+                    getMouseTrailForm()?.SetHighlighted(false);
+                }
+
+                if (IsEnabled(settings?.GestureHint.Enabled))
+                {
+                    var symbols = OverlayMetrics.ToDirectionSymbols(e.Pattern);
+                    if (e.Path.Count > 0 && !string.IsNullOrEmpty(symbols))
+                    {
+                        ensureMouseTrailForm().ShowDirectionGestureHint(symbols, e.Path[^1]);
+                    }
+                    else
+                    {
+                        getMouseTrailForm()?.ClearGestureHint();
+                    }
+                }
+
+                return;
+            }
+
             currentPreviewHintName = e.ActionName;
             scrollHintActive = false;
-            var settings = getUiSettings();
             if (IsEnabled(settings?.MouseTrail.Enabled))
             {
                 getMouseTrailForm()?.SetHighlighted(true);

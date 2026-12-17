@@ -279,6 +279,24 @@ public sealed class MouseTrailForm : Form
         RedrawOverlay(dirtyRect);
     }
 
+    public void ShowDirectionGestureHint(string directionSymbols, Point anchor)
+    {
+        if (IsDisposed || string.IsNullOrEmpty(directionSymbols))
+        {
+            return;
+        }
+
+        var dirtyRect = hintRenderer.GetBounds(surface.Graphics, screenBounds);
+        hintRenderer.ShowDirectionSymbols(directionSymbols, anchor);
+        dirtyRect = Union(dirtyRect, hintRenderer.GetBounds(surface.Graphics, screenBounds));
+        if (!Visible)
+        {
+            ShowOverlay();
+        }
+
+        RedrawOverlay(dirtyRect);
+    }
+
     public bool TryExtendGestureHint()
     {
         if (IsDisposed)
@@ -334,6 +352,14 @@ public sealed class MouseTrailForm : Form
         }
 
         var dirtyRect = trailRenderer.GetBounds(bufferSize);
+        // 未匹配方向预览在松手/取消时立即清除，不等待提示的显示/淡出时长；其他提示（边缘点击、滚轮命中）
+        // 仍按原有逻辑进入自动隐藏，由调用方后续的完成/识别流程接管。
+        if (hintRenderer.IsDirectionSymbolsHint)
+        {
+            dirtyRect = Union(dirtyRect, hintRenderer.GetBounds(surface.Graphics, screenBounds));
+            hintRenderer.Clear();
+        }
+
         trailRenderer.Reset();
         RedrawOverlay(dirtyRect);
         if (hintRenderer.HasHint)

@@ -699,7 +699,18 @@ internal sealed class GestureTrackingController
         var rule = matcher.Match(pattern, context, button, modifiers);
         if (rule is null)
         {
-            feedback.ClearPreview(sessionId);
+            if (pattern.Count == 0)
+            {
+                feedback.ClearPreview(sessionId);
+                return;
+            }
+
+            if (!session.TryBeginDirectionPreview(sessionId, pattern))
+            {
+                return;
+            }
+
+            feedback.PostDirectionPreview(sessionId, path, pattern);
             return;
         }
 

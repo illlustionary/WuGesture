@@ -128,4 +128,36 @@ public sealed class GestureSessionTests
         session.ClearPreview();
         Assert.True(session.TryBeginPreview(5, "音量+"));
     }
+
+    [Fact]
+    public void TryBeginDirectionPreview_SkipsUnchangedPatternAndSwitchesBetweenRuleAndDirection()
+    {
+        var session = new GestureSession();
+        session.Start(5, new Point(0, 0));
+        var pattern = new List<GestureDirection> { GestureDirection.Right };
+
+        Assert.False(session.HasPreview);
+        Assert.True(session.TryBeginDirectionPreview(5, pattern));
+        Assert.True(session.HasPreview);
+        Assert.Null(session.PreviewActionName);
+        Assert.Equal(pattern, session.PreviewDirectionPattern);
+        Assert.False(session.TryBeginDirectionPreview(5, new List<GestureDirection> { GestureDirection.Right }));
+
+        pattern.Add(GestureDirection.Up);
+        Assert.True(session.TryBeginDirectionPreview(5, pattern));
+
+        Assert.True(session.TryBeginPreview(5, "音量+"));
+        Assert.Equal("音量+", session.PreviewActionName);
+        Assert.Null(session.PreviewDirectionPattern);
+        Assert.True(session.HasPreview);
+
+        Assert.True(session.TryBeginDirectionPreview(5, pattern));
+        Assert.Null(session.PreviewActionName);
+        Assert.Equal(pattern, session.PreviewDirectionPattern);
+
+        Assert.Equal(5, session.ClearPreview());
+        Assert.False(session.HasPreview);
+        Assert.Null(session.PreviewActionName);
+        Assert.Null(session.PreviewDirectionPattern);
+    }
 }
