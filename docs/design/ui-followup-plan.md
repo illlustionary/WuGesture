@@ -3,8 +3,8 @@
 > 创建日期：2026-12-16
 > 范围：配置界面（WebView）与宿主自绘浮层的后续 UI 优化，接续 `docs/design/md3-redesign-plan.md`。
 > 基线：默认风格「MD3 经典」与可选风格「Expressive 胶囊」「Fluent 轻量」已完成，界面风格注册表与 `--wg-*` 语义变量层已就绪。
-> 实施顺序（2026-12-16 调整）：用户确认把第 7 项提前到第 4 项之前，本次一并实现 Fluent 浮层造型；各项编号保持不变，最终顺序为 **1 → 2 → 3 → 7 → 4 → 5 → 6 → 8/9**。**UI 重构部分（第 1、2、3、7、4 项）已全部完成**，第 5 项亮度 Bug 与第 6、11、14 项也已完成，余下待办见下表与对应小节。
-> 实施顺序与决策（2026-12-17 确认）：#14 已完成；#10 已按用户最新确认改造为「未匹配手势时提示弹窗显示方向箭头」（轨迹线保持未匹配松手立即消失、无配置开关）并完成；原 #12「调整 MD3 经典风格下音量/亮度提示的中间空隙」**已并入 #13 全屏外观编辑器**，作为「可调节中间横向间隙」子项，不单独排期，默认 classic 宽度暂不变更。剩余待办执行顺序为 **#9 → #13**；#8 与「其它低优先遗留」已搁置；各项方案决策见对应小节。
+> 实施顺序（2026-12-16 调整）：用户确认把第 7 项提前到第 4 项之前，本次一并实现 Fluent 浮层造型；各项编号保持不变，最终顺序为 **1 → 2 → 3 → 7 → 4 → 5 → 6 → 8/9**。**UI 重构部分（第 1、2、3、7、4 项）已全部完成**，第 5 项亮度 Bug 与第 6、11、14 项也已完成；第 9 项便携模式已按确认方案完成（后续调整为单文件 `wugesture.settings.json` 直接放在 exe 根目录、配置与窗口状态合并存储、设置页精简、更新经 `LocalAppData` stash 暂存与启动兜底恢复），余下待办仅剩第 13 项（用户明确“这个不急”，未排期），见下表与对应小节。
+> 实施顺序与决策（2026-12-17 确认）：#14、#10、#9 均已完成；#10 按用户最新确认实现为「未匹配手势时提示弹窗显示方向箭头」（轨迹线保持未匹配松手立即消失、无配置开关）；原 #12「调整 MD3 经典风格下音量/亮度提示的中间空隙」**已并入 #13 全屏外观编辑器**，作为「可调节中间横向间隙」子项，不单独排期，默认 classic 宽度暂不变更。剩余待办顺序为 **#13**（当前唯一剩余项，按剩余顺序排第 1 实施）；#8 与「其它低优先遗留」已搁置；各项方案决策见对应小节。
 
 ## 优先级总览
 
@@ -18,11 +18,11 @@
 | 6 | Bug：CustomSelect 下拉按 Esc 会冒泡关闭父弹窗 | P2 | 已完成 | 下拉展开时 Esc 只关闭下拉自身并阻止继续冒泡，外层弹窗不受影响；下拉关闭后按 Esc 仍可关闭父弹窗，见第 6 节 |
 | 7 | Fluent 界面风格（静态 Fluent + Fluent 浮层造型；真 Mica 可选） | P2 | 已完成 | 已提前到第 4 项之前实施：静态 Fluent 风格 + Fluent 浮层造型；真 Mica 保留为可选后续，见第 7 节 |
 | 8 | 界面密度选项（宽松 / 默认 / 紧凑） | 非优先 | 搁置 | 用户 2026-12-17 确认搁置，不排期；原技术方向保留备查，见第 8 节 |
-| 9 | 便携模式 | P2 | 待办（方案已确认） | 只搬设置文件 `gestures.json` / `window-state.json`，启动按 exe 旁 `data\` 是否存在判定，切换需重启迁移，便携模式禁用应用内更新，互斥与 WebView2 profile 按数据目录派生；按剩余顺序排第 1 实施，见第 9 节 |
+| 9 | 便携模式 | P2 | 已完成 | 单文件 `wugesture.settings.json`（配置 + 窗口状态）直接放在 `<exeDir>\`，按该文件存在判定（迁移标记优先）；设置页仅保留「启用便携模式」开关与可点击的当前配置目录路径；旧 `gestures.json` 简单改名、旧 `window-state.json` 不迁移；便携模式支持应用内更新，更新期间把配置暂存到 `%LocalAppData%\WuGesture\portable-update-stash\`，替换前后与回滚/启动早期兜底恢复；互斥/事件与 WebView2 profile 按配置目录派生；已实施并验证，见第 9 节 |
 | 10 | 未匹配手势时提示弹窗显示方向箭头（原：保留轨迹开关） | P2 | 已完成 | 轨迹线保持未匹配松手立即消失、无配置开关；绘制中（普通方向手势，含粘滞修饰）未匹配任何规则时提示弹窗只显示方向箭头（↑ ↗ → ↘ ↓ ↙ ← ↖，随方向变化更新，同方向不重复重绘，不高亮轨迹），命中规则后恢复规则名 + 手势路径；未匹配松手提示与轨迹同一帧立即消失，命中规则提示仍按原逻辑停留/淡出；手势提示总开关关闭时不显示，录制态不显示，边缘/滚动/OSD 不受影响；已实施并验证，见第 10 节 |
 | 11 | Bug：启动时显示配置窗口出现闪烁 | P2 | 已完成 | 修复 `Application.Run` 首帧过早显示主窗口：启动时拦截首次显示并保持窗口隐藏，等 WebView 页面 `ui-ready`（超时兜底）后复用托盘恢复路径显示窗口，背景启动不变；新增 `StartupWindowPolicy` 单测，见第 11 节 |
 | 12 | 调整 MD3 经典风格下音量/亮度提示的中间空隙 | P2 | 已并入 #13 | 2026-12-17 用户决定不单独实施，并入全屏外观编辑器作为可调节子项（允许调节 classic 造型标签与读数之间的中间横向间隙）；默认 classic 宽度暂不变更，见第 12 节 |
-| 13 | 浮层外观与尺寸自定义：全屏外观编辑器（原：浮层尺寸自定义） | P2 | 待办/未排期 | 用户确认方案 A：在 WebView 内新增全屏外观编辑器（非桌面覆盖层、不改 C# 宿主浮层会话），形态定为全屏模态覆盖层（不改路由与 C#）；把杂乱的外观参数从设置页收进编辑器，设置页只保留精简入口；用户明确“这个不急”，按剩余顺序排第 2 实施；第一期仅用现有配置字段（纯 Web），第二期再补内外边距/元素间距；并承接原 #12「中间横向间隙可调节」子项，见第 13 节 |
+| 13 | 浮层外观与尺寸自定义：全屏外观编辑器（原：浮层尺寸自定义） | P2 | 待办/未排期 | 用户确认方案 A：在 WebView 内新增全屏外观编辑器（非桌面覆盖层、不改 C# 宿主浮层会话），形态定为全屏模态覆盖层（不改路由与 C#）；把杂乱的外观参数从设置页收进编辑器，设置页只保留精简入口；用户明确“这个不急”，为当前唯一剩余待办（按剩余顺序排第 1 实施）；第一期仅用现有配置字段（纯 Web），第二期再补内外边距/元素间距；并承接原 #12「中间横向间隙可调节」子项，见第 13 节 |
 | 14 | 启动动画图标居中问题 | P2 | 已完成 | 启动窗口固定在目标屏物理 `Bounds` 中心并按目标屏 DPI 缩放，不受主窗口位置/尺寸与工作区影响；抽取 `BootSplashPlacement` 纯计算并补单测，见第 14 节 |
 
 ## 1. 弹窗与选择器浮层主题化（P1）
@@ -159,27 +159,28 @@
   - 设置页增加「界面密度」选项（宽松 / 标准 / 紧凑）。
 - 验收：2 风格 × 3 密度 × 浅/深色 下关键页面与弹窗无溢出、无错位、可读性不降。
 
-## 9. 便携模式（P2，待办，方案已确认）
+## 9. 便携模式（P2，已完成）
 
 - 名称：便携模式（用户口述为“变形模式”）。
-- 需求（2026-12-17 用户收窄确认）：便携模式**只搬设置文件**，即 `gestures.json`（`GestureConfigStore` / `ConfigStorageContract.ConfigFileName`）与 `window-state.json`（`WindowStateStore` / `ConfigStorageContract.WindowStateFileName`），默认位于 `%AppData%\WuGesture`。
-  - 日志、诊断、WebView2 profile、更新缓存、待启动标记等**不搬**，仍留在默认位置（`%LocalAppData%\WuGesture`）。
-  - 数据目录与程序目录支持直接点击跳转打开文件资源管理器（资源管理器定位）。
-- 判定：启动最早期（`AppLogger.Initialize()` 与读取配置之前）检查 exe 所在目录下是否存在 `data\` 目录；存在即按便携模式运行，配置读 `data\gestures.json` 与 `data\window-state.json`（无文件则按默认值创建并写入）；不存在则用现有 `%AppData%\WuGesture`。基于 exe 所在目录判定，不是进程工作目录。
-- 切换流程：设置页切换便携 → 写切换标记 → 重启应用 → 新进程在初始化任何路径前完成迁移：
-  - 启用时把两个设置文件复制到 `data\` 并校验，成功后删除原文件、`%AppData%\WuGesture` 变空则删除该目录；
-  - 关闭时反向搬回并删除 `data\`；
-  - 失败则回滚保持原状并提示。
-  - 日志/缓存目录不动；移动中不执行运行中迁移。
-- 约束：
-  - 程序目录只读或无写权限（如 `Program Files`、只读移动介质）时，切换前检测并拒绝/明确提示。
-  - 便携模式下**禁用应用内更新**并提示（`apply-update.ps1` 整目录替换会删掉程序目录内的 `data\`）。
-  - 单实例互斥体与命名事件名按数据目录派生（现为固定 `Local\WuGesture.SingleInstance` 及 `show-existing-instance` / `exit-requested` 等命名事件），允许两套配置并行运行。
-  - WebView2 不允许两个进程共用同一 profile 目录，因此并行时便携实例的 WebView2 profile 派生到 `%LocalAppData%\WuGesture\` 下的独立子目录（如 `WebView2-<数据目录标识>`），不搬进程序目录。
-  - 设置页提供「打开数据目录」「打开程序目录」资源管理器入口（新增 WebView 消息，契约快照同步）。
-  - 全部读取入口继续收敛在 `AppPaths`。
-  - 旧 `docs/review-findings.md` R-29 的“暂不实现便携模式”结论已被覆盖为待办。
-- 状态：待办，方案已确认，按剩余顺序排第 1 实施。
+- 最终方案（2026-12-17 连续确认后的收口）：
+  - **根目录单文件**：便携模式唯一配置文件为 `<exeDir>\wugesture.settings.json`（`ConfigStorageContract.ConfigFileName`，`GestureConfigStore` 与 `WindowStateStore` 共用），不再有 `<exeDir>\data\` 子目录；普通模式仍为 `%AppData%\WuGesture\wugesture.settings.json`。原 `gestures.json` 与 `window-state.json` 不再使用。
+  - **文件结构**：配置保持原顶层 schema；窗口位置/大小/最大化保存在同一文件顶层 `windowState` 对象（`{ "bounds": { "x", "y", "width", "height" }, "maximized": false }`）；文件不存在、`windowState` 缺失/损坏或尺寸不可用时使用 `WindowStateStore` 现有默认值语义。旧 `window-state.json` 不迁移（忽略）；若新文件不存在而同目录存在旧 `gestures.json` 则做一次简单改名。
+  - **判定**：启动最早期（`AppLogger.Initialize()`、路径解析/便携判定与读取配置之前）检查 exe 根目录是否存在 `wugesture.settings.json`；存在即按便携模式运行。`%LocalAppData%\WuGesture\portable-mode.pending` 切换标记仍优先于文件存在性判断，避免迁移失败/回滚误判。基于 exe 所在目录而非进程工作目录。
+  - **切换**：设置页切换 → 写切换标记 → 重启应用 → 新进程等待旧进程退出后，在初始化任何路径前只搬这一个文件（普通 ↔ exe 根目录）：复制、逐字节校验、删除源文件；启用时若源文件缺失则写入默认配置以确保根目录文件存在；失败按内存快照回滚并提示；保留程序目录只读检测与标记清理。
+  - **设置页精简**：`PortableModeSettings.vue` 只保留「启用便携模式」开关（保留确认弹窗与重启流程）和下方一行可点击的当前配置目录路径（普通模式 `%AppData%\WuGesture`，便携模式 exe 根目录），点击发送 `open-data-folder` 用资源管理器打开目录；删除多余说明、状态段落、独立「打开数据目录/程序目录」按钮；移除不再使用的 `open-program-folder` 消息与 `status.programDirectory` 字段（前后端、契约快照与测试同步）。
+  - **应用内更新（方案 A）**：便携与普通模式走同一套更新流程，不再禁用更新。`apply-update.ps1` 在旧进程退出后、移动安装目录前，把 `<InstallDir>\wugesture.settings.json` 暂存到固定缓存 `%LocalAppData%\WuGesture\portable-update-stash\wugesture.settings.json`（复制并校验，处理残留 stash）；安装目录移至 `.old-*` 备份并换入新版本、校验 `WuGesture.exe` 后、启动前，移除更新包意外携带的根目录配置文件并从 stash 复制回 `<InstallDir>\wugesture.settings.json`、校验一致；启动成功后删除 stash 与备份。普通模式（旧安装目录无该文件）不创建 stash，并清理残留 stash。失败回滚 `Restore-PreviousVersion` 恢复旧目录后同样从 stash 恢复并校验配置再启动旧版本，成功后删除 stash；恢复失败保留 stash 供下次恢复。异常中断时由程序启动最早期（日志/便携判定/迁移标记之前）执行 `PortableUpdateStash.RecoverAtStartup()`：目标不存在则从 stash 复制并校验，已存在则保留现有文件，之后尽力清理 stash；失败只记录日志、保留 stash、不阻塞启动。
+  - **并行实例与 WebView2**：`AppIdentity` 互斥体与四个命名事件普通模式保持 `Local\WuGesture.*` 原名，便携模式追加 `.<配置目录 key>`，同一目录仍严格单实例、不同配置目录可并行；`WebViewHostContract.ResolveUserDataFolder()` 普通为 `%LocalAppData%\WuGesture\WebView2`，便携为 `%LocalAppData%\WuGesture\WebView2-<key>`。
+  - **打包**：`scripts/publish-app.ps1` 发布后清除输出目录残留的 `wugesture.settings.json`；`scripts/verify-package.ps1` 禁止发行包出现 `WuGesture/wugesture.settings.json`（不保留过时的 `data` 逻辑）。
+  - 日志、诊断、WebView2 profile、更新缓存、待启动标记、更新暂存 stash 均留在 `%LocalAppData%\WuGesture`。
+  - 旧 `docs/review-findings.md` R-29 的“暂不实现便携模式”结论已被覆盖。
+- 实现：
+  - **路径与统一存储**：`Application/AppPaths.cs` 统一承载 `LocalAppDataRoot` / `RoamingAppDataRoot` / `ProgramDirectory`、`PortableSettingsFilePath`（`<exeDir>\wugesture.settings.json`）、`ConfigDataDirectory`（便携取 `ProgramDirectory`，否则 `%AppData%\WuGesture`）、`GetSettingsFilePath()`、`PortableSwitchMarkerPath`、`PortableUpdateStashDirectory` / `PortableUpdateStashFilePath`（`%LocalAppData%\WuGesture\portable-update-stash\wugesture.settings.json`）与 `GetDataDirectoryKey()`（规范化配置目录路径的 SHA-256 前 8 字节转 16 位小写十六进制）；提供 `ConfigureForTests` / `ResetForTests`。`IsPortable` 先读切换标记再回退根目录配置文件存在性。`ConfigStorageContract`：`ConfigFileName = "wugesture.settings.json"`、`LegacyConfigFileName = "gestures.json"`、`WindowStatePropertyName = "windowState"`（无 `WindowStateFileName`、无 `data` 常量）。`Configuration/SettingsFileStore.cs` 用进程级锁串行化后台配置写盘与 UI 线程窗口状态写入的 read-modify-write：`WriteConfig` 保留已有顶层 `windowState`，`WriteWindowState` 只替换 `windowState` 并保留配置及未知顶层字段；写入走同目录临时文件 + `File.Replace`/覆盖移动原子替换；任一入口在新文件缺失且同目录有旧 `gestures.json` 时做一次简单改名（旧 `window-state.json` 忽略）。`GestureConfigStore` / `WindowStateStore` 共用 `AppPaths.GetSettingsFilePath()`；`ConfigurationCoordinator.BuildExportDocument` 导出移除顶层 `windowState`，导入只替换配置并保留本地窗口状态。
+  - **迁移与重启**：`Application/PortableMode.cs` 在 `Program.Main` 中于日志/互斥体/配置读取之前执行 `InitializeAtStartup()`：启用时把 `%AppData%\WuGesture\wugesture.settings.json` 复制到 exe 根目录并校验后删除源文件（源目录变空则删除；源缺失写默认配置），关闭时反向复制回 `%AppData%\WuGesture`；失败按单文件内存快照回滚并清除标记，`Program` 记录 `switch-failed` 并弹窗提示。`ApplicationRestart.cs` 与 `--restart-relaunch <pid>` 等待旧进程退出后迁移并强制显示配置窗口，不经过 `apply-update.ps1`。`PortableMode.TryRequestSwitch` 通过 exe 目录临时探针拒绝只读目录，`CanWriteProgramDirectory`、`MainForm` 切换消息与确认弹窗保持。
+  - **更新与启动兜底**：`Application/PortableUpdateStash.cs` 实现启动最早期 stash 恢复并接入 `Program.Main`（在 `PortableMode.InitializeAtStartup()` 与任何 `AppPaths.IsPortable` 判定之前执行）；`UpdateService.StartApply` 向 `apply-update.ps1` 传入 `-StashPath`（脚本同时有默认路径兜底）。`apply-update.ps1` 使用 `Test-FilesMatch`（存在性/长度/SHA-256）校验暂存与恢复，保留 `Write-UpdateLog` 记录，兼容 Windows 5.1 解析器。
+  - **WebView 消息与设置页**：入站 `open-data-folder`（打开当前配置目录）与 `set-portable-mode`（`{ enabled }`）；`status` 载荷含 `isPortable` / `dataDirectory`（移除 `programDirectory`）。`PortableModeSettings.vue` 精简为开关 + 可点击路径；`useGesturePortableMode.js` 暴露 `openDataFolder` / `setPortableMode`；`gestureEditorOptions.js`、`uiContract.snapshot.json`、`editorState.js`、`useEditorConfigBridge.js` 与测试同步移除 `open-program-folder` / `programDirectory`。
+  - **测试**：`Application/PortableModeTests.cs`（根目录单文件路径、固定/派生实例名与 profile、标记优先、启用/关闭迁移、源缺失写默认配置、失败回滚、可写检测、重启参数）；`Application/PortableUpdateStashTests.cs`（stash 恢复到根目录并清理、已存在保留现有、无 stash、失败保留 stash 不阻塞）；`UpdateCoordinatorPortableTests.cs`（便携与普通共用正常更新流程）；`Configuration/SettingsFileStoreTests.cs`（配置与窗口状态互不覆盖、未知字段保留、缺失/损坏默认、旧 `gestures.json` 改名、旧 `window-state.json` 忽略、并发写入、导出/导入不破坏窗口状态）；扩展 `WebViewOutboundPayloadFactoryTests`（`status` 字段）与 `GestureConfigStoreTests`/`ConfigurationCoordinatorTests`；前端 `useGesturePortableMode.test.js`、`useGestureUpdater.test.js`、`PortableModeSettings.test.ts`、`useEditorConfigBridge.test.js`、`gestureEditorContext.test.js`、`uiContract.test.js`。
+  - **验证（2026-12-17，根目录单文件 + stash 调整后重跑）**：`dotnet build WuGesture.slnx -c Debug` 成功（0 警告 0 错误）；`dotnet test tests/WuGesture.App.Tests/WuGesture.App.Tests.csproj -c Debug --no-build` 763 项全部通过；`dotnet format WuGesture.slnx --verify-no-changes` 通过；前端 `pnpm format:check`、`pnpm typecheck` 通过，`pnpm test` 37 个测试文件、712 项通过（8 项既有跳过）；`apply-update.ps1` 及发布脚本使用 Windows 5.1 解析器语法校验通过，并在临时目录实际验证 `apply-update.ps1` 失败回滚路径可恢复 stash 配置。
+- 状态：已完成（2026-12-17）。
 
 ## 10. 未匹配手势时提示弹窗显示方向箭头（P2，已完成）
 
@@ -242,7 +243,7 @@
   - 实施需自理：层级 z-index 压过侧栏与全局弹窗；焦点陷阱；Esc 关闭（复用 `CustomSelect` 的 Esc 冒泡处理方式）；进入前设置页 `useUiSettingsDraft` 草稿的 flush/discard；关闭即丢弃编辑器草稿。
   - 仍待细化：是否与手势提示、OSD 共用同一编辑器（切换编辑对象）还是各自独立入口；跨造型恢复默认的作用范围；窄屏布局（预览与参数卡如何排布/折叠）。
 - 承接子项（原 #12）：新增「中间横向间隙」参数，允许调节 classic 造型音量/亮度提示标签与读数之间的空隙大小；需完整配置字段链路并限制取值范围，详见第 12 节。
-- 状态：待办/未排期（用户明确“这个不急”），方案已确认（全屏模态覆盖层），含原 #12 合并子项，按剩余顺序排第 2 实施；本轮仅更新计划文档，不改代码。
+- 状态：待办/未排期（用户明确“这个不急”），方案已确认（全屏模态覆盖层），含原 #12 合并子项，为当前唯一剩余待办（按剩余顺序排第 1 实施）。
 
 ## 14. 启动动画图标居中问题（P2，已完成）
 

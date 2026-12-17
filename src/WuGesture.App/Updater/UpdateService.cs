@@ -243,7 +243,8 @@ internal sealed class UpdateService
                 "-StagingDir", stagingAppRoot,
                 "-BackupDir", backupDirectory,
                 "-LaunchArguments", launchArguments ?? "",
-                "-LogPath", logPath
+                "-LogPath", logPath,
+                "-StashPath", AppPaths.PortableUpdateStashFilePath
             });
 
         var startInfo = new ProcessStartInfo

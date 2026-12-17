@@ -18,9 +18,15 @@ internal static class WebViewHostContract
     /// <summary>
     /// The WebView2 profile lives under the user's local application data instead of next to the executable:
     /// the install directory may be read-only (Program Files) and publish scripts clear the output folder.
+    /// Portable instances cannot share the profile with a normal instance, so they get a dedicated
+    /// <c>WebView2-&lt;data directory key&gt;</c> folder while the normal instance keeps <c>WebView2</c>.
     /// </summary>
     public static string ResolveUserDataFolder()
     {
-        return AppPaths.GetLocalAppDataPath(UserDataFolderName);
+        return AppPaths.IsPortable
+            ? AppPaths.GetLocalAppDataPath($"{UserDataFolderName}-{AppPaths.GetDataDirectoryKey()}")
+            : AppPaths.GetLocalAppDataPath(UserDataFolderName);
     }
+
+    public static string UserDataFolderPath => ResolveUserDataFolder();
 }

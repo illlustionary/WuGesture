@@ -19,6 +19,7 @@ import { useCategoryApplications } from '@/gestureEditor/modules/useCategoryAppl
 import { useGestureApplications } from '@/gestureEditor/modules/useGestureApplications'
 import { useGestureConfigPersistence } from '@/gestureEditor/modules/useGestureConfigPersistence'
 import { useGestureEditorNotifications } from '@/gestureEditor/modules/useGestureEditorNotifications'
+import { useGesturePortableMode } from '@/gestureEditor/modules/useGesturePortableMode'
 import { useGestureEditorWebViewBridge } from '@/gestureEditor/modules/useGestureEditorWebViewBridge'
 import { useGestureRuleEditor } from '@/gestureEditor/modules/useGestureRuleEditor'
 import { useGestureScopes } from '@/gestureEditor/modules/useGestureScopes'
@@ -37,6 +38,8 @@ const notifications = useGestureEditorNotifications({
 const shouldShowActionFailure = createMessageDeduplicator()
 
 const webView = useGestureEditorWebViewBridge({ notifications })
+
+const { openDataFolder, setPortableMode } = useGesturePortableMode({ webView })
 
 const persistenceActions = useGestureConfigPersistence({
   getAutoSaveTimer,
@@ -378,6 +381,10 @@ export function useGestureEditorContext() {
     setMessage,
     getWebDavSignature,
     isWebDavTested,
+
+    // 便携模式
+    openDataFolder,
+    setPortableMode,
 
     // 更新
     checkForUpdate,

@@ -170,14 +170,16 @@
 
 | 路径 | 内容 |
 | --- | --- |
-| `%AppData%\WuGesture\gestures.json` | 主配置：手势规则、动作库、分类、程序、边缘操作、界面与行为设置、WebDAV 与更新设置 |
-| `%AppData%\WuGesture\window-state.json` | 配置窗口的位置与大小（不参与导出/导入） |
-| `%AppData%\WuGesture\gestures.backup-<时间戳>.json` | 原子替换失败时保留的上一份配置 |
+| `%AppData%\WuGesture\wugesture.settings.json` | 主设置：手势规则、动作库、分类、程序、边缘操作、界面与行为设置、WebDAV 与更新设置，以及配置窗口的位置与大小（`windowState`，不参与导出/导入） |
+| `%AppData%\WuGesture\wugesture.settings.backup-<时间戳>.json` | 原子替换失败时保留的上一份设置文件 |
 | `%LocalAppData%\WuGesture\WebView2` | WebView2 浏览器配置目录 |
 | `%LocalAppData%\WuGesture\logs` | 应用日志（排查启动、更新、覆盖层问题） |
 | `%LocalAppData%\WuGesture\updates` | 自动更新下载的安装包与临时文件 |
+| `%LocalAppData%\WuGesture\portable-update-stash\wugesture.settings.json` | 便携模式更新期间暂存的配置文件（更新完成后清理，异常中断时下次启动自动恢复） |
 
-主配置写入采用「临时文件 + 原子替换」，断电或崩溃不会留下被截断的 `gestures.json`。
+主设置写入采用「临时文件 + 原子替换」，断电或崩溃不会留下被截断的 `wugesture.settings.json`。
+
+在「设置 > 备份&恢复」启用便携模式后，`wugesture.settings.json` 直接放在程序根目录（与 `WuGesture.exe` 同级，不再使用 `data` 子目录）；便携模式支持应用内更新，更新替换安装目录期间会先把配置文件暂存到 `%LocalAppData%\WuGesture\portable-update-stash\wugesture.settings.json`，启动新版本前复制回安装根目录并校验，失败回滚同样恢复，异常中断时下次启动最早期自动兜底恢复；日志、WebView2 缓存等仍留在 `%LocalAppData%\WuGesture`。
 
 ## 常见问题
 
@@ -281,7 +283,7 @@ pnpm format:check
 .\scripts\package-release.ps1 -Version vX.Y.Z                # 发行包 + RELEASE_NOTES.md
 ```
 
-打包脚本会关闭正在运行的 WuGesture、按版本发布，并调用 `scripts\verify-package.ps1` 校验必需文件、哈希资源与文件版本。`package-release.ps1` 在本地打包和校验全部成功后还会自动调用 `scripts\sync-gitee.ps1`，把 `main` 和所有 `v*` 标签同步到 Gitee（GitHub Actions 中自动跳过，可用 `-SkipGiteeSync` 关闭）。
+打包脚本会关闭正在运行的 WuGesture、按版本发布（发布输出会清除残留的 `wugesture.settings.json`），并调用 `scripts\verify-package.ps1` 校验必需文件、哈希资源、文件版本且禁止包内出现 `WuGesture/wugesture.settings.json`。`package-release.ps1` 在本地打包和校验全部成功后还会自动调用 `scripts\sync-gitee.ps1`，把 `main` 和所有 `v*` 标签同步到 Gitee（GitHub Actions 中自动跳过，可用 `-SkipGiteeSync` 关闭）。
 
 ## 项目结构
 

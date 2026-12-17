@@ -98,6 +98,9 @@ const FACADE_KEYS = [
   'setMessage',
   'getWebDavSignature',
   'isWebDavTested',
+  // 便携模式
+  'openDataFolder',
+  'setPortableMode',
   // 更新
   'checkForUpdate',
   'startUpdate',

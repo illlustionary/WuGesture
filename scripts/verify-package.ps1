@@ -45,6 +45,11 @@ try {
         throw "发行包包含前端测试或依赖文件: $($forbidden -join ', ')"
     }
 
+    $bundledPortableSettings = @($entryNames | Where-Object { $_ -eq "WuGesture/wugesture.settings.json" })
+    if ($bundledPortableSettings.Count -gt 0) {
+        throw "发行包不得包含便携配置文件 WuGesture/wugesture.settings.json: $($bundledPortableSettings -join ', ')"
+    }
+
     $indexEntry = $entries["WuGesture/Web/index.html"]
     $reader = New-Object System.IO.StreamReader($indexEntry.Open())
     try {

@@ -25,6 +25,22 @@ public sealed class WebViewOutboundPayloadFactoryTests
     }
 
     [Fact]
+    public void Status_ExposesPortableModeAndDirectoryPaths()
+    {
+        using var status = Parse(WebViewOutboundPayloadFactory.Status(
+            "running",
+            isPortable: true,
+            dataDirectory: "D:/WuGesture"));
+
+        var root = status.RootElement;
+        Assert.Equal(WebViewMessageTypes.Status, root.GetProperty("type").GetString());
+        Assert.Equal("running", root.GetProperty("status").GetString());
+        Assert.True(root.GetProperty("isPortable").GetBoolean());
+        Assert.Equal("D:/WuGesture", root.GetProperty("dataDirectory").GetString());
+        Assert.False(root.TryGetProperty("programDirectory", out _));
+    }
+
+    [Fact]
     public void ConfigAndWebDavResults_KeepResultFieldNames()
     {
         using var config = Parse(WebViewOutboundPayloadFactory.ConfigResult(false, "保存配置失败：原因", "save"));

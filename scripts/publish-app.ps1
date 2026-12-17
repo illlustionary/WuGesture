@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Configuration = "Release",
     [string]$OutputPath = "",
     [string]$Version = "",
@@ -55,6 +55,14 @@ Invoke-NativeCommand -Command dotnet -Arguments $publishArguments -ErrorMessage 
 $webEntryPath = Join-Path $OutputPath "Web\index.html"
 if (-not (Test-Path $webEntryPath)) {
     throw "Web frontend output was not found at $webEntryPath."
+}
+
+# Portable settings (wugesture.settings.json next to a previous local build) must never be published into an
+# update package.
+$straySettingsPath = Join-Path $OutputPath "wugesture.settings.json"
+if (Test-Path -LiteralPath $straySettingsPath) {
+    Write-Host "Removing stray portable settings file from publish output: $straySettingsPath"
+    Remove-Item -LiteralPath $straySettingsPath -Force
 }
 
 $webView2LoaderSourcePath = Join-Path $OutputPath "runtimes\$webView2RuntimeIdentifier\native\WebView2Loader.dll"

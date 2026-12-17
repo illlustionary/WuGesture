@@ -480,6 +480,15 @@ internal sealed class ConfigurationCoordinator : IDisposable
                 webDav["password"] = "";
             }
 
+            // The settings file also stores the window state; exports only carry configuration.
+            foreach (var key in root
+                .Select(pair => pair.Key)
+                .Where(key => string.Equals(key, "windowState", StringComparison.OrdinalIgnoreCase))
+                .ToArray())
+            {
+                root.Remove(key);
+            }
+
             return root.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
         }
         catch (JsonException)

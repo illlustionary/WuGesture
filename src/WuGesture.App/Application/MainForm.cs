@@ -23,6 +23,7 @@ public sealed partial class MainForm : Form
     private readonly bool startHiddenToTray;
     private readonly bool isUpdateRestart;
     private readonly bool isScheduledLaunch;
+    private readonly bool isRestartRelaunch;
     private readonly bool waitForWebUiBeforeReveal;
     private readonly WebViewHost webViewHost;
     private readonly WindowAppearance windowAppearance;
@@ -63,11 +64,16 @@ public sealed partial class MainForm : Form
     /// </summary>
     private TaskCompletionSource? webUiReadyCompletion;
 
-    public MainForm(bool startHiddenToTray = false, bool isUpdateRestart = false, bool isScheduledLaunch = false)
+    public MainForm(
+        bool startHiddenToTray = false,
+        bool isUpdateRestart = false,
+        bool isScheduledLaunch = false,
+        bool isRestartRelaunch = false)
     {
         this.startHiddenToTray = startHiddenToTray;
         this.isUpdateRestart = isUpdateRestart;
         this.isScheduledLaunch = isScheduledLaunch;
+        this.isRestartRelaunch = isRestartRelaunch;
         titleBar = new TitleBarController(this);
         ConfigureTitleBarPainting();
         var contentHost = CreateContentHost();
@@ -108,7 +114,7 @@ public sealed partial class MainForm : Form
         // The first launch after an update always opens the settings window on the About page so the user can
         // see that the new version is installed, regardless of the auto-start and window settings.
         hideConfigWindowOnLaunch = StartupWindowPolicy.ShouldHideConfigWindowOnLaunch(
-            isUpdateRestart,
+            isUpdateRestart || isRestartRelaunch,
             startHiddenToTray,
             loadedConfig.Config.UiSettings.AppBehavior.ShowConfigWindowOnLaunch);
         waitForWebUiBeforeReveal = StartupWindowPolicy.ShouldWaitForWebUiBeforeReveal(hideConfigWindowOnLaunch);
@@ -1108,6 +1114,8 @@ public sealed partial class MainForm : Form
             [WebViewMessageTypes.SelectApplication] = applicationPickerCoordinator.Select,
             [WebViewMessageTypes.PickApplicationWindow] = applicationPickerCoordinator.PickWindow,
             [WebViewMessageTypes.OpenApplicationFolder] = applicationPickerCoordinator.OpenFolder,
+            [WebViewMessageTypes.OpenDataFolder] = _ => OpenDirectoryInExplorer(AppPaths.ConfigDataDirectory, "data-directory"),
+            [WebViewMessageTypes.SetPortableMode] = SetPortableMode,
             [WebViewMessageTypes.StartGestureRecording] = StartGestureRecording,
             [WebViewMessageTypes.StopGestureRecording] = _ => StopGestureRecording(),
             [WebViewMessageTypes.SetGesturePaused] = SetGesturePaused,
@@ -1132,6 +1140,87 @@ public sealed partial class MainForm : Form
             [WebViewMessageTypes.CancelUpdate] = _ => updateCoordinator.Cancel(),
             [WebViewMessageTypes.OpenUpdatePage] = _ => updateCoordinator.OpenReleasePage()
         };
+    }
+
+    private void SetPortableMode(string json)
+    {
+        var restartStarted = false;
+        try
+        {
+            var message = JsonSerializer.Deserialize<SetPortableModeWebMessage>(json, WebMessageJson.Options);
+            var enable = message?.Enabled ?? false;
+            if (AppPaths.IsPortable == enable)
+            {
+                PostConfigResult(
+                    true,
+                    enable ? "当前已在便携模式。" : "当前已在使用默认数据目录。",
+                    "portable-switch");
+                return;
+            }
+
+            if (!PortableMode.TryRequestSwitch(enable, out var error))
+            {
+                PostConfigResult(false, error, "portable-switch");
+                return;
+            }
+
+            if (!ApplicationRestart.TryStart(out var restartError))
+            {
+                PortableMode.CancelPendingSwitch();
+                PostConfigResult(false, restartError, "portable-switch");
+                return;
+            }
+
+            restartStarted = true;
+            AppLogger.Information(
+                "MainForm",
+                "portable-switch-restart",
+                $"Restarting to {(enable ? "enable" : "disable")} portable mode.");
+            PostConfigResult(
+                true,
+                enable ? "即将重启并切换到便携模式。" : "即将重启并退出便携模式。",
+                "portable-switch");
+            RequestClose();
+        }
+        catch (Exception exception)
+        {
+            if (!restartStarted)
+            {
+                PortableMode.CancelPendingSwitch();
+            }
+
+            AppLogger.Error(
+                "MainForm",
+                "portable-switch-failed",
+                "Unable to request the portable mode switch.",
+                exception);
+            PostConfigResult(false, $"切换便携模式失败：{exception.Message}", "portable-switch");
+        }
+    }
+
+    private void OpenDirectoryInExplorer(string directory, string label)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(directory))
+            {
+                return;
+            }
+
+            Directory.CreateDirectory(directory);
+            using var explorer = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                UseShellExecute = true,
+                Arguments = $"\"{directory}\""
+            });
+            AppLogger.Information("MainForm", "directory-opened", $"Opened the {label} in Explorer: {directory}");
+        }
+        catch (Exception exception)
+        {
+            AppLogger.Warning("MainForm", "open-directory-failed", $"Unable to open the {label} in Explorer.", exception);
+            PostConfigResult(false, $"无法打开目录：{exception.Message}", "open-folder");
+        }
     }
 
     private void PreviewLevelOsd(string json)

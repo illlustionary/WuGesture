@@ -55,6 +55,8 @@ export function useEditorConfigBridge({
 
   function handleMessage(message) {
     if (message.type === WEBVIEW_MESSAGE_TYPES.status) {
+      state.isPortable = Boolean(message.isPortable)
+      state.dataDirectory = typeof message.dataDirectory === 'string' ? message.dataDirectory : ''
       if (message.status === 'running') {
         state.statusText = '运行中'
         state.statusState = 'running'

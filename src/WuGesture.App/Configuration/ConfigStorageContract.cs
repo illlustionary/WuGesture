@@ -2,6 +2,7 @@ namespace WuGesture.App.Configuration;
 
 internal static class ConfigStorageContract
 {
-    public const string ConfigFileName = "gestures.json";
-    public const string WindowStateFileName = "window-state.json";
+    public const string ConfigFileName = "wugesture.settings.json";
+    public const string LegacyConfigFileName = "gestures.json";
+    public const string WindowStatePropertyName = "windowState";
 }

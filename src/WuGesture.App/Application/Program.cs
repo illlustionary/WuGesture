@@ -10,8 +10,27 @@ static class Program
     [STAThread]
     static void Main(string[] args)
     {
+        // Helper modes never read the settings or resolve the portable data path. Every other launch runs
+        // portable-mode migration and path resolution before logging, the single-instance mutex or config.
+        var isHelperMode = IsScheduledTaskHelperMode(args);
+        PortableUpdateStashRecoveryResult? stashRecovery = null;
+        PortableModeStartupResult? portableStartup = null;
+        if (!isHelperMode)
+        {
+            WaitForRestartHandoff(args);
+            stashRecovery = PortableUpdateStash.RecoverAtStartup();
+            portableStartup = PortableMode.InitializeAtStartup();
+        }
+
         AppLogger.Initialize();
         RegisterUnhandledExceptionLogging();
+        if (!isHelperMode)
+        {
+            ApplicationConfiguration.Initialize();
+        }
+
+        ReportPortableUpdateStash(stashRecovery);
+        ReportPortableStartup(portableStartup);
         if (TryRunScheduledTaskHelper(args))
         {
             return;
@@ -19,6 +38,8 @@ static class Program
 
         var isElevatedRelaunch = args.Any(arg =>
             string.Equals(arg, AppIdentity.ElevatedRelaunchArgument, StringComparison.OrdinalIgnoreCase));
+        var isRestartRelaunch = args.Any(arg =>
+            string.Equals(arg, AppIdentity.RestartRelaunchArgument, StringComparison.OrdinalIgnoreCase));
         var isScheduledLaunch = args.Any(arg =>
             string.Equals(arg, AppIdentity.ScheduledLaunchArgument, StringComparison.OrdinalIgnoreCase));
         // The task action cannot carry arguments, so the relaunching instance leaves the startup flags
@@ -34,7 +55,9 @@ static class Program
             string.Equals(arg, AppIdentity.ExitArgument, StringComparison.OrdinalIgnoreCase));
         using var mutex = new Mutex(initiallyOwned: false, AppIdentity.SingleInstanceMutexName);
         var ownsMutex = mutex.WaitOne(
-            isElevatedRelaunch || isScheduledLaunch ? TimeSpan.FromSeconds(15) : TimeSpan.Zero);
+            isElevatedRelaunch || isScheduledLaunch || isRestartRelaunch
+                ? TimeSpan.FromSeconds(15)
+                : TimeSpan.Zero);
         if (!ownsMutex)
         {
             if (isExitRequest)
@@ -62,8 +85,10 @@ static class Program
 
         try
         {
-            AppLogger.Information("Program", "started", $"Startup launch: {isStartupLaunch}; elevated relaunch: {isElevatedRelaunch}; scheduled launch: {isScheduledLaunch}; update restart: {isUpdateRestart}.");
-            ApplicationConfiguration.Initialize();
+            AppLogger.Information(
+                "Program",
+                "started",
+                $"Startup launch: {isStartupLaunch}; elevated relaunch: {isElevatedRelaunch}; scheduled launch: {isScheduledLaunch}; update restart: {isUpdateRestart}; restart relaunch: {isRestartRelaunch}; portable: {AppPaths.IsPortable}; data directory: {AppPaths.ConfigDataDirectory}.");
             if (!EnsureWebView2RuntimeAvailable())
             {
                 return;
@@ -89,7 +114,11 @@ static class Program
             MainForm form;
             try
             {
-                form = new MainForm(isStartupLaunch && !isUpdateRestart, isUpdateRestart, isScheduledLaunch);
+                form = new MainForm(
+                    isStartupLaunch && !isUpdateRestart && !isRestartRelaunch,
+                    isUpdateRestart,
+                    isScheduledLaunch,
+                    isRestartRelaunch);
             }
             catch (GestureConfigLoadException exception)
             {
@@ -146,6 +175,119 @@ static class Program
             AppLogger.Shutdown(TimeSpan.FromSeconds(2));
             mutex.ReleaseMutex();
         }
+    }
+
+    private static bool IsScheduledTaskHelperMode(string[] args)
+    {
+        if (HasArgument(args, AppIdentity.CreateScheduledTaskArgument) ||
+            HasArgument(args, AppIdentity.DeleteScheduledTaskArgument))
+        {
+            return true;
+        }
+
+        var handoverIndex = Array.FindIndex(
+            args,
+            arg => string.Equals(arg, AppIdentity.TaskHandoverArgument, StringComparison.OrdinalIgnoreCase));
+        return handoverIndex >= 0 &&
+            handoverIndex + 1 < args.Length &&
+            int.TryParse(args[handoverIndex + 1], out _);
+    }
+
+    /// <summary>
+    /// A settings-only restart starts the new process before the old one finishes closing. Waiting for the
+    /// old process id here guarantees the old instance has flushed its configuration and saved its window
+    /// state before the new process runs the pending portable-mode migration or checks the single instance.
+    /// </summary>
+    private static void WaitForRestartHandoff(string[] args)
+    {
+        var index = Array.FindIndex(
+            args,
+            arg => string.Equals(arg, AppIdentity.RestartRelaunchArgument, StringComparison.OrdinalIgnoreCase));
+        if (index < 0 ||
+            index + 1 >= args.Length ||
+            !int.TryParse(args[index + 1], out var processId) ||
+            processId == Environment.ProcessId)
+        {
+            return;
+        }
+
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(processId);
+            process.WaitForExit(15000);
+        }
+        catch (ArgumentException)
+        {
+            // The old instance already exited.
+        }
+        catch (InvalidOperationException)
+        {
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // Unable to open the old process handle; migration will surface a clear error if files are locked.
+        }
+    }
+
+    private static void ReportPortableUpdateStash(PortableUpdateStashRecoveryResult? result)
+    {
+        if (result is null || result.Outcome == PortableUpdateStashRecoveryOutcome.None)
+        {
+            return;
+        }
+
+        switch (result.Outcome)
+        {
+            case PortableUpdateStashRecoveryOutcome.Restored:
+                AppLogger.Information(
+                    "PortableUpdateStash",
+                    "restored",
+                    $"Restored the portable settings file from the update stash: {result.DestinationPath}.");
+                break;
+            case PortableUpdateStashRecoveryOutcome.KeptExisting:
+                AppLogger.Information(
+                    "PortableUpdateStash",
+                    "kept-existing",
+                    $"Kept the existing portable settings file and cleared the update stash: {result.DestinationPath}.");
+                break;
+            case PortableUpdateStashRecoveryOutcome.Failed:
+                var message = result.ErrorMessage ?? "无法从更新暂存恢复便携配置。";
+                AppLogger.Warning(
+                    "PortableUpdateStash",
+                    "recover-failed",
+                    message,
+                    result.Exception);
+                break;
+        }
+    }
+
+    private static void ReportPortableStartup(PortableModeStartupResult? result)
+    {
+        if (result is not { HasPendingSwitch: true })
+        {
+            return;
+        }
+
+        if (result.Succeeded)
+        {
+            AppLogger.Information(
+                "PortableMode",
+                "switch-completed",
+                $"Completed the pending portable-mode switch to '{result.Target}'. Portable: {AppPaths.IsPortable}; settings file: {AppPaths.GetSettingsFilePath()}.");
+            return;
+        }
+
+        var message = result.ErrorMessage ?? "切换便携模式失败，已回滚到原来的数据位置。";
+        AppLogger.Error(
+            "PortableMode",
+            "switch-failed",
+            message,
+            result.Exception ?? new InvalidOperationException(message));
+        MessageBox.Show(
+            message,
+            $"{AppIdentity.DisplayName} - 便携模式",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Warning);
     }
 
     /// <summary>

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace WuGesture.App;
 
@@ -13,11 +14,18 @@ internal sealed class WindowStateStore
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        WriteIndented = true
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true
     };
 
-    private readonly string filePath =
-        AppPaths.GetRoamingAppDataPath(ConfigStorageContract.WindowStateFileName);
+    private readonly string filePath;
+
+    public WindowStateStore(string? settingsPath = null)
+    {
+        filePath = settingsPath ?? AppPaths.GetSettingsFilePath();
+    }
+
+    internal string FilePath => filePath;
 
     public static int Scale(int logicalPixels, int dpi)
     {
@@ -47,19 +55,32 @@ internal sealed class WindowStateStore
 
         try
         {
-            if (!File.Exists(filePath))
+            var root = SettingsFileStore.TryReadSettingsObject(filePath);
+            if (root is null ||
+                !SettingsFileStore.TryGetProperty(root, ConfigStorageContract.WindowStatePropertyName, out var node) ||
+                node is not JsonObject windowState)
             {
                 return false;
             }
 
-            var state = JsonSerializer.Deserialize<WindowStateData>(File.ReadAllText(filePath), JsonOptions);
-            if (state is null || !HasUsableWindowSize(state.Bounds))
+            var state = windowState.Deserialize<WindowStateData>(JsonOptions);
+            if (state?.Bounds is null)
+            {
+                return false;
+            }
+
+            var savedBounds = new Rectangle(
+                state.Bounds.X,
+                state.Bounds.Y,
+                state.Bounds.Width,
+                state.Bounds.Height);
+            if (!HasUsableWindowSize(savedBounds))
             {
                 return false;
             }
 
             // Saved bounds are physical pixels; use the monitor they were saved on when it still exists.
-            bounds = NormalizeBounds(state.Bounds, dpi, GetWorkingArea(state.Bounds));
+            bounds = NormalizeBounds(savedBounds, dpi, GetWorkingArea(savedBounds));
             maximized = state.Maximized;
             return true;
         }
@@ -80,18 +101,9 @@ internal sealed class WindowStateStore
             }
 
             var state = new WindowStateData(
-                savedBounds.X,
-                savedBounds.Y,
-                savedBounds.Width,
-                savedBounds.Height,
+                new WindowBoundsData(savedBounds.X, savedBounds.Y, savedBounds.Width, savedBounds.Height),
                 windowState == FormWindowState.Maximized);
-            var directory = Path.GetDirectoryName(filePath);
-            if (!string.IsNullOrEmpty(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-
-            File.WriteAllText(filePath, JsonSerializer.Serialize(state, JsonOptions));
+            SettingsFileStore.WriteWindowState(filePath, JsonSerializer.SerializeToNode(state, JsonOptions));
         }
         catch
         {
@@ -142,8 +154,7 @@ internal sealed class WindowStateStore
         return bounds.Width > 0 && bounds.Height > 0;
     }
 
-    private sealed record WindowStateData(int X, int Y, int Width, int Height, bool Maximized)
-    {
-        public Rectangle Bounds => new(X, Y, Width, Height);
-    }
+    private sealed record WindowStateData(WindowBoundsData? Bounds, bool Maximized);
+
+    private sealed record WindowBoundsData(int X, int Y, int Width, int Height);
 }

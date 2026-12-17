@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using WuGesture.App;
@@ -23,12 +22,24 @@ public sealed class GestureConfigStore
 
     private static string GetDefaultConfigPath()
     {
-        return AppPaths.GetRoamingAppDataPath(ConfigStorageContract.ConfigFileName);
+        return AppPaths.GetSettingsFilePath();
     }
 
     public LoadedGestureConfig LoadOrCreate()
     {
-        if (!File.Exists(ConfigPath))
+        string? json;
+        try
+        {
+            json = SettingsFileStore.ReadSettingsText(ConfigPath);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new GestureConfigLoadException(
+                $"无法读取配置文件 {ConfigPath}。请确认文件未被占用且当前用户有读取权限。",
+                exception);
+        }
+
+        if (json is null)
         {
             var defaultConfig = DefaultGestureConfig.Create();
             try
@@ -43,18 +54,6 @@ public sealed class GestureConfigStore
             }
 
             return new LoadedGestureConfig(ConfigPath, defaultConfig, GestureConfigMapper.ToRules(defaultConfig));
-        }
-
-        string json;
-        try
-        {
-            json = File.ReadAllText(ConfigPath);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            throw new GestureConfigLoadException(
-                $"无法读取配置文件 {ConfigPath}。请确认文件未被占用且当前用户有读取权限。",
-                exception);
         }
 
         if (!TryReadSchemaVersion(json, out var schemaVersion, out var invalidReason))
@@ -162,58 +161,9 @@ public sealed class GestureConfigStore
     {
         EnsureCurrentSchema(config);
         config = GestureConfigNormalizer.Normalize(config);
-        var directory = Path.GetDirectoryName(ConfigPath);
-        if (!string.IsNullOrEmpty(directory))
-        {
-            Directory.CreateDirectory(directory);
-        }
-
-        WriteAtomically(ConfigPath, JsonSerializer.Serialize(config, JsonOptions));
-    }
-
-    /// <summary>
-    /// Writes through a temporary file next to the target and replaces it in one step, so an interrupted
-    /// write (crash, power loss) cannot leave a truncated <c>gestures.json</c> behind. The replacement keeps
-    /// the original file's ACLs, and the temporary file is removed on every failure path.
-    /// </summary>
-    private static void WriteAtomically(string path, string contents)
-    {
-        var directory = Path.GetDirectoryName(path) ?? Directory.GetCurrentDirectory();
-        var tempPath = Path.Combine(directory, $"{Path.GetFileName(path)}.tmp");
-
-        try
-        {
-            using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
-            using (var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)))
-            {
-                writer.Write(contents);
-                writer.Flush();
-                stream.Flush(flushToDisk: true);
-            }
-
-            if (!File.Exists(path))
-            {
-                File.Move(tempPath, path);
-                return;
-            }
-
-            try
-            {
-                File.Replace(tempPath, path, destinationBackupFileName: null, ignoreMetadataErrors: true);
-            }
-            catch (Exception exception) when (exception is IOException or PlatformNotSupportedException)
-            {
-                // Some file systems (FAT/exFAT, network shares) do not support ReplaceFile.
-                File.Move(tempPath, path, overwrite: true);
-            }
-        }
-        finally
-        {
-            if (File.Exists(tempPath))
-            {
-                File.Delete(tempPath);
-            }
-        }
+        var configObject = JsonSerializer.SerializeToNode(config, JsonOptions) as JsonObject
+            ?? throw new InvalidOperationException("无法序列化配置。");
+        SettingsFileStore.WriteConfig(ConfigPath, configObject);
     }
 
     private LoadedGestureConfig BackupAndReset(string reason)

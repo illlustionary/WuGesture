@@ -54,7 +54,7 @@ const webDavTestState = computed(() => {
       </SettingsField>
       <SettingsField
         label="路径"
-        note="可填写备份文件名或目录；目录末尾加 /。留空时使用 gestures.json。"
+        note="可填写备份文件名或目录；目录末尾加 /。留空时使用 wugesture.settings.json。"
       >
         <BaseInput
           v-model.trim="draft.webDav.remotePath"

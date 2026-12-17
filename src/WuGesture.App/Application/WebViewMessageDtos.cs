@@ -86,3 +86,10 @@ internal sealed class StartOverlayPositioningWebMessage
 
     public string Target { get; set; } = "";
 }
+
+internal sealed class SetPortableModeWebMessage
+{
+    public string Type { get; set; } = "";
+
+    public bool Enabled { get; set; }
+}

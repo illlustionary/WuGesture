@@ -10,6 +10,7 @@ import GestureHintSettings from '@/pages/settings/components/GestureHintSettings
 import GestureSensitivitySettings from '@/pages/settings/components/GestureSensitivitySettings.vue'
 import LevelOsdSettings from '@/pages/settings/components/LevelOsdSettings.vue'
 import MouseTrailSettings from '@/pages/settings/components/MouseTrailSettings.vue'
+import PortableModeSettings from '@/pages/settings/components/PortableModeSettings.vue'
 import SidebarSettings from '@/pages/settings/components/SidebarSettings.vue'
 import WebDavSettings from '@/pages/settings/components/WebDavSettings.vue'
 import { useUiSettingsDraft } from '@/pages/settings/composables/useUiSettingsDraft'
@@ -46,6 +47,13 @@ const webDavReady = computed(
 )
 const restoreConfirmOpen = ref(false)
 const resetConfirmOpen = ref(false)
+const portableConfirmOpen = ref(false)
+const pendingPortableMode = ref(false)
+const portableConfirmMessage = computed(() =>
+  pendingPortableMode.value
+    ? '将把设置文件 wugesture.settings.json（包含配置与窗口位置/大小）迁移到程序目录根目录，并重启 WuGesture 以生效。日志、WebView2 缓存、更新缓存等仍保留在用户目录。'
+    : '将把程序目录根目录的 wugesture.settings.json 迁回默认数据目录（%AppData%\\WuGesture），然后重启 WuGesture。'
+)
 
 function exportConfig() {
   flushPersistDraft()
@@ -106,6 +114,16 @@ function previewLevelOsd(kind) {
 function diagnoseBrightness() {
   settingsStore.diagnoseBrightness()
 }
+
+function requestPortableSwitch(enabled) {
+  pendingPortableMode.value = Boolean(enabled)
+  portableConfirmOpen.value = true
+}
+
+function confirmPortableSwitch() {
+  portableConfirmOpen.value = false
+  settingsStore.setPortableMode(pendingPortableMode.value)
+}
 </script>
 
 <template>
@@ -120,6 +138,12 @@ function diagnoseBrightness() {
             @export="exportConfig"
             @import="importConfig"
             @reset="resetConfirmOpen = true"
+          />
+          <PortableModeSettings
+            :is-portable="settingsStore.state.isPortable"
+            :data-directory="settingsStore.state.dataDirectory"
+            @open-data-folder="settingsStore.openDataFolder()"
+            @request-switch="requestPortableSwitch"
           />
           <WebDavSettings
             :draft="draft"
@@ -206,6 +230,16 @@ function diagnoseBrightness() {
     tone="danger"
     @close="resetConfirmOpen = false"
     @confirm="resetSettings"
+  />
+  <ConfirmDialog
+    :open="portableConfirmOpen"
+    title="切换便携模式"
+    :message="portableConfirmMessage"
+    confirm-text="切换并重启"
+    cancel-text="取消"
+    tone="primary"
+    @close="portableConfirmOpen = false"
+    @confirm="confirmPortableSwitch"
   />
 </template>
 

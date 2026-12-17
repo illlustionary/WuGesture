@@ -4,11 +4,19 @@ param(
     [Parameter(Mandatory = $true)][string]$StagingDir,
     [Parameter(Mandatory = $true)][string]$BackupDir,
     [string]$LaunchArguments = "",
-    [Parameter(Mandatory = $true)][string]$LogPath
+    [Parameter(Mandatory = $true)][string]$LogPath,
+    [string]$StashPath = ""
 )
 
 $ErrorActionPreference = "Stop"
 $swapped = $false
+$hasPortableStash = $false
+$portableSettingsFileName = "wugesture.settings.json"
+
+if ([string]::IsNullOrWhiteSpace($StashPath)) {
+    $localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
+    $StashPath = Join-Path (Join-Path (Join-Path $localAppData "WuGesture") "portable-update-stash") $portableSettingsFileName
+}
 
 function Write-UpdateLog([string]$Message) {
     try {
@@ -46,6 +54,123 @@ function Start-WuGesture([string]$ExePath, [string]$Arguments) {
     return Start-Process -FilePath $ExePath -ArgumentList $Arguments -WorkingDirectory (Split-Path -Parent $ExePath) -PassThru
 }
 
+function Test-FilesMatch([string]$LeftPath, [string]$RightPath) {
+    try {
+        if (-not (Test-Path -LiteralPath $LeftPath -PathType Leaf) -or -not (Test-Path -LiteralPath $RightPath -PathType Leaf)) {
+            return $false
+        }
+
+        $left = Get-Item -LiteralPath $LeftPath -ErrorAction Stop
+        $right = Get-Item -LiteralPath $RightPath -ErrorAction Stop
+        if ($left.Length -ne $right.Length) {
+            return $false
+        }
+
+        $leftHash = (Get-FileHash -LiteralPath $LeftPath -Algorithm SHA256 -ErrorAction Stop).Hash
+        $rightHash = (Get-FileHash -LiteralPath $RightPath -Algorithm SHA256 -ErrorAction Stop).Hash
+        return ($leftHash -eq $rightHash)
+    } catch {
+        return $false
+    }
+}
+
+function Remove-UpdateStash {
+    try {
+        if (Test-Path -LiteralPath $StashPath) {
+            Remove-Item -LiteralPath $StashPath -Force -ErrorAction Stop
+        }
+    } catch {
+        Write-UpdateLog "Unable to remove portable settings stash: $_"
+        return
+    }
+
+    try {
+        $stashDirectory = Split-Path -Parent $StashPath
+        if (-not [string]::IsNullOrWhiteSpace($stashDirectory) -and
+            (Test-Path -LiteralPath $stashDirectory -PathType Container) -and
+            -not (Get-ChildItem -LiteralPath $stashDirectory -Force | Select-Object -First 1)) {
+            Remove-Item -LiteralPath $stashDirectory -Force -ErrorAction Stop
+        }
+    } catch {
+        Write-UpdateLog "Unable to remove empty portable settings stash directory: $_"
+    }
+}
+
+function Save-PortableSettingsToStash([string]$SettingsPath) {
+    $stashDirectory = Split-Path -Parent $StashPath
+    try {
+        if (Test-Path -LiteralPath $StashPath) {
+            Write-UpdateLog "Removing residual portable settings stash at $StashPath."
+            Remove-Item -LiteralPath $StashPath -Force -ErrorAction Stop
+        }
+
+        if (-not (Test-Path -LiteralPath $stashDirectory -PathType Container)) {
+            New-Item -ItemType Directory -Path $stashDirectory -Force -ErrorAction Stop | Out-Null
+        }
+
+        # Copy rather than move: the original settings file stays in the installation and its backup until
+        # the update succeeds, while the stash provides a fixed, cross-drive recovery copy.
+        Copy-Item -LiteralPath $SettingsPath -Destination $StashPath -Force -ErrorAction Stop
+        if (-not (Test-FilesMatch $SettingsPath $StashPath)) {
+            throw "Portable settings stash verification failed."
+        }
+
+        Write-UpdateLog "Stashed portable settings to $StashPath and verified."
+    } catch {
+        if (Test-Path -LiteralPath $StashPath) {
+            try {
+                Remove-Item -LiteralPath $StashPath -Force -ErrorAction Stop
+            } catch {
+            }
+        }
+
+        throw "Unable to stash portable settings before the update: $_"
+    }
+}
+
+function Restore-PortableSettingsFromStash([string]$TargetDirectory) {
+    if (-not (Test-Path -LiteralPath $StashPath -PathType Leaf)) {
+        Write-UpdateLog "Portable settings stash file was not found at $StashPath."
+        return $false
+    }
+
+    $targetPath = Join-Path $TargetDirectory $portableSettingsFileName
+    if (Test-FilesMatch $StashPath $targetPath) {
+        Write-UpdateLog "Portable settings at $targetPath already match the stash."
+        return $true
+    }
+
+    $tempPath = Join-Path $TargetDirectory (".wugesture-restore-" + [Guid]::NewGuid().ToString("N") + ".tmp")
+    try {
+        Copy-Item -LiteralPath $StashPath -Destination $tempPath -Force -ErrorAction Stop
+        if (-not (Test-FilesMatch $StashPath $tempPath)) {
+            throw "Portable settings temporary restore verification failed."
+        }
+
+        if (Test-Path -LiteralPath $targetPath) {
+            Remove-Item -LiteralPath $targetPath -Recurse -Force -ErrorAction Stop
+        }
+
+        Move-Item -LiteralPath $tempPath -Destination $targetPath -ErrorAction Stop
+        if (-not (Test-FilesMatch $StashPath $targetPath)) {
+            throw "Portable settings restore verification failed."
+        }
+
+        Write-UpdateLog "Restored portable settings from stash to $targetPath and verified."
+        return $true
+    } catch {
+        Write-UpdateLog "Unable to restore portable settings from stash into ${TargetDirectory}: $_"
+        if (Test-Path -LiteralPath $tempPath) {
+            try {
+                Remove-Item -LiteralPath $tempPath -Force -ErrorAction Stop
+            } catch {
+            }
+        }
+
+        return $false
+    }
+}
+
 function Restore-PreviousVersion {
     if (-not (Test-Path -LiteralPath $BackupDir)) {
         return
@@ -59,6 +184,14 @@ function Restore-PreviousVersion {
     } catch {
         Write-UpdateLog "Unable to restore the previous version: $_"
         return
+    }
+
+    if (Test-Path -LiteralPath $StashPath -PathType Leaf) {
+        if (Restore-PortableSettingsFromStash $InstallDir) {
+            Remove-UpdateStash
+        } else {
+            Write-UpdateLog "Portable settings stash kept at $StashPath for recovery."
+        }
     }
 
     try {
@@ -81,6 +214,18 @@ try {
 
     # Give WebView2 child processes and antivirus scanners a moment to release file handles.
     Start-Sleep -Milliseconds 400
+
+    $portableSettingsPath = Join-Path $InstallDir $portableSettingsFileName
+    if (Test-Path -LiteralPath $portableSettingsPath -PathType Leaf) {
+        Save-PortableSettingsToStash $portableSettingsPath
+        $hasPortableStash = $true
+    } else {
+        Write-UpdateLog "No portable settings file found in $InstallDir; continuing a standard update."
+        if (Test-Path -LiteralPath $StashPath) {
+            Write-UpdateLog "Removing stale portable settings stash at $StashPath."
+            Remove-UpdateStash
+        }
+    }
 
     Write-UpdateLog "Moving the current installation aside."
     $moved = $false
@@ -113,6 +258,22 @@ try {
     $exePath = Join-Path $InstallDir "WuGesture.exe"
     if (-not (Test-Path -LiteralPath $exePath)) {
         throw "The new installation does not contain WuGesture.exe."
+    }
+
+    # The update package must not bring its own settings file; remove any stray copy before restoring the
+    # user's portable settings or starting a standard-mode update.
+    $installSettingsPath = Join-Path $InstallDir $portableSettingsFileName
+    if (Test-Path -LiteralPath $installSettingsPath) {
+        Write-UpdateLog "Removing settings file provided by the update package at $installSettingsPath."
+        Remove-Item -LiteralPath $installSettingsPath -Recurse -Force -ErrorAction Stop
+    }
+
+    if ($hasPortableStash) {
+        if (-not (Restore-PortableSettingsFromStash $InstallDir)) {
+            throw "Unable to restore portable settings into the new installation."
+        }
+    } else {
+        Write-UpdateLog "No portable settings stash to restore for the new installation."
     }
 
     Write-UpdateLog "Starting the updated application."
@@ -163,7 +324,17 @@ try {
         throw "The updated application did not start."
     }
 
-    Remove-DirectoryWithRetry $BackupDir | Out-Null
+    if ($hasPortableStash) {
+        Remove-UpdateStash
+        Write-UpdateLog "Removed portable settings stash after successful update."
+    }
+
+    if (-not (Remove-DirectoryWithRetry $BackupDir)) {
+        Write-UpdateLog "The update succeeded but the backup directory could not be removed: $BackupDir"
+    } else {
+        Write-UpdateLog "Removed the previous installation backup directory."
+    }
+
     Write-UpdateLog "Update completed successfully."
     exit 0
 } catch {

@@ -20,7 +20,7 @@ public sealed class GestureConfigStoreTests
     public void LoadOrCreate_BackupsAndMigratesLegacyConfig()
     {
         using var directory = new TemporaryDirectory();
-        var path = Path.Combine(directory.Path, "gestures.json");
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
         const string legacyJson = "{\"rules\":[{\"actionName\":\"保留的手势\"}],\"uiSettings\":{\"gestureHint\":{\"displayDurationMs\":\"invalid\"}}}";
         File.WriteAllText(path, legacyJson);
 
@@ -32,7 +32,7 @@ public sealed class GestureConfigStoreTests
         Assert.Equal(10, loaded.Config.UiSettings.GestureHint.WidthPercent);
         Assert.True(loaded.Config.UiSettings.GestureHint.AutoWidth);
         Assert.Equal(GestureConfigContract.AppearanceUiStyles.Default, loaded.Config.UiSettings.Appearance.UiStyle);
-        var backups = Directory.GetFiles(directory.Path, "gestures.backup-*.json");
+        var backups = Directory.GetFiles(directory.Path, "wugesture.settings.backup-*.json");
         Assert.Single(backups);
         Assert.Equal(legacyJson, File.ReadAllText(backups[0]));
 
@@ -77,7 +77,7 @@ public sealed class GestureConfigStoreTests
     public void LoadOrCreate_MigratesLegacyRunAsAdministratorToStartMode()
     {
         using var directory = new TemporaryDirectory();
-        var path = Path.Combine(directory.Path, "gestures.json");
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
         File.WriteAllText(
             path,
             "{\"schemaVersion\":1,\"uiSettings\":{\"appBehavior\":{\"runAsAdministrator\":true}}}");
@@ -105,7 +105,7 @@ public sealed class GestureConfigStoreTests
     public void LoadOrCreate_PrefersExplicitStartModeOverLegacyRunAsAdministrator()
     {
         using var directory = new TemporaryDirectory();
-        var path = Path.Combine(directory.Path, "gestures.json");
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
         File.WriteAllText(
             path,
             "{\"schemaVersion\":1,\"uiSettings\":{\"appBehavior\":{\"runAsAdministrator\":true,\"startMode\":\"skip-uac\"}}}");
@@ -121,14 +121,14 @@ public sealed class GestureConfigStoreTests
     public void LoadOrCreate_BackupsCorruptConfigAndWritesCurrentDefaults()
     {
         using var directory = new TemporaryDirectory();
-        var path = Path.Combine(directory.Path, "gestures.json");
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
         const string corruptJson = "{\"schemaVersion\":1";
         File.WriteAllText(path, corruptJson);
 
         var loaded = new GestureConfigStore(path).LoadOrCreate();
 
         Assert.Equal(GestureConfigContract.Schema.CurrentVersion, loaded.Config.SchemaVersion);
-        var backups = Directory.GetFiles(directory.Path, "gestures.backup-*.json");
+        var backups = Directory.GetFiles(directory.Path, "wugesture.settings.backup-*.json");
         Assert.Single(backups);
         Assert.Equal(corruptJson, File.ReadAllText(backups[0]));
     }
@@ -137,7 +137,7 @@ public sealed class GestureConfigStoreTests
     public void LoadOrCreate_RejectsFutureConfigWithoutChangingIt()
     {
         using var directory = new TemporaryDirectory();
-        var path = Path.Combine(directory.Path, "gestures.json");
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
         const string futureJson = "{\"schemaVersion\":2,\"rules\":[]}";
         File.WriteAllText(path, futureJson);
 
@@ -145,14 +145,14 @@ public sealed class GestureConfigStoreTests
 
         Assert.Contains("高于当前支持版本", exception.Message);
         Assert.Equal(futureJson, File.ReadAllText(path));
-        Assert.Empty(Directory.GetFiles(directory.Path, "gestures.backup-*.json"));
+        Assert.Empty(Directory.GetFiles(directory.Path, "wugesture.settings.backup-*.json"));
     }
 
     [Fact]
     public void LoadOrCreate_PreservesCurrentConfigWithoutCreatingABackup()
     {
         using var directory = new TemporaryDirectory();
-        var path = Path.Combine(directory.Path, "gestures.json");
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
         var store = new GestureConfigStore(path);
         var config = DefaultGestureConfig.Create();
         config.Rules[0].ActionName = "保留的手势";
@@ -161,14 +161,14 @@ public sealed class GestureConfigStoreTests
         var loaded = store.LoadOrCreate();
 
         Assert.Equal("保留的手势", loaded.Config.Rules[0].ActionName);
-        Assert.Empty(Directory.GetFiles(directory.Path, "gestures.backup-*.json"));
+        Assert.Empty(Directory.GetFiles(directory.Path, "wugesture.settings.backup-*.json"));
     }
 
     [Fact]
     public void SaveAndLoad_PersistsCurrentSchemaVersion()
     {
         using var directory = new TemporaryDirectory();
-        var path = Path.Combine(directory.Path, "gestures.json");
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
         var store = new GestureConfigStore(path);
 
         store.SaveAndLoad(DefaultGestureConfig.Create());
@@ -183,7 +183,7 @@ public sealed class GestureConfigStoreTests
     public void SaveAndLoad_RoundTripsOnboardingCompletion()
     {
         using var directory = new TemporaryDirectory();
-        var path = Path.Combine(directory.Path, "gestures.json");
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
         var store = new GestureConfigStore(path);
         var config = DefaultGestureConfig.Create();
         config.UiSettings.Onboarding.WelcomeCompleted = true;
@@ -198,7 +198,7 @@ public sealed class GestureConfigStoreTests
     public void LoadOrCreate_DefaultsOnboardingToIncompleteWhenFieldIsMissing()
     {
         using var directory = new TemporaryDirectory();
-        var path = Path.Combine(directory.Path, "gestures.json");
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
         File.WriteAllText(path, "{\"schemaVersion\":1,\"rules\":[{\"actionName\":\"保留的手势\"}]}");
 
         var loaded = new GestureConfigStore(path).LoadOrCreate();
@@ -210,7 +210,7 @@ public sealed class GestureConfigStoreTests
     public void Save_LeavesNoTemporaryFileBehindAndRewritesInPlace()
     {
         using var directory = new TemporaryDirectory();
-        var path = Path.Combine(directory.Path, "gestures.json");
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
         var store = new GestureConfigStore(path);
 
         store.Save(DefaultGestureConfig.Create());
@@ -221,7 +221,7 @@ public sealed class GestureConfigStoreTests
         store.Save(changed);
 
         Assert.Empty(Directory.GetFiles(directory.Path, "*.tmp"));
-        Assert.Single(Directory.GetFiles(directory.Path, "gestures.json"));
+        Assert.Single(Directory.GetFiles(directory.Path, "wugesture.settings.json"));
         Assert.NotEqual(firstWrite, File.ReadAllText(path));
         Assert.Contains("rewritten-rule", File.ReadAllText(path));
     }
@@ -230,7 +230,7 @@ public sealed class GestureConfigStoreTests
     public void LoadOrCreate_PromotesInlineActionsWithoutLeakingDefaultActions()
     {
         using var directory = new TemporaryDirectory();
-        var path = Path.Combine(directory.Path, "gestures.json");
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
         File.WriteAllText(
             path,
             """
@@ -267,7 +267,7 @@ public sealed class GestureConfigStoreTests
     public void SaveJsonAndLoad_PromotesImportedInlineActions()
     {
         using var directory = new TemporaryDirectory();
-        var path = Path.Combine(directory.Path, "gestures.json");
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
         var store = new GestureConfigStore(path);
         store.SaveAndLoad(DefaultGestureConfig.Create());
 
@@ -295,7 +295,7 @@ public sealed class GestureConfigStoreTests
     public void Save_KeepsThePreviousConfigWhenTheContentIsInvalid()
     {
         using var directory = new TemporaryDirectory();
-        var path = Path.Combine(directory.Path, "gestures.json");
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
         var store = new GestureConfigStore(path);
         store.Save(DefaultGestureConfig.Create());
         var original = File.ReadAllText(path);
@@ -312,21 +312,21 @@ public sealed class GestureConfigStoreTests
     public void SaveJsonAndLoad_MigratesLegacyImport()
     {
         using var directory = new TemporaryDirectory();
-        var path = Path.Combine(directory.Path, "gestures.json");
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
         var store = new GestureConfigStore(path);
         store.SaveAndLoad(DefaultGestureConfig.Create());
         var loaded = store.SaveJsonAndLoad("{\"rules\":[{\"actionName\":\"导入的手势\"}]}");
 
         Assert.Equal(GestureConfigContract.Schema.CurrentVersion, loaded.Config.SchemaVersion);
         Assert.Equal("导入的手势", loaded.Config.Rules[0].ActionName);
-        Assert.Empty(Directory.GetFiles(directory.Path, "gestures.backup-*.json"));
+        Assert.Empty(Directory.GetFiles(directory.Path, "wugesture.settings.backup-*.json"));
     }
 
     [Fact]
     public void SaveJsonAndLoad_RejectsFutureImportWithoutTouchingLocalConfig()
     {
         using var directory = new TemporaryDirectory();
-        var path = Path.Combine(directory.Path, "gestures.json");
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
         var store = new GestureConfigStore(path);
         store.SaveAndLoad(DefaultGestureConfig.Create());
         var originalJson = File.ReadAllText(path);

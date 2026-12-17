@@ -119,6 +119,26 @@ public sealed class ConfigurationCoordinatorTests
     }
 
     [Fact]
+    public void BuildExportDocument_RemovesWindowState()
+    {
+        const string json = """
+            {
+              "schemaVersion": 1,
+              "rules": [],
+              "windowState": { "bounds": { "x": 1, "y": 2, "width": 1280, "height": 720 }, "maximized": true },
+              "customField": "kept"
+            }
+            """;
+
+        var exported = ConfigurationCoordinator.BuildExportDocument(json);
+
+        using var document = JsonDocument.Parse(exported);
+        Assert.False(document.RootElement.TryGetProperty("windowState", out _));
+        Assert.Equal(1, document.RootElement.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal("kept", document.RootElement.GetProperty("customField").GetString());
+    }
+
+    [Fact]
     public void BuildExportDocument_LeavesMalformedJsonUntouched()
     {
         const string json = "{not json";
@@ -238,7 +258,7 @@ public sealed class ConfigurationCoordinatorTests
 
         public CoordinatorHarness()
         {
-            ConfigPath = Path.Combine(directory.Path, "gestures.json");
+            ConfigPath = Path.Combine(directory.Path, "wugesture.settings.json");
             Coordinator = new ConfigurationCoordinator(
                 getConfig: () => null,
                 applyConfig: _ => ApplyCount++,

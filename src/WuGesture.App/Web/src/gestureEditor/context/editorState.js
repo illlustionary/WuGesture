@@ -9,6 +9,8 @@ const editorState = reactive({
   statusState: 'idle',
   appVersion: 'v0.0.0',
   configPath: '读取中',
+  isPortable: false,
+  dataDirectory: '',
   configMessage: '',
   configMessageState: 'idle',
   // 主机配置到达前 state 里只是默认值，首次引导必须等这个标记为 true 再判断，否则会先弹一次。

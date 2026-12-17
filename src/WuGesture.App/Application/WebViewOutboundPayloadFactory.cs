@@ -32,10 +32,17 @@ internal static class WebViewOutboundPayloadFactory
 
     public static string Status(string status)
     {
+        return Status(status, AppPaths.IsPortable, AppPaths.ConfigDataDirectory);
+    }
+
+    public static string Status(string status, bool isPortable, string dataDirectory)
+    {
         return Serialize(new
         {
             type = WebViewMessageTypes.Status,
-            status
+            status,
+            isPortable,
+            dataDirectory
         });
     }
 

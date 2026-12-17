@@ -37,8 +37,36 @@ function createBridge() {
     ...callbacks
   })
 
-  return { bridge, callbacks }
+  return { bridge, callbacks, state }
 }
+
+describe('useEditorConfigBridge status and portable fields', () => {
+  it('status 消息写入便携状态、数据目录与程序目录，并更新运行状态', () => {
+    const { bridge, state } = createBridge()
+
+    bridge.handleMessage({
+      type: WEBVIEW_MESSAGE_TYPES.status,
+      status: 'running',
+      isPortable: true,
+      dataDirectory: 'D:/Portable/WuGesture'
+    })
+
+    expect(state.isPortable).toBe(true)
+    expect(state.dataDirectory).toBe('D:/Portable/WuGesture')
+    expect(state.statusText).toBe('运行中')
+    expect(state.statusState).toBe('running')
+  })
+
+  it('便携状态字段缺失时回落为非便携与空路径', () => {
+    const { bridge, state } = createBridge()
+
+    bridge.handleMessage({ type: WEBVIEW_MESSAGE_TYPES.status, status: 'paused' })
+
+    expect(state.isPortable).toBe(false)
+    expect(state.dataDirectory).toBe('')
+    expect(state.statusText).toBe('已暂停')
+  })
+})
 
 describe('useEditorConfigBridge brightness diagnostic messages', () => {
   it('把 brightness-diagnostic 消息交给回调处理，不再走其他分支', () => {
