@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@/components/ui/EmptyState.vue'
 import { actionKey } from '@/pages/edge/composables/useEdgeActionDraft'
 import EdgeActionCard from './EdgeActionCard.vue'
 
@@ -25,7 +26,10 @@ const emit = defineEmits(['open'])
       </div>
     </div>
 
-    <div class="edge-grid">
+    <div
+      v-if="actions.length > 0"
+      class="edge-grid"
+    >
       <EdgeActionCard
         v-for="action in actions"
         :key="actionKey(action)"
@@ -37,6 +41,13 @@ const emit = defineEmits(['open'])
         @open="emit('open', $event)"
       />
     </div>
+
+    <EmptyState
+      v-else
+      class="edge-section__empty"
+      variant="compact"
+      description="该触发方式暂无动作。默认配置已内置各类边缘动作；如使用自定义配置，可在设置中恢复默认设置或导入包含边缘动作的配置。"
+    />
   </section>
 </template>
 
@@ -50,6 +61,10 @@ const emit = defineEmits(['open'])
     display: flex;
     justify-content: space-between;
     gap: var(--wg-edge-section-head-gap);
+  }
+
+  &__empty {
+    flex: 1;
   }
 }
 
