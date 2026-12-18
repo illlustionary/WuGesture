@@ -307,8 +307,8 @@ WuGesture/
 
 - [架构说明](docs/architecture.md)：启动流程、手势流水线、性能约束、更新与 WebView2 集成。
 - [发行维护](docs/releasing.md)：打包脚本、发行门禁、标签与回滚流程。
-- [桌面端项目结构](PROJECT_STRUCTURE.md)：宿主模块职责、配置契约、消息协议。
-- [前端项目结构](src/WuGesture.App/Web/PROJECT_STRUCTURE.md)：页面、路由、状态与组件细节。
+- [桌面端项目结构](PROJECT_STRUCTURE.md)：宿主文件与模块位置索引。
+- [前端项目结构](src/WuGesture.App/Web/PROJECT_STRUCTURE.md)：前端目录、页面、路由与组件位置索引。
 
 ## 持续集成与发行
 

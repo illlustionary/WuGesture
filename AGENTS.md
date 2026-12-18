@@ -22,3 +22,12 @@
    ```
    本机 PowerShell 执行策略禁止运行 `pnpm.ps1`，pnpm 命令一律用 `cmd /c "..."` 调用。标签一旦推送就会触发发行流水线，门禁失败只能删除远程标签再重建，所以不要跳过这一步；只跑 `dotnet build` 不足以发现前端 Prettier、类型和测试问题。
 8. 执行命令默认使用 PowerShell 7（`pwsh`），不要再用 Windows PowerShell 5.1（`powershell.exe`）。5.1 会按 GBK 解析 UTF-8 脚本，含中文路径的脚本会乱码并静默跑错目录。例外：应用运行时的 `Updater` 仍固定调用系统自带的 `powershell.exe` 5.1，以兼容未安装 PowerShell 7 的用户，不要改成 `pwsh`。
+
+## 文档放置与维护
+
+1. 根目录只保留 `README.md`、`PROJECT_STRUCTURE.md`、`AGENTS.md` 等入口/规则文件，不放计划、审查、迁移、排障等过程性文档。
+2. `docs/` 只放长期有效的现状型文档：`docs/architecture.md`（架构与关键行为）、`docs/releasing.md`（构建与发行）、`docs/images/`（README 引用素材）。
+3. `docs/design/待办项.md` 统一记录未完成、搁置或仍在思考的想法与需求，每项写明状态与范围；已完成条目立即删除。`docs/design/assets/` 仅在对应设计未完成时保留，完成后随文档一并删除。
+4. 审查清单、整改计划、阶段重构/界面改造计划、走查产物等过程性文档完成并入结论后直接删除，历史由 git 提交记录承载；不要新建 `docs/archive/` 之类归档目录。
+5. 两份 `PROJECT_STRUCTURE.md`（根目录与 `src/WuGesture.App/Web/`）只写文件/模块位置索引与极短职责，不写功能长文、配置细节、计划、测试明细或变更日志；行为细节分别写 `docs/architecture.md` 与 `docs/releasing.md`。
+6. 新增、移动或删除文档后同步更新 `PROJECT_STRUCTURE.md` 索引与仓库内引用，删除文档时清理失效引用。
