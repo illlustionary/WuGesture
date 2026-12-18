@@ -280,6 +280,7 @@ pnpm format:check
 ```powershell
 .\scripts\package-debug.ps1                                  # 调试包，不需要版本号
 .\scripts\publish-app.ps1                                    # 通用发布到 artifacts\publish
+.\scripts\draft-release-notes.ps1 -NextVersion vX.Y.Z        # 由提交生成附注标签说明草稿
 .\scripts\package-release.ps1 -Version vX.Y.Z                # 发行包 + RELEASE_NOTES.md
 ```
 
@@ -318,14 +319,18 @@ WuGesture/
 | `test.yml` | 被其他工作流复用 | 同一套测试门禁 |
 | `release.yml` | 推送 `v*` 标签 | 先跑测试，再打包、创建 GitHub Release，并把代码与标签镜像到 Gitee、创建 Gitee Release |
 
-发行步骤：确认 `main` 通过 CI 后打标签并推送。
+发行步骤：确认 `main` 通过 CI 后，生成并改写发行说明草稿，用它创建附注标签并推送。
 
 ```powershell
-git tag -a vX.Y.Z -m "WuGesture vX.Y.Z"
+.\scripts\draft-release-notes.ps1 -NextVersion vX.Y.Z
+# 审核并改写 release-notes\vX.Y.Z.md，删除顶部 HTML 注释与末尾「参考」区
+git tag -a vX.Y.Z -F release-notes/vX.Y.Z.md
+Remove-Item release-notes\vX.Y.Z.md
+git push origin main
 git push origin vX.Y.Z
 ```
 
-发行说明由相邻标签之间的提交自动生成，ZIP 的 SHA256 会写进说明末尾；测试不通过时不会产生任何发行版。依赖更新由 `.github/dependabot.yml` 每周分组提交。
+更新说明取自附注标签正文，不进入提交历史；草稿目录 `release-notes/` 已被 `.gitignore` 忽略，用完即删。`package-release.ps1` 要求标签为附注标签且正文非空，否则在构建前中止；ZIP 的 SHA256 会自动追加到说明末尾；测试不通过时不会产生任何发行版。依赖更新由 `.github/dependabot.yml` 每周分组提交。
 
 ## 贡献
 

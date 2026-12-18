@@ -75,3 +75,62 @@ function Invoke-NativeCommand {
         throw $ErrorMessage
     }
 }
+
+# 让原生命令（如 git）的输出按 UTF-8 解码，避免中文在 GBK 控制台下变成乱码。
+# 没有控制台句柄时设置可能失败，此时保持现状即可。
+function Set-WuGestureUtf8OutputEncoding {
+    try {
+        [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+    } catch {
+    }
+}
+
+# 读取附注标签正文作为发行更新说明。标签不存在、是轻量标签或正文为空时直接抛错，
+# 让 package-release.ps1 在开始构建前失败，并提示改用带 -F 的附注标签。
+function Get-WuGestureTagReleaseNotesBody {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Tag
+    )
+
+    Set-WuGestureUtf8OutputEncoding
+
+    $tagRef = "refs/tags/$Tag"
+    $verifyOutput = @(& git rev-parse -q --verify $tagRef 2>&1)
+    $exitCode = $LASTEXITCODE
+    if ($exitCode -ne 0) {
+        $detail = (($verifyOutput | ForEach-Object { [string]$_ }) -join "`n").Trim()
+        $message = "Git tag '$Tag' does not exist. Create an annotated tag with the release notes first: git tag -a $Tag -F release-notes/$Tag.md"
+        if (-not [string]::IsNullOrWhiteSpace($detail)) {
+            $message = "$message ($detail)"
+        }
+
+        throw $message
+    }
+
+    # 轻量标签直接指向提交，%(contents) 会回退成提交说明而不是标签正文，必须先确认标签对象类型。
+    $typeOutput = @(& git cat-file -t $tagRef 2>&1)
+    $exitCode = $LASTEXITCODE
+    $objectType = (($typeOutput | ForEach-Object { [string]$_ }) -join "`n").Trim()
+    if ($exitCode -ne 0) {
+        throw "Unable to inspect Git tag '$Tag' (git cat-file exited with code $exitCode): $objectType"
+    }
+
+    if ($objectType -ne "tag") {
+        throw "Git tag '$Tag' is not an annotated tag (it is a lightweight tag, which cannot carry release notes). Recreate it as an annotated tag with user-facing notes: git tag -a $Tag -F release-notes/$Tag.md. Packaging aborted."
+    }
+
+    $contentsOutput = @(& git tag -l --format="%(contents)" -- $Tag 2>&1)
+    $exitCode = $LASTEXITCODE
+    if ($exitCode -ne 0) {
+        $detail = (($contentsOutput | ForEach-Object { [string]$_ }) -join "`n").Trim()
+        throw "Unable to read the release notes from Git tag '$Tag' (git tag exited with code $exitCode): $detail"
+    }
+
+    $body = (($contentsOutput | ForEach-Object { [string]$_ }) -join "`n").Trim()
+    if ([string]::IsNullOrWhiteSpace($body)) {
+        throw "Git tag '$Tag' has no release notes body (it is a lightweight tag or its message is empty). Recreate it as an annotated tag with user-facing notes: git tag -a $Tag -F release-notes/$Tag.md. Packaging aborted."
+    }
+
+    return $body
+}

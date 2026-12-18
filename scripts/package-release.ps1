@@ -1,4 +1,4 @@
-﻿param(
+param(
     [Parameter(Mandatory = $true)]
     [ValidatePattern("^v\d+(\.\d+){1,3}(-[0-9A-Za-z.-]+)?$")]
     [string]$Version,
@@ -21,24 +21,12 @@ $publishDirectory = Join-Path $OutputPath "WuGesture"
 $archivePath = Join-Path $OutputPath "WuGesture-$Version-windows-x64.zip"
 $notesPath = Join-Path $OutputPath "RELEASE_NOTES.md"
 
+# 更新说明取自附注标签正文；标签缺失、是轻量标签或正文为空时在构建前直接失败。
+$releaseNotesBody = Get-WuGestureTagReleaseNotesBody -Tag $Version
+
 Reset-WuGestureDirectory -Path $OutputPath
 
 & (Join-Path $scriptDir "publish-app.ps1") -Configuration Release -OutputPath $publishDirectory -Version $packageVersion -RuntimeIdentifier "win-x64"
-
-$previousTag = git describe --tags --abbrev=0 "$Version^" 2>$null
-if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($previousTag)) {
-    $commitRange = "$previousTag..$Version"
-    $notesHeader = "## 更新内容`r`n`r`n$previousTag 到 $Version 的变更："
-} else {
-    $commitRange = $Version
-    $notesHeader = "## 更新内容"
-}
-
-$changes = @(Invoke-NativeCommand -Command git -Arguments @("log", $commitRange, "--pretty=format:- %s (%h)") -ErrorMessage "Unable to generate release notes from Git tag $Version. Create and push the tag before packaging.")
-
-if ($changes.Count -eq 0) {
-    $changes = @("- 首个自动发布版本。")
-}
 
 Compress-Archive -LiteralPath $publishDirectory -DestinationPath $archivePath -CompressionLevel Optimal -Force
 & (Join-Path $scriptDir "verify-package.ps1") -ArchivePath $archivePath -Version $Version
@@ -49,9 +37,7 @@ $archiveName = Split-Path -Leaf $archivePath
 $archiveHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
 
 @(
-    $notesHeader,
-    "",
-    $changes,
+    $releaseNotesBody,
     "",
     "SHA256 (${archiveName}): $archiveHash"
 ) | Set-Content -LiteralPath $notesPath -Encoding utf8

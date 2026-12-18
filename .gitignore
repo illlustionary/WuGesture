@@ -56,6 +56,9 @@ desktop.ini
 .vscode/*
 !.vscode/settings.json
 
+# Local release notes drafts
+release-notes/
+
 # Local environment files
 .env
 .env.*
