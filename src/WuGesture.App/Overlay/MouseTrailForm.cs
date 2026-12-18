@@ -24,13 +24,15 @@ public sealed class MouseTrailForm : Form
     private const uint SwpNoMove = 0x0002;
     private const uint SwpNoActivate = 0x0010;
     private const uint SwpNoOwnerZOrder = 0x0200;
+    private const int SurfaceIdleReleaseTimeoutMilliseconds = 60_000;
     private static readonly IntPtr HwndTopMost = new(-1);
 
     private readonly Size bufferSize;
-    private readonly LayeredOverlaySurface surface;
     private readonly MouseTrailRenderer trailRenderer;
     private readonly GestureHintRenderer hintRenderer;
     private readonly LevelOsdRenderer levelOsdRenderer;
+    private readonly System.Windows.Forms.Timer surfaceIdleTimer;
+    private LayeredOverlaySurface? surface;
     private Rectangle screenBounds;
     private bool presentationFailureReported;
     private bool topMostFailureReported;
@@ -68,7 +70,9 @@ public sealed class MouseTrailForm : Form
         hintRenderer = new GestureHintRenderer(() => _ = RedrawGestureHint(), ExpireGestureHint, dpiFactor);
         levelOsdRenderer = new LevelOsdRenderer(() => _ = RedrawLevelOsd(), ExpireLevelOsd, dpiFactor);
 
-        surface = new LayeredOverlaySurface(bufferSize, screenBounds);
+        // 全屏 DIB 缓冲不在构造时创建，改由 EnsureSurface() 在首次真正需要绘制/测量/显示时按需分配。
+        surfaceIdleTimer = new System.Windows.Forms.Timer();
+        surfaceIdleTimer.Tick += OnSurfaceIdleTimerTick;
     }
 
     protected override CreateParams CreateParams
@@ -142,6 +146,17 @@ public sealed class MouseTrailForm : Form
         _ = Handle;
     }
 
+    /// <summary>手势开始时预热覆盖层缓冲：缓冲已被空闲释放时重新创建，未释放时为空操作。</summary>
+    internal void WarmUpSurface()
+    {
+        if (IsDisposed || surface is not null)
+        {
+            return;
+        }
+
+        _ = EnsureSurface();
+    }
+
     public void ApplySettings(MouseTrailUiSettings? settings)
     {
         hintRenderer.ResetOpacity();
@@ -211,6 +226,7 @@ public sealed class MouseTrailForm : Form
         try
         {
             var workArea = Screen.FromPoint(Cursor.Position).WorkingArea;
+            var currentSurface = EnsureSurface();
             var overlaySize = target switch
             {
                 OverlayPositionTarget.Volume =>
@@ -227,7 +243,7 @@ public sealed class MouseTrailForm : Form
                         offsetX,
                         offsetY,
                         LevelOsdKind.Brightness).Size,
-                _ => hintRenderer.ResolvePreviewBounds(surface.Graphics, screenBounds, workArea, offsetX, offsetY).Size
+                _ => hintRenderer.ResolvePreviewBounds(currentSurface.Graphics, screenBounds, workArea, offsetX, offsetY).Size
             };
             var session = OverlayPositioningSession.Begin(target, workArea, overlaySize, offsetX, offsetY);
             positioningSession = session;
@@ -267,7 +283,7 @@ public sealed class MouseTrailForm : Form
 
     public void SetHighlighted(bool highlighted)
     {
-        if (trailRenderer.SetHighlighted(highlighted))
+        if (trailRenderer.SetHighlighted(highlighted) && Visible)
         {
             RedrawOverlay();
         }
@@ -280,9 +296,10 @@ public sealed class MouseTrailForm : Form
             return;
         }
 
-        var dirtyRect = hintRenderer.GetBounds(surface.Graphics, screenBounds);
+        var currentSurface = EnsureSurface();
+        var dirtyRect = hintRenderer.GetBounds(currentSurface.Graphics, screenBounds);
         hintRenderer.Show(ruleName, anchor, autoHide, gesturePath);
-        dirtyRect = Union(dirtyRect, hintRenderer.GetBounds(surface.Graphics, screenBounds));
+        dirtyRect = Union(dirtyRect, hintRenderer.GetBounds(currentSurface.Graphics, screenBounds));
         if (!Visible)
         {
             ShowOverlay();
@@ -304,9 +321,10 @@ public sealed class MouseTrailForm : Form
             return;
         }
 
-        var dirtyRect = hintRenderer.GetBounds(surface.Graphics, screenBounds);
+        var currentSurface = EnsureSurface();
+        var dirtyRect = hintRenderer.GetBounds(currentSurface.Graphics, screenBounds);
         hintRenderer.ShowUnmatchedHint(content, anchor);
-        dirtyRect = Union(dirtyRect, hintRenderer.GetBounds(surface.Graphics, screenBounds));
+        dirtyRect = Union(dirtyRect, hintRenderer.GetBounds(currentSurface.Graphics, screenBounds));
         if (!Visible)
         {
             ShowOverlay();
@@ -332,11 +350,12 @@ public sealed class MouseTrailForm : Form
             return OverlayRenderTiming.Empty;
         }
 
+        var currentSurface = EnsureSurface();
         var dirtyRect = trailRenderer.GetBounds(bufferSize);
-        dirtyRect = Union(dirtyRect, hintRenderer.GetBounds(surface.Graphics, screenBounds));
+        dirtyRect = Union(dirtyRect, hintRenderer.GetBounds(currentSurface.Graphics, screenBounds));
         trailRenderer.Reset();
         hintRenderer.Show(ruleName, anchor, autoHide: true, gesturePath);
-        dirtyRect = Union(dirtyRect, hintRenderer.GetBounds(surface.Graphics, screenBounds));
+        dirtyRect = Union(dirtyRect, hintRenderer.GetBounds(currentSurface.Graphics, screenBounds));
         if (!Visible)
         {
             ShowOverlay();
@@ -347,12 +366,13 @@ public sealed class MouseTrailForm : Form
 
     public void ClearGestureHint()
     {
-        if (IsDisposed)
+        if (IsDisposed || !hintRenderer.HasHint)
         {
             return;
         }
 
-        var dirtyRect = hintRenderer.GetBounds(surface.Graphics, screenBounds);
+        var currentSurface = EnsureSurface();
+        var dirtyRect = hintRenderer.GetBounds(currentSurface.Graphics, screenBounds);
         if (!hintRenderer.Clear())
         {
             return;
@@ -369,12 +389,19 @@ public sealed class MouseTrailForm : Form
             return;
         }
 
+        if (!trailRenderer.IsTracking && !hintRenderer.HasHint)
+        {
+            HideOverlayIfEmpty();
+            return;
+        }
+
+        var currentSurface = EnsureSurface();
         var dirtyRect = trailRenderer.GetBounds(bufferSize);
         // 未匹配方向预览在松手/取消时立即清除，不等待提示的显示/淡出时长；其他提示（边缘点击、滚轮命中）
         // 仍按原有逻辑进入自动隐藏，由调用方后续的完成/识别流程接管。
         if (hintRenderer.IsDirectionSymbolsHint)
         {
-            dirtyRect = Union(dirtyRect, hintRenderer.GetBounds(surface.Graphics, screenBounds));
+            dirtyRect = Union(dirtyRect, hintRenderer.GetBounds(currentSurface.Graphics, screenBounds));
             hintRenderer.Clear();
         }
 
@@ -398,10 +425,11 @@ public sealed class MouseTrailForm : Form
         }
 
         var startedAt = Stopwatch.GetTimestamp();
+        var currentSurface = EnsureSurface();
         Rectangle? dirtyRect = null;
         if (hintRenderer.IsTiming)
         {
-            dirtyRect = hintRenderer.GetBounds(surface.Graphics, screenBounds);
+            dirtyRect = hintRenderer.GetBounds(currentSurface.Graphics, screenBounds);
             hintRenderer.Clear();
         }
 
@@ -420,7 +448,7 @@ public sealed class MouseTrailForm : Form
         var startIndex = isNewPath ? 0 : points.Count - 1;
         for (var index = startIndex; index < points.Count; index++)
         {
-            var nextDirtyRect = trailRenderer.AppendPoint(surface.Graphics, ToLocalPoint(points[index]), bufferSize);
+            var nextDirtyRect = trailRenderer.AppendPoint(currentSurface.Graphics, ToLocalPoint(points[index]), bufferSize);
             if (nextDirtyRect is not null)
             {
                 dirtyRect = dirtyRect is null ? nextDirtyRect : Union(dirtyRect.Value, nextDirtyRect.Value);
@@ -448,9 +476,16 @@ public sealed class MouseTrailForm : Form
             return;
         }
 
+        if (!trailRenderer.IsTracking && !hintRenderer.HasHint)
+        {
+            HideOverlayIfEmpty();
+            return;
+        }
+
+        var currentSurface = EnsureSurface();
         var dirtyRect = Union(
             trailRenderer.GetBounds(bufferSize),
-            hintRenderer.GetBounds(surface.Graphics, screenBounds));
+            hintRenderer.GetBounds(currentSurface.Graphics, screenBounds));
         hintRenderer.Clear();
         trailRenderer.Reset();
         RedrawOverlay(dirtyRect);
@@ -485,12 +520,16 @@ public sealed class MouseTrailForm : Form
     {
         if (disposing)
         {
+            surfaceIdleTimer.Stop();
+            surfaceIdleTimer.Tick -= OnSurfaceIdleTimerTick;
+            surfaceIdleTimer.Dispose();
             positioningSession = null;
             UninstallInputHook();
             hintRenderer.Dispose();
             levelOsdRenderer.Dispose();
             trailRenderer.Dispose();
-            surface.Dispose();
+            surface?.Dispose();
+            surface = null;
         }
 
         base.Dispose(disposing);
@@ -717,23 +756,25 @@ public sealed class MouseTrailForm : Form
                 return OverlayRenderTiming.Empty;
             }
 
-            var previousMode = surface.Graphics.CompositingMode;
-            surface.Graphics.CompositingMode = CompositingMode.SourceCopy;
+            var currentSurface = EnsureSurface();
+            var graphics = currentSurface.Graphics;
+            var previousMode = graphics.CompositingMode;
+            graphics.CompositingMode = CompositingMode.SourceCopy;
             using (var clearBrush = new SolidBrush(Color.Transparent))
             {
-                surface.Graphics.FillRectangle(clearBrush, dirty);
+                graphics.FillRectangle(clearBrush, dirty);
             }
 
-            surface.Graphics.CompositingMode = previousMode;
-            var state = surface.Graphics.Save();
-            surface.Graphics.SetClip(dirty);
-            trailRenderer.Draw(surface.Graphics);
-            hintRenderer.Draw(surface.Graphics, screenBounds);
-            levelOsdRenderer.Draw(surface.Graphics, screenBounds);
-            DrawPositioningPreview(surface.Graphics);
-            surface.Graphics.Restore(state);
+            graphics.CompositingMode = previousMode;
+            var state = graphics.Save();
+            graphics.SetClip(dirty);
+            trailRenderer.Draw(graphics);
+            hintRenderer.Draw(graphics, screenBounds);
+            levelOsdRenderer.Draw(graphics, screenBounds);
+            DrawPositioningPreview(graphics);
+            graphics.Restore(state);
             var drawnAt = Stopwatch.GetTimestamp();
-            var isPresented = Present(dirty);
+            var isPresented = Present(currentSurface, dirty);
             var presentedAt = Stopwatch.GetTimestamp();
             return new OverlayRenderTiming(
                 Stopwatch.GetElapsedTime(startedAt, drawnAt).TotalMilliseconds,
@@ -742,16 +783,18 @@ public sealed class MouseTrailForm : Form
                 isPresented);
         }
 
-        surface.Graphics.Clear(Color.Transparent);
-        trailRenderer.Draw(surface.Graphics);
-        hintRenderer.Draw(surface.Graphics, screenBounds);
-        levelOsdRenderer.Draw(surface.Graphics, screenBounds);
-        DrawPositioningPreview(surface.Graphics);
+        var fullSurface = EnsureSurface();
+        var fullGraphics = fullSurface.Graphics;
+        fullGraphics.Clear(Color.Transparent);
+        trailRenderer.Draw(fullGraphics);
+        hintRenderer.Draw(fullGraphics, screenBounds);
+        levelOsdRenderer.Draw(fullGraphics, screenBounds);
+        DrawPositioningPreview(fullGraphics);
         var fullDrawnAt = Stopwatch.GetTimestamp();
 
         if (Visible)
         {
-            var isPresented = Present(new Rectangle(Point.Empty, bufferSize), fullWindow: true);
+            var isPresented = Present(fullSurface, new Rectangle(Point.Empty, bufferSize), fullWindow: true);
             return new OverlayRenderTiming(
                 Stopwatch.GetElapsedTime(startedAt, fullDrawnAt).TotalMilliseconds,
                 Stopwatch.GetElapsedTime(fullDrawnAt).TotalMilliseconds,
@@ -781,9 +824,9 @@ public sealed class MouseTrailForm : Form
         return Rectangle.Union(first.Value, second.Value);
     }
 
-    private bool Present(Rectangle dirtyRect, bool fullWindow = false)
+    private bool Present(LayeredOverlaySurface currentSurface, Rectangle dirtyRect, bool fullWindow = false)
     {
-        var succeeded = surface.TryPresent(Handle, dirtyRect, fullWindow, out var errorCode, out var operation);
+        var succeeded = currentSurface.TryPresent(Handle, dirtyRect, fullWindow, out var errorCode, out var operation);
         return ReportPresentationResult(succeeded, errorCode, operation, dirtyRect);
     }
 
@@ -815,12 +858,13 @@ public sealed class MouseTrailForm : Form
 
     private void ExpireGestureHint()
     {
-        if (IsDisposed)
+        if (IsDisposed || !hintRenderer.HasHint)
         {
             return;
         }
 
-        var dirtyRect = hintRenderer.GetBounds(surface.Graphics, screenBounds);
+        var currentSurface = EnsureSurface();
+        var dirtyRect = hintRenderer.GetBounds(currentSurface.Graphics, screenBounds);
         if (!hintRenderer.Clear())
         {
             return;
@@ -849,11 +893,22 @@ public sealed class MouseTrailForm : Form
 
     private OverlayRenderTiming RedrawGestureHint()
     {
-        return RedrawOverlay(hintRenderer.GetBounds(surface.Graphics, screenBounds));
+        if (IsDisposed || !hintRenderer.HasHint)
+        {
+            return OverlayRenderTiming.Empty;
+        }
+
+        var currentSurface = EnsureSurface();
+        return RedrawOverlay(hintRenderer.GetBounds(currentSurface.Graphics, screenBounds));
     }
 
     private OverlayRenderTiming RedrawLevelOsd()
     {
+        if (IsDisposed || !levelOsdRenderer.HasOsd)
+        {
+            return OverlayRenderTiming.Empty;
+        }
+
         return RedrawOverlay(levelOsdRenderer.GetBounds(screenBounds));
     }
 
@@ -870,6 +925,7 @@ public sealed class MouseTrailForm : Form
             return;
         }
 
+        surfaceIdleTimer.Stop();
         if (!Visible)
         {
             Show();
@@ -920,6 +976,78 @@ public sealed class MouseTrailForm : Form
         {
             Hide();
         }
+
+        ArmSurfaceIdleRelease();
+    }
+
+    /// <summary>
+    /// 首次真正需要绘制/测量/显示时创建全屏 DIB 缓冲；当前不可见时同时开始空闲释放计时。
+    /// </summary>
+    private LayeredOverlaySurface EnsureSurface()
+    {
+        if (surface is { } existing)
+        {
+            return existing;
+        }
+
+        var created = new LayeredOverlaySurface(bufferSize, screenBounds);
+        surface = created;
+        if (!Visible)
+        {
+            ArmSurfaceIdleRelease();
+        }
+
+        return created;
+    }
+
+    /// <summary>覆盖层隐藏且 60 秒内没有任何显示内容时释放全屏 DIB 缓冲，下次使用时由 EnsureSurface 重建。</summary>
+    private void ArmSurfaceIdleRelease()
+    {
+        if (IsDisposed || surface is null)
+        {
+            surfaceIdleTimer.Stop();
+            return;
+        }
+
+        surfaceIdleTimer.Stop();
+        surfaceIdleTimer.Interval = SurfaceIdleReleaseTimeoutMilliseconds;
+        surfaceIdleTimer.Start();
+    }
+
+    private void OnSurfaceIdleTimerTick(object? sender, EventArgs e)
+    {
+        if (surface is null)
+        {
+            surfaceIdleTimer.Stop();
+            return;
+        }
+
+        if (Visible)
+        {
+            // 隐藏时会重新 arm，等待隐藏后再计时。
+            surfaceIdleTimer.Stop();
+            return;
+        }
+
+        if (positioningSession is { IsActive: true } || trailRenderer.HasPath || hintRenderer.HasHint || levelOsdRenderer.HasOsd)
+        {
+            ArmSurfaceIdleRelease();
+            return;
+        }
+
+        ReleaseSurface();
+        surfaceIdleTimer.Stop();
+    }
+
+    private void ReleaseSurface()
+    {
+        if (surface is not { } currentSurface || Visible || positioningSession is { IsActive: true })
+        {
+            return;
+        }
+
+        surface = null;
+        currentSurface.Dispose();
     }
 
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]

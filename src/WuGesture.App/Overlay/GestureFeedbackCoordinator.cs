@@ -155,10 +155,15 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
                 return;
             }
 
+            var settings = getUiSettings();
+            if (IsEnabled(settings?.MouseTrail.Enabled) || IsEnabled(settings?.GestureHint.Enabled) || IsEnabled(settings?.LevelOsd.Enabled))
+            {
+                getMouseTrailForm()?.WarmUpSurface();
+            }
+
             ResetUnmatchedHintState();
             currentPreviewHintName = null;
             scrollHintActive = false;
-            var settings = getUiSettings();
             if (IsEnabled(settings?.MouseTrail.Enabled))
             {
                 getMouseTrailForm()?.SetHighlighted(false);
