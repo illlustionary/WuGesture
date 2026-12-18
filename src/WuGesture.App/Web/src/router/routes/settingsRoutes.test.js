@@ -32,6 +32,17 @@ describe('设置子路由', () => {
     expect(children.update.component).toBeUndefined()
   })
 
+  it('手势灵敏度已并入应用行为页，旧 /settings/sensitivity 重定向到 /settings/app-behavior', () => {
+    expect(children.sensitivity).toMatchObject({ redirect: '/settings/app-behavior' })
+    expect(children.sensitivity.component).toBeUndefined()
+    expect(children['app-behavior']).toMatchObject({
+      name: 'settings-app-behavior',
+      props: { section: 'app-behavior' }
+    })
+    const pageSections = settingsRoutes.children.filter(route => route.props?.section).map(route => route.props.section)
+    expect(pageSections).not.toContain('sensitivity')
+  })
+
   it('已移除侧栏设置里的更新、配置与 WebDAV 独立页面', () => {
     const pageSections = settingsRoutes.children.filter(route => route.props?.section).map(route => route.props.section)
     expect(pageSections).not.toContain('update')

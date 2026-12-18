@@ -2,7 +2,7 @@
 import SidebarAppStatus from '@/components/sidebar/SidebarAppStatus.vue'
 import SidebarAboutLink from '@/components/sidebar/SidebarAboutLink.vue'
 import SidebarApplicationSection from '@/components/sidebar/SidebarApplicationSection.vue'
-import SidebarBackupLink from '@/components/sidebar/SidebarBackupLink.vue'
+import SidebarSettingsLinks from '@/components/sidebar/SidebarSettingsLinks.vue'
 import SidebarCategorySection from '@/components/sidebar/SidebarCategorySection.vue'
 import SidebarEdgeSection from '@/components/sidebar/SidebarEdgeSection.vue'
 import SidebarFixedNavigation from '@/components/sidebar/SidebarFixedNavigation.vue'
@@ -98,7 +98,7 @@ const {
         :is-sidebar-hidden="isSidebarHidden"
         :is-sidebar-visible="isSidebarVisible"
       />
-      <SidebarBackupLink :is-sidebar-hidden="isSidebarHidden" />
+      <SidebarSettingsLinks :is-sidebar-hidden="isSidebarHidden" />
       <SidebarAboutLink :is-sidebar-hidden="isSidebarHidden" />
     </nav>
     <SidebarFooter

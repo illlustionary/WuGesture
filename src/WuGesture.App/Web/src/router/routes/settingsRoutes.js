@@ -37,12 +37,6 @@ export default {
       props: { section: 'level-osd' }
     },
     {
-      path: 'sensitivity',
-      name: 'settings-sensitivity',
-      component: settingsPage,
-      props: { section: 'sensitivity' }
-    },
-    {
       path: 'app-behavior',
       name: 'settings-app-behavior',
       component: settingsPage,
@@ -54,9 +48,10 @@ export default {
       component: settingsPage,
       props: { section: 'sidebar' }
     },
-    // 旧链接兼容：配置与 WebDAV 已合并为「备份&恢复」，更新设置已迁入「关于&更新」。
+    // 旧链接兼容：配置与 WebDAV 已合并为「备份&恢复」，手势灵敏度已并入「应用行为」，更新设置已迁入「关于&更新」。
     { path: 'config', redirect: '/settings/backup' },
     { path: 'webdav', redirect: '/settings/backup' },
+    { path: 'sensitivity', redirect: '/settings/app-behavior' },
     { path: 'update', redirect: '/about' }
   ]
 }

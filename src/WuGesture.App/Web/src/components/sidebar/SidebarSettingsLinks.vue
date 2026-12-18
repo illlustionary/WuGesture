@@ -11,11 +11,14 @@ defineProps({
 
 const route = useRoute()
 const router = useRouter()
-const link = SIDEBAR_SETTINGS_LINKS[0]
 </script>
 
 <template>
-  <HoverBubble :text="isSidebarHidden ? link.label : ''">
+  <HoverBubble
+    v-for="link in SIDEBAR_SETTINGS_LINKS"
+    :key="link.to"
+    :text="isSidebarHidden ? link.label : ''"
+  >
     <RouterLink
       :to="link.to"
       class="app-sidebar__item"

@@ -24,7 +24,6 @@ const SECTION_TITLES = {
   'mouse-trail': '轨迹线',
   'gesture-hint': '手势提示',
   'level-osd': '音量&亮度提示',
-  sensitivity: '手势灵敏度',
   'app-behavior': '应用行为',
   sidebar: '侧栏'
 }
@@ -197,19 +196,19 @@ function confirmPortableSwitch() {
           @position="positionOverlay"
           @customize="openOverlayAppearanceEditor('gestureHint')"
         />
-        <GestureSensitivitySettings
-          v-else-if="props.section === 'sensitivity'"
-          :draft="draft"
-          @queue-persist="queuePersistDraft"
-          @flush-persist="flushPersistDraft"
-        />
-        <AppBehaviorSettings
-          v-else-if="props.section === 'app-behavior'"
-          :draft="draft"
-          @queue-persist="queuePersistDraft"
-          @flush-persist="flushPersistDraft"
-          class="app-behavior-card"
-        />
+        <template v-else-if="props.section === 'app-behavior'">
+          <GestureSensitivitySettings
+            :draft="draft"
+            @queue-persist="queuePersistDraft"
+            @flush-persist="flushPersistDraft"
+          />
+          <AppBehaviorSettings
+            :draft="draft"
+            @queue-persist="queuePersistDraft"
+            @flush-persist="flushPersistDraft"
+            class="app-behavior-card"
+          />
+        </template>
         <SidebarSettings
           v-else-if="props.section === 'sidebar'"
           :draft="draft"
@@ -232,7 +231,7 @@ function confirmPortableSwitch() {
   <ConfirmDialog
     :open="resetConfirmOpen"
     title="恢复默认设置"
-    message="这会恢复轨迹线、底部提示窗、应用行为、排除项、WebDAV 和更新设置。手势规则、分类、程序和边缘操作不会改变。"
+    message="这会恢复轨迹线、底部提示窗、手势灵敏度、应用行为、排除项、WebDAV 和更新设置。手势规则、分类、程序和边缘操作不会改变。"
     confirm-text="恢复默认"
     cancel-text="取消"
     tone="danger"

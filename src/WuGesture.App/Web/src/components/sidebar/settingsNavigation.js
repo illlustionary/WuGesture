@@ -1,6 +1,6 @@
 /**
  * 侧栏设置区导航与折叠分组配置。
- * 两个折叠分组互斥展开（手风琴），单页入口直接放在分组之后。
+ * 一个折叠分组（手风琴）与分组之后的单页入口。
  */
 export const SIDEBAR_SETTINGS_GROUPS = [
   {
@@ -14,19 +14,13 @@ export const SIDEBAR_SETTINGS_GROUPS = [
       { to: '/settings/gesture-hint', label: '手势提示', icon: 'message-square' },
       { to: '/settings/level-osd', label: '音量&亮度提示', icon: 'monitor' }
     ]
-  },
-  {
-    key: 'behavior',
-    title: '手势&行为',
-    icon: 'gauge',
-    items: [
-      { to: '/settings/sensitivity', label: '手势灵敏度', icon: 'gauge' },
-      { to: '/settings/app-behavior', label: '应用行为', icon: 'toggle-left' }
-    ]
   }
 ]
 
-export const SIDEBAR_SETTINGS_LINKS = [{ to: '/settings/backup', label: '备份&恢复', icon: 'cloud' }]
+export const SIDEBAR_SETTINGS_LINKS = [
+  { to: '/settings/app-behavior', label: '应用行为', icon: 'toggle-left' },
+  { to: '/settings/backup', label: '备份&恢复', icon: 'cloud' }
+]
 
 function normalizePath(path) {
   return String(path ?? '').replace(/\/+$/, '') || '/'

@@ -132,7 +132,7 @@ src/
 - `pages/actions/index.vue`、`components/ActionUsageDialog.vue`：动作库页与引用位置弹窗。
 - `pages/edge/index.vue`：边缘操作页；`components/` 为屏幕示意图、开关设置与动作卡片/弹窗；`composables/useEdgeActionDraft.js` 草稿逻辑；`edgeScreenHotspots.ts` 热区数据。
 - `pages/exclusions/index.vue`、`exclusionToggles.js`：排除项页与开关补丁。
-- `pages/settings/index.vue`：设置子页；`components/` 为各设置卡片（轨迹线、手势提示、OSD、灵敏度、应用行为、侧栏、备份&恢复、WebDAV、便携模式、更新、亮度检测）；`composables/useUiSettingsDraft.js` 草稿与防抖保存。
+- `pages/settings/index.vue`：设置子页（应用行为页含手势灵敏度卡片）；`components/` 为各设置卡片（轨迹线、手势提示、OSD、灵敏度、应用行为、侧栏、备份&恢复、WebDAV、便携模式、更新、亮度检测）；`composables/useUiSettingsDraft.js` 草稿与防抖保存。
 - `pages/settings/theme/`：主题&外观页（`index.vue`、`components/PalettePresetGrid.vue`、`components/ThemePreview.vue`）。
 - `pages/about/index.vue`、`components/AboutUpdatePanel.vue`：关于&更新页。
 - `pages/dev/md3/index.vue`：仅开发环境的 MD3 令牌预览页。

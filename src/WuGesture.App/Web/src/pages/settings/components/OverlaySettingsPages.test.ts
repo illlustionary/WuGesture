@@ -145,6 +145,8 @@ describe('设置页外观入口精简', () => {
     expect(sensitivityHtml).toContain('data-range-default')
     expect(sensitivityHtml).toContain('data-range-default-progress="55%"')
     expect(sensitivityHtml).toMatch(/left:\s*55%/)
+    expect(sensitivityHtml).toContain('鼠标指针')
+    expect(sensitivityHtml).toContain('识别')
 
     const trailHtml = await renderComponent(MouseTrailSettings as unknown as Component, {
       draft,
