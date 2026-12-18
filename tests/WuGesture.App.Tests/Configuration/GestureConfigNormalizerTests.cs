@@ -155,6 +155,34 @@ public sealed class GestureConfigNormalizerTests
         Assert.Equal(210, config.UiSettings.LevelOsd.Volume.CornerRadius);
     }
 
+    [Theory]
+    [InlineData(-100, 0)]
+    [InlineData(0, 0)]
+    [InlineData(300, 300)]
+    [InlineData(5000, 5000)]
+    [InlineData(5001, 5000)]
+    [InlineData(10000, 5000)]
+    public void Normalize_ClampsLevelOsdDisplayDurationToZeroThroughFiveThousand(int input, int expected)
+    {
+        var config = new GestureConfig();
+        config.UiSettings.LevelOsd.Volume.DisplayDurationMs = input;
+        config.UiSettings.LevelOsd.Brightness.DisplayDurationMs = input;
+
+        GestureConfigNormalizer.Normalize(config);
+
+        Assert.Equal(expected, config.UiSettings.LevelOsd.Volume.DisplayDurationMs);
+        Assert.Equal(expected, config.UiSettings.LevelOsd.Brightness.DisplayDurationMs);
+    }
+
+    [Fact]
+    public void Normalize_DefaultsLevelOsdDisplayDurationToThreeHundred()
+    {
+        var normalized = GestureConfigNormalizer.Normalize(new GestureConfig());
+
+        Assert.Equal(300, normalized.UiSettings.LevelOsd.Volume.DisplayDurationMs);
+        Assert.Equal(300, normalized.UiSettings.LevelOsd.Brightness.DisplayDurationMs);
+    }
+
     [Fact]
     public void Normalize_ClampsHintHeightPercentToTwoThroughTwentyFive()
     {

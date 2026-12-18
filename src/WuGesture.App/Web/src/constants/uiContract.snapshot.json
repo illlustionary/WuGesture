@@ -173,7 +173,7 @@
     },
     "levelOsdDisplayDuration": {
       "min": 0,
-      "max": 10000
+      "max": 5000
     },
     "levelOsdFadeDuration": {
       "min": 0,
@@ -336,7 +336,7 @@
     "levelOsd": {
       "enabled": true,
       "volume": {
-        "displayDurationMs": 1800,
+        "displayDurationMs": 300,
         "fadeDurationMs": 240,
         "backgroundColor": "#28282C",
         "backgroundOpacity": 88,
@@ -356,7 +356,7 @@
         "offsetY": 0
       },
       "brightness": {
-        "displayDurationMs": 1800,
+        "displayDurationMs": 300,
         "fadeDurationMs": 240,
         "backgroundColor": "#28282C",
         "backgroundOpacity": 88,

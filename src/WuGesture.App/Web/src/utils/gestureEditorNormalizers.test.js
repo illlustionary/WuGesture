@@ -153,7 +153,7 @@ describe('界面设置规范化', () => {
 
     expect(osd.enabled).toBe(true)
     expect(osd.volume).toEqual({
-      displayDurationMs: 1800,
+      displayDurationMs: 300,
       fadeDurationMs: 240,
       backgroundColor: '#28282C',
       backgroundOpacity: 88,
@@ -183,6 +183,7 @@ describe('界面设置规范化', () => {
     const osd = normalizeLevelOsdSettings({
       enabled: false,
       volume: {
+        displayDurationMs: 9999,
         width: 9999,
         heightPercent: 999,
         cornerRadius: 999,
@@ -196,6 +197,7 @@ describe('界面设置规范化', () => {
         backgroundOpacity: 150
       },
       brightness: {
+        displayDurationMs: -1,
         width: 300,
         heightPercent: 25,
         cornerRadius: 50,
@@ -211,6 +213,7 @@ describe('界面设置规范化', () => {
 
     expect(osd.enabled).toBe(false)
     expect(osd.volume).toMatchObject({
+      displayDurationMs: 5000,
       width: 480,
       autoWidth: true,
       heightPercent: 200,
@@ -226,6 +229,7 @@ describe('界面设置规范化', () => {
       backgroundOpacity: 100
     })
     expect(osd.brightness).toMatchObject({
+      displayDurationMs: 0,
       width: 300,
       autoWidth: true,
       heightPercent: 50,
@@ -640,6 +644,74 @@ describe('边缘操作规范化', () => {
     expect(merged.find(action => action.triggerType === 'corner' && action.location === 'top-left').keysText).toBe(
       'Alt + Tab'
     )
+  })
+
+  it('默认边缘动作只启用四角、右侧摩擦边与右侧/顶部边缘滚轮', () => {
+    const defaults = normalizeEdgeActions([])
+    const enabled = defaults
+      .filter(action => action.enabled)
+      .map(action => `${action.triggerType}:${action.location}:${action.wheelDirection}`)
+
+    expect(enabled).toEqual([
+      'corner:top-left:',
+      'corner:top-right:',
+      'corner:bottom-left:',
+      'friction:right:',
+      'wheel:right:up',
+      'wheel:right:down',
+      'wheel:top:up',
+      'wheel:top:down'
+    ])
+
+    const find = (triggerType, location, wheelDirection = '') =>
+      defaults.find(
+        action =>
+          action.triggerType === triggerType && action.location === location && action.wheelDirection === wheelDirection
+      )
+
+    expect(find('corner', 'top-left')).toMatchObject({ enabled: true, keysText: 'Win + Tab' })
+    expect(find('corner', 'top-right')).toMatchObject({ enabled: true, keysText: 'Win + Tab' })
+    expect(find('corner', 'bottom-left')).toMatchObject({ enabled: true, keysText: 'Win' })
+    expect(find('corner', 'bottom-right')).toMatchObject({ enabled: false, keysText: 'Win + D' })
+    expect(find('friction', 'left')).toMatchObject({ enabled: false, keysText: '', actionType: 'hotkey' })
+    expect(find('friction', 'right')).toMatchObject({ enabled: true, keysText: 'Control + Shift + Escape' })
+    expect(find('friction', 'top')).toMatchObject({ enabled: false, keysText: '', actionType: 'hotkey' })
+    expect(find('friction', 'bottom')).toMatchObject({ enabled: false, keysText: '', actionType: 'hotkey' })
+
+    for (const location of ['left', 'bottom']) {
+      expect(find('wheel', location, 'up')).toMatchObject({ enabled: false, actionType: 'hotkey', keysText: '' })
+      expect(find('wheel', location, 'down')).toMatchObject({ enabled: false, actionType: 'hotkey', keysText: '' })
+    }
+
+    expect(find('wheel', 'right', 'up')).toMatchObject({
+      enabled: true,
+      actionType: 'volume',
+      volumeOperation: 'increase',
+      amount: 2
+    })
+    expect(find('wheel', 'right', 'down')).toMatchObject({
+      enabled: true,
+      actionType: 'volume',
+      volumeOperation: 'decrease',
+      amount: 2
+    })
+    expect(find('wheel', 'top', 'up')).toMatchObject({
+      enabled: true,
+      actionType: 'brightness',
+      brightnessOperation: 'increase',
+      amount: 5
+    })
+    expect(find('wheel', 'top', 'down')).toMatchObject({
+      enabled: true,
+      actionType: 'brightness',
+      brightnessOperation: 'decrease',
+      amount: 5
+    })
+
+    for (const action of defaults.filter(item => item.triggerType === 'click')) {
+      expect(action.enabled).toBe(false)
+      expect(action.keysText).toBe('')
+    }
   })
 
   it('边缘点击保留程序动作并区分左中右键', () => {

@@ -211,7 +211,7 @@ WuGesture/
 - Web/：前端详细结构见 `src/WuGesture.App/Web/PROJECT_STRUCTURE.md`
 ## 测试 tests/WuGesture.App.Tests
 - `Application/`（19 个）：主窗策略、便携/更新、WebView 消息等
-- `Configuration/`（7 个）：配置存储、规范化与映射等
+- `Configuration/`（8 个）：配置存储、规范化、映射与默认配置等
 - `Contracts/`（1 个）：UI 契约一致性
 - `GestureEngine/`（24 个）：识别、匹配、动作、边缘与亮度等
 - `Overlay/`（11 个）：渲染、定位、OSD 与彩蛋语音等

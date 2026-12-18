@@ -80,6 +80,8 @@ describe('OverlayAppearanceEditor', () => {
     expect(html).toContain('max="400"')
     expect(html).toContain('100%（25–400%，渲染上限 150%）')
     expect(html).toContain('显示时长')
+    expect(html).toContain('300 ms（默认 300 ms）')
+    expect(html).toContain('max="5000"')
     expect(html).toContain('淡出时长')
 
     // 编辑器内不包含留在设置页的定位控件。

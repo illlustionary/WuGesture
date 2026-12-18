@@ -598,7 +598,7 @@ internal static class GestureConfigNormalizer
         var autoWidth = card.AutoWidth ?? card.LegacyAutoSize ?? true;
         return new LevelOsdCardUiSettings
         {
-            DisplayDurationMs = ClampInteger(card.DisplayDurationMs, 0, 10000),
+            DisplayDurationMs = ClampInteger(card.DisplayDurationMs, 0, 5000),
             FadeDurationMs = ClampInteger(card.FadeDurationMs, 0, 1000),
             BackgroundColor = NormalizeColor(card.BackgroundColor, "#28282C"),
             BackgroundOpacity = ClampInteger(card.BackgroundOpacity, 0, 100),

@@ -128,7 +128,7 @@ describe('全屏外观编辑器纯逻辑', () => {
     expect(draft.volume.classicRowGap).toBe(24)
     expect(draft.volume.textScale).toBe(100)
     expect(draft.volume.iconScale).toBe(100)
-    expect(draft.volume.displayDurationMs).toBe(1800)
+    expect(draft.volume.displayDurationMs).toBe(300)
     expect(draft.volume.appearanceTheme).toBe('follow')
     // 当前对象的位置偏移不属于编辑器重置范围。
     expect(draft.volume.offsetX).toBe(120)

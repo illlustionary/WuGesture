@@ -44,8 +44,8 @@ public static class DefaultGestureConfig
             LevelOsd = new LevelOsdUiSettings
             {
                 Enabled = true,
-                Volume = new LevelOsdCardUiSettings { AccentColor = "#64C8FF", AutoWidth = true, HeightPercent = 100, CornerRadiusFollowPreset = true, CornerRadius = 20 },
-                Brightness = new LevelOsdCardUiSettings { AccentColor = "#FFC828", AutoWidth = true, HeightPercent = 100, CornerRadiusFollowPreset = true, CornerRadius = 20 }
+                Volume = new LevelOsdCardUiSettings { DisplayDurationMs = 300, AccentColor = "#64C8FF", AutoWidth = true, HeightPercent = 100, CornerRadiusFollowPreset = true, CornerRadius = 20 },
+                Brightness = new LevelOsdCardUiSettings { DisplayDurationMs = 300, AccentColor = "#FFC828", AutoWidth = true, HeightPercent = 100, CornerRadiusFollowPreset = true, CornerRadius = 20 }
             },
             GestureSensitivity = new GestureSensitivityUiSettings
             {
@@ -78,12 +78,12 @@ public static class DefaultGestureConfig
             {
                 Type = GestureConfigContract.ActionTypes.Hotkey,
                 Keys = ["Win", "Tab"]
-            }),
+            }, enabled: true),
             CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Corner, GestureConfigContract.EdgeLocations.TopRight, "", new GestureActionConfig
             {
                 Type = GestureConfigContract.ActionTypes.Hotkey,
                 Keys = ["Win", "Tab"]
-            }),
+            }, enabled: true),
             CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Corner, GestureConfigContract.EdgeLocations.BottomLeft, "", new GestureActionConfig
             {
                 Type = GestureConfigContract.ActionTypes.Hotkey,
@@ -94,21 +94,13 @@ public static class DefaultGestureConfig
                 Type = GestureConfigContract.ActionTypes.Hotkey,
                 Keys = ["Win", "D"]
             }),
-            CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Friction, GestureConfigContract.EdgeLocations.Left, "", new GestureActionConfig
-            {
-                Type = GestureConfigContract.ActionTypes.Hotkey,
-                Keys = ["Control", "Shift", "Escape"]
-            }),
+            CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Friction, GestureConfigContract.EdgeLocations.Left, "", new GestureActionConfig()),
             CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Friction, GestureConfigContract.EdgeLocations.Right, "", new GestureActionConfig
             {
                 Type = GestureConfigContract.ActionTypes.Hotkey,
                 Keys = ["Control", "Shift", "Escape"]
             }, enabled: true),
-            CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Friction, GestureConfigContract.EdgeLocations.Top, "", new GestureActionConfig
-            {
-                Type = GestureConfigContract.ActionTypes.Hotkey,
-                Keys = ["M", "I", "K", "U"]
-            }),
+            CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Friction, GestureConfigContract.EdgeLocations.Top, "", new GestureActionConfig()),
             CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Friction, GestureConfigContract.EdgeLocations.Bottom, "", new GestureActionConfig()),
             CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Wheel, GestureConfigContract.EdgeLocations.Left, GestureConfigContract.WheelDirections.Up, new GestureActionConfig()),
             CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Wheel, GestureConfigContract.EdgeLocations.Left, GestureConfigContract.WheelDirections.Down, new GestureActionConfig()),
@@ -127,12 +119,14 @@ public static class DefaultGestureConfig
             CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Wheel, GestureConfigContract.EdgeLocations.Top, GestureConfigContract.WheelDirections.Up, new GestureActionConfig
             {
                 Type = GestureConfigContract.ActionTypes.Brightness,
-                Operation = GestureConfigContract.Operations.Increase
+                Operation = GestureConfigContract.Operations.Increase,
+                Amount = 5
             }, enabled: true),
             CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Wheel, GestureConfigContract.EdgeLocations.Top, GestureConfigContract.WheelDirections.Down, new GestureActionConfig
             {
                 Type = GestureConfigContract.ActionTypes.Brightness,
-                Operation = GestureConfigContract.Operations.Decrease
+                Operation = GestureConfigContract.Operations.Decrease,
+                Amount = 5
             }, enabled: true),
             CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Wheel, GestureConfigContract.EdgeLocations.Bottom, GestureConfigContract.WheelDirections.Up, new GestureActionConfig()),
             CreateEdgeAction(GestureConfigContract.EdgeTriggerTypes.Wheel, GestureConfigContract.EdgeLocations.Bottom, GestureConfigContract.WheelDirections.Down, new GestureActionConfig()),

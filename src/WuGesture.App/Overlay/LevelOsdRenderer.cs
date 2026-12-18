@@ -697,7 +697,7 @@ internal sealed class LevelOsdRenderer : IDisposable
         };
     }
 
-    private static LevelOsdCardUiSettings NormalizeCard(LevelOsdCardUiSettings? value, bool brightness)
+    internal static LevelOsdCardUiSettings NormalizeCard(LevelOsdCardUiSettings? value, bool brightness)
     {
         value ??= new LevelOsdCardUiSettings { AccentColor = brightness ? "#FFC828" : "#64C8FF" };
         var followPreset = value.CornerRadiusFollowPreset;
@@ -727,7 +727,7 @@ internal sealed class LevelOsdRenderer : IDisposable
         var autoWidth = value.AutoWidth ?? value.LegacyAutoSize ?? true;
         return new LevelOsdCardUiSettings
         {
-            DisplayDurationMs = Math.Clamp(value.DisplayDurationMs, 0, 10000),
+            DisplayDurationMs = Math.Clamp(value.DisplayDurationMs, 0, 5000),
             FadeDurationMs = Math.Clamp(value.FadeDurationMs, 0, 1000),
             BackgroundColor = value.BackgroundColor,
             BackgroundOpacity = Math.Clamp(value.BackgroundOpacity, 0, 100),

@@ -306,7 +306,7 @@ public sealed class LevelOsdUiSettings
 /// </summary>
 public sealed class LevelOsdCardUiSettings
 {
-    public int DisplayDurationMs { get; set; } = 1800;
+    public int DisplayDurationMs { get; set; } = 300;
 
     public int FadeDurationMs { get; set; } = 240;
 

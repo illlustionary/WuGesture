@@ -4,7 +4,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import BaseDialog from './BaseDialog.vue'
 
 interface WelcomeStep {
-  key: 'gesture' | 'modifier' | 'scope' | 'feedback'
+  key: 'gesture' | 'defaults' | 'modifier' | 'scope' | 'feedback'
   title: string
   lead: string
   note: string
@@ -29,6 +29,12 @@ const steps: WelcomeStep[] = [
     title: '按住右键，划一笔',
     lead: '按住右键向下划，松开就是「粘贴」。',
     note: '划得太短会当作普通右键单击，菜单照常弹出。'
+  },
+  {
+    key: 'defaults',
+    title: '开箱即用，这些已经配好',
+    lead: '默认手势：右键 ← 返回、→ 前进、↑ 复制、↓ 粘贴、↓→ 关闭窗口、↙ 最小化、↓← Enter、↗ 最大化/还原。',
+    note: '默认边缘：左上/右上角 Win+Tab、左下角 Win、右侧摩擦边任务管理器（Ctrl+Shift+Esc）、右侧滚轮调音量、顶部滚轮调亮度；都可在「设置 / 手势 / 边缘操作」里修改或关闭。'
   },
   {
     key: 'modifier',
@@ -93,7 +99,7 @@ function previous() {
   <BaseDialog
     :open="open"
     title="欢迎使用 WuGesture"
-    description="四步了解手势怎么用；之后可以从侧栏底部的「?」重新查看。"
+    description="五步了解手势怎么用；之后可以从侧栏底部的「?」重新查看。"
     title-id="welcome-dialog-title"
     :show-close="true"
     :show-actions="false"
@@ -149,6 +155,85 @@ function previous() {
             class="wd-result-text"
           >
             粘贴
+          </text>
+        </svg>
+
+        <svg
+          v-else-if="step.key === 'defaults'"
+          viewBox="0 0 200 140"
+          aria-hidden="true"
+        >
+          <rect
+            x="26"
+            y="8"
+            width="148"
+            height="92"
+            rx="14"
+            class="wd-screen"
+          />
+          <path
+            d="M76 8h48"
+            class="wd-edge"
+          />
+          <circle
+            cx="38"
+            cy="20"
+            r="4.5"
+            class="wd-hot"
+          />
+          <circle
+            cx="162"
+            cy="20"
+            r="4.5"
+            class="wd-hot"
+          />
+          <circle
+            cx="38"
+            cy="88"
+            r="4.5"
+            class="wd-hot"
+          />
+          <circle
+            cx="162"
+            cy="88"
+            r="4.5"
+            class="wd-idle"
+          />
+          <path
+            d="M174 32v22M174 62v12"
+            class="wd-edge"
+          />
+          <path
+            d="M100 44v10M96 48l4-4 4 4"
+            class="wd-arrow"
+          />
+          <path
+            d="M100 62v10M96 68l4 4 4-4"
+            class="wd-arrow"
+          />
+          <path
+            d="M82 58h10M86 54l-4 4 4 4"
+            class="wd-arrow"
+          />
+          <path
+            d="M108 58h10M114 54l4 4-4 4"
+            class="wd-arrow"
+          />
+          <rect
+            x="52"
+            y="112"
+            width="96"
+            height="24"
+            rx="12"
+            class="wd-result"
+          />
+          <text
+            x="100"
+            y="128"
+            text-anchor="middle"
+            class="wd-result-text"
+          >
+            默认配置
           </text>
         </svg>
 
@@ -446,6 +531,31 @@ function previous() {
   fill: none;
   stroke: var(--md-sys-color-outline);
   stroke-width: 1.5;
+}
+
+.wd-screen {
+  fill: var(--md-sys-color-surface-container-lowest);
+  stroke: var(--md-sys-color-outline);
+  stroke-width: 1.5;
+}
+
+.wd-hot {
+  fill: var(--md-sys-color-primary-container);
+  stroke: var(--md-sys-color-primary);
+  stroke-width: 1.5;
+}
+
+.wd-idle {
+  fill: var(--md-sys-color-surface-container-lowest);
+  stroke: var(--md-sys-color-outline-variant);
+  stroke-width: 1.5;
+}
+
+.wd-edge {
+  fill: none;
+  stroke: var(--md-sys-color-primary);
+  stroke-width: 4;
+  stroke-linecap: round;
 }
 
 .wd-plus {

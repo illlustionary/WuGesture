@@ -3,7 +3,7 @@ export const GESTURE_EDITOR_LIMITS = {
   frictionCount: { min: 1, max: 20, fallback: 4 },
   edgeClickThickness: { min: 1, max: 16, fallback: 5 },
   gestureSensitivityPercent: { min: 0, max: 200, fallback: 110 },
-  levelOsdDisplayDuration: { min: 0, max: 10000, fallback: 1800 },
+  levelOsdDisplayDuration: { min: 0, max: 5000, fallback: 300 },
   levelOsdFadeDuration: { min: 0, max: 1000, fallback: 240 },
   levelOsdWidth: { min: 120, max: 480, fallback: 210 },
   levelOsdHeightPercent: { min: 50, max: 200, fallback: 100 },

@@ -209,6 +209,20 @@ public sealed class UiContractConsistencyTests
         Assert.Equal(200, heightPercent["max"]!.GetValue<int>());
     }
 
+    [Fact]
+    public void ContractSnapshot_LevelOsdDisplayDurationDefaultsTo300WithinFiveSecondLimit()
+    {
+        var levelOsd = Snapshot.Value["uiDefaults"]!["levelOsd"]!.AsObject();
+        foreach (var cardName in new[] { "volume", "brightness" })
+        {
+            Assert.Equal(300, levelOsd[cardName]!["displayDurationMs"]!.GetValue<int>());
+        }
+
+        var limit = Snapshot.Value["limits"]!["levelOsdDisplayDuration"]!.AsObject();
+        Assert.Equal(0, limit["min"]!.GetValue<int>());
+        Assert.Equal(5000, limit["max"]!.GetValue<int>());
+    }
+
     private static int NormalizeBoundary(
         Action<GestureUiSettings, int> apply,
         Func<GestureUiSettings, int> read,

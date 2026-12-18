@@ -178,4 +178,31 @@ public sealed class LevelOsdSizingTests
         Assert.NotNull(bounds);
         Assert.Equal(new Size(320, 180), bounds!.Value.Size);
     }
+
+    [Theory]
+    [InlineData(-100, 0)]
+    [InlineData(0, 0)]
+    [InlineData(300, 300)]
+    [InlineData(5000, 5000)]
+    [InlineData(5001, 5000)]
+    [InlineData(9999, 5000)]
+    public void NormalizeCard_ClampsDisplayDurationToZeroThroughFiveThousand(
+        int configuredDuration,
+        int effectiveDuration)
+    {
+        var card = LevelOsdRenderer.NormalizeCard(
+            new LevelOsdCardUiSettings { DisplayDurationMs = configuredDuration },
+            brightness: false);
+
+        Assert.Equal(effectiveDuration, card.DisplayDurationMs);
+    }
+
+    [Fact]
+    public void NormalizeCard_DefaultsDisplayDurationToThreeHundred()
+    {
+        var missingCard = LevelOsdRenderer.NormalizeCard(null, brightness: true);
+
+        Assert.Equal(300, new LevelOsdCardUiSettings().DisplayDurationMs);
+        Assert.Equal(300, missingCard.DisplayDurationMs);
+    }
 }

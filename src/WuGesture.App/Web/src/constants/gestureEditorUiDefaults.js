@@ -78,7 +78,7 @@ export const DEFAULT_UI_SETTINGS = {
   levelOsd: {
     enabled: true,
     volume: {
-      displayDurationMs: 1800,
+      displayDurationMs: 300,
       fadeDurationMs: 240,
       backgroundColor: '#28282C',
       backgroundOpacity: 88,
@@ -98,7 +98,7 @@ export const DEFAULT_UI_SETTINGS = {
       offsetY: 0
     },
     brightness: {
-      displayDurationMs: 1800,
+      displayDurationMs: 300,
       fadeDurationMs: 240,
       backgroundColor: '#28282C',
       backgroundOpacity: 88,
@@ -165,16 +165,14 @@ export const DEFAULT_EDGE_ACTIONS = [
     enabled: true,
     keysText: 'Win'
   }),
-  createDefaultEdgeAction(EDGE_TRIGGER_TYPES.corner, 'bottom-right'),
+  createDefaultEdgeAction(EDGE_TRIGGER_TYPES.corner, 'bottom-right', '', {
+    enabled: false,
+    keysText: 'Win + D'
+  }),
   ...EDGE_LOCATIONS.edge.map(edge =>
     createDefaultEdgeAction(EDGE_TRIGGER_TYPES.friction, edge.value, '', {
       enabled: edge.value === 'right',
-      keysText:
-        edge.value === 'left' || edge.value === 'right'
-          ? 'Control + Shift + Escape'
-          : edge.value === 'top'
-            ? 'M + I + K + U'
-            : ''
+      keysText: edge.value === 'right' ? 'Control + Shift + Escape' : ''
     })
   ),
   ...EDGE_LOCATIONS.edge.flatMap(edge => [
