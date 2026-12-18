@@ -109,7 +109,7 @@ WuGesture/
 - `Configuration/SettingsFileStore.cs` — 单文件设置读写共享层
 - `Configuration/WebDavConfigSyncService.cs` — WebDAV 配置备份与恢复
 - `Configuration/WebDavProtocolContract.cs` — WebDAV 协议常量
-### GestureEngine/（60）
+### GestureEngine/（61）
 - `GestureEngine/ActionDispatcher.cs` — 滚轮/松键动作派发队列
 - `GestureEngine/ActionExecutor.cs` — 快捷键/窗口/程序动作执行
 - `GestureEngine/ApplicationExclusionMatcher.cs` — 排除项匹配与规则标志
@@ -156,6 +156,7 @@ WuGesture/
 - `GestureEngine/GestureSessionPolicy.cs` — 目标窗口与禁用策略
 - `GestureEngine/GestureStartDiagnostics.cs` — 手势启动分段诊断日志
 - `GestureEngine/GestureTrackingController.cs` — 手势跟踪状态机与编排
+- `GestureEngine/GestureTrajectory.cs` — 录制轨迹归一化到 SVG 画布的预览工具
 - `GestureEngine/GestureWheelDirection.cs` — 滚轮修饰方向枚举
 - `GestureEngine/HotkeyDeliveryPolicy.cs` — 快捷键投递降级策略
 - `GestureEngine/KeyboardShortcutRecorder.cs` — 快捷键录制键盘钩子
@@ -210,7 +211,7 @@ WuGesture/
 - `Application/`（19 个）：主窗策略、便携/更新、WebView 消息等
 - `Configuration/`（7 个）：配置存储、规范化与映射等
 - `Contracts/`（1 个）：UI 契约一致性
-- `GestureEngine/`（23 个）：识别、匹配、动作、边缘与亮度等
+- `GestureEngine/`（24 个）：识别、匹配、动作、边缘与亮度等
 - `Overlay/`（11 个）：渲染、定位、OSD 与彩蛋语音等
 - `Updater/`（1 个）：更新服务
 - `GlobalUsings.cs`、`TemporaryDirectory.cs`、`TestData.cs` — 测试全局 using 与共享辅助

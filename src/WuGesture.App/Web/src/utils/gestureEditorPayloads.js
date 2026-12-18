@@ -16,6 +16,7 @@ import {
   parsePattern
 } from './gestureEditorNormalizers'
 import { getGestureMnemonic } from './gestureEditorFormatters'
+import { normalizeTrajectory } from './gestureTrajectory'
 import { ACTION_TYPES } from '@/constants/gestureEditorOptions'
 
 export function toPayloadRule(rule) {
@@ -25,6 +26,7 @@ export function toPayloadRule(rule) {
     mouseButton: normalizeMouseButton(rule.mouseButton),
     modifierButtons: normalizeModifierButtons(rule.modifierButtons, rule.mouseButton),
     pattern: parsePattern(rule.patternText),
+    trajectory: normalizeTrajectory(rule.trajectory),
     wheelModifier,
     executeOnWheel: wheelModifier !== '' && Boolean(rule.executeOnWheel),
     actionId: String(rule.actionId ?? '').trim(),

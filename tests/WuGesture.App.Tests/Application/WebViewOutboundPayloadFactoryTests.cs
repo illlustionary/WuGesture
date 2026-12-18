@@ -87,12 +87,27 @@ public sealed class WebViewOutboundPayloadFactoryTests
             "req-2",
             "right",
             ["left"],
-            ["Up", "Right"]));
+            ["Up", "Right"],
+            new[] { new[] { 10, 20 }, new[] { 930, 500 } }));
         Assert.Equal(WebViewMessageTypes.GestureRecorded, recorded.RootElement.GetProperty("type").GetString());
         Assert.Equal("req-2", recorded.RootElement.GetProperty("requestId").GetString());
         Assert.Equal("right", recorded.RootElement.GetProperty("button").GetString());
         Assert.Equal(["left"], recorded.RootElement.GetProperty("modifiers").EnumerateArray().Select(item => item.GetString()));
         Assert.Equal(["Up", "Right"], recorded.RootElement.GetProperty("pattern").EnumerateArray().Select(item => item.GetString()));
+        var trajectory = recorded.RootElement.GetProperty("trajectory").EnumerateArray().ToArray();
+        Assert.Equal(2, trajectory.Length);
+        Assert.Equal([10, 20], trajectory[0].EnumerateArray().Select(item => item.GetInt32()));
+        Assert.Equal([930, 500], trajectory[1].EnumerateArray().Select(item => item.GetInt32()));
+
+        using var emptyTrajectory = Parse(WebViewOutboundPayloadFactory.GestureRecorded(
+            "req-2b",
+            "right",
+            [],
+            [],
+            []));
+        var emptyTrajectoryElement = emptyTrajectory.RootElement.GetProperty("trajectory");
+        Assert.Equal(JsonValueKind.Array, emptyTrajectoryElement.ValueKind);
+        Assert.Equal(0, emptyTrajectoryElement.GetArrayLength());
 
         using var failed = Parse(WebViewOutboundPayloadFactory.GestureActionFailed(["Down"], "关闭窗口", "denied"));
         Assert.Equal(WebViewMessageTypes.GestureActionFailed, failed.RootElement.GetProperty("type").GetString());

@@ -72,8 +72,8 @@
   --wg-list-inline-gap: 6px;
 
   /* 列宽与最小宽度（风格/密度覆盖点） */
-  --wg-list-rule-columns: minmax(150px, 1fr) minmax(230px, 1.45fr) minmax(170px, 1.25fr) 44px;
-  --wg-list-rule-min-width: 650px;
+  --wg-list-rule-columns: 48px minmax(150px, 1fr) minmax(230px, 1.45fr) minmax(170px, 1.25fr) 44px;
+  --wg-list-rule-min-width: 698px;
   --wg-list-action-columns: minmax(150px, 1fr) minmax(200px, 1.4fr) 90px 88px;
   --wg-list-action-min-width: 560px;
 
@@ -132,6 +132,9 @@
 
   /* 手势方向箭头：取图标 16 档（--wg-icon-size-sm）；Fluent 箭头为填充路径，无需再靠 stroke-width 加粗 */
   --wg-list-arrow-size: var(--wg-icon-size-sm);
+
+  /* 手势轨迹缩略图：行内预览按钮边长，小于行高（--wg-list-row-height）并保持居中 */
+  --wg-list-trajectory-size: 36px;
 
   /* 空态面板（EmptyState 组件）：默认纯色块、无描边、无虚线 */
   --wg-list-empty-border-width: 0px;

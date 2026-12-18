@@ -92,6 +92,25 @@ describe('toPayloadRule', () => {
     ).toBe(false)
   })
 
+  it('写入归一化后的 trajectory，缺失时输出空数组', () => {
+    const payload = toPayloadRule({
+      patternText: 'Down, Right',
+      actionType: 'hotkey',
+      trajectory: [
+        [0, 0],
+        [2000, -5],
+        [10.4, 20.6]
+      ]
+    })
+
+    expect(payload.trajectory).toEqual([
+      [0, 0],
+      [1000, 0],
+      [10, 21]
+    ])
+    expect(toPayloadRule({ patternText: 'Left', actionType: 'hotkey' }).trajectory).toEqual([])
+  })
+
   it('空方向 + 滚轮修饰表示按住直接滚动', () => {
     const payload = toPayloadRule({
       patternText: '',

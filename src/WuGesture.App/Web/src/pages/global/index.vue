@@ -78,6 +78,7 @@ const ruleCountSummary = computed(() =>
             :get-gesture-mnemonic="rulesStore.getGestureMnemonic"
             :get-action-label="rulesStore.getActionLabel"
             :key-display-names="rulesStore.keyDisplayNames"
+            :mouse-trail="rulesStore.state.uiSettings?.mouseTrail"
             :empty-title="isFiltering ? '没有匹配的手势' : '还没有手势规则'"
             :empty-text="
               isFiltering

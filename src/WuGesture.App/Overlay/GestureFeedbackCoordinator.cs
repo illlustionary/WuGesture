@@ -208,7 +208,8 @@ internal sealed class GestureFeedbackCoordinator : IDisposable
                 e.RequestId,
                 e.Button.ToString().ToLowerInvariant(),
                 e.Modifiers.ToConfigNames(),
-                e.Pattern.Select(x => x.ToString()).ToArray()));
+                e.Pattern.Select(x => x.ToString()).ToArray(),
+                GestureTrajectory.Normalize(e.Path)));
         });
     }
 

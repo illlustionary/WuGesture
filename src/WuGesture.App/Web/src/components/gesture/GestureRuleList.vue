@@ -1,14 +1,19 @@
 <script setup lang="ts">
+import { computed, reactive, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import IconActionButton from '@/components/ui/IconActionButton.vue'
 import ActionCommandLabel from '@/components/gesture/ActionCommandLabel.vue'
+import GestureTrajectorySvg from '@/components/gesture/GestureTrajectorySvg.vue'
+import GestureTrajectoryPreviewDialog from '@/components/gesture/GestureTrajectoryPreviewDialog.vue'
 import { buildGestureSegments } from '@/utils/gestureDirectionSegments'
+import { normalizeTrajectory, synthesizePatternTrajectory } from '@/utils/gestureTrajectory'
 
 interface RuleRow {
   id: string | number
   actionName?: string
   patternText?: string
+  trajectory?: number[][]
   wheelModifier?: string
   mouseButton?: string
   modifierButtons?: string[]
@@ -23,7 +28,7 @@ const BUTTON_LABELS: Record<string, string> = {
   middle: '中键'
 }
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     rules: RuleRow[]
     getGestureMnemonic?: ((rule: RuleRow) => string) | null
@@ -31,11 +36,13 @@ withDefaults(
     keyDisplayNames?: Record<string, string>
     emptyTitle?: string
     emptyText?: string
+    mouseTrail?: Record<string, unknown> | null
   }>(),
   {
     keyDisplayNames: () => ({}),
     emptyTitle: '还没有手势规则',
-    emptyText: '点击右上角的添加按钮创建第一条规则，支持方向手势、方向 + 滚轮修饰、快捷键和窗口控制。'
+    emptyText: '点击右上角的添加按钮创建第一条规则，支持方向手势、方向 + 滚轮修饰、快捷键和窗口控制。',
+    mouseTrail: null
   }
 )
 
@@ -66,6 +73,85 @@ function modifierButtonLabels(rule: RuleRow): string[] {
 function emitRename(rule: RuleRow, event: Event) {
   emit('rename', rule, (event.target as HTMLInputElement).value)
 }
+
+function resolveRuleTrajectory(rule: RuleRow): number[][] {
+  const trajectory = normalizeTrajectory(rule?.trajectory)
+  return trajectory.length > 0 ? trajectory : synthesizePatternTrajectory(rule?.patternText)
+}
+
+const trajectoryByRuleId = computed(() => {
+  const map = new Map<string, number[][]>()
+  for (const rule of props.rules ?? []) {
+    map.set(String(rule.id), resolveRuleTrajectory(rule))
+  }
+  return map
+})
+
+const activeTrajectoryId = ref<string | null>(null)
+const trajectoryReplayKeys = reactive<Record<string, number>>({})
+const previewOpen = ref(false)
+const previewRule = ref<RuleRow | null>(null)
+
+function ruleTrajectoryPoints(rule: RuleRow): number[][] {
+  return trajectoryByRuleId.value.get(String(rule.id)) ?? []
+}
+
+function hasRuleTrajectory(rule: RuleRow): boolean {
+  return ruleTrajectoryPoints(rule).length > 0
+}
+
+function isTrajectoryActive(rule: RuleRow): boolean {
+  return activeTrajectoryId.value === String(rule.id)
+}
+
+function activateTrajectory(rule: RuleRow) {
+  const key = String(rule.id)
+  if (activeTrajectoryId.value === key) {
+    return
+  }
+
+  activeTrajectoryId.value = key
+  trajectoryReplayKeys[key] = (trajectoryReplayKeys[key] ?? 0) + 1
+}
+
+function deactivateTrajectory(rule: RuleRow) {
+  if (activeTrajectoryId.value === String(rule.id)) {
+    activeTrajectoryId.value = null
+  }
+}
+
+function handleTrajectoryFocus(rule: RuleRow, event: FocusEvent) {
+  const target = event.currentTarget
+  if (!(target instanceof HTMLElement)) {
+    return
+  }
+
+  try {
+    if (target.matches(':focus-visible')) {
+      activateTrajectory(rule)
+    }
+  } catch {
+    activateTrajectory(rule)
+  }
+}
+
+function trajectoryReplayKey(rule: RuleRow): number {
+  return trajectoryReplayKeys[String(rule.id)] ?? 0
+}
+
+function trajectoryPreviewLabel(rule: RuleRow): string {
+  const name = String(rule?.actionName ?? '').trim()
+  return name ? `查看「${name}」的手势轨迹` : '查看手势轨迹预览'
+}
+
+function openTrajectoryPreview(rule: RuleRow) {
+  previewRule.value = rule
+  previewOpen.value = true
+}
+
+function closeTrajectoryPreview() {
+  previewOpen.value = false
+}
 </script>
 
 <template>
@@ -77,6 +163,7 @@ function emitRename(rule: RuleRow, event: Event) {
       class="gesture-table__head"
       data-list-head
     >
+      <span class="gesture-table__head-trajectory">轨迹</span>
       <span class="gesture-table__head-name">名称</span>
       <span class="gesture">手势</span>
       <span class="gesture-table__head-command">命令</span>
@@ -95,6 +182,36 @@ function emitRename(rule: RuleRow, event: Event) {
           data-list-row
           @dblclick="emit('edit', rule.id)"
         >
+          <div class="gesture-table__trajectory">
+            <button
+              v-if="hasRuleTrajectory(rule)"
+              type="button"
+              class="gesture-trajectory-thumb"
+              :aria-label="trajectoryPreviewLabel(rule)"
+              @click.stop="openTrajectoryPreview(rule)"
+              @dblclick.stop
+              @mouseenter="activateTrajectory(rule)"
+              @mouseleave="deactivateTrajectory(rule)"
+              @focus="handleTrajectoryFocus(rule, $event)"
+              @blur="deactivateTrajectory(rule)"
+            >
+              <GestureTrajectorySvg
+                :points="ruleTrajectoryPoints(rule)"
+                :mouse-trail="mouseTrail"
+                :active="isTrajectoryActive(rule)"
+                animate
+                presentation="thumbnail"
+                :replay-key="trajectoryReplayKey(rule)"
+              />
+            </button>
+            <span
+              v-else
+              class="gesture-trajectory-thumb gesture-trajectory-thumb--placeholder"
+              aria-hidden="true"
+            >
+              —
+            </span>
+          </div>
           <input
             :value="rule.actionName"
             class="gesture-table__cell--name inline-name-field"
@@ -200,6 +317,13 @@ function emitRename(rule: RuleRow, event: Event) {
         :description="emptyText"
       />
     </div>
+
+    <GestureTrajectoryPreviewDialog
+      :open="previewOpen"
+      :rule="previewRule"
+      :mouse-trail="mouseTrail"
+      @close="closeTrajectoryPreview"
+    />
   </div>
 </template>
 
@@ -249,9 +373,19 @@ function emitRename(rule: RuleRow, event: Event) {
     }
   }
 
+  &__head-trajectory {
+    padding-inline: 0;
+    text-align: center;
+  }
+
   &__head-name,
   &__head-command {
     padding-inline: var(--wg-list-header-padding-inline);
+  }
+
+  &__trajectory {
+    display: grid;
+    place-items: center;
   }
 
   &__rows {
@@ -390,6 +524,36 @@ function emitRename(rule: RuleRow, event: Event) {
 
   &:hover {
     background: var(--wg-list-row-hover-surface);
+  }
+}
+
+.gesture-trajectory-thumb {
+  display: grid;
+  width: var(--wg-list-trajectory-size);
+  height: var(--wg-list-trajectory-size);
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+
+  &:hover {
+    background: var(--wg-control-hover-surface);
+  }
+
+  &:focus-visible {
+    outline: var(--wg-focus-ring-width) solid var(--wg-focus-ring-color);
+    outline-offset: var(--wg-focus-ring-offset-inset);
+  }
+
+  &--placeholder {
+    color: var(--md-sys-color-on-surface-variant);
+    cursor: default;
+    pointer-events: none;
+    user-select: none;
   }
 }
 </style>

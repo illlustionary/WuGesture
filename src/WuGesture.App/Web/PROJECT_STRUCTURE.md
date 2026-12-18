@@ -80,7 +80,7 @@ src/
 - `app/AppGlobalDialogs.vue`：全局弹窗统一挂载点。
 - `dialog/`：`BaseDialog`、`ConfirmDialog`、`HelpDialog`、`QuickSearchDialog`、`UpdateDialog`、`WelcomeDialog`。
 - `form/`：`BaseInput`、`BaseRange`、`AppCheckbox`、`CustomSelect`、`SearchField`、`ToggleCheckbox`、`customSelectKeyboard.ts`。
-- `gesture/`：`GestureRuleDialog`、`GestureRuleList`、`ActionDialog`、`ActionCreateDialog`、`ActionPickerDialog`、`ActionReferenceField`、`ActionCommandLabel`、`HotkeyHint`；`rule-dialog/fields/` 为规则字段子组件。
+- `gesture/`：`GestureRuleDialog`、`GestureRuleList`、`GestureTrajectorySvg`、`GestureTrajectoryPreviewDialog`、`ActionDialog`、`ActionCreateDialog`、`ActionPickerDialog`、`ActionReferenceField`、`ActionCommandLabel`、`HotkeyHint`；`rule-dialog/fields/` 为规则字段子组件。
 - `layout/`：`AppShell.vue` 页面外壳、`NestedRouteView.vue` 嵌套路由承载。
 - `overlay/`：`OverlayAppearanceEditor.vue` 全屏外观编辑器、`LevelOsdPreview.vue`、`GestureHintPreview.vue`。
 - `picker/PickerShell.vue`、`rules/RulesSection.vue`：选择器共用弹窗外壳 / 规则页共用区块。
@@ -121,6 +121,7 @@ src/
 - `utils/gestureEditorCollections.js`、`gestureEditorRuleIdentity.js`：侧栏条目聚合 / 规则身份键。
 - `utils/gestureActionLibrary.js`：动作定义创建、复制与校验工具。
 - `utils/gestureDirectionSegments.ts`：手势方向与滚轮片段角度。
+- `utils/gestureTrajectory.ts`：轨迹归一化、SVG 路径/样式、匀速时长与方向示意生成。
 - `utils/hotkeyFormatter.ts`：快捷键键名格式化与拆分。
 - `utils/listCount.ts`、`listSearch.ts`：列表计数摘要与搜索匹配。
 - `utils/rangeProgress.js`、`windowChrome.js`：滑块进度 / 外壳类名解析。
@@ -137,7 +138,7 @@ src/
 - `pages/dev/md3/index.vue`：仅开发环境的 MD3 令牌预览页。
 
 ## 测试、构建与编码约定
-- 单元测试使用 Vitest，与被测模块同目录，命名 `*.test.js` / `*.test.ts`；复用 `vite.config.js` 路径别名，共 49 个测试文件。
+- 单元测试使用 Vitest，与被测模块同目录，命名 `*.test.js` / `*.test.ts`；复用 `vite.config.js` 路径别名，共 50 个测试文件。
 - 常用命令见 `package.json`：`pnpm test`、`pnpm typecheck`、`pnpm format:check`、`pnpm build`。
 - 前端构建由桌面工程驱动（`.csproj` 自动调用 `vite build`），完整命令与输出见根目录 `PROJECT_STRUCTURE.md`。
 - 编码约定：新模块/新组件使用 TypeScript，不主动迁移存量 `.js`（除非重写该模块）。

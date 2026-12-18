@@ -53,6 +53,14 @@ public sealed class GestureRuleConfig
     public List<string> Pattern { get; set; } = [];
 
     /// <summary>
+    /// 可选的手势轨迹预览数据，坐标为归一化到 0..1000 画布（SVG viewBox 0 0 1000 1000）的
+    /// 正整数格点，每项为 <c>[x, y]</c>。规范化后少于 2 个点会置为 null，序列化时省略该字段；
+    /// 旧配置缺失该字段时保持 null。
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<int[]>? Trajectory { get; set; }
+
+    /// <summary>
     /// Optional wheel modifier ("up" or "down") applied on top of the direction pattern.
     /// Empty means the rule is triggered by the direction pattern alone.
     /// </summary>

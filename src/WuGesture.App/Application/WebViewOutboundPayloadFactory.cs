@@ -158,7 +158,8 @@ internal static class WebViewOutboundPayloadFactory
         string requestId,
         string button,
         IReadOnlyList<string> modifiers,
-        IReadOnlyList<string> pattern)
+        IReadOnlyList<string> pattern,
+        IReadOnlyList<int[]> trajectory)
     {
         return Serialize(new
         {
@@ -166,7 +167,8 @@ internal static class WebViewOutboundPayloadFactory
             requestId,
             button,
             modifiers,
-            pattern
+            pattern,
+            trajectory
         });
     }
 

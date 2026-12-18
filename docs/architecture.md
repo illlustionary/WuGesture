@@ -43,6 +43,8 @@ MouseHook
 
 原生侧还提供轨迹线、手势提示、音量/亮度 OSD，以及全屏禁用、应用排除、暂停和托盘驻留。各项显示行为由 `uiSettings` 配置控制。
 
+录制手势时，`GestureRecordingCompletedEventArgs` 已带有完整采样轨迹 `Path`，`GestureFeedbackCoordinator` 通过 `GestureTrajectory.Normalize` 将屏幕坐标按包围盒较长边等比缩放并居中到 1000×1000 SVG 画布（四周留白 70、X/Y 同一缩放系数、Y 轴不翻转，超过 512 点时等距抽样并保留首尾），随 `gesture-recorded` 消息的 `trajectory` 字段发给前端。规则配置新增可选 `trajectory`（`[[x,y], ...]` 整数点数组，坐标 0..1000）；`GestureConfigNormalizer` 过滤非法项、夹紧坐标、合并连续重复点，有效点少于 2 个时置空并在序列化时省略该字段，旧配置缺失该字段保持兼容。轨迹仅用于配置界面的预览展示，不参与手势识别、规则匹配或动作执行，也不保存时间戳与时长字段。Web 手势列表最左侧显示 SVG 轨迹缩略图：有录制轨迹的规则按真实点数组绘制；没有轨迹的旧规则按方向 `pattern` 生成等长示意折线兜底；纯滚轮规则显示占位。缩略图颜色、透明度与粗细直接读取 `uiSettings.mouseTrail` 的未激活样式，鼠标悬停或键盘聚焦时切换为激活样式并描边播放一次；点击缩略图打开全屏预览弹窗，可重播，样式取激活项（全屏线宽按比例放大）。描边全程匀速线性，时长由轨迹在 viewBox 中的折线总长按 `clamp(长度 / 1200 × 1000, 400, 1600)` 毫秒计算；系统开启“减少动态效果”时禁用动画并直接显示完整轨迹。
+
 ## 自动更新
 
 `UpdateCoordinator` 在进程启动后延迟检查一次发行版（`uiSettings.update` 可关闭）。检查会查询 Gitee 和 GitHub，按版本号取较高者：两个源都会查询并取最高版本，任一源落后或缺少发行版都不会导致回退安装；开始下载前还会再校验一次更新包版本。`UpdateService` 负责解析 Release API、挑选 `WuGesture-v<版本>-windows-x64.zip`、下载到 `%LocalAppData%\WuGesture\updates`，并从发行说明里的 `SHA256 (<ZIP 文件名>): <哈希>` 行读取期望哈希校验完整性（不需要额外下载校验文件；缺少哈希、哈希不匹配或校验过程出错都会中止更新并删除已下载的包），然后解压并检查 `WuGesture.exe` 与 `Web\index.html`。真正的替换发生在应用退出之后：宿主把内置的 `apply-update.ps1` 和路径参数交给独立的 PowerShell 进程，由它等待当前进程结束、备份安装目录、移入新版本并重启；安装目录不可写时通过 UAC 启动该脚本。替换成功后的重启会附加 `--updated` 参数，新版本据此强制显示配置窗口，并在 Web 界面完成首次 `get-status` 后发送 `update-completed`，前端提示更新成功并切到“关于&更新”页；失败回滚时沿用原参数、不带 `--updated`。应用内更新只替换完整发行包，不做逐文件差异更新，避免 DLL 与前端资源版本混用。

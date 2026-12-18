@@ -45,6 +45,8 @@ internal static class GestureConfigNormalizer
             rule.WheelModifier = NormalizeWheelModifier(rule.WheelModifier);
             // The execute-on-wheel switch only applies when a wheel modifier is configured.
             rule.ExecuteOnWheel = rule.WheelModifier.Length > 0 && rule.ExecuteOnWheel;
+            // 轨迹只用于配置界面的 SVG 预览，规范化不影响规则匹配身份。
+            rule.Trajectory = GestureTrajectory.NormalizeStoredPoints(rule.Trajectory);
 
             // Older multi-stroke rules could contain a diagonal in a later stroke. The recognizer
             // collapses those strokes to horizontal/vertical, so the rule can no longer match.

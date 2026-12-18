@@ -20,6 +20,7 @@ public sealed class WebViewRulesPayloadFactoryTests
 
         var firstRule = document.RootElement.GetProperty("rules")[0];
         Assert.False(string.IsNullOrWhiteSpace(firstRule.GetProperty("actionId").GetString()));
+        Assert.Equal(0, firstRule.GetProperty("trajectory").GetArrayLength());
 
         var firstEdgeAction = document.RootElement.GetProperty("edgeActions")[0];
         Assert.False(string.IsNullOrWhiteSpace(firstEdgeAction.GetProperty("actionId").GetString()));
@@ -264,6 +265,28 @@ public sealed class WebViewRulesPayloadFactoryTests
         Assert.Equal(
             ["left"],
             rule.GetProperty("modifierButtons").EnumerateArray().Select(item => item.GetString()));
+    }
+
+    [Fact]
+    public void Create_IncludesTrajectoryAndUsesEmptyArrayWhenMissing()
+    {
+        var config = TestData.Config(
+            TestData.Rule(["Up"], actionName: "上"),
+            TestData.Rule(["Down"], actionName: "下"));
+        config.Rules[0].Trajectory = [[70, 500], [930, 500]];
+        config.Rules[1].Trajectory = [];
+        var normalized = GestureConfigNormalizer.Normalize(config);
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(normalized)));
+
+        var rules = document.RootElement.GetProperty("rules");
+        var trajectory = rules[0].GetProperty("trajectory");
+        Assert.Equal(2, trajectory.GetArrayLength());
+        Assert.Equal([70, 500], trajectory[0].EnumerateArray().Select(item => item.GetInt32()));
+        Assert.Equal([930, 500], trajectory[1].EnumerateArray().Select(item => item.GetInt32()));
+        var missing = rules[1].GetProperty("trajectory");
+        Assert.Equal(JsonValueKind.Array, missing.ValueKind);
+        Assert.Equal(0, missing.GetArrayLength());
     }
 
     [Fact]

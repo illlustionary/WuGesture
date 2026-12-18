@@ -15,6 +15,7 @@ import {
 import { getActionLabel, getGestureMnemonic } from '@/utils/gestureEditorFormatters'
 import { formatHotkeyKeysText } from '@/utils/hotkeyFormatter'
 import { createEmptyGestureDraft } from '@/utils/gestureEditorViewModels'
+import { normalizeTrajectory } from '@/utils/gestureTrajectory'
 import { buildGestureRuleIdentity } from '@/utils/gestureEditorRuleIdentity'
 import { isActionCommandEmpty } from '@/utils/gestureActionLibrary'
 
@@ -136,6 +137,7 @@ export function useGestureRuleEditor({
       actionId,
       actionName,
       patternText: toPatternText(pattern),
+      trajectory: normalizeTrajectory(draft.trajectory),
       wheelModifier,
       executeOnWheel,
       mouseButton,
@@ -302,6 +304,7 @@ export function useGestureRuleEditor({
       actionId: String(rule?.actionId ?? '').trim(),
       actionName: rule?.actionName ?? '',
       patternText: rule?.patternText ?? '',
+      trajectory: normalizeTrajectory(rule?.trajectory),
       wheelModifier: normalizeWheelModifier(rule?.wheelModifier),
       executeOnWheel: Boolean(rule?.executeOnWheel),
       mouseButton: normalizeMouseButton(rule?.mouseButton),
@@ -330,6 +333,8 @@ export function useGestureRuleEditor({
     const pattern = Array.isArray(message.pattern) ? message.pattern.filter(Boolean) : []
     state.gestureRecordingActive = false
     state.gestureRecordingRequestId = ''
+    // 每次录制结果都覆盖草稿轨迹，message 缺少 trajectory 时写空数组，避免沿用上一次的旧轨迹。
+    state.gestureDraft.trajectory = normalizeTrajectory(message.trajectory)
 
     if (pattern.length === 0) {
       state.gestureRecognitionMessage = '未识别到有效手势。'

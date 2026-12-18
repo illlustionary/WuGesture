@@ -17,7 +17,11 @@ describe('toViewRule', () => {
         path: ' C:\\Tools\\a.exe ',
         arguments: [' --flag ', '', '  '],
         programName: ' a.exe ',
-        programMissing: 1
+        programMissing: 1,
+        trajectory: [
+          [10.4, 20.6],
+          [2000, -5]
+        ]
       },
       12
     )
@@ -27,6 +31,10 @@ describe('toViewRule', () => {
       scopeKind: 'app',
       scopeName: 'Code.exe',
       patternText: 'Down, Right',
+      trajectory: [
+        [10, 21],
+        [1000, 0]
+      ],
       mouseButton: 'middle',
       modifierButtons: ['left'],
       actionName: '关闭窗口',
@@ -50,6 +58,7 @@ describe('toViewRule', () => {
       scopeKind: 'global',
       scopeName: '',
       patternText: '',
+      trajectory: [],
       wheelModifier: '',
       executeOnWheel: false,
       modifierButtons: [],
@@ -188,6 +197,27 @@ describe('createRuleModel', () => {
       actionName: '◑+◐↑'
     })
   })
+
+  it('归一化写入 trajectory，缺失时为空数组', () => {
+    const model = createRuleModel(
+      'global',
+      '',
+      {
+        patternText: 'Right',
+        trajectory: [
+          [0, 0],
+          [1500, 200.6]
+        ]
+      },
+      9
+    )
+
+    expect(model.trajectory).toEqual([
+      [0, 0],
+      [1000, 201]
+    ])
+    expect(createRuleModel('global', '', { patternText: 'Right' }, 10).trajectory).toEqual([])
+  })
 })
 
 describe('createEmptyGestureDraft', () => {
@@ -196,6 +226,7 @@ describe('createEmptyGestureDraft', () => {
       actionId: '',
       actionName: '',
       patternText: '',
+      trajectory: [],
       wheelModifier: '',
       executeOnWheel: true,
       mouseButton: 'right',

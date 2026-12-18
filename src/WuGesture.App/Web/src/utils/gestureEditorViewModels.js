@@ -13,6 +13,7 @@ import {
   toPatternText
 } from './gestureEditorNormalizers'
 import { getGestureMnemonic } from './gestureEditorFormatters'
+import { normalizeTrajectory } from './gestureTrajectory'
 
 export function toViewRule(rule, id) {
   const scope = parseScope(rule.scope)
@@ -23,6 +24,7 @@ export function toViewRule(rule, id) {
     scopeKind: scope.kind,
     scopeName: scope.name,
     patternText: toPatternText(rule.pattern),
+    trajectory: normalizeTrajectory(rule.trajectory),
     wheelModifier,
     executeOnWheel: wheelModifier !== '' && Boolean(rule.executeOnWheel),
     mouseButton,
@@ -70,6 +72,7 @@ export function createRuleModel(scopeKind, scopeName, values = {}, id) {
     scopeKind,
     scopeName,
     patternText,
+    trajectory: normalizeTrajectory(values.trajectory),
     wheelModifier,
     executeOnWheel:
       values.executeOnWheel === undefined
@@ -105,6 +108,7 @@ export function createEmptyGestureDraft() {
     actionId: '',
     actionName: '',
     patternText: '',
+    trajectory: [],
     wheelModifier: '',
     executeOnWheel: true,
     mouseButton: MOUSE_BUTTONS.right,
