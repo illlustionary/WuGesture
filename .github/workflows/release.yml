@@ -57,17 +57,18 @@ jobs:
           GITEE_REPOSITORY: ${{ secrets.GITEE_REPOSITORY }}
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
         run: |
-          # 用短期进程配置注入认证头，避免把令牌写进 remote URL、命令行参数或 .git/config。
-          $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("oauth2:$env:GITEE_TOKEN"))
-          Remove-Item Env:GITEE_TOKEN
+          # Gitee 的 Git HTTPS 只接受 URL 内嵌 oauth2 凭据；GIT_CONFIG_* 预置 extraheader 会被拒绝。
+          # 令牌仅存在当前步骤环境和临时 remote 中，步骤结束移除 remote；runner 为一次性环境。
+          $remote = "https://oauth2:$env:GITEE_TOKEN@gitee.com/$env:GITEE_REPOSITORY.git"
           $env:GIT_TERMINAL_PROMPT = '0'
-          $env:GIT_CONFIG_COUNT = '1'
-          $env:GIT_CONFIG_KEY_0 = 'http.https://gitee.com/.extraheader'
-          $env:GIT_CONFIG_VALUE_0 = "AUTHORIZATION: basic $basic"
-          $remote = "https://gitee.com/$env:GITEE_REPOSITORY.git"
-          # 镜像仓库只做单向同步，历史被重写后仍需强制推送。
-          git push --force $remote "${env:GITHUB_SHA}:refs/heads/main"
-          git push --force $remote "refs/tags/${env:GITHUB_REF_NAME}:refs/tags/${env:GITHUB_REF_NAME}"
+          git remote add gitee $remote
+          try {
+            # 镜像仓库只做单向同步，历史被重写后仍需强制推送。
+            git push --force gitee "${env:GITHUB_SHA}:refs/heads/main"
+            git push --force gitee "refs/tags/${env:GITHUB_REF_NAME}:refs/tags/${env:GITHUB_REF_NAME}"
+          } finally {
+            git remote remove gitee
+          }
 
       - name: Create Gitee release
         if: ${{ env.HAS_GITEE == 'true' }}

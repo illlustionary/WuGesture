@@ -88,7 +88,7 @@ git push origin :refs/tags/vX.Y.Z
 - `GITEE_REPOSITORY`：Gitee 仓库路径，例如 `<your-gitee-name>/WuGesture`。
 - `GITEE_TOKEN`：拥有仓库写入权限的 Gitee 私人令牌。
 
-两个 secret 都已配置时，工作流会镜像 `main` 和发行标签到 Gitee，并发布相同的 ZIP 附件和更新说明（含 SHA256 校验行）。未配置时，Gitee 同步会被跳过，GitHub Release 不受影响。令牌只在这两个 Gitee 步骤的步骤级环境变量中注入，检出、依赖安装和打包步骤无法读取；git 推送使用该步骤内生效的临时 `GIT_CONFIG_*` 认证头，不会把令牌写入 remote URL、命令行参数或 `.git/config`。
+两个 secret 都已配置时，工作流会镜像 `main` 和发行标签到 Gitee，并发布相同的 ZIP 附件和更新说明（含 SHA256 校验行）。未配置时，Gitee 同步会被跳过，GitHub Release 不受影响。令牌只在这两个 Gitee 步骤的步骤级环境变量中注入，检出、依赖安装和打包步骤无法读取；git 推送在该步骤内临时添加带 `oauth2` 令牌的 remote，推送完成后在 `finally` 中移除，runner 为一次性环境。Gitee 的 Git HTTPS 只接受 URL 内嵌 `oauth2` 凭据，使用 `GIT_CONFIG_*` 注入预置 `Authorization` 头会被拒绝。
 
 ### 本地同步提交
 
