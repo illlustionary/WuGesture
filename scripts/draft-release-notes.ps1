@@ -107,7 +107,7 @@ try {
             $previousNumbers = (ConvertTo-WuGestureComparableVersion -Tag $previousTag).Numbers
             $nextMinor = "v$($previousNumbers[0]).$($previousNumbers[1] + 1).0"
             $nextPatch = "v$($previousNumbers[0]).$($previousNumbers[1]).$($previousNumbers[2] + 1)"
-            throw "NextVersion '$NextVersion' must be greater than the latest release tag '$previousTag'. Pass the next version explicitly, for example -NextVersion $nextMinor or -NextVersion $nextPatch."
+            throw "NextVersion '$NextVersion' must be greater than the latest release tag '$previousTag'. Pass the next version explicitly: -NextVersion $nextPatch for fixes or small UX tweaks, or -NextVersion $nextMinor for new user-facing features."
         }
     }
 
