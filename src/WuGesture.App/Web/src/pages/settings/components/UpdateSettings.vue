@@ -37,8 +37,8 @@ function commit() {
       <div class="update-settings__checks">
         <ToggleCheckbox
           v-model="draft.update.checkForUpdates"
-          label="启动时自动检查更新"
-          note="每次启动只检查一次；发现新版本会弹窗提示，不会自动安装。"
+          label="自动检查更新"
+          note="启动时检查一次，之后每 24 小时自动检查一次；发现新版本会弹窗提示，不会自动安装。"
           @change="commit"
         />
       </div>

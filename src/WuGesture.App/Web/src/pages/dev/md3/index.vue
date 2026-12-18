@@ -274,7 +274,7 @@ function resetChips() {
       <div class="md3-preview__stack">
         <ToggleCheckbox
           v-model="switchValue"
-          label="启动时自动检查更新"
+          label="自动检查更新"
           note="只比较版本号，不会自动下载"
         />
         <AppCheckbox

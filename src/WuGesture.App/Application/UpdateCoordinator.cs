@@ -12,24 +12,32 @@ namespace WuGesture.App;
 internal sealed class UpdateCoordinator : IDisposable
 {
     private static readonly TimeSpan AutoCheckDelay = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan AutoCheckInterval = TimeSpan.FromHours(24);
     private const int MaximumNotesLength = 8000;
 
-    private readonly UpdateService updateService = new();
+    private readonly UpdateService updateService;
+    private readonly Func<string?, CancellationToken, Task<UpdateCheckResult>> checkForUpdatesAsync;
     private readonly Func<UpdateUiSettings?> getSettings;
     private readonly Action<string> postMessage;
     private readonly Action<Action> dispatch;
     private readonly Func<bool> isWebViewReady;
     private readonly Func<bool> canPrompt;
     private readonly Action exitForUpdate;
+    private readonly TimeSpan autoCheckDelay;
+    private readonly TimeSpan autoCheckInterval;
+    private readonly Action cleanupStaleFiles;
+    private readonly object autoCheckGate = new();
 
+    private CancellationTokenSource? autoCheckCancellation;
     private CancellationTokenSource? checkCancellation;
     private CancellationTokenSource? downloadCancellation;
     private UpdateReleaseInfo? availableRelease;
     private string? promptedVersion;
     private int isChecking;
     private int pendingManualCheck;
-    private bool isApplying;
+    private volatile bool isApplying;
     private bool autoCheckStarted;
+    private bool disposed;
     private bool pendingPrompt;
 
     public UpdateCoordinator(
@@ -39,55 +47,129 @@ internal sealed class UpdateCoordinator : IDisposable
         Func<bool> isWebViewReady,
         Func<bool> canPrompt,
         Action exitForUpdate)
+        : this(
+            getSettings,
+            postMessage,
+            dispatch,
+            isWebViewReady,
+            canPrompt,
+            exitForUpdate,
+            AutoCheckDelay,
+            AutoCheckInterval,
+            UpdateService.CleanupStaleFiles)
     {
+    }
+
+    internal UpdateCoordinator(
+        Func<UpdateUiSettings?> getSettings,
+        Action<string> postMessage,
+        Action<Action> dispatch,
+        Func<bool> isWebViewReady,
+        Func<bool> canPrompt,
+        Action exitForUpdate,
+        TimeSpan autoCheckDelay,
+        TimeSpan autoCheckInterval,
+        Action cleanupStaleFiles,
+        Func<string?, CancellationToken, Task<UpdateCheckResult>>? checkForUpdatesAsync = null)
+    {
+        updateService = new UpdateService();
+        this.checkForUpdatesAsync = checkForUpdatesAsync ?? updateService.CheckAsync;
         this.getSettings = getSettings;
         this.postMessage = postMessage;
         this.dispatch = dispatch;
         this.isWebViewReady = isWebViewReady;
         this.canPrompt = canPrompt;
         this.exitForUpdate = exitForUpdate;
+        this.autoCheckDelay = autoCheckDelay;
+        this.autoCheckInterval = autoCheckInterval;
+        this.cleanupStaleFiles = cleanupStaleFiles;
     }
 
     public void StartAutoCheck()
     {
-        if (autoCheckStarted)
+        CancellationToken token;
+        lock (autoCheckGate)
         {
-            return;
+            if (autoCheckStarted || disposed)
+            {
+                return;
+            }
+
+            autoCheckStarted = true;
+            autoCheckCancellation = new CancellationTokenSource();
+            token = autoCheckCancellation.Token;
         }
 
-        autoCheckStarted = true;
         // Deleting leftover update directories touches the disk; do it in the background even when automatic
         // checks are disabled, and decide the setting first so the UI thread never waits for the cleanup.
         _ = Task.Run(() =>
         {
             try
             {
-                UpdateService.CleanupStaleFiles();
+                cleanupStaleFiles();
             }
             catch (Exception exception)
             {
                 AppLogger.Warning("UpdateCoordinator", "cleanup-failed", "Cleaning up stale update files failed.", exception);
             }
         });
-        if (getSettings()?.CheckForUpdates != true)
+
+        // The setting is read again before every trigger, so the loop stays alive even when automatic checks
+        // start disabled: turning the switch on in the settings is picked up on the next daily cycle.
+        var initiallyEnabled = getSettings()?.CheckForUpdates == true;
+        if (!initiallyEnabled)
         {
             AppLogger.Information("UpdateCoordinator", "auto-check-disabled", "Automatic update checks are disabled in the settings.");
-            return;
         }
 
         _ = Task.Run(async () =>
         {
             try
             {
-                await Task.Delay(AutoCheckDelay).ConfigureAwait(false);
-            }
-            catch
-            {
-                return;
-            }
+                await Task.Delay(autoCheckDelay, token).ConfigureAwait(false);
+                if (initiallyEnabled)
+                {
+                    await RunScheduledCheckAsync().ConfigureAwait(false);
+                }
 
-            await CheckAsync(manual: false).ConfigureAwait(false);
+                while (true)
+                {
+                    await Task.Delay(autoCheckInterval, token).ConfigureAwait(false);
+                    await RunScheduledCheckAsync().ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                // Dispose() cancelled the loop; exit quietly.
+            }
+            catch (Exception exception)
+            {
+                AppLogger.Warning("UpdateCoordinator", "auto-check-loop-failed", "The automatic update check loop stopped unexpectedly.", exception);
+            }
         });
+    }
+
+    private async Task RunScheduledCheckAsync()
+    {
+        if (getSettings()?.CheckForUpdates != true)
+        {
+            AppLogger.Information("UpdateCoordinator", "auto-check-skipped", "Skipped the scheduled update check because automatic checks are disabled in the settings.");
+            return;
+        }
+
+        if (isApplying)
+        {
+            AppLogger.Information("UpdateCoordinator", "auto-check-skipped", "Skipped the scheduled update check because an update is being applied.");
+            return;
+        }
+
+        if (Volatile.Read(ref isChecking) != 0)
+        {
+            AppLogger.Information("UpdateCoordinator", "auto-check-skipped", "Skipped the scheduled update check because another check is already running.");
+            return;
+        }
+
+        await CheckAsync(manual: false).ConfigureAwait(false);
     }
 
     public void CheckForUpdate(bool manual)
@@ -217,6 +299,21 @@ internal sealed class UpdateCoordinator : IDisposable
 
     public void Dispose()
     {
+        CancellationTokenSource? autoCheck;
+        lock (autoCheckGate)
+        {
+            if (disposed)
+            {
+                return;
+            }
+
+            disposed = true;
+            autoCheck = autoCheckCancellation;
+            autoCheckCancellation = null;
+        }
+
+        autoCheck?.Cancel();
+        autoCheck?.Dispose();
         checkCancellation?.Cancel();
         checkCancellation?.Dispose();
         checkCancellation = null;
@@ -227,6 +324,11 @@ internal sealed class UpdateCoordinator : IDisposable
 
     private async Task CheckAsync(bool manual)
     {
+        if (!manual && isApplying)
+        {
+            return;
+        }
+
         if (Interlocked.Exchange(ref isChecking, 1) != 0)
         {
             if (manual)
@@ -242,9 +344,7 @@ internal sealed class UpdateCoordinator : IDisposable
             checkCancellation?.Dispose();
             checkCancellation = new CancellationTokenSource();
             var source = getSettings()?.Source ?? UpdateSources.Gitee;
-            var result = await updateService
-                .CheckAsync(source, checkCancellation.Token)
-                .ConfigureAwait(false);
+            var result = await checkForUpdatesAsync(source, checkCancellation.Token).ConfigureAwait(false);
             dispatch(() => HandleCheckResult(result, manual));
         }
         catch (OperationCanceledException)

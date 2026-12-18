@@ -47,7 +47,7 @@ MouseHook
 
 ## 自动更新
 
-`UpdateCoordinator` 在进程启动后延迟检查一次发行版（`uiSettings.update` 可关闭）。检查会查询 Gitee 和 GitHub，按版本号取较高者：两个源都会查询并取最高版本，任一源落后或缺少发行版都不会导致回退安装；开始下载前还会再校验一次更新包版本。`UpdateService` 负责解析 Release API、挑选 `WuGesture-v<版本>-windows-x64.zip`、下载到 `%LocalAppData%\WuGesture\updates`，并从发行说明里的 `SHA256 (<ZIP 文件名>): <哈希>` 行读取期望哈希校验完整性（不需要额外下载校验文件；缺少哈希、哈希不匹配或校验过程出错都会中止更新并删除已下载的包），然后解压并检查 `WuGesture.exe` 与 `Web\index.html`。真正的替换发生在应用退出之后：宿主把内置的 `apply-update.ps1` 和路径参数交给独立的 PowerShell 进程，由它等待当前进程结束、备份安装目录、移入新版本并重启；安装目录不可写时通过 UAC 启动该脚本。替换成功后的重启会附加 `--updated` 参数，新版本据此强制显示配置窗口，并在 Web 界面完成首次 `get-status` 后发送 `update-completed`，前端提示更新成功并切到“关于&更新”页；失败回滚时沿用原参数、不带 `--updated`。应用内更新只替换完整发行包，不做逐文件差异更新，避免 DLL 与前端资源版本混用。
+`UpdateCoordinator` 在进程启动后延迟 2 秒检查一次发行版，之后每 24 小时再自动检查一次（`uiSettings.update.checkForUpdates` 可关闭）。首次检查结束后才开始计算 24 小时周期；每次触发前都会重新读取该设置，关闭时跳过当次检查但仍保留后续周期，运行中重新开启无需重启即可在下一周期生效。检查进行中或正在应用更新时会跳过当次自动触发，不排队补检也不提示；检查失败不会短周期重试，而是等待下一个 24 小时周期；`Dispose()` 会取消并释放定时循环使用的 `CancellationTokenSource`。检查会查询 Gitee 和 GitHub，按版本号取较高者：两个源都会查询并取最高版本，任一源落后或缺少发行版都不会导致回退安装；开始下载前还会再校验一次更新包版本。`UpdateService` 负责解析 Release API、挑选 `WuGesture-v<版本>-windows-x64.zip`、下载到 `%LocalAppData%\WuGesture\updates`，并从发行说明里的 `SHA256 (<ZIP 文件名>): <哈希>` 行读取期望哈希校验完整性（不需要额外下载校验文件；缺少哈希、哈希不匹配或校验过程出错都会中止更新并删除已下载的包），然后解压并检查 `WuGesture.exe` 与 `Web\index.html`。真正的替换发生在应用退出之后：宿主把内置的 `apply-update.ps1` 和路径参数交给独立的 PowerShell 进程，由它等待当前进程结束、备份安装目录、移入新版本并重启；安装目录不可写时通过 UAC 启动该脚本。替换成功后的重启会附加 `--updated` 参数，新版本据此强制显示配置窗口，并在 Web 界面完成首次 `get-status` 后发送 `update-completed`，前端提示更新成功并切到“关于&更新”页；失败回滚时沿用原参数、不带 `--updated`。应用内更新只替换完整发行包，不做逐文件差异更新，避免 DLL 与前端资源版本混用。
 
 ## WebView2 集成
 

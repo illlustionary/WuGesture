@@ -82,7 +82,7 @@ WuGesture/
 - `Application/TrayMenuController.cs` — 托盘图标与右键菜单控制
 - `Application/TrayMenuRenderer.cs` — 托盘菜单自绘渲染
 - `Application/TrayVisibilityPolicy.cs` — 托盘隐藏与外部显示请求策略
-- `Application/UpdateCoordinator.cs` — 更新检查/下载/重启协调
+- `Application/UpdateCoordinator.cs` — 更新检查（含每日自动检查）/下载/重启协调
 - `Application/WebMessageRouter.cs` — WebView 入站消息路由
 - `Application/WebViewHost.cs` — WebView2 生命周期与导航宿主
 - `Application/WebViewHostContract.cs` — 虚拟主机与 profile 路径契约
@@ -210,7 +210,7 @@ WuGesture/
 - `Resources/Sounds/{ngmhhy,nsgyzcsbs}.mp3` — 未匹配彩蛋语音
 - Web/：前端详细结构见 `src/WuGesture.App/Web/PROJECT_STRUCTURE.md`
 ## 测试 tests/WuGesture.App.Tests
-- `Application/`（19 个）：主窗策略、便携/更新、WebView 消息等
+- `Application/`（20 个）：主窗策略、便携/更新、WebView 消息等
 - `Configuration/`（8 个）：配置存储、规范化、映射与默认配置等
 - `Contracts/`（1 个）：UI 契约一致性
 - `GestureEngine/`（24 个）：识别、匹配、动作、边缘与亮度等
