@@ -5,7 +5,7 @@
 WuGesture/
 ├─ .github/                  # workflows/、actions/setup-build/、dependabot.yml
 ├─ docs/                     # architecture.md、releasing.md、design/待办项.md、images/
-├─ scripts/                  # 10 个 PowerShell 脚本
+├─ scripts/                  # 11 个 PowerShell 脚本
 ├─ src/WuGesture.App/        # Application、Configuration、GestureEngine、Overlay、Resources、Updater、Web、csproj
 ├─ tests/WuGesture.App.Tests/# 按模块分目录的 xUnit 测试
 ├─ .vscode/  .workbuddy/      # 编辑器设置、会话记忆
@@ -37,6 +37,7 @@ WuGesture/
 - `scripts/package-release.ps1` — 按附注标签正文生成带版本的发行包
 - `scripts/publish-app.ps1` — 发布应用到输出目录
 - `scripts/sync-gitee.ps1` — 同步 main 与标签到 Gitee
+- `scripts/tag-release.ps1` — 由本地草稿创建附注标签并推送发行
 - `scripts/upload-gitee-release.ps1` — 上传 Gitee 发行版附件
 - `scripts/verify-package.ps1` — 校验发行 ZIP 完整性
 ## .github

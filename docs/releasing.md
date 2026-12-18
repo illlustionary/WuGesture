@@ -22,18 +22,18 @@
 
 ## 自动发行
 
-发行更新说明取自 Git 附注标签（annotated tag）的标签正文，不进入提交历史。草稿文件放在本地 `release-notes\`（该目录已被 `.gitignore` 忽略，用完删除）。确认 `main` 通过 CI 后，先生成草稿并人工改写，再用最终正文创建附注标签并推送（示例中的版本号以当前版本为准）：
+发行更新说明取自 Git 附注标签（annotated tag）的标签正文，不进入提交历史。草稿文件保留在本地 `release-notes\`（该目录已被 `.gitignore` 忽略，不会进入远程）。确认 `main` 通过 CI 后，先生成草稿并人工改写，再把最终正文交给用户审查确认，确认后由 `tag-release.ps1` 创建附注标签并推送（示例中的版本号以当前版本为准）：
 
 ```pwsh
 .\scripts\draft-release-notes.ps1 -NextVersion vX.Y.Z
 # 审核并改写 release-notes\vX.Y.Z.md，删除顶部 HTML 注释与末尾「参考」区
-git tag -a vX.Y.Z -F release-notes/vX.Y.Z.md
-Remove-Item release-notes\vX.Y.Z.md
+# 把最终正文完整展示给用户，确认无误后再执行下一步
+.\scripts\tag-release.ps1 -Version vX.Y.Z
+# 需要时同步 main
 git push origin main
-git push origin vX.Y.Z
 ```
 
-草稿脚本会执行 `git fetch origin --tags`（可用 `-SkipFetch` 跳过）读取远程最新标签，取最新 `v*` 发行标签到 `HEAD` 的提交，按 Conventional Commit 前缀粗略分组并附上 `git diff --stat` 摘要，同时校验 `-NextVersion` 大于上一发行标签；它只写草稿，不修改标签、不提交。草稿本身带有 HTML 注释和「参考」区，且不包含校验行，发布前需要人工改写并删除这些草稿内容。推送 `v*` 标签后，GitHub Actions 的 `.github/workflows/release.yml` 在收到标签后生成 framework-dependent `win-x64` 发行包、ZIP 文件和更新说明，并创建 GitHub Release。`package-release.ps1` 要求标签是附注标签且正文非空，否则会在构建前直接中止并提示先创建附注标签；更新说明正文原样取自标签正文，末尾自动追加 `SHA256 (WuGesture-vX.Y.Z-windows-x64.zip): <哈希>` 校验行。ZIP 内的根目录固定为 `WuGesture`，而 ZIP 文件名保留版本号，例如 `WuGesture-vX.Y.Z-windows-x64.zip`。应用内更新下载完成后直接读取发行说明（Release 描述）里的这行校验，不再附加或下载单独的校验文件；重新运行工作流覆盖 ZIP 时也会同步刷新更新说明。仅需在本地生成待检查发行包时，先创建带说明的附注标签，再执行：
+草稿脚本会执行 `git fetch origin --tags`（可用 `-SkipFetch` 跳过）读取远程最新标签，取最新 `v*` 发行标签到 `HEAD` 的提交，按 Conventional Commit 前缀粗略分组并附上 `git diff --stat` 摘要，同时校验 `-NextVersion` 大于上一发行标签；它只写草稿，不修改标签、不提交。草稿本身带有 HTML 注释和「参考」区，且不包含校验行，发布前需要人工改写并删除这些草稿内容。确认后执行 `tag-release.ps1`：它要求说明文件存在且非空，且不能残留草稿标记（`<!--`、「（发布前删除）」、草稿声明等），并确认本地与 `origin` 均不存在同名标签，否则中止；随后用 `git tag -a -F` 读取说明文件正文创建附注标签并推送到 `origin`，`-SkipPush` 只创建本地标签，推送失败时会删除刚创建的本地标签并报错。草稿文件不会被修改或删除，继续保留在本地 `release-notes\`。推送 `v*` 标签后，GitHub Actions 的 `.github/workflows/release.yml` 在收到标签后生成 framework-dependent `win-x64` 发行包、ZIP 文件和更新说明，并创建 GitHub Release。`package-release.ps1` 要求标签是附注标签且正文非空，否则会在构建前直接中止并提示先创建附注标签；更新说明正文原样取自标签正文，末尾自动追加 `SHA256 (WuGesture-vX.Y.Z-windows-x64.zip): <哈希>` 校验行。ZIP 内的根目录固定为 `WuGesture`，而 ZIP 文件名保留版本号，例如 `WuGesture-vX.Y.Z-windows-x64.zip`。应用内更新下载完成后直接读取发行说明（Release 描述）里的这行校验，不再附加或下载单独的校验文件；重新运行工作流覆盖 ZIP 时也会同步刷新更新说明。仅需在本地生成待检查发行包时，先创建带说明的附注标签，再执行：
 
 ```pwsh
 .\scripts\package-release.ps1 -Version vX.Y.Z
