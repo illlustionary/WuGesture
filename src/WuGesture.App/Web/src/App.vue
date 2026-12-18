@@ -9,6 +9,7 @@ import { useExistingProgramPicker } from '@/composables/useExistingProgramPicker
 import { useGestureEditorEventListeners } from '@/composables/useGestureEditorEventListeners'
 import { useQuickSearch } from '@/composables/useQuickSearch'
 import { useSidebarScopeActions } from '@/composables/useSidebarScopeActions'
+import { useStartupFocusGuard } from '@/composables/useStartupFocusGuard'
 import { useUiReadyNotification } from '@/composables/useUiReadyNotification'
 import { useWelcomeFlow } from '@/composables/useWelcomeFlow'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
@@ -24,6 +25,7 @@ const editor = useGestureEditorContext()
 const navigation = useGestureEditorNavigation()
 const { isDarkTheme, themeMode, cycleTheme } = useAppearanceTheme(editor)
 const quickSearch = useQuickSearch()
+useStartupFocusGuard()
 const routeOrder = ['global', 'category', 'app', 'edge', 'exclusions', 'settings', 'about']
 const transitionDirection = ref('right')
 const routeTransitionName = computed(() =>

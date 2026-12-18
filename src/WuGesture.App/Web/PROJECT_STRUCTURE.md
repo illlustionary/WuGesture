@@ -45,7 +45,7 @@ src/
 └─ pages/
 ```
 - `main.js`：Vue 挂载入口，套用缓存的配色、风格与图标偏好。
-- `App.vue`：应用根组件，挂载侧栏、路由页面、外观编辑器与全局弹窗。
+- `App.vue`：应用根组件，挂载侧栏、路由页面、外观编辑器与全局弹窗，启用启动首次聚焦守卫。
 - `env.d.ts`、`styles.scss`：类型声明；全局样式入口按序 `@use` 各样式层。
 
 ## 各目录关键文件
@@ -93,6 +93,7 @@ src/
 - `usePickerList.ts`、`useExistingProgramPicker.js`：选择器搜索高亮 / 已有程序面板。
 - `useQuickSearch.js`、`useWelcomeFlow.js`：全局快速搜索 / 欢迎与帮助流程。
 - `useSidebarOverlay.js`、`useSidebarScopeActions.js`：侧栏收起 / 分类程序操作。
+- `useStartupFocusGuard.ts`：启动首次自动聚焦抑制（用户交互前 blur 文档首个可聚焦元素）与 `FOCUSABLE_SELECTOR`。
 - `useGestureEditorEventListeners.js`、`useUiReadyNotification.js`：编辑器事件监听 / `ui-ready` 上报。
 ### constants
 - `gestureEditorOptions.js`：选项、枚举、消息类型与动作类型常量。
@@ -138,7 +139,7 @@ src/
 - `pages/dev/md3/index.vue`：仅开发环境的 MD3 令牌预览页。
 
 ## 测试、构建与编码约定
-- 单元测试使用 Vitest，与被测模块同目录，命名 `*.test.js` / `*.test.ts`；复用 `vite.config.js` 路径别名，共 50 个测试文件。
+- 单元测试使用 Vitest，与被测模块同目录，命名 `*.test.js` / `*.test.ts`；复用 `vite.config.js` 路径别名，共 52 个测试文件。
 - 常用命令见 `package.json`：`pnpm test`、`pnpm typecheck`、`pnpm format:check`、`pnpm build`。
 - 前端构建由桌面工程驱动（`.csproj` 自动调用 `vite build`），完整命令与输出见根目录 `PROJECT_STRUCTURE.md`。
 - 编码约定：新模块/新组件使用 TypeScript，不主动迁移存量 `.js`（除非重写该模块）。

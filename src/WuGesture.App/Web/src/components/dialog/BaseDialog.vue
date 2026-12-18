@@ -7,18 +7,9 @@ const focusTrapStack: symbol[] = []
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import IconActionButton from '@/components/ui/IconActionButton.vue'
+import { FOCUSABLE_SELECTOR } from '@/composables/useStartupFocusGuard'
 
 type ClassBinding = string | unknown[] | Record<string, unknown>
-
-const FOCUSABLE_SELECTOR = [
-  'a[href]',
-  'button:not([disabled])',
-  'input:not([disabled]):not([type="hidden"])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  '[contenteditable="true"]',
-  '[tabindex]:not([tabindex="-1"])'
-].join(',')
 
 const props = withDefaults(
   defineProps<{
@@ -85,8 +76,8 @@ function focusPanelContent() {
     return
   }
 
-  const [first] = listFocusable(container)
-  ;(first ?? container).focus()
+  // 默认只聚焦面板容器本身，避免程序聚焦落到某个按钮上触发 :focus-visible 焦点环与提示气泡。
+  container.focus({ preventScroll: true })
 }
 
 function attachFocusTrap() {
@@ -154,6 +145,13 @@ function handleFocusTrapKeydown(event: KeyboardEvent) {
       last.focus()
     }
 
+    return
+  }
+
+  // 焦点还在面板容器本身时，Tab 明确进入面板内首个可聚焦元素。
+  if (active === container) {
+    event.preventDefault()
+    first.focus()
     return
   }
 
@@ -313,6 +311,12 @@ function closeFromMask(event: PointerEvent) {
   border-radius: var(--wg-dialog-radius);
   background: var(--wg-dialog-surface);
   box-shadow: var(--md-sys-elevation-level3);
+
+  /* 面板只作为程序初始焦点容器，不显示焦点环；聚焦到内部控件时仍按全局规则显示。 */
+  &:focus,
+  &:focus-visible {
+    outline: none;
+  }
 }
 
 .base-dialog__head {

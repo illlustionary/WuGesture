@@ -58,3 +58,5 @@ WebView2 的浏览器 profile 固定在 `%LocalAppData%\WuGesture\WebView2`，�
 宿主进程按 Per-Monitor V2 声明 DPI 感知（csproj 的 `ApplicationHighDpiMode`，在 `ApplicationConfiguration.Initialize()` 中生效），运行时修改显示缩放会收到 `WM_DPICHANGED` 并驱动自绘标题栏、最小窗口尺寸和全屏覆盖层重建；如果退回 SystemAware，整个窗口只会被 DWM 位图拉伸，缩放变化后配置窗口和鼠标轨迹覆盖层都会错位。配置窗口恢复时不使用 `Opacity` 淡入：透明度会让窗口带上 `WS_EX_LAYERED`，而 WebView2 不支持在分层窗口中托管。恢复路径改为先显示普通窗口、用主题色内容面板占位，WebView2 就绪后再置顶；任务栏按钮只在窗口仍隐藏且 WebView2 已释放时补回，因为修改 `ShowInTaskbar` 会重建窗口句柄。
 
 前端页面、组件、路由、状态模块与 WebView 消息细节见 [前端项目地图](../src/WuGesture.App/Web/PROJECT_STRUCTURE.md)。桌面端模块和配置契约见 [项目结构](../PROJECT_STRUCTURE.md)。
+
+配置界面启动后，`useStartupFocusGuard` 会在用户交互前抑制 WebView2 对文档首个可聚焦元素的自动聚焦；`BaseDialog` 打开时默认聚焦面板容器本身而非首个按钮，面板自身不绘制焦点环，用户点击或按键后恢复正常焦点显示与悬停提示气泡。
