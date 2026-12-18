@@ -3,28 +3,21 @@ import { computed } from 'vue'
 import CustomSelect from '@/components/form/CustomSelect.vue'
 import BaseDialog from '@/components/dialog/BaseDialog.vue'
 import ToggleCheckbox from '@/components/form/ToggleCheckbox.vue'
-import GestureRuleProgramFields from '@/components/gesture/rule-dialog/fields/GestureRuleProgramFields.vue'
 import ActionReferenceField from '@/components/gesture/ActionReferenceField.vue'
-import EdgeActionCommandFields from './EdgeActionCommandFields.vue'
-import { ACTION_TYPES, EDGE_TRIGGER_TYPES, getEdgeActionTypeOptions } from '@/constants/gestureEditorOptions'
+import { EDGE_TRIGGER_TYPES } from '@/constants/gestureEditorOptions'
 import { getEdgeMouseButtonLabel } from '@/utils/gestureEditorFormatters'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
 
 const props = defineProps({
   open: { type: Boolean, required: true },
   draft: { type: Object, required: true },
-  isRecordingHotkey: { type: Function, required: true },
   keyDisplayNames: { type: Object, default: () => ({}) },
   actions: { type: Array, default: () => [] },
   actionUsageCount: { type: Number, default: 0 },
-  title: { type: String, required: true },
-  operationOptions: { type: Function, required: true },
-  operationModel: { type: Function, required: true }
+  title: { type: String, required: true }
 })
 
-const emit = defineEmits(['close', 'record-hotkey', 'update-operation', 'select-program', 'open-application-folder'])
-
-const actionTypeOptions = computed(() => getEdgeActionTypeOptions(props.draft.triggerType))
+const emit = defineEmits(['close'])
 
 const hintModeOptions = [
   { value: 'inherit', label: '跟随全局' },
@@ -109,15 +102,6 @@ const hintMode = computed({
           placeholder="选择提示方式"
         />
       </label>
-
-      <label class="edge-field">
-        <span>命令类型</span>
-        <CustomSelect
-          v-model="draft.actionType"
-          :options="actionTypeOptions"
-          placeholder="选择命令类型"
-        />
-      </label>
     </div>
 
     <ActionReferenceField
@@ -126,24 +110,6 @@ const hintMode = computed({
       :usage-count="actionUsageCount"
       :key-display-names="keyDisplayNames"
       class="edge-dialog__reference"
-    />
-
-    <EdgeActionCommandFields
-      :draft="draft"
-      :is-recording-hotkey="isRecordingHotkey"
-      :key-display-names="keyDisplayNames"
-      :operation-options="operationOptions"
-      :operation-model="operationModel"
-      @record-hotkey="emit('record-hotkey')"
-      @update-operation="emit('update-operation', $event)"
-    />
-
-    <GestureRuleProgramFields
-      v-if="draft.actionType === ACTION_TYPES.program"
-      :draft="draft"
-      class="edge-dialog__program"
-      @select-program="emit('select-program')"
-      @open-application-folder="emit('open-application-folder', $event)"
     />
   </BaseDialog>
 </template>
@@ -180,10 +146,6 @@ const hintMode = computed({
   align-items: center;
   color: var(--md-sys-color-on-surface);
   background: var(--md-sys-color-surface-container-highest);
-}
-
-.edge-dialog__program {
-  margin-top: var(--md-sys-spacing-lg);
 }
 
 .edge-dialog__reference {

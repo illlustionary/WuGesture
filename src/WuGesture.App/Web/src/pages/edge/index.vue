@@ -110,30 +110,6 @@ function detailLabel(action) {
   return ''
 }
 
-function operationOptions(action) {
-  if (action.actionType === ACTION_TYPES.volume) {
-    return edgeActionsStore.volumeOperations
-  }
-
-  if (action.actionType === ACTION_TYPES.brightness) {
-    return edgeActionsStore.brightnessOperations
-  }
-
-  return edgeActionsStore.windowOperations
-}
-
-function operationModel(action) {
-  if (action.actionType === ACTION_TYPES.volume) {
-    return action.volumeOperation
-  }
-
-  if (action.actionType === ACTION_TYPES.brightness) {
-    return action.brightnessOperation
-  }
-
-  return action.windowOperation
-}
-
 function actionSummary(action) {
   if (action.actionType === ACTION_TYPES.window) {
     const operation = edgeActionsStore.windowOperations.find(item => item.value === action.windowOperation)
@@ -157,24 +133,6 @@ function actionSummary(action) {
   }
 
   return formatHotkeyKeysText(action.keysText, edgeActionsStore.keyDisplayNames) || '未设置快捷键'
-}
-
-function updateDraftOperation(value) {
-  if (draft.actionType === ACTION_TYPES.volume) {
-    draft.volumeOperation = value
-    return
-  }
-
-  if (draft.actionType === ACTION_TYPES.brightness) {
-    draft.brightnessOperation = value
-    return
-  }
-
-  draft.windowOperation = value
-}
-
-function recordHotkey() {
-  edgeActionsStore.startRecording(draft)
 }
 </script>
 
@@ -228,18 +186,11 @@ function recordHotkey() {
   <EdgeActionDialog
     :open="Boolean(editingAction)"
     :draft="draft"
-    :is-recording-hotkey="edgeActionsStore.isRecordingHotkey"
     :key-display-names="edgeActionsStore.keyDisplayNames"
     :actions="edgeActionsStore.actions"
     :action-usage-count="edgeActionsStore.getActionUsageCount(draft.actionId)"
     :title="dialogTitle"
-    :operation-options="operationOptions"
-    :operation-model="operationModel"
     @close="closeEditor"
-    @record-hotkey="recordHotkey"
-    @update-operation="updateDraftOperation"
-    @select-program="edgeActionsStore.selectProgram(draft)"
-    @open-application-folder="edgeActionsStore.openApplicationFolder"
   />
 </template>
 

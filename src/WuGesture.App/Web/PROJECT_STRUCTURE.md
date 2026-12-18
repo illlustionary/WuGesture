@@ -90,7 +90,7 @@ src/
 ### composables
 - `useAppearanceTheme.ts`：主题、界面风格与图标偏好同步。
 - `useOverlayAppearanceEditor.js`：外观编辑器草稿、预览与自动保存。
-- `usePickerList.ts`、`useExistingProgramPicker.js`：选择器搜索高亮 / 已有程序面板。
+- `usePickerList.ts`、`useExistingProgramPicker.js`：选择器搜索高亮与滚动定位 / 已有程序面板。
 - `useQuickSearch.js`、`useWelcomeFlow.js`：全局快速搜索 / 欢迎与帮助流程。
 - `useSidebarOverlay.js`、`useSidebarScopeActions.js`：侧栏收起 / 分类程序操作。
 - `useStartupFocusGuard.ts`：启动首次自动聚焦抑制（用户交互前 blur 文档首个可聚焦元素）与 `FOCUSABLE_SELECTOR`。

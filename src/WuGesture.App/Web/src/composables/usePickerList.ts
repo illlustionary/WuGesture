@@ -22,6 +22,8 @@ export interface UsePickerListOptions<T> {
   queryResetIndex?: (normalizedQuery: string, items: T[]) => number
   idPrefix: string
   refreshOnOpen?: () => void
+  /** 打开时把 `initialIndex` 定位到的项滚动到可视区的策略；返回 null 不滚动 */
+  scrollOnOpen?: (index: number, items: T[]) => 'nearest' | 'center' | null
   getInputEl?: () => HTMLInputElement | null
   getResultsEl?: () => HTMLElement | null
   onChoose?: (item: T) => void
@@ -58,6 +60,7 @@ export function usePickerList<T>({
   queryResetIndex,
   idPrefix,
   refreshOnOpen,
+  scrollOnOpen,
   getInputEl = () => null,
   getResultsEl = () => null,
   onChoose
@@ -100,7 +103,14 @@ export function usePickerList<T>({
 
       refreshOnOpen?.()
       highlightedIndex.value = initialIndex(results.value)
-      nextTick(() => getInputEl()?.focus())
+      const scrollBlock = scrollOnOpen?.(highlightedIndex.value, results.value) ?? null
+      nextTick(() => {
+        getInputEl()?.focus()
+
+        if (scrollBlock) {
+          scrollOptionIntoView(highlightedIndex.value, scrollBlock)
+        }
+      })
     },
     { immediate: true }
   )
@@ -115,13 +125,37 @@ export function usePickerList<T>({
     return `${idPrefix}-${index}`
   }
 
+  function scrollOptionIntoView(index: number, block: 'nearest' | 'center') {
+    const container = getResultsEl()
+    const element = container?.querySelector<HTMLElement>(`#${optionId(index)}`)
+
+    if (!container || !element) {
+      return
+    }
+
+    const containerRect = container.getBoundingClientRect()
+    const elementRect = element.getBoundingClientRect()
+
+    if (block === 'center') {
+      // 只滚动结果容器，避免 scrollIntoView 连带滚动外层页面。
+      const maxScrollTop = Math.max(0, container.scrollHeight - container.clientHeight)
+      const elementTop = elementRect.top - containerRect.top + container.scrollTop
+      const centeredTop = elementTop - (container.clientHeight - elementRect.height) / 2
+      container.scrollTop = Math.max(0, Math.min(centeredTop, maxScrollTop))
+      return
+    }
+
+    if (elementRect.top < containerRect.top) {
+      container.scrollTop -= containerRect.top - elementRect.top
+    } else if (elementRect.bottom > containerRect.bottom) {
+      container.scrollTop += elementRect.bottom - containerRect.bottom
+    }
+  }
+
   function setHighlightedIndex(index: number) {
     highlightedIndex.value = index
 
-    nextTick(() => {
-      const element = getResultsEl()?.querySelector(`#${optionId(index)}`)
-      element?.scrollIntoView({ block: 'nearest' })
-    })
+    nextTick(() => scrollOptionIntoView(index, 'nearest'))
   }
 
   function moveHighlight(step: number) {

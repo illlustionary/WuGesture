@@ -114,6 +114,7 @@ const { activeDescendant, handleKeydown, highlightAt, highlightedIndex, optionId
   refreshOnOpen: () => {
     recentIds.value = readRecentIds()
   },
+  scrollOnOpen: (index, list) => (props.selectedId && list[index]?.action?.id === props.selectedId ? 'center' : null),
   getInputEl: () => shell.value?.inputEl ?? null,
   getResultsEl: () => shell.value?.resultsEl ?? null,
   onChoose: item => choose(item)

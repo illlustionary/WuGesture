@@ -159,6 +159,42 @@ describe('usePickerList', () => {
     expect(highlightedIndex.value).toBe(0)
   })
 
+  it('打开时按 scrollOnOpen 把定位项居中滚动，搜索词变化时不触发', async () => {
+    const open = ref(false)
+    const items = ref(createItems(['a'], ['b'], ['c'], ['d'], ['e']))
+    const element = { getBoundingClientRect: () => ({ top: 300, bottom: 340, height: 40 }) }
+    const container = {
+      scrollTop: 0,
+      clientHeight: 200,
+      scrollHeight: 1000,
+      getBoundingClientRect: () => ({ top: 100, bottom: 300 }),
+      querySelector: vi.fn(selector => (selector === '#test-option-3' ? element : null))
+    }
+    const scrollOnOpen = vi.fn(index => (index === 3 ? 'center' : null))
+    const { query } = usePickerList({
+      open: () => open.value,
+      items,
+      idPrefix: 'test-option',
+      initialIndex: () => 3,
+      scrollOnOpen,
+      getResultsEl: () => container
+    })
+
+    open.value = true
+    await nextTick()
+    await nextTick()
+
+    expect(scrollOnOpen).toHaveBeenCalledWith(3, items.value)
+    expect(container.querySelector).toHaveBeenCalledWith('#test-option-3')
+    expect(container.scrollTop).toBe(120)
+
+    scrollOnOpen.mockClear()
+    query.value = 'a'
+    await nextTick()
+    expect(scrollOnOpen).not.toHaveBeenCalled()
+    expect(container.scrollTop).toBe(120)
+  })
+
   it('optionId 与 activeDescendant 使用同一个索引前缀', () => {
     const open = ref(true)
     const items = ref(createItems(['a'], ['b']))
