@@ -28,6 +28,7 @@ WuGesture/
 - `docs/releasing.md` — 本地发布与维护流程
 - `docs/design/待办项.md` — 未完成或搁置的想法
 - `docs/design/低占用重构方案.md` — 低占用重写路线记录（未排期）
+- `docs/design/低占用重构分阶段计划.md` — 低占用重构分阶段迁移执行计划
 - `docs/images/` — README 截图与演示 GIF
 ## scripts
 - `scripts/common.ps1` — 脚本共享辅助函数
