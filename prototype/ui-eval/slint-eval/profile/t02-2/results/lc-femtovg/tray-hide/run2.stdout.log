@@ -1,0 +1,52 @@
+LIFECYCLE mode=tray-hide pid=16296 rows=1000 hold_ms=6800 heartbeat_ms=1000 backend_env=winit-femtovg notifier=ok cbt_hook=installed tray_shown=true tray_hwnd_present=true
+MARK noactivate_applied tag=AFTER_SHOW t_ms=522 prev_exstyle=0x00040110 new_exstyle=0x08040110
+STATE_B t_ms=779 frames_total=3 hb_ticks=0 visible=true minimized=false maximized=false scale_factor=1.250 t0=shown tray_shown=1
+PROC_WINDOWS tag=B pid=16296 top_windows=5 visible=3 main_present=1 main_visible=1 tray_helper_windows=1 detail=[Window Class:WuGesture Slint Eval:vis,SlintSystemTrayWindow::hid,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,IME:Default IME:hid]
+WIN_STATE tag=B t_ms=789 hwnd=0x20D0888 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x08040110 noactivate=true topmost=false visible=true foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default
+SHOT tag=B path=D:\Workspace\WuGesture-refactor\prototype\ui-eval\slint-eval\profile\t02-2\results\lc-femtovg\tray-hide\shots-run2\shot_B.bmp w=1475 h=950 ok=true method=printwindow3 nonblack_pct=100.00 mean_luma=230.71
+HEARTBEAT t_ms=1257 ticks=1
+HEARTBEAT t_ms=2257 ticks=2
+HEARTBEAT t_ms=3258 ticks=3
+HEARTBEAT t_ms=4258 ticks=4
+HEARTBEAT t_ms=5258 ticks=5
+HEARTBEAT t_ms=6259 ticks=6
+HEARTBEAT t_ms=7260 ticks=7
+MARK hide_called t_ms=7658 is_visible=false
+WIN_STATE tag=HIDDEN t_ms=7658 hwnd=0x20D0888 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x00040110 noactivate=false topmost=false visible=false foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default
+PROC_WINDOWS tag=HIDDEN_BEFORE_H pid=16296 top_windows=5 visible=2 main_present=1 main_visible=0 tray_helper_windows=1 detail=[Window Class:WuGesture Slint Eval:hid,SlintSystemTrayWindow::hid,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,IME:Default IME:hid]
+MARK noactivate_applied tag=HIDDEN_AFTER_HIDE t_ms=7792 prev_exstyle=0x00040110 new_exstyle=0x08040110
+HEARTBEAT t_ms=8261 ticks=8
+STATE_H t_ms=8371 frames_total=3 hb_ticks=8 visible=false minimized=false maximized=false scale_factor=1.250 hidden_tray_visible=1
+PROC_WINDOWS tag=H pid=16296 top_windows=5 visible=2 main_present=1 main_visible=0 tray_helper_windows=1 detail=[Window Class:WuGesture Slint Eval:hid,SlintSystemTrayWindow::hid,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,IME:Default IME:hid]
+WIN_STATE tag=H t_ms=8373 hwnd=0x20D0888 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x08040110 noactivate=true topmost=false visible=false foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default
+HEARTBEAT t_ms=9261 ticks=9
+HEARTBEAT t_ms=10262 ticks=10
+HEARTBEAT t_ms=11262 ticks=11
+HEARTBEAT t_ms=12263 ticks=12
+HEARTBEAT t_ms=13263 ticks=13
+HEARTBEAT t_ms=14264 ticks=14
+MARK state_H_end t_ms=15176 frames_in_H=0 hb_ticks=14
+WIN_STATE tag=PRE_TRAY_POST t_ms=15185 hwnd=0x20D0888 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x08040110 noactivate=true topmost=false visible=false foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default
+MARK tray_event_post t_ms=15188 hwnd=0x1EB0A46 ok=true msg=0x8001 uid=1 event=WM_LBUTTONUP
+MARK tray_show_window_cb t_ms=15189
+WIN_STATE tag=PRE_TRAY_CB_SHOW t_ms=15189 hwnd=0x20D0888 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x08040110 noactivate=true topmost=false visible=false foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default
+MARK tray_cb_reshow t_ms=15203 result_ok=true is_visible=true
+HEARTBEAT t_ms=15264 ticks=15
+MARK noactivate_applied tag=AFTER_TRAY_RESHOW t_ms=15284 prev_exstyle=0x00040110 new_exstyle=0x08040110
+MARK tray_event_check t_ms=15539 visible_350ms_after_post=true
+STATE_R t_ms=15990 frames_total=4 hb_ticks=15 visible=true minimized=false maximized=false scale_factor=1.250 reshown_after_tray=1 reshow_source=tray_wndproc_message
+PROC_WINDOWS tag=R pid=16296 top_windows=5 visible=3 main_present=1 main_visible=1 tray_helper_windows=1 detail=[Window Class:WuGesture Slint Eval:vis,SlintSystemTrayWindow::hid,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,IME:Default IME:hid]
+WIN_STATE tag=R t_ms=16000 hwnd=0x20D0888 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x08040110 noactivate=true topmost=false visible=true foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default
+SHOT tag=R path=D:\Workspace\WuGesture-refactor\prototype\ui-eval\slint-eval\profile\t02-2\results\lc-femtovg\tray-hide\shots-run2\shot_R.bmp w=1475 h=950 ok=true method=printwindow3 nonblack_pct=100.00 mean_luma=230.71
+HEARTBEAT t_ms=16265 ticks=16
+HEARTBEAT t_ms=17265 ticks=17
+HEARTBEAT t_ms=18266 ticks=18
+HEARTBEAT t_ms=19266 ticks=19
+HEARTBEAT t_ms=20266 ticks=20
+HEARTBEAT t_ms=21267 ticks=21
+HEARTBEAT t_ms=22267 ticks=22
+MARK state_R_end t_ms=22871 frames_in_R=0 visible=true minimized=false hb_ticks=22
+STATE_END t_ms=22871 visible=true minimized=false frames_in_R=0 hb_ticks=22 exit_reason=tray_hide_done
+MARK event_loop_returned t_ms=22871
+MARK tray_hidden t_ms=22872 tray_hwnd_present=true
+PROC_WINDOWS tag=AFTER_TRAY_HIDE pid=16296 top_windows=5 visible=3 main_present=1 main_visible=1 tray_helper_windows=1 detail=[Window Class:WuGesture Slint Eval:vis,SlintSystemTrayWindow::hid,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,IME:Default IME:hid]

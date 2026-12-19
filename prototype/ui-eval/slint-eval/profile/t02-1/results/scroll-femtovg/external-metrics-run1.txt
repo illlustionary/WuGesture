@@ -1,0 +1,56 @@
+﻿{
+    "run":  1,
+    "backend":  "winit-femtovg",
+    "mode":  "test",
+    "exe":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\t02-1\\results\\exe-femtovg.exe",
+    "wall_ms":  7876,
+    "exit_code":  "clean",
+    "mark_ready":  {
+                       "t_ms":  636,
+                       "ws_mib":  80.22,
+                       "private_mib":  148.37,
+                       "commit_mib":  148.37,
+                       "cpu_ms":  359.4,
+                       "threads":  7,
+                       "handles":  2457
+                   },
+    "mark_active_start":  {
+                              "t_ms":  1767,
+                              "ws_mib":  80.74,
+                              "private_mib":  148.86,
+                              "commit_mib":  148.86,
+                              "cpu_ms":  640.6,
+                              "threads":  7,
+                              "handles":  2455
+                          },
+    "mark_active_end":  {
+                            "t_ms":  6751,
+                            "ws_mib":  80.89,
+                            "private_mib":  143.21,
+                            "commit_mib":  143.21,
+                            "cpu_ms":  2031.2,
+                            "threads":  7,
+                            "handles":  2451
+                        },
+    "pws_mib_ready":  null,
+    "pws_mib_active_start":  null,
+    "pws_mib_active_end":  null,
+    "mid_samples":  [
+                        "{\"t_ms\":2869,\"ws_mib\":80.74,\"private_mib\":148.86,\"commit_mib\":148.86,\"cpu_ms\":921.9,\"threads\":7,\"handles\":2475}",
+                        "{\"t_ms\":2916,\"ws_mib\":80.74,\"private_mib\":148.86,\"commit_mib\":148.86,\"cpu_ms\":921.9,\"threads\":7,\"handles\":2485}",
+                        "{\"t_ms\":3377,\"ws_mib\":80.73,\"private_mib\":148.84,\"commit_mib\":148.84,\"cpu_ms\":1078.1,\"threads\":7,\"handles\":2497}",
+                        "{\"t_ms\":3828,\"ws_mib\":80.73,\"private_mib\":144.53,\"commit_mib\":144.53,\"cpu_ms\":1203.1,\"threads\":7,\"handles\":2453}",
+                        "{\"t_ms\":4293,\"ws_mib\":80.73,\"private_mib\":144.53,\"commit_mib\":144.53,\"cpu_ms\":1359.4,\"threads\":7,\"handles\":2465}",
+                        "{\"t_ms\":5437,\"ws_mib\":80.81,\"private_mib\":143.59,\"commit_mib\":143.59,\"cpu_ms\":1625,\"threads\":7,\"handles\":2491}",
+                        "{\"t_ms\":5917,\"ws_mib\":80.81,\"private_mib\":143.59,\"commit_mib\":143.59,\"cpu_ms\":1796.9,\"threads\":7,\"handles\":2455}",
+                        "{\"t_ms\":6368,\"ws_mib\":80.88,\"private_mib\":143.73,\"commit_mib\":143.73,\"cpu_ms\":1921.9,\"threads\":7,\"handles\":2463}"
+                    ],
+    "pws_mid_samples":  [
+
+                        ],
+    "events":  [
+                   "MARK ready at 635",
+                   "MARK active_start at 1767",
+                   "MARK active_end at 6750"
+               ]
+}

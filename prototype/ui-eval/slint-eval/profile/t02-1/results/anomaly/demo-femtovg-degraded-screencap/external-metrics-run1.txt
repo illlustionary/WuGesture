@@ -1,0 +1,50 @@
+﻿{
+    "run":  1,
+    "backend":  "winit-femtovg",
+    "mode":  "demo",
+    "exe":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\t02-1\\results\\exe-femtovg.exe",
+    "wall_ms":  4357,
+    "exit_code":  "clean",
+    "mark_ready":  {
+                       "t_ms":  592,
+                       "ws_mib":  86.5,
+                       "private_mib":  155.87,
+                       "commit_mib":  155.87,
+                       "cpu_ms":  343.8,
+                       "threads":  7,
+                       "handles":  2455
+                   },
+    "mark_active_start":  {
+                              "t_ms":  1703,
+                              "ws_mib":  90.22,
+                              "private_mib":  150.77,
+                              "commit_mib":  150.77,
+                              "cpu_ms":  390.6,
+                              "threads":  7,
+                              "handles":  2472
+                          },
+    "mark_active_end":  {
+                            "t_ms":  3254,
+                            "ws_mib":  90.41,
+                            "private_mib":  150.96,
+                            "commit_mib":  150.96,
+                            "cpu_ms":  484.4,
+                            "threads":  7,
+                            "handles":  2464
+                        },
+    "pws_mib_ready":  null,
+    "pws_mib_active_start":  null,
+    "pws_mib_active_end":  null,
+    "mid_samples":  [
+                        "{\"t_ms\":2798,\"ws_mib\":90.39,\"private_mib\":150.97,\"commit_mib\":150.97,\"cpu_ms\":468.8,\"threads\":7,\"handles\":2484}",
+                        "{\"t_ms\":2826,\"ws_mib\":90.39,\"private_mib\":150.97,\"commit_mib\":150.97,\"cpu_ms\":468.8,\"threads\":7,\"handles\":2484}"
+                    ],
+    "pws_mid_samples":  [
+
+                        ],
+    "events":  [
+                   "MARK ready at 591",
+                   "MARK active_start at 1703",
+                   "MARK active_end at 3253"
+               ]
+}

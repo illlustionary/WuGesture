@@ -1,0 +1,230 @@
+﻿{
+    "environment":  {
+                        "timestamp":  "2026-12-19 18:53:29",
+                        "label":  "t02-2 femtovg default-hide",
+                        "exe":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\t02-2\\results\\exe-femtovg.exe",
+                        "exe_sha256":  "850E7BA8E13669DCD28D7E3F9D15A472610BE73E47D74A46C6C7DE52A30E4FCE",
+                        "exe_bytes":  15824384,
+                        "backend_env":  "winit-femtovg",
+                        "runs":  3,
+                        "extra_args":  [
+                                           "--lifecycle",
+                                           "default-hide",
+                                           "--shot-dir",
+                                           "{outdir}\\shots-run{run}"
+                                       ],
+                        "timeout_ms":  70000,
+                        "os":  "Microsoft Windows 10 专业工作站版",
+                        "os_version":  "10.0.19045",
+                        "cpu":  "AMD Ryzen 5 5500U with Radeon Graphics         ",
+                        "total_ram_bytes":  14870372352,
+                        "ps_version":  "5.1.19041.7940"
+                    },
+    "aggregate_across_runs":  {
+                                  "B":  {
+                                            "runs":  3,
+                                            "ws_mib_median":  82.492,
+                                            "pws_mib_median":  55.715,
+                                            "commit_mib_median":  144.383,
+                                            "threads_median":  7,
+                                            "handles_median":  2456,
+                                            "static_cpu_ms_per_5s_values":  [
+                                                                                0,
+                                                                                109.803,
+                                                                                0
+                                                                            ],
+                                            "static_cpu_ms_per_5s_median":  0,
+                                            "per_run_ws_mib":  [
+                                                                   82.492,
+                                                                   84.469,
+                                                                   80.738
+                                                               ],
+                                            "per_run_pws_mib":  [
+                                                                    55.715,
+                                                                    56.414,
+                                                                    53.699
+                                                                ],
+                                            "per_run_commit_mib":  [
+                                                                       144.383,
+                                                                       145.77,
+                                                                       142.695
+                                                                   ],
+                                            "per_run_threads":  [
+                                                                    7,
+                                                                    7,
+                                                                    7
+                                                                ],
+                                            "per_run_handles":  [
+                                                                    2456,
+                                                                    2520,
+                                                                    2456
+                                                                ]
+                                        }
+                              },
+    "runs":  [
+                 {
+                     "run":  1,
+                     "markers":  {
+                                     "exit_code":  "clean",
+                                     "timed_out":  false,
+                                     "probe_total_ms":  8103.5,
+                                     "states_seen":  [
+                                                         "B"
+                                                     ],
+                                     "heartbeats":  {
+                                                        "count":  7,
+                                                        "first_t_ms":  1242,
+                                                        "last_t_ms":  7246,
+                                                        "t_ms":  [
+                                                                     1242,
+                                                                     2243,
+                                                                     3244,
+                                                                     4244,
+                                                                     5246,
+                                                                     6246,
+                                                                     7246
+                                                                 ]
+                                                    },
+                                     "events":  [
+                                                    "LIFECYCLE mode=default-hide pid=24520 rows=1000 hold_ms=6800 heartbeat_ms=1000 backend_env=winit-femtovg notifier=ok cbt_hook=installed",
+                                                    "MARK noactivate_applied tag=AFTER_SHOW t_ms=474 prev_exstyle=0x00040110 new_exstyle=0x08040110",
+                                                    "STATE_B t_ms=644 frames_total=3 hb_ticks=0 visible=true minimized=false maximized=false scale_factor=1.250 t0=shown",
+                                                    "PROC_WINDOWS tag=B pid=24520 top_windows=4 visible=3 main_present=1 main_visible=1 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:vis,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,IME:Default IME:hid]",
+                                                    "WIN_STATE tag=B t_ms=648 hwnd=0x300D16 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x08040110 noactivate=true topmost=false visible=true foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default",
+                                                    "SHOT tag=B path=D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\t02-2\\results\\lc-femtovg\\default-hide\\shots-run1\\shot_B.bmp w=1475 h=950 ok=true method=printwindow3 nonblack_pct=100.00 mean_luma=230.71",
+                                                    "MARK hide_called t_ms=7528 is_visible=false hb_ticks=7",
+                                                    "WIN_STATE tag=JUST_HIDDEN t_ms=7529 hwnd=0x300D16 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x00040110 noactivate=false topmost=false visible=false foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default",
+                                                    "PROC_WINDOWS tag=JUST_HIDDEN pid=24520 top_windows=4 visible=2 main_present=1 main_visible=0 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:hid,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,IME:Default IME:hid]",
+                                                    "MARK event_loop_returned t_ms=7562 hide_to_return_ms=34 hb_ticks=7",
+                                                    "STATE_END t_ms=7562 exit_reason=default_loop_returned"
+                                                ],
+                                     "leftover_pids":  [
+
+                                                       ]
+                                 },
+                     "states":  {
+                                    "B":  {
+                                              "samples_stable":  33,
+                                              "ws_mib":  82.492,
+                                              "pws_mib":  55.715,
+                                              "commit_mib":  144.383,
+                                              "threads_median":  7,
+                                              "handles_median":  2456,
+                                              "cpu_span_ms":  4943.2,
+                                              "static_cpu_delta_ms":  0,
+                                              "static_cpu_ms_per_5s":  0,
+                                              "last_sample_state_ms":  6882.5
+                                          }
+                                }
+                 },
+                 {
+                     "run":  2,
+                     "markers":  {
+                                     "exit_code":  "clean",
+                                     "timed_out":  false,
+                                     "probe_total_ms":  8177.2,
+                                     "states_seen":  [
+                                                         "B"
+                                                     ],
+                                     "heartbeats":  {
+                                                        "count":  6,
+                                                        "first_t_ms":  1269,
+                                                        "last_t_ms":  6803,
+                                                        "t_ms":  [
+                                                                     1269,
+                                                                     2802,
+                                                                     3803,
+                                                                     4803,
+                                                                     5803,
+                                                                     6803
+                                                                 ]
+                                                    },
+                                     "events":  [
+                                                    "LIFECYCLE mode=default-hide pid=17416 rows=1000 hold_ms=6800 heartbeat_ms=1000 backend_env=winit-femtovg notifier=ok cbt_hook=installed",
+                                                    "MARK noactivate_applied tag=AFTER_SHOW t_ms=507 prev_exstyle=0x00040110 new_exstyle=0x08040110",
+                                                    "STATE_B t_ms=656 frames_total=3 hb_ticks=0 visible=true minimized=false maximized=false scale_factor=1.250 t0=shown",
+                                                    "PROC_WINDOWS tag=B pid=17416 top_windows=4 visible=3 main_present=1 main_visible=1 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:vis,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,IME:Default IME:hid]",
+                                                    "WIN_STATE tag=B t_ms=660 hwnd=0x4530910 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x08040110 noactivate=true topmost=false visible=true foreground_is_ours=false covered_grid_pct=0.0 input_desktop=Default",
+                                                    "SHOT tag=B path=D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\t02-2\\results\\lc-femtovg\\default-hide\\shots-run2\\shot_B.bmp w=1475 h=950 ok=true method=printwindow3 nonblack_pct=100.00 mean_luma=230.71",
+                                                    "MARK hide_called t_ms=7550 is_visible=false hb_ticks=6",
+                                                    "WIN_STATE tag=JUST_HIDDEN t_ms=7552 hwnd=0x4530910 window_px=1475x950@(310,70) client_px=1475x950 exstyle=0x00040110 noactivate=false topmost=false visible=false foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default",
+                                                    "PROC_WINDOWS tag=JUST_HIDDEN pid=17416 top_windows=5 visible=2 main_present=1 main_visible=0 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:hid,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]",
+                                                    "MARK event_loop_returned t_ms=7590 hide_to_return_ms=40 hb_ticks=6",
+                                                    "STATE_END t_ms=7590 exit_reason=default_loop_returned"
+                                                ],
+                                     "leftover_pids":  [
+
+                                                       ]
+                                 },
+                     "states":  {
+                                    "B":  {
+                                              "samples_stable":  34,
+                                              "ws_mib":  84.469,
+                                              "pws_mib":  56.414,
+                                              "commit_mib":  145.77,
+                                              "threads_median":  7,
+                                              "handles_median":  2520,
+                                              "cpu_span_ms":  4980.5,
+                                              "static_cpu_delta_ms":  109.375,
+                                              "static_cpu_ms_per_5s":  109.803,
+                                              "last_sample_state_ms":  6780
+                                          }
+                                }
+                 },
+                 {
+                     "run":  3,
+                     "markers":  {
+                                     "exit_code":  "clean",
+                                     "timed_out":  false,
+                                     "probe_total_ms":  8140.5,
+                                     "states_seen":  [
+                                                         "B"
+                                                     ],
+                                     "heartbeats":  {
+                                                        "count":  7,
+                                                        "first_t_ms":  1265,
+                                                        "last_t_ms":  7270,
+                                                        "t_ms":  [
+                                                                     1265,
+                                                                     2266,
+                                                                     3266,
+                                                                     4267,
+                                                                     5268,
+                                                                     6269,
+                                                                     7270
+                                                                 ]
+                                                    },
+                                     "events":  [
+                                                    "LIFECYCLE mode=default-hide pid=16164 rows=1000 hold_ms=6800 heartbeat_ms=1000 backend_env=winit-femtovg notifier=ok cbt_hook=installed",
+                                                    "MARK noactivate_applied tag=AFTER_SHOW t_ms=558 prev_exstyle=0x00040110 new_exstyle=0x08040110",
+                                                    "STATE_B t_ms=667 frames_total=3 hb_ticks=0 visible=true minimized=false maximized=false scale_factor=1.250 t0=shown",
+                                                    "PROC_WINDOWS tag=B pid=16164 top_windows=4 visible=3 main_present=1 main_visible=1 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:vis,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,IME:Default IME:hid]",
+                                                    "WIN_STATE tag=B t_ms=673 hwnd=0x2B80B92 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x08040110 noactivate=true topmost=false visible=true foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default",
+                                                    "SHOT tag=B path=D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\t02-2\\results\\lc-femtovg\\default-hide\\shots-run3\\shot_B.bmp w=1475 h=950 ok=true method=printwindow3 nonblack_pct=100.00 mean_luma=230.71",
+                                                    "MARK hide_called t_ms=7557 is_visible=false hb_ticks=7",
+                                                    "WIN_STATE tag=JUST_HIDDEN t_ms=7565 hwnd=0x2B80B92 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x00040110 noactivate=false topmost=false visible=false foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default",
+                                                    "PROC_WINDOWS tag=JUST_HIDDEN pid=16164 top_windows=4 visible=2 main_present=1 main_visible=0 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:hid,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,IME:Default IME:hid]",
+                                                    "MARK event_loop_returned t_ms=7598 hide_to_return_ms=41 hb_ticks=7",
+                                                    "STATE_END t_ms=7598 exit_reason=default_loop_returned"
+                                                ],
+                                     "leftover_pids":  [
+
+                                                       ]
+                                 },
+                     "states":  {
+                                    "B":  {
+                                              "samples_stable":  34,
+                                              "ws_mib":  80.738,
+                                              "pws_mib":  53.699,
+                                              "commit_mib":  142.695,
+                                              "threads_median":  7,
+                                              "handles_median":  2456,
+                                              "cpu_span_ms":  5013.9,
+                                              "static_cpu_delta_ms":  0,
+                                              "static_cpu_ms_per_5s":  0,
+                                              "last_sample_state_ms":  6865.9
+                                          }
+                                }
+                 }
+             ]
+}

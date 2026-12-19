@@ -1,0 +1,804 @@
+﻿**********************
+Windows PowerShell 脚本开始
+开始时间: 20261219184803
+用户名: LAPTOP-P8I2ADRN\illusionary
+RunAs 用户: LAPTOP-P8I2ADRN\illusionary
+配置名称: 
+计算机: LAPTOP-P8I2ADRN (Microsoft Windows NT 10.0.19045.0)
+主机应用程序: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.EXE -NoProfile -NonInteractive -Command if (-not (Get-Variable -Name CODEBUDDY_SAFE_DELETE_PS_READY -Scope Global -ErrorAction SilentlyContinue)) {
+    $Global:CODEBUDDY_SAFE_DELETE_PS_READY = $true
+
+    Add-Type -AssemblyName Microsoft.VisualBasic | Out-Null
+
+    function New-SafeDeleteFailClosedMessage {
+        param(
+            [AllowEmptyString()] [string]$Target,
+            [string]$Reason,
+            [AllowEmptyString()] [string]$Detail = ''
+        )
+
+        $payload = [ordered]@{
+            target = $Target
+            reason = $Reason
+        }
+        if ($Detail) {
+            $payload['detail'] = $Detail
+        }
+        return '[safe-delete][SAFE_DELETE_FAIL_CLOSED] ' + ($payload | ConvertTo-Json -Compress)
+    }
+
+    function Write-SafeDeleteReport {
+        param([string]$Target, [string]$Operation = 'trash')
+
+        $reportPath = $env:CODEBUDDY_SAFE_DELETE_REPORT_PATH
+        if (-not $reportPath) {
+            return
+        }
+
+        try {
+            $payload = [ordered]@{
+                operation = $Operation
+                runtime = 'powershell'
+                path = $Target
+                timestamp = [int64](([DateTime]::UtcNow - [DateTime]'1970-01-01T00:00:00Z').TotalMilliseconds)
+            }
+            $line = ($payload | ConvertTo-Json -Compress)
+            $utf8 = New-Object System.Text.UTF8Encoding -ArgumentList $false
+            [System.IO.File]::AppendAllText($reportPath, $line + [Environment]::NewLine, $utf8)
+        } catch {
+            # Reporting is best-effort and must never change delete semantics.
+        }
+    }
+
+    function Get-SafeDeleteComparablePath {
+        param([string]$Path)
+
+        $fullPath = [System.IO.Path]::GetFullPath($Path)
+        try {
+            $info = $null
+            if ([System.IO.Directory]::Exists($fullPath)) {
+                $info = [System.IO.DirectoryInfo]::new($fullPath)
+            } elseif ([System.IO.File]::Exists($fullPath)) {
+                $info = [System.IO.FileInfo]::new($fullPath)
+            }
+            if ($null -ne $info) {
+                $linkTarget = $null
+                try {
+                    $linkTarget = $info.ResolveLinkTarget($true)
+                } catch {
+                    $linkTarget = $null
+                }
+                if ($null -ne $linkTarget) {
+                    $fullPath = [string]$linkTarget.FullName
+                } else {
+                    $fullPath = [string]$info.FullName
+                }
+            }
+        } catch {
+            # Fall back to GetFullPath when final target resolution is unavailable.
+        }
+
+        return $fullPath.TrimEnd(
+            [System.IO.Path]::DirectorySeparatorChar,
+            [System.IO.Path]::AltDirectorySeparatorChar
+        )
+    }
+
+    function Test-SafeDeleteTempRootAllowed {
+        param([string]$Path)
+
+        try {
+            if (-not $Path) {
+                return $false
+            }
+            $fullPath = Get-SafeDeleteComparablePath $Path
+            $rootPath = Get-SafeDeleteComparablePath ([System.IO.Path]::GetPathRoot($fullPath))
+            if ($fullPath -eq $rootPath) {
+                return $false
+            }
+            return [System.IO.Directory]::Exists($fullPath)
+        } catch {
+            return $false
+        }
+    }
+
+    function Test-SafeDeleteUnderOsTemp {
+        param([string]$Target)
+
+        try {
+            if (-not (Test-SafeDeleteTempRootAllowed ([System.IO.Path]::GetTempPath()))) {
+                return $false
+            }
+            $tmpPath = Get-SafeDeleteComparablePath ([System.IO.Path]::GetTempPath())
+            $targetPath = Get-SafeDeleteComparablePath $Target
+            if ($targetPath.Length -le $tmpPath.Length) {
+                return $false
+            }
+            if (-not $targetPath.StartsWith($tmpPath, [System.StringComparison]::OrdinalIgnoreCase)) {
+                return $false
+            }
+            $separator = $targetPath.Substring($tmpPath.Length, 1)
+            if (($separator -ne [System.IO.Path]::DirectorySeparatorChar) -and ($separator -ne [System.IO.Path]::AltDirectorySeparatorChar)) {
+                return $false
+            }
+            return $true
+        } catch {
+            return $false
+        }
+    }
+
+    # 只认最内层 node_modules 且须为真实目录；目标到它之间任一级是链接或 Junction 时不放行，
+    # Windows PowerShell 递归删除 Junction 可能删到链接目标内。
+    function Test-SafeDeleteUnderNodeModules {
+        param([string]$Target)
+
+        try {
+            $current = [System.IO.Path]::GetFullPath($Target).TrimEnd(
+                [System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar
+            )
+            $separators = [char[]]@([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
+            if ($current.Split($separators) -notcontains 'node_modules') { return $false }
+            while ($current) {
+                $attributes = [System.IO.File]::GetAttributes($current)
+                if ($attributes -band [System.IO.FileAttributes]::ReparsePoint) { return $false }
+                if ([System.IO.Path]::GetFileName($current) -eq 'node_modules') {
+                    return [bool]($attributes -band [System.IO.FileAttributes]::Directory)
+                }
+                $current = [System.IO.Path]::GetDirectoryName($current)
+            }
+        } catch {
+            # 无法确认时保留删除保护。
+        }
+        return $false
+    }
+
+    function Invoke-SafeDeleteBulkGuard {
+        param([string[]]$Targets)
+
+        if (-not $env:CODEBUDDY_SAFE_DELETE_BULK_GUARD -or
+            -not $env:CODEBUDDY_NODE_BIN -or
+            -not $env:CODEBUDDY_SAFE_DELETE_BULK_STATE_DIR -or
+            -not $env:CODEBUDDY_TOOL_CALL_ID) {
+            return
+        }
+        if (-not $Targets -or $Targets.Count -eq 0) {
+            return
+        }
+
+        $guardArgs = New-Object System.Collections.Generic.List[string]
+        $guardArgs.Add('check')
+        foreach ($target in $Targets) {
+            $guardArgs.Add('--target')
+            $guardArgs.Add($target)
+        }
+
+        $previousNodeOptions = $env:NODE_OPTIONS
+        $previousElectronRunAsNode = [System.Environment]::GetEnvironmentVariable('ELECTRON_RUN_AS_NODE', 'Process')
+        try {
+            $env:NODE_OPTIONS = ''
+            if ($env:CODEBUDDY_NODE_RUN_AS_NODE -eq '1') {
+                [System.Environment]::SetEnvironmentVariable('ELECTRON_RUN_AS_NODE', '1', 'Process')
+            }
+            $output = & $env:CODEBUDDY_NODE_BIN $env:CODEBUDDY_SAFE_DELETE_BULK_GUARD $guardArgs.ToArray() 2>&1
+            $exitCode = $LASTEXITCODE
+        } finally {
+            $env:NODE_OPTIONS = $previousNodeOptions
+            [System.Environment]::SetEnvironmentVariable('ELECTRON_RUN_AS_NODE', $previousElectronRunAsNode, 'Process')
+        }
+
+        if ($exitCode -ne 0) {
+            $trimmedOutput = ($output | Out-String).TrimEnd()
+            if ($trimmedOutput) {
+                # PTY 路径下 stderr 可能丢失，额外写到 stdout 保障 orchestrator 可见 marker。
+                [Console]::Out.WriteLine($trimmedOutput)
+                [Console]::Error.WriteLine($trimmedOutput)
+                # 直接抛出 guard 原始 marker，确保 orchestrator 能从命令输出中命中
+                # SAFE_DELETE_BULK_CONFIRM_REQUIRED / SAFE_DELETE_BULK_REJECTED。
+                throw $trimmedOutput
+            }
+            throw '[safe-delete][SAFE_DELETE_BULK_GUARD_ERROR] bulk delete guard blocked deletion'
+        }
+    }
+
+    function Get-SafeDeleteExcludedSegments {
+        param([string]$Path)
+
+        $root = [System.IO.Path]::GetPathRoot($Path)
+        $rest = @($Path.Substring($root.Length) -split '[\\/]+' | Where-Object { $_ })
+        return ,(@($root -replace '[\\/]', [System.IO.Path]::DirectorySeparatorChar) + $rest)
+    }
+
+    function Get-SafeDeleteExcludedMatchKey {
+        param([string]$Value)
+        $key = ($Value -replace '[\\/]', '/').ToLowerInvariant()
+        if ($PSVersionTable.PSVersion.Major -ge 6 -and $IsMacOS) { $key = $key -replace '^/private(?=/(?:tmp|var|etc)(?:/|$))', '' }
+        return $key
+    }
+
+    # 与 Center 同一语法：* 不跨分隔符，** 可跨层，? 匹配单个非分隔符字符。
+    function ConvertTo-SafeDeleteExcludedPattern {
+        param([string]$Raw)
+
+        $rooted = [System.IO.Path]::IsPathRooted($Raw)
+        $segments = if ($rooted) { Get-SafeDeleteExcludedSegments $Raw } else { @($Raw -split '[\\/]+' | Where-Object { $_ }) }
+        $literalCount = 0
+        while ($literalCount -lt $segments.Count -and $segments[$literalCount] -notmatch '[?*]') { $literalCount++ }
+        $value = (Get-SafeDeleteExcludedMatchKey $Raw).TrimEnd('/')
+        if (($value -split '/')[-1] -notmatch '[?*]') { $value += '/**' }
+        return @{ Pattern = $value; LiteralCount = $literalCount }
+    }
+
+    # 逐字符复用 Center 语义；缓存位置组合，避免多个 ** 重复回溯。
+    function Test-SafeDeleteExcludedPrefix {
+        param([string]$Pattern, [string]$Target)
+
+        $scalar = '[\uD800-\uDBFF][\uDC00-\uDFFF]|[\s\S]'
+        $p = @([regex]::Matches($Pattern, $scalar) | ForEach-Object { $_.Value })
+        $s = @([regex]::Matches((Get-SafeDeleteExcludedMatchKey $Target).TrimEnd('/'), $scalar) | ForEach-Object { $_.Value })
+        $memo = @{}
+        $match = {
+            param([int]$Pi, [int]$Ti)
+            $key = "$Pi,$Ti"
+            if ($memo.ContainsKey($key)) { return $memo[$key] }
+            $hit = $false
+            if ($Pi -eq $p.Count) { $hit = $Ti -eq $s.Count }
+            elseif (($p[$Pi..($p.Count - 1)] -join '') -match '^\*{2,}$') { $hit = $true }
+            elseif ($Ti -eq $s.Count) {
+                $rest = $p[$Pi..($p.Count - 1)] -join ''
+                $hit = $rest -match '^[/*]+$' -and $rest.Contains('**')
+            } elseif ($p[$Pi] -eq '*') {
+                $globstar = $Pi + 1 -lt $p.Count -and $p[$Pi + 1] -eq '*'
+                $next = $Pi + $(if ($globstar) { 2 } else { 1 })
+                if ($globstar -and $next -lt $p.Count -and $p[$next] -eq '/') { $hit = & $match ($next + 1) $Ti }
+                for ($end = $Ti; -not $hit -and $end -le $s.Count; $end++) {
+                    if (-not $globstar -and $end -gt $Ti -and $s[$end - 1] -eq '/') { break }
+                    $hit = & $match $next $end
+                }
+            } elseif ($p[$Pi] -eq $s[$Ti] -or ($p[$Pi] -eq '?' -and $s[$Ti] -ne '/')) {
+                $hit = & $match ($Pi + 1) ($Ti + 1)
+            }
+            $memo[$key] = $hit
+            return $hit
+        }
+        return & $match 0 0
+    }
+
+    function Test-SafeDeleteUserExcluded {
+        param([string]$Target)
+
+        try {
+            $json = $env:CODEBUDDY_SAFE_DELETE_EXCLUDED_PATHS
+            if (-not $json -or -not $json.TrimStart().StartsWith('[')) { return $false }
+            $roots = @($json | ConvertFrom-Json -ErrorAction Stop)
+            $targetPath = [System.IO.Path]::GetFullPath($Target).TrimEnd(
+                [System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar
+            )
+            foreach ($root in $roots) {
+                if ($root -is [string] -and $root -match '[?*]') {
+                    $pattern = ConvertTo-SafeDeleteExcludedPattern $root
+                    $segments = Get-SafeDeleteExcludedSegments $targetPath
+                    if (-not (Test-SafeDeleteExcludedPrefix $pattern.Pattern $targetPath)) { continue }
+                    # 通配命中段起每一级都不能是链接或 Junction，字面前缀与字面条目同等信任。
+                    $current = $targetPath
+                    $linked = $false
+                    for ($level = $segments.Count - $pattern.LiteralCount; $level -gt 0; $level--) {
+                        if ([System.IO.File]::GetAttributes($current) -band [System.IO.FileAttributes]::ReparsePoint) {
+                            $linked = $true
+                            break
+                        }
+                        $current = [System.IO.Path]::GetDirectoryName($current)
+                    }
+                    if (-not $linked) { return $true }
+                    continue
+                }
+                if ($root -isnot [string] -or -not [System.IO.Path]::IsPathRooted($root)) { continue }
+                if (-not (Get-SafeDeleteExcludedMatchKey $root).TrimEnd('/')) { continue }
+                $rootPath = [System.IO.Path]::GetFullPath($root).TrimEnd(
+                    [System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar
+                )
+                if ($targetPath.Equals($rootPath, [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+                if (-not $targetPath.StartsWith($rootPath + [System.IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)) { continue }
+                # 根以下任一级是链接或 Junction 时，原生删除可能作用到排除目录外的对象。
+                $current = $targetPath
+                $linked = $false
+                while ($current -and -not $current.Equals($rootPath, [System.StringComparison]::OrdinalIgnoreCase)) {
+                    if ([System.IO.File]::GetAttributes($current) -band [System.IO.FileAttributes]::ReparsePoint) {
+                        $linked = $true
+                        break
+                    }
+                    $current = [System.IO.Path]::GetDirectoryName($current)
+                }
+                if (-not $linked) { return $true }
+            }
+        } catch {
+            # Invalid configuration keeps recycle-bin protection enabled.
+        }
+        return $false
+    }
+
+    function ConvertTo-SafeDeleteTarget {
+        param($Item, [bool]$IsLiteral)
+
+        if ($null -eq $Item) {
+            return $null
+        }
+
+        $literal = $IsLiteral
+        $value = $null
+        if ($Item -is [string]) {
+            $value = [string]$Item
+        } elseif ($Item -is [System.IO.FileSystemInfo]) {
+            # FileInfo.ToString() 只是文件名。数组展开后若按文件名解析，会命中 cwd 下的同名文件。
+            $value = [string]$Item.FullName
+            $literal = $true
+        } elseif ($Item -is [System.Management.Automation.PathInfo]) {
+            $value = [string]$Item.Path
+            $literal = $true
+        } elseif ($Item.PSObject.Properties['FullName']) {
+            $value = [string]$Item.FullName
+            $literal = $true
+        } elseif ($Item.PSObject.Properties['Path']) {
+            $value = [string]$Item.Path
+            $literal = $true
+        } else {
+            $value = [string]$Item
+        }
+
+        if ([string]::IsNullOrWhiteSpace($value)) {
+            return $null
+        }
+        return [pscustomobject]@{
+            Value = $value
+            IsLiteral = $literal
+        }
+    }
+
+    function global:Remove-Item {
+        [CmdletBinding()]
+        param([Parameter(ValueFromRemainingArguments = $true)] [object[]]$RawArgs)
+
+        # 调用方的 -ErrorAction SilentlyContinue/Ignore 或同值的 $ErrorActionPreference
+        # 会让 throw 不再终止，fail-closed 拒绝与 bulk guard 都被跳过。
+        # 不用 Stop：Windows PowerShell 5.1 下 Stop 会把原生命令 stderr 变成终止错误。
+        $ErrorActionPreference = 'Continue'
+
+        $force = $false
+        $recursive = $false
+        $allowDir = $false
+        $interactive = $false
+        $whatIf = $false
+        $confirm = $false
+        $afterDoubleDash = $false
+        $pendingPathMode = $null
+        $pendingSwitchMode = $null
+        $targetSpecs = New-Object System.Collections.Generic.List[object]
+
+        foreach ($raw in $RawArgs) {
+            # 'a','b','c' 在 PowerShell 里是一个数组。ValueFromRemainingArguments
+            # 会把它整段放进一个参数；[string] 转换会用空格拼成一条不存在的路径，
+            # -Force 再把解析失败吞掉，批量删除审批就看不到这些目标。
+            $isCollection = $false
+            if ($null -ne $raw -and $raw -isnot [string] -and $raw -is [System.Collections.IEnumerable]) {
+                $isCollection = $true
+            }
+            $arg = if ($isCollection) { '' } else { [string]$raw }
+
+            if ($null -ne $pendingSwitchMode) {
+                if ($arg -match '^(?i)(\$?true|1)$') {
+                    if ($pendingSwitchMode -eq 'force') { $force = $true }
+                    elseif ($pendingSwitchMode -eq 'recurse') { $recursive = $true }
+                    elseif ($pendingSwitchMode -eq 'whatif') { $whatIf = $true }
+                    elseif ($pendingSwitchMode -eq 'confirm') { $confirm = $true }
+                    $pendingSwitchMode = $null
+                    continue
+                }
+                if ($arg -match '^(?i)(\$?false|0)$') {
+                    if ($pendingSwitchMode -eq 'force') { $force = $false }
+                    elseif ($pendingSwitchMode -eq 'recurse') { $recursive = $false }
+                    elseif ($pendingSwitchMode -eq 'whatif') { $whatIf = $false }
+                    elseif ($pendingSwitchMode -eq 'confirm') { $confirm = $false }
+                    $pendingSwitchMode = $null
+                    continue
+                }
+                throw 'Remove-Item: invalid boolean value for -' + $pendingSwitchMode + ': ' + $arg
+            }
+
+            if ($null -ne $pendingPathMode) {
+                $isLiteral = ($pendingPathMode -eq 'literal')
+                if ($isCollection) {
+                    foreach ($item in $raw) {
+                        $target = ConvertTo-SafeDeleteTarget $item $isLiteral
+                        if ($null -ne $target) { $targetSpecs.Add($target) }
+                    }
+                } else {
+                    $target = ConvertTo-SafeDeleteTarget $raw $isLiteral
+                    if ($null -ne $target) { $targetSpecs.Add($target) }
+                }
+                $pendingPathMode = $null
+                continue
+            }
+
+            if (-not $afterDoubleDash) {
+                if ($arg -eq '--') { $afterDoubleDash = $true; continue }
+
+                if ($arg -match '^(?i)-Path:(.+)$') {
+                    $targetSpecs.Add([pscustomobject]@{ Value = $Matches[1]; IsLiteral = $false })
+                    continue
+                }
+                if ($arg -match '^(?i)-LiteralPath:(.+)$') {
+                    $targetSpecs.Add([pscustomobject]@{ Value = $Matches[1]; IsLiteral = $true })
+                    continue
+                }
+
+                if ($arg -match '^(?i)-Path$') { $pendingPathMode = 'path'; continue }
+                if ($arg -match '^(?i)-LiteralPath$') { $pendingPathMode = 'literal'; continue }
+                if ($arg -match '^(?i)-f$|^(?i)--force$|^(?i)-Force$') { $force = $true; continue }
+                if ($arg -match '^(?i)-r$|^(?i)-R$|^(?i)--recursive$|^(?i)-Recurse$') { $recursive = $true; continue }
+                if ($arg -match '^(?i)-d$|^(?i)--dir$|^(?i)--directory$') { $allowDir = $true; continue }
+                if ($arg -match '^(?i)-i$|^(?i)-I$|^(?i)--interactive(?:=.*)?$') { $interactive = $true; continue }
+                if ($arg -match '^(?i)-WhatIf$') { $whatIf = $true; continue }
+                if ($arg -match '^(?i)-Confirm$') { $confirm = $true; continue }
+
+                if ($arg -match '^(?i)-Force:(\$?true|1)$') { $force = $true; continue }
+                if ($arg -match '^(?i)-Force:(\$?false|0)$') { $force = $false; continue }
+                if ($arg -match '^(?i)-Recurse:(\$?true|1)$') { $recursive = $true; continue }
+                if ($arg -match '^(?i)-Recurse:(\$?false|0)$') { $recursive = $false; continue }
+                if ($arg -match '^(?i)-WhatIf:(\$?true|1)$') { $whatIf = $true; continue }
+                if ($arg -match '^(?i)-WhatIf:(\$?false|0)$') { $whatIf = $false; continue }
+                if ($arg -match '^(?i)-Confirm:(\$?true|1)$') { $confirm = $true; continue }
+                if ($arg -match '^(?i)-Confirm:(\$?false|0)$') { $confirm = $false; continue }
+                if ($arg -match '^(?i)-Force:$') { $pendingSwitchMode = 'force'; continue }
+                if ($arg -match '^(?i)-Recurse:$') { $pendingSwitchMode = 'recurse'; continue }
+                if ($arg -match '^(?i)-WhatIf:$') { $pendingSwitchMode = 'whatif'; continue }
+                if ($arg -match '^(?i)-Confirm:$') { $pendingSwitchMode = 'confirm'; continue }
+
+                # 仅支持 rm 风格短参数组合：-rf/-fr/-di 等
+                if ($arg -match '^-[fFrRdDiI]{2,}$') {
+                    if ($arg -match '[fF]') { $force = $true }
+                    if ($arg -match '[rR]') { $recursive = $true }
+                    if ($arg -match '[dD]') { $allowDir = $true }
+                    if ($arg -match '[iI]') { $interactive = $true }
+                    continue
+                }
+
+                if ($arg.StartsWith('-')) {
+                    throw 'Remove-Item: unsupported option in safe-delete wrapper: ' + $arg
+                }
+            }
+
+            if ($isCollection) {
+                foreach ($item in $raw) {
+                    $target = ConvertTo-SafeDeleteTarget $item $false
+                    if ($null -ne $target) { $targetSpecs.Add($target) }
+                }
+            } else {
+                $target = ConvertTo-SafeDeleteTarget $raw $false
+                if ($null -ne $target) { $targetSpecs.Add($target) }
+            }
+        }
+
+        if ($null -ne $pendingPathMode) {
+            throw 'Remove-Item: missing value for -Path/-LiteralPath'
+        }
+        if ($null -ne $pendingSwitchMode) {
+            throw 'Remove-Item: missing boolean value for -' + $pendingSwitchMode + ':'
+        }
+
+        if ($targetSpecs.Count -eq 0 -and $MyInvocation.ExpectingInput) {
+            $pipelinePathSeen = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+            foreach ($pipedItem in $input) {
+                if ($null -eq $pipedItem) { continue }
+
+                $candidatePath = ''
+                if ($pipedItem -is [string]) {
+                    $candidatePath = [string]$pipedItem
+                } elseif ($pipedItem -is [System.IO.FileSystemInfo]) {
+                    $candidatePath = [string]$pipedItem.FullName
+                } elseif ($pipedItem -is [System.Management.Automation.PathInfo]) {
+                    $candidatePath = [string]$pipedItem.Path
+                } elseif ($pipedItem.PSObject.Properties['FullName']) {
+                    $candidatePath = [string]$pipedItem.FullName
+                } elseif ($pipedItem.PSObject.Properties['Path']) {
+                    $candidatePath = [string]$pipedItem.Path
+                } else {
+                    $candidatePath = [string]$pipedItem
+                }
+
+                if (-not [string]::IsNullOrWhiteSpace($candidatePath) -and $pipelinePathSeen.Add($candidatePath)) {
+                    $targetSpecs.Add([pscustomobject]@{
+                        Value = $candidatePath
+                        IsLiteral = $true
+                    })
+                }
+            }
+        }
+
+        if ($interactive) {
+            throw (New-SafeDeleteFailClosedMessage '' 'interactive-not-supported')
+        }
+
+        if ($targetSpecs.Count -eq 0) {
+            throw 'Remove-Item: missing path operand'
+        }
+
+        $trashBin = $env:CODEBUDDY_SAFE_DELETE_TRASH_BIN
+        if (-not $trashBin -and $env:GENIE_TRASH_DIR) {
+            $arch = if (($env:PROCESSOR_ARCHITECTURE -as [string]) -match 'ARM64') { 'arm64' } else { 'x64' }
+            $trashBin = Join-Path -Path $env:GENIE_TRASH_DIR -ChildPath ('win32-' + $arch + '.exe')
+        }
+
+        $safeDeleteTargets = New-Object System.Collections.Generic.List[string]
+        $safeDeleteItems = New-Object System.Collections.Generic.List[object]
+
+        foreach ($targetSpec in $targetSpecs) {
+            if ($targetSpec.IsLiteral) {
+                $resolvedItems = @(Microsoft.PowerShell.Management\Resolve-Path -LiteralPath $targetSpec.Value -ErrorAction SilentlyContinue)
+            } else {
+                $resolvedItems = @(Microsoft.PowerShell.Management\Resolve-Path -Path $targetSpec.Value -ErrorAction SilentlyContinue)
+            }
+
+            if ($resolvedItems.Count -eq 0) {
+                if ($force) { continue }
+                throw (New-SafeDeleteFailClosedMessage $targetSpec.Value 'path-not-found')
+            }
+
+            foreach ($resolved in $resolvedItems) {
+                $resolvedPath = [string]$resolved.Path
+                $providerName = [string]$resolved.Provider.Name
+
+                # 仅对 FileSystem 走 safe-delete；其他 provider 透传内置 Remove-Item
+                if ($providerName -ne 'FileSystem' -or $whatIf) {
+                    $delegateArgs = @{
+                        LiteralPath = $resolvedPath
+                        ErrorAction = 'Stop'
+                    }
+                    if ($force) { $delegateArgs['Force'] = $true }
+                    if ($recursive) { $delegateArgs['Recurse'] = $true }
+                    if ($whatIf) { $delegateArgs['WhatIf'] = $true }
+                    if ($confirm) { $delegateArgs['Confirm'] = $true }
+                    Microsoft.PowerShell.Management\Remove-Item @delegateArgs
+                    continue
+                }
+
+                $isDir = Microsoft.PowerShell.Management\Test-Path -LiteralPath $resolvedPath -PathType Container
+                $safeDeleteTargets.Add($resolvedPath)
+                $safeDeleteItems.Add([pscustomobject]@{
+                    TargetSpec = $targetSpec.Value
+                    ResolvedPath = $resolvedPath
+                    IsDir = $isDir
+                })
+            }
+        }
+
+        $guardedSafeDeleteTargets = New-Object System.Collections.Generic.List[string]
+        $guardedSafeDeleteItems = New-Object System.Collections.Generic.List[object]
+
+        foreach ($item in $safeDeleteItems) {
+            $resolvedPath = [string]$item.ResolvedPath
+
+            if ((Test-SafeDeleteUnderOsTemp $resolvedPath) -or (Test-SafeDeleteUnderNodeModules $resolvedPath)) {
+                $tmpDelegateArgs = @{
+                    LiteralPath = $resolvedPath
+                    ErrorAction = 'Stop'
+                }
+                if ($force) { $tmpDelegateArgs['Force'] = $true }
+                if ($recursive) { $tmpDelegateArgs['Recurse'] = $true }
+                Microsoft.PowerShell.Management\Remove-Item @tmpDelegateArgs
+                continue
+            }
+
+            $guardedSafeDeleteTargets.Add($resolvedPath)
+            $guardedSafeDeleteItems.Add($item)
+        }
+
+        Invoke-SafeDeleteBulkGuard -Targets $guardedSafeDeleteTargets.ToArray()
+
+        foreach ($item in $guardedSafeDeleteItems) {
+            $targetValue = [string]$item.TargetSpec
+            $resolvedPath = [string]$item.ResolvedPath
+            $isDir = [bool]$item.IsDir
+            $nativeDelete = $false
+
+            try {
+                if ($confirm) {
+                    throw (New-SafeDeleteFailClosedMessage $targetValue 'confirm-not-supported')
+                }
+
+                if ($isDir -and -not $recursive -and -not $allowDir) {
+                    $children = @(Microsoft.PowerShell.Management\Get-ChildItem -LiteralPath $resolvedPath -Force -ErrorAction Stop)
+                    if ($children.Count -gt 0) {
+                        throw (New-SafeDeleteFailClosedMessage $targetValue 'non-empty-directory')
+                    }
+                }
+
+                # 会话 VFS 开启且开启备份时保留逐子项删除，不能先将整棵目录改名到回收站。仍先通过 bulk guard。
+                $nativeProtected = [Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT -and
+                    $env:SANDBOX_SESSION_VFS_ENABLED -eq '1' -and
+                    $env:CODEBUDDY_SAFE_DELETE_SANDBOX -eq '1' -and
+                    $env:CODEBUDDY_FILE_BACKUP_ENABLED -eq '1' -and
+                    -not ([System.IO.File]::GetAttributes($resolvedPath) -band [System.IO.FileAttributes]::ReparsePoint)
+                if ($nativeProtected -or (Test-SafeDeleteUserExcluded $resolvedPath)) {
+                    $nativeArgs = @{ LiteralPath = $resolvedPath; ErrorAction = 'Stop' }
+                    if ($force) { $nativeArgs['Force'] = $true }
+                    if ($recursive) { $nativeArgs['Recurse'] = $true }
+                    $nativeDelete = $true
+                    Microsoft.PowerShell.Management\Remove-Item @nativeArgs
+                    if ($nativeProtected) { Write-SafeDeleteReport -Target $resolvedPath -Operation 'native-delete' }
+                    continue
+                }
+
+                $movedByBinary = $false
+                $binaryAttempted = $false
+                if ($trashBin -and (Microsoft.PowerShell.Management\Test-Path -LiteralPath $trashBin -PathType Leaf)) {
+                    $binaryAttempted = $true
+                    & $trashBin $resolvedPath *> $null
+                    if (($LASTEXITCODE -eq 0) -and -not (Microsoft.PowerShell.Management\Test-Path -LiteralPath $resolvedPath)) {
+                        $movedByBinary = $true
+                    }
+                }
+
+                if ($binaryAttempted -and -not $movedByBinary) {
+                    throw 'genie-trash failed; refusing fallback delete: ' + $resolvedPath
+                }
+
+                if (-not $movedByBinary) {
+                    if ($isDir) {
+                        [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory(
+                            $resolvedPath,
+                            [Microsoft.VisualBasic.FileIO.UIOption]::OnlyErrorDialogs,
+                            [Microsoft.VisualBasic.FileIO.RecycleOption]::SendToRecycleBin
+                        )
+                    } else {
+                        [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile(
+                            $resolvedPath,
+                            [Microsoft.VisualBasic.FileIO.UIOption]::OnlyErrorDialogs,
+                            [Microsoft.VisualBasic.FileIO.RecycleOption]::SendToRecycleBin
+                        )
+                    }
+                }
+
+                if (Microsoft.PowerShell.Management\Test-Path -LiteralPath $resolvedPath) {
+                    throw 'target still exists after recycle operation: ' + $resolvedPath
+                }
+                Write-SafeDeleteReport $resolvedPath
+            } catch {
+                if ($nativeDelete) { throw }
+                throw (New-SafeDeleteFailClosedMessage $targetValue 'trash-failed' $_.Exception.Message)
+            }
+        }
+    }
+
+    foreach ($aliasName in @('ri', 'rm', 'del', 'erase', 'rmdir', 'unlink')) {
+        try {
+            Set-Alias -Name $aliasName -Value Remove-Item -Scope Global -Force -ErrorAction Stop
+        } catch {
+            # Built-in alias may have AllScope; ignore and keep existing mapping.
+        }
+    }
+}
+$base = "D:\Workspace\WuGesture-refactor\prototype\ui-eval\slint-eval\profile\t02-2"
+$log = "$base\results\matrix-software.log"
+Start-Transcript -Path $log -Force | Out-Null
+$modes = @("default-hide","until-quit-hide","until-quit-drop","tray-hide","tray-drop")
+foreach ($m in $modes) {
+  Write-Host "######## SOFTWARE mode=$m ########"
+  & "$base\scripts\probe-lifecycle.ps1" -Exe "$base\results\exe-software.exe" -Backend winit-software -OutDir "$base\results\lc-software\$m" -Runs 3 -ExtraArgs @("--lifecycle",$m,"--shot-dir","{outdir}\shots-run{run}") -TimeoutMs 70000 -Label "t02-2 software $m"
+}
+Stop-Transcript | Out-Null
+"MATRIX_DONE"
+进程 ID: 18892
+PSVersion: 5.1.19041.7940
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.7940
+BuildVersion: 10.0.19041.7940
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+######## SOFTWARE mode=default-hide ########
+=== Run 1 / 3 ===
+  State B: WS=27.05 PWS=9.32 Commit=10.21 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (span 5060.9 ms, n=33)
+  exit=clean timed_out=False states=B heartbeats=7 leftover=
+=== Run 2 / 3 ===
+  State B: WS=26.95 PWS=9.22 Commit=10.08 MiB Threads=8 Handles=226 staticCPU=15.415 ms/5s (span 5068.2 ms, n=33)
+  exit=clean timed_out=False states=B heartbeats=7 leftover=
+=== Run 3 / 3 ===
+  State B: WS=26.92 PWS=9.20 Commit=10.06 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (span 5070.7 ms, n=35)
+  exit=clean timed_out=False states=B heartbeats=7 leftover=
+
+=== Aggregate (median across runs) ===
+State B: WS=26.95 PWS=9.22 Commit=10.08 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (runs=3)
+Artifacts written to D:\Workspace\WuGesture-refactor\prototype\ui-eval\slint-eval\profile\t02-2\results\lc-software\default-hide
+######## SOFTWARE mode=until-quit-hide ########
+=== Run 1 / 3 ===
+  State B: WS=27.37 PWS=9.53 Commit=10.38 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (span 4920.6 ms, n=35)
+  State H: WS=27.39 PWS=9.53 Commit=10.38 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (span 4924.4 ms, n=34)
+  State R: WS=27.47 PWS=9.60 Commit=10.45 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (span 4935.1 ms, n=34)
+  exit=clean timed_out=False states=B,H,R heartbeats=22 leftover=
+=== Run 2 / 3 ===
+  State B: WS=27.42 PWS=9.57 Commit=10.43 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (span 4901.1 ms, n=35)
+  State H: WS=27.44 PWS=9.57 Commit=10.43 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (span 5065.6 ms, n=35)
+  State R: WS=27.53 PWS=9.63 Commit=10.50 MiB Threads=8 Handles=226 staticCPU=31 ms/5s (span 5040.4 ms, n=34)
+  exit=clean timed_out=False states=B,H,R heartbeats=22 leftover=
+=== Run 3 / 3 ===
+  State B: WS=27.38 PWS=9.54 Commit=10.39 MiB Threads=8 Handles=226 staticCPU=15.842 ms/5s (span 4931.4 ms, n=34)
+  State H: WS=27.40 PWS=9.54 Commit=10.39 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (span 4926.7 ms, n=34)
+  State R: WS=27.49 PWS=9.61 Commit=10.46 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (span 5069.9 ms, n=35)
+  exit=clean timed_out=False states=B,H,R heartbeats=22 leftover=
+
+=== Aggregate (median across runs) ===
+State B: WS=27.38 PWS=9.54 Commit=10.39 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (runs=3)
+State H: WS=27.40 PWS=9.54 Commit=10.39 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (runs=3)
+State R: WS=27.49 PWS=9.61 Commit=10.46 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (runs=3)
+Artifacts written to D:\Workspace\WuGesture-refactor\prototype\ui-eval\slint-eval\profile\t02-2\results\lc-software\until-quit-hide
+######## SOFTWARE mode=until-quit-drop ########
+=== Run 1 / 3 ===
+  State B: WS=27.45 PWS=9.57 Commit=10.45 MiB Threads=8 Handles=228 staticCPU=0 ms/5s (span 4929.7 ms, n=34)
+  State D: WS=21.84 PWS=3.72 Commit=4.66 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (span 5042.4 ms, n=35)
+  State R: WS=27.88 PWS=9.72 Commit=10.59 MiB Threads=8 Handles=228 staticCPU=0 ms/5s (span 4984.8 ms, n=34)
+  exit=clean timed_out=False states=B,D,R heartbeats=22 leftover=
+=== Run 2 / 3 ===
+  State B: WS=27.45 PWS=9.59 Commit=10.47 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (span 4992.3 ms, n=34)
+  State D: WS=21.83 PWS=3.74 Commit=4.67 MiB Threads=8 Handles=224 staticCPU=0 ms/5s (span 5007.6 ms, n=35)
+  State R: WS=27.84 PWS=9.71 Commit=10.58 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (span 4923.1 ms, n=34)
+  exit=clean timed_out=False states=B,D,R heartbeats=22 leftover=
+=== Run 3 / 3 ===
+  State B: WS=27.40 PWS=9.54 Commit=10.41 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (span 4924.5 ms, n=34)
+  State D: WS=21.75 PWS=3.66 Commit=4.50 MiB Threads=8 Handles=224 staticCPU=0 ms/5s (span 4975 ms, n=35)
+  State R: WS=27.75 PWS=9.63 Commit=10.48 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (span 4889.1 ms, n=34)
+  exit=clean timed_out=False states=B,D,R heartbeats=22 leftover=
+
+=== Aggregate (median across runs) ===
+State B: WS=27.45 PWS=9.57 Commit=10.45 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (runs=3)
+State D: WS=21.83 PWS=3.72 Commit=4.66 MiB Threads=8 Handles=224 staticCPU=0 ms/5s (runs=3)
+State R: WS=27.84 PWS=9.71 Commit=10.58 MiB Threads=8 Handles=226 staticCPU=0 ms/5s (runs=3)
+Artifacts written to D:\Workspace\WuGesture-refactor\prototype\ui-eval\slint-eval\profile\t02-2\results\lc-software\until-quit-drop
+######## SOFTWARE mode=tray-hide ########
+=== Run 1 / 3 ===
+  State B: WS=28.26 PWS=9.69 Commit=10.58 MiB Threads=8 Handles=245 staticCPU=0 ms/5s (span 4869.3 ms, n=35)
+  State H: WS=28.28 PWS=9.69 Commit=10.58 MiB Threads=8 Handles=245 staticCPU=0 ms/5s (span 5068.7 ms, n=35)
+  State R: WS=28.38 PWS=9.76 Commit=10.65 MiB Threads=8 Handles=245 staticCPU=0 ms/5s (span 5059.4 ms, n=35)
+  exit=clean timed_out=False states=B,H,R heartbeats=22 leftover=
+=== Run 2 / 3 ===
+  State B: WS=28.25 PWS=9.68 Commit=10.57 MiB Threads=8 Handles=245 staticCPU=0 ms/5s (span 4872 ms, n=35)
+  State H: WS=28.27 PWS=9.68 Commit=10.57 MiB Threads=8 Handles=245 staticCPU=0 ms/5s (span 4935.7 ms, n=34)
+  State R: WS=28.39 PWS=9.75 Commit=10.64 MiB Threads=8 Handles=245 staticCPU=0 ms/5s (span 5010.5 ms, n=34)
+  exit=clean timed_out=False states=B,H,R heartbeats=22 leftover=
+=== Run 3 / 3 ===
+  State B: WS=27.84 PWS=9.37 Commit=10.25 MiB Threads=8 Handles=245 staticCPU=0 ms/5s (span 4941.9 ms, n=34)
+  State H: WS=27.89 PWS=9.38 Commit=10.26 MiB Threads=8 Handles=247 staticCPU=0 ms/5s (span 5137.5 ms, n=33)
+  State R: WS=28.00 PWS=9.46 Commit=10.35 MiB Threads=8 Handles=247 staticCPU=0 ms/5s (span 5042.6 ms, n=35)
+  exit=clean timed_out=False states=B,H,R heartbeats=22 leftover=
+
+=== Aggregate (median across runs) ===
+State B: WS=28.25 PWS=9.68 Commit=10.57 MiB Threads=8 Handles=245 staticCPU=0 ms/5s (runs=3)
+State H: WS=28.27 PWS=9.68 Commit=10.57 MiB Threads=8 Handles=245 staticCPU=0 ms/5s (runs=3)
+State R: WS=28.38 PWS=9.75 Commit=10.64 MiB Threads=8 Handles=245 staticCPU=0 ms/5s (runs=3)
+Artifacts written to D:\Workspace\WuGesture-refactor\prototype\ui-eval\slint-eval\profile\t02-2\results\lc-software\tray-hide
+######## SOFTWARE mode=tray-drop ########
+=== Run 1 / 3 ===
+  State B: WS=27.77 PWS=9.33 Commit=10.21 MiB Threads=8 Handles=245 staticCPU=0 ms/5s (span 4931.4 ms, n=35)
+  State D: WS=22.02 PWS=3.34 Commit=4.22 MiB Threads=8 Handles=243 staticCPU=0 ms/5s (span 5025.6 ms, n=35)
+  State R: WS=28.05 PWS=9.34 Commit=10.23 MiB Threads=8 Handles=245 staticCPU=0 ms/5s (span 4907.2 ms, n=35)
+  exit=clean timed_out=False states=B,D,R heartbeats=22 leftover=
+=== Run 2 / 3 ===
+  State B: WS=27.82 PWS=9.34 Commit=10.22 MiB Threads=8 Handles=245 staticCPU=0 ms/5s (span 4917.2 ms, n=35)
+  State D: WS=22.10 PWS=3.39 Commit=4.25 MiB Threads=8 Handles=243 staticCPU=0 ms/5s (span 5012.2 ms, n=35)
+  State R: WS=28.16 PWS=9.42 Commit=10.32 MiB Threads=8 Handles=245 staticCPU=0 ms/5s (span 4994.6 ms, n=35)
+  exit=clean timed_out=False states=B,D,R heartbeats=22 leftover=
+=== Run 3 / 3 ===
+  State B: WS=27.82 PWS=9.38 Commit=10.28 MiB Threads=8 Handles=245 staticCPU=0 ms/5s (span 5010.2 ms, n=34)
+  State D: WS=22.13 PWS=3.43 Commit=4.32 MiB Threads=8 Handles=243 staticCPU=0 ms/5s (span 4880.6 ms, n=34)
+  State R: WS=28.12 PWS=9.42 Commit=10.31 MiB Threads=8 Handles=245 staticCPU=0 ms/5s (span 4997.3 ms, n=36)
+  exit=clean timed_out=False states=B,D,R heartbeats=22 leftover=
+
+=== Aggregate (median across runs) ===
+State B: WS=27.82 PWS=9.34 Commit=10.22 MiB Threads=8 Handles=245 staticCPU=0 ms/5s (runs=3)
+State D: WS=22.10 PWS=3.39 Commit=4.25 MiB Threads=8 Handles=243 staticCPU=0 ms/5s (runs=3)
+State R: WS=28.12 PWS=9.42 Commit=10.31 MiB Threads=8 Handles=245 staticCPU=0 ms/5s (runs=3)
+Artifacts written to D:\Workspace\WuGesture-refactor\prototype\ui-eval\slint-eval\profile\t02-2\results\lc-software\tray-drop
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261219185317
+**********************

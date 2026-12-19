@@ -1,0 +1,48 @@
+LIFECYCLE mode=tray-drop pid=25556 rows=1000 hold_ms=6800 heartbeat_ms=1000 backend_env=winit-software notifier=err:The rendering backend does not support rendering notifiers. cbt_hook=installed tray_shown=true tray_hwnd_present=true
+MARK noactivate_applied tag=AFTER_SHOW t_ms=136 prev_exstyle=0x00040110 new_exstyle=0x08040110
+STATE_B t_ms=539 frames_total=0 hb_ticks=0 visible=true minimized=false maximized=false scale_factor=1.250 t0=shown tray_shown=1
+PROC_WINDOWS tag=B pid=25556 top_windows=5 visible=3 main_present=1 main_visible=1 tray_helper_windows=1 detail=[PseudoConsoleWindow::vis,SlintSystemTrayWindow::hid,Window Class:WuGesture Slint Eval:vis,Winit Thread Event Target::vis,IME:Default IME:hid]
+WIN_STATE tag=B t_ms=543 hwnd=0x39F0720 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x08040110 noactivate=true topmost=false visible=true foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default
+SHOT tag=B path=D:\Workspace\WuGesture-refactor\prototype\ui-eval\slint-eval\profile\t02-2\results\lc-software\tray-drop\shots-run1\shot_B.bmp w=1475 h=950 ok=true method=printwindow3 nonblack_pct=100.00 mean_luma=230.69
+HEARTBEAT t_ms=1012 ticks=1
+HEARTBEAT t_ms=2012 ticks=2
+HEARTBEAT t_ms=3013 ticks=3
+HEARTBEAT t_ms=4013 ticks=4
+HEARTBEAT t_ms=5014 ticks=5
+HEARTBEAT t_ms=6014 ticks=6
+HEARTBEAT t_ms=7014 ticks=7
+MARK hide_called t_ms=7398 is_visible=false
+WIN_STATE tag=HIDDEN_BEFORE_DROP t_ms=7398 hwnd=0x39F0720 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x00040110 noactivate=false topmost=false visible=false foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default
+PROC_WINDOWS tag=HIDDEN_BEFORE_DROP pid=25556 top_windows=5 visible=2 main_present=1 main_visible=0 tray_helper_windows=1 detail=[PseudoConsoleWindow::vis,SlintSystemTrayWindow::hid,Window Class:WuGesture Slint Eval:hid,Winit Thread Event Target::vis,IME:Default IME:hid]
+MARK component_dropped t_ms=7406
+PROC_WINDOWS tag=AFTER_DROP pid=25556 top_windows=5 visible=2 main_present=1 main_visible=0 tray_helper_windows=1 detail=[PseudoConsoleWindow::vis,SlintSystemTrayWindow::hid,Window Class:WuGesture Slint Eval:hid,Winit Thread Event Target::vis,IME:Default IME:hid]
+HEARTBEAT t_ms=8015 ticks=8
+STATE_D t_ms=8208 frames_total=0 hb_ticks=8 main_window_destroyed_tray_alive=1
+PROC_WINDOWS tag=D pid=25556 top_windows=4 visible=2 main_present=0 main_visible=0 tray_helper_windows=1 detail=[PseudoConsoleWindow::vis,SlintSystemTrayWindow::hid,Winit Thread Event Target::vis,IME:Default IME:hid]
+MARK state_D_start t_ms=8208 main_hwnd_present=false tray_hwnd_present=true
+HEARTBEAT t_ms=9015 ticks=9
+HEARTBEAT t_ms=10015 ticks=10
+HEARTBEAT t_ms=11016 ticks=11
+HEARTBEAT t_ms=12017 ticks=12
+HEARTBEAT t_ms=13018 ticks=13
+HEARTBEAT t_ms=14019 ticks=14
+MARK state_D_end t_ms=15011 hb_ticks=14 main_hwnd_present=false tray_hwnd_present=true
+MARK recreated_shown t_ms=15023 notifier2=err:The rendering backend does not support rendering notifiers.
+HEARTBEAT t_ms=15051 ticks=15
+MARK noactivate_applied tag=AFTER_RECREATE_SHOW t_ms=15144 prev_exstyle=0x00040110 new_exstyle=0x08040110
+STATE_R t_ms=15823 frames_total=0 hb_ticks=15 visible=true minimized=false maximized=false scale_factor=1.250 recreated_window_tray_alive=1
+PROC_WINDOWS tag=R pid=25556 top_windows=5 visible=3 main_present=1 main_visible=1 tray_helper_windows=1 detail=[PseudoConsoleWindow::vis,SlintSystemTrayWindow::hid,Window Class:WuGesture Slint Eval:vis,Winit Thread Event Target::vis,IME:Default IME:hid]
+WIN_STATE tag=R t_ms=15827 hwnd=0x60A0340 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x08040110 noactivate=true topmost=false visible=true foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default
+SHOT tag=R path=D:\Workspace\WuGesture-refactor\prototype\ui-eval\slint-eval\profile\t02-2\results\lc-software\tray-drop\shots-run1\shot_R.bmp w=1475 h=950 ok=true method=printwindow3 nonblack_pct=100.00 mean_luma=230.69
+HEARTBEAT t_ms=16051 ticks=16
+HEARTBEAT t_ms=17051 ticks=17
+HEARTBEAT t_ms=18051 ticks=18
+HEARTBEAT t_ms=19052 ticks=19
+HEARTBEAT t_ms=20052 ticks=20
+HEARTBEAT t_ms=21052 ticks=21
+HEARTBEAT t_ms=22053 ticks=22
+MARK state_R_end t_ms=22675 frames_in_D=0 frames_in_R=0 visible=true minimized=false hb_ticks=22
+STATE_END t_ms=22676 visible=true minimized=false frames_in_R=0 hb_ticks=22 exit_reason=tray_drop_done
+MARK event_loop_returned t_ms=22676
+MARK tray_hidden t_ms=22676 tray_hwnd_present=true
+PROC_WINDOWS tag=AFTER_TRAY_HIDE pid=25556 top_windows=5 visible=3 main_present=1 main_visible=1 tray_helper_windows=1 detail=[PseudoConsoleWindow::vis,SlintSystemTrayWindow::hid,Window Class:WuGesture Slint Eval:vis,Winit Thread Event Target::vis,IME:Default IME:hid]

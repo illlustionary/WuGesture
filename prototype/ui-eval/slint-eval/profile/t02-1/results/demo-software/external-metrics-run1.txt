@@ -1,0 +1,49 @@
+﻿{
+    "run":  1,
+    "backend":  "winit-software",
+    "mode":  "demo",
+    "exe":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\t02-1\\results\\exe-software.exe",
+    "wall_ms":  4285,
+    "exit_code":  "clean",
+    "mark_ready":  {
+                       "t_ms":  484,
+                       "ws_mib":  38.09,
+                       "private_mib":  21.15,
+                       "commit_mib":  21.15,
+                       "cpu_ms":  78.1,
+                       "threads":  8,
+                       "handles":  228
+                   },
+    "mark_active_start":  {
+                              "t_ms":  2034,
+                              "ws_mib":  27.84,
+                              "private_mib":  10.75,
+                              "commit_mib":  10.75,
+                              "cpu_ms":  343.8,
+                              "threads":  8,
+                              "handles":  226
+                          },
+    "mark_active_end":  {
+                            "t_ms":  3152,
+                            "ws_mib":  27.86,
+                            "private_mib":  10.75,
+                            "commit_mib":  10.75,
+                            "cpu_ms":  484.4,
+                            "threads":  8,
+                            "handles":  226
+                        },
+    "pws_mib_ready":  9.9,
+    "pws_mib_active_start":  9.9,
+    "pws_mib_active_end":  null,
+    "mid_samples":  [
+                        "{\"t_ms\":3108,\"ws_mib\":27.86,\"private_mib\":10.75,\"commit_mib\":10.75,\"cpu_ms\":484.4,\"threads\":8,\"handles\":226}"
+                    ],
+    "pws_mid_samples":  [
+
+                        ],
+    "events":  [
+                   "MARK ready at 477",
+                   "MARK active_start at 2033",
+                   "MARK active_end at 3152"
+               ]
+}

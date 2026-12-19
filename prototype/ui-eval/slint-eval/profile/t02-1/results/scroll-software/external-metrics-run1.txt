@@ -1,0 +1,54 @@
+﻿{
+    "run":  1,
+    "backend":  "winit-software",
+    "mode":  "test",
+    "exe":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\t02-1\\results\\exe-software.exe",
+    "wall_ms":  7700,
+    "exit_code":  "clean",
+    "mark_ready":  {
+                       "t_ms":  490,
+                       "ws_mib":  27.3,
+                       "private_mib":  10.44,
+                       "commit_mib":  10.44,
+                       "cpu_ms":  140.6,
+                       "threads":  8,
+                       "handles":  225
+                   },
+    "mark_active_start":  {
+                              "t_ms":  2176,
+                              "ws_mib":  27.7,
+                              "private_mib":  10.73,
+                              "commit_mib":  10.73,
+                              "cpu_ms":  578.1,
+                              "threads":  8,
+                              "handles":  225
+                          },
+    "mark_active_end":  {
+                            "t_ms":  6570,
+                            "ws_mib":  27.82,
+                            "private_mib":  10.9,
+                            "commit_mib":  10.9,
+                            "cpu_ms":  2078.1,
+                            "threads":  8,
+                            "handles":  225
+                        },
+    "pws_mib_ready":  9.86,
+    "pws_mib_active_start":  9.86,
+    "pws_mib_active_end":  null,
+    "mid_samples":  [
+                        "{\"t_ms\":3265,\"ws_mib\":27.7,\"private_mib\":10.73,\"commit_mib\":10.73,\"cpu_ms\":1000,\"threads\":8,\"handles\":225}",
+                        "{\"t_ms\":3318,\"ws_mib\":27.7,\"private_mib\":10.73,\"commit_mib\":10.73,\"cpu_ms\":1000,\"threads\":8,\"handles\":225}",
+                        "{\"t_ms\":3784,\"ws_mib\":27.7,\"private_mib\":10.73,\"commit_mib\":10.73,\"cpu_ms\":1156.2,\"threads\":8,\"handles\":225}",
+                        "{\"t_ms\":4250,\"ws_mib\":27.7,\"private_mib\":10.73,\"commit_mib\":10.73,\"cpu_ms\":1328.1,\"threads\":8,\"handles\":225}",
+                        "{\"t_ms\":5830,\"ws_mib\":27.7,\"private_mib\":10.73,\"commit_mib\":10.73,\"cpu_ms\":1875,\"threads\":8,\"handles\":225}",
+                        "{\"t_ms\":6308,\"ws_mib\":27.7,\"private_mib\":10.73,\"commit_mib\":10.73,\"cpu_ms\":2000,\"threads\":8,\"handles\":225}"
+                    ],
+    "pws_mid_samples":  [
+                            "{\"t_ms\":4695,\"pws_mib\":9.86}"
+                        ],
+    "events":  [
+                   "MARK ready at 483",
+                   "MARK active_start at 2175",
+                   "MARK active_end at 6569"
+               ]
+}

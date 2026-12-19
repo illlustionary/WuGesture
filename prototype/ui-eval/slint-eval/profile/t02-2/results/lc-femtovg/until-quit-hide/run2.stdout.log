@@ -1,0 +1,47 @@
+LIFECYCLE mode=until-quit-hide pid=13924 rows=1000 hold_ms=6800 heartbeat_ms=1000 backend_env=winit-femtovg notifier=ok cbt_hook=installed
+MARK noactivate_applied tag=AFTER_SHOW t_ms=452 prev_exstyle=0x00040110 new_exstyle=0x08040110
+STATE_B t_ms=632 frames_total=3 hb_ticks=0 visible=true minimized=false maximized=false scale_factor=1.250 t0=shown
+PROC_WINDOWS tag=B pid=13924 top_windows=4 visible=3 main_present=1 main_visible=1 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:vis,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,IME:Default IME:hid]
+WIN_STATE tag=B t_ms=636 hwnd=0x730CF2 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x08040110 noactivate=true topmost=false visible=true foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default
+SHOT tag=B path=D:\Workspace\WuGesture-refactor\prototype\ui-eval\slint-eval\profile\t02-2\results\lc-femtovg\until-quit-hide\shots-run2\shot_B.bmp w=1475 h=950 ok=true method=printwindow3 nonblack_pct=100.00 mean_luma=230.71
+HEARTBEAT t_ms=1230 ticks=1
+HEARTBEAT t_ms=2230 ticks=2
+HEARTBEAT t_ms=3231 ticks=3
+HEARTBEAT t_ms=4231 ticks=4
+HEARTBEAT t_ms=5232 ticks=5
+HEARTBEAT t_ms=6232 ticks=6
+HEARTBEAT t_ms=7233 ticks=7
+MARK hide_called t_ms=7519 is_visible=false hb_ticks=7
+WIN_STATE tag=HIDDEN t_ms=7519 hwnd=0x730CF2 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x00040110 noactivate=false topmost=false visible=false foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default
+PROC_WINDOWS tag=HIDDEN_BEFORE_H pid=13924 top_windows=4 visible=2 main_present=1 main_visible=0 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:hid,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,IME:Default IME:hid]
+MARK noactivate_applied tag=HIDDEN_AFTER_HIDE t_ms=7661 prev_exstyle=0x00040110 new_exstyle=0x08040110
+HEARTBEAT t_ms=8233 ticks=8
+STATE_H t_ms=8240 frames_total=3 hb_ticks=8 visible=false minimized=false maximized=false scale_factor=1.250 hidden_component_alive=1
+PROC_WINDOWS tag=H pid=13924 top_windows=4 visible=2 main_present=1 main_visible=0 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:hid,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,IME:Default IME:hid]
+WIN_STATE tag=H t_ms=8242 hwnd=0x730CF2 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x08040110 noactivate=true topmost=false visible=false foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default
+HEARTBEAT t_ms=9233 ticks=9
+HEARTBEAT t_ms=10234 ticks=10
+HEARTBEAT t_ms=11234 ticks=11
+HEARTBEAT t_ms=12235 ticks=12
+HEARTBEAT t_ms=13235 ticks=13
+HEARTBEAT t_ms=14235 ticks=14
+MARK state_H_end t_ms=15046 frames_in_H=0 hb_ticks=14
+WIN_STATE tag=PRE_RESHOW t_ms=15046 hwnd=0x730CF2 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x08040110 noactivate=true topmost=false visible=false foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default
+MARK reshow_called t_ms=15046 result_ok=true is_visible=true
+WIN_STATE tag=RESHOWN_AT_CALL t_ms=15046 hwnd=0x730CF2 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x00040110 noactivate=false topmost=false visible=true foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default
+MARK noactivate_applied tag=AFTER_RESHOW t_ms=15147 prev_exstyle=0x00040110 new_exstyle=0x08040110
+HEARTBEAT t_ms=15235 ticks=15
+STATE_R t_ms=15866 frames_total=4 hb_ticks=15 visible=true minimized=false maximized=false scale_factor=1.250 hidden_ms_ago_reshown=1
+PROC_WINDOWS tag=R pid=13924 top_windows=4 visible=3 main_present=1 main_visible=1 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:vis,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,IME:Default IME:hid]
+WIN_STATE tag=R t_ms=15870 hwnd=0x730CF2 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x08040110 noactivate=true topmost=false visible=true foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default
+SHOT tag=R path=D:\Workspace\WuGesture-refactor\prototype\ui-eval\slint-eval\profile\t02-2\results\lc-femtovg\until-quit-hide\shots-run2\shot_R.bmp w=1475 h=950 ok=true method=printwindow3 nonblack_pct=100.00 mean_luma=230.71
+HEARTBEAT t_ms=16236 ticks=16
+HEARTBEAT t_ms=17236 ticks=17
+HEARTBEAT t_ms=18237 ticks=18
+HEARTBEAT t_ms=19237 ticks=19
+HEARTBEAT t_ms=20237 ticks=20
+HEARTBEAT t_ms=21238 ticks=21
+HEARTBEAT t_ms=22239 ticks=22
+MARK state_R_end t_ms=22730 frames_in_R=0 visible=true minimized=false hb_ticks=22
+STATE_END t_ms=22738 visible=true minimized=false frames_in_R=0 hb_ticks=22 exit_reason=until_quit_hide_done
+MARK event_loop_exited t_ms=22738

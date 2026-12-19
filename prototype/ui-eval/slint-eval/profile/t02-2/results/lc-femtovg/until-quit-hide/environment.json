@@ -1,0 +1,21 @@
+﻿{
+    "timestamp":  "2026-12-19 18:53:57",
+    "label":  "t02-2 femtovg until-quit-hide",
+    "exe":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\t02-2\\results\\exe-femtovg.exe",
+    "exe_sha256":  "850E7BA8E13669DCD28D7E3F9D15A472610BE73E47D74A46C6C7DE52A30E4FCE",
+    "exe_bytes":  15824384,
+    "backend_env":  "winit-femtovg",
+    "runs":  3,
+    "extra_args":  [
+                       "--lifecycle",
+                       "until-quit-hide",
+                       "--shot-dir",
+                       "{outdir}\\shots-run{run}"
+                   ],
+    "timeout_ms":  70000,
+    "os":  "Microsoft Windows 10 专业工作站版",
+    "os_version":  "10.0.19045",
+    "cpu":  "AMD Ryzen 5 5500U with Radeon Graphics         ",
+    "total_ram_bytes":  14870372352,
+    "ps_version":  "5.1.19041.7940"
+}

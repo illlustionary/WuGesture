@@ -1,0 +1,18 @@
+LIFECYCLE mode=default-hide pid=24520 rows=1000 hold_ms=6800 heartbeat_ms=1000 backend_env=winit-femtovg notifier=ok cbt_hook=installed
+MARK noactivate_applied tag=AFTER_SHOW t_ms=474 prev_exstyle=0x00040110 new_exstyle=0x08040110
+STATE_B t_ms=644 frames_total=3 hb_ticks=0 visible=true minimized=false maximized=false scale_factor=1.250 t0=shown
+PROC_WINDOWS tag=B pid=24520 top_windows=4 visible=3 main_present=1 main_visible=1 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:vis,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,IME:Default IME:hid]
+WIN_STATE tag=B t_ms=648 hwnd=0x300D16 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x08040110 noactivate=true topmost=false visible=true foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default
+SHOT tag=B path=D:\Workspace\WuGesture-refactor\prototype\ui-eval\slint-eval\profile\t02-2\results\lc-femtovg\default-hide\shots-run1\shot_B.bmp w=1475 h=950 ok=true method=printwindow3 nonblack_pct=100.00 mean_luma=230.71
+HEARTBEAT t_ms=1242 ticks=1
+HEARTBEAT t_ms=2243 ticks=2
+HEARTBEAT t_ms=3244 ticks=3
+HEARTBEAT t_ms=4244 ticks=4
+HEARTBEAT t_ms=5246 ticks=5
+HEARTBEAT t_ms=6246 ticks=6
+HEARTBEAT t_ms=7246 ticks=7
+MARK hide_called t_ms=7528 is_visible=false hb_ticks=7
+WIN_STATE tag=JUST_HIDDEN t_ms=7529 hwnd=0x300D16 window_px=1475x950@(445,90) client_px=1475x950 exstyle=0x00040110 noactivate=false topmost=false visible=false foreground_is_ours=false covered_grid_pct=100.0 input_desktop=Default
+PROC_WINDOWS tag=JUST_HIDDEN pid=24520 top_windows=4 visible=2 main_present=1 main_visible=0 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:hid,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,IME:Default IME:hid]
+MARK event_loop_returned t_ms=7562 hide_to_return_ms=34 hb_ticks=7
+STATE_END t_ms=7562 exit_reason=default_loop_returned

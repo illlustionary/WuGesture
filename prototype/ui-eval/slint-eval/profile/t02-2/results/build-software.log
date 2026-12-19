@@ -1,0 +1,39 @@
+﻿cargo :    Compiling slint-variant v0.1.0 (D:\Workspace\WuGesture-refactor\prot
+otype\ui-eval\slint-eval\profile\t02-2\crate)
+所在位置 行:675 字符: 1
++ cargo build --release --no-default-features --features software 2>&1  ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling sl...le\t02-2\crate) 
+   :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: unused variable: `weak_d2`
+   --> src\main.rs:716:21
+    |
+716 |                 let weak_d2 = weak_d.clone();
+    |                     ^^^^^^^ help: if this is intentional, prefix it with 
+an underscore: `_weak_d2`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by defau
+lt
+
+warning: variable `frames_in_D` should have a snake case name
+   --> src\main.rs:724:25
+    |
+724 |                     let frames_in_D = frames_d3.get();
+    |                         ^^^^^^^^^^^ help: convert the identifier to snake
+ case: `frames_in_d`
+    |
+    = note: `#[warn(non_snake_case)]` (part of `#[warn(nonstandard_style)]`) on
+ by default
+
+warning: variable `frames_in_D` should have a snake case name
+    --> src\main.rs:1115:25
+     |
+1115 |                     let frames_in_D = frames_d3.get();
+     |                         ^^^^^^^^^^^ help: convert the identifier to snak
+e case: `frames_in_d`
+
+warning: `slint-variant` (bin "slint-variant") generated 3 warnings (run `cargo
+ fix --bin "slint-variant" -p slint-variant` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 58.90s
