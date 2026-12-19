@@ -1139,9 +1139,32 @@ fn main() -> Result<(), slint::PlatformError> {
     } else if args.scroll_bench {
         run_scroll_bench(app, args)
     } else {
+        // T0.2-3 manual verification: interactive software window with a
+        // SystemTrayIcon. Close hides to tray; left-click tray restores.
+        // 90 s watchdog auto-exits so no process/tray icon is left behind.
+        start_watchdog();
+        let tray = TrayIcon::new()?;
+        tray.set_tray_icon(make_tray_icon());
+        tray.set_tip("WuGesture Slint Variant".into());
+        let weak_show = app.as_weak();
+        tray.on_show_window(move || {
+            if let Some(a) = weak_show.upgrade() {
+                let _ = a.window().set_minimized(false);
+                let _ = a.show();
+            }
+        });
+        let weak_close = app.as_weak();
+        app.on_close_window(move || {
+            if let Some(a) = weak_close.upgrade() {
+                let _ = a.window().hide();
+            }
+        });
         app.show()?;
-        schedule_window_diagnostics("INTERACTIVE", 600);
-        app.run()
+        tray.show()?;
+        schedule_window_diagnostics("INTERACTIVE_TRAY", 600);
+        let result = app.run();
+        let _ = tray.hide();
+        result
     }
 }
 

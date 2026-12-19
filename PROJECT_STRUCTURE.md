@@ -226,6 +226,9 @@ WuGesture/
 - `prototype/ui-eval/slint-eval/` — Slint 最小样例与能力/占用评估报告
 - `prototype/ui-eval/slint-eval/profile/attrib/` — T0.1 基线页级归因、内容变体与字体专项报告/探针
 - `prototype/ui-eval/slint-eval/profile/variants/` — T0.1 后端/生命周期/构建变体实测报告与数据
+- `prototype/ui-eval/slint-eval/profile/t02-1/` — T0.2-1 software 真实滚动实测报告与数据
+- `prototype/ui-eval/slint-eval/profile/t02-2/` — T0.2-2 托盘/生命周期实测报告与数据
+- `prototype/ui-eval/slint-eval/profile/t02-3/` — T0.2-3 交互托盘人工验证说明
 - `prototype/ui-eval/egui-eval/` — egui 最小样例与能力/占用评估报告
 ## 维护规则
 - 本文件与 `src/WuGesture.App/Web/PROJECT_STRUCTURE.md` 只写“路径 → 模块/文件职责”索引，不写功能长文、配置细节、计划、测试明细或变更日志。
