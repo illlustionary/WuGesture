@@ -1,0 +1,32 @@
+DPI_AWARENESS_PER_MONITOR_V2=1
+TIMER_PERIOD_1MS=1
+SELF-TEST START: button=right start_px=12.0 turn_px=28.0 hold_ms=8000 idle_ms=2000 screen=1920x1080@(0,0) qpc_freq=10000000Hz
+STATE_A
+SELF_MEM_A: GetProcessMemoryInfo ws=7.50MB private_usage=1.93MB commit_pagefile=1.93MB
+STATE_A_END: frames=0 timer_active=0 overlay_visible=0
+SELF_MEM_A_END: GetProcessMemoryInfo ws=7.50MB private_usage=1.93MB commit_pagefile=1.93MB
+GESTURE_1: R -> D -> UL (expected R -> D -> UL; samples_so_far=300)
+DRAG_1_FRAMES=2
+GESTURE_2: R -> D -> UL (expected R -> D -> UL; samples_so_far=600)
+DRAG_2_FRAMES=3
+LATENCY_SAMPLES=600 (QPC 10000000 Hz; nearest-rank percentiles; unit=us)
+LATENCY_E2E_DEF: QPC immediately before SendInput -> hook callback entry
+LATENCY_CALLBACK_DEF: hook callback entry -> after ring push + PostMessageW, before return
+E2E_US: n=600 p50=32.2us p95=175.4us p99=989.7us max=2803.3us
+CALLBACK_US: n=600 p50=4.8us p95=28.8us p99=146.4us max=855.8us
+STATE_B
+SELF_MEM_B: GetProcessMemoryInfo ws=23.43MB private_usage=9.88MB commit_pagefile=9.88MB
+STATE_B_END: frames=318 overlay_visible=1 timer_active=1 avg_frame_cost_us=11217.7 avg_frame_gap_us=25118.9
+SELF_MEM_B_END: GetProcessMemoryInfo ws=23.46MB private_usage=9.88MB commit_pagefile=9.88MB
+FRAMES_IDLE_STATE_A=0 (window=8000ms)
+FRAMES_DURING_DRAGS=5 (drag1=2, drag2=3; button held)
+FRAMES_ACTIVE_STATE_B=318 (window=8000ms, avg_frame_cost_us=11217.7)
+FRAMES_FINAL_IDLE=0 (window=2000ms)
+OVERLAY_STYLE_CHECKS=6/6 (PASS)
+FOREGROUND_CHECKS=3/3 preserved
+OVERLAY_VISIBLE_AT_STATE_B=1
+TIMER_ACTIVE_AT_STATE_B=1
+GESTURE_COUNT=3
+RING_DROPPED=0 POST_FAILURES=0 DRAW_ERRORS=0
+SELF-TEST PASS
+SELF-TEST DONE

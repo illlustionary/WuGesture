@@ -1,0 +1,165 @@
+﻿{
+    "note":  "attrib-variants.exe --self-test --variant=\u003cname\u003e (single binary, cumulative runtime branches; default-font-family \u0027Microsoft YaHei UI\u0027; no-frame 1180x760; rows model only populated for list variant). 3 rounds per variant, per-round medians over stable window +1.0..6.5 s, then median across 3 rounds. Outlier observations: run1 of empty/ascii/form/list showed +7..25 MiB (typically one extra set of DLL/IME/driver pages); medians above use the per-variant 3-round median as specified.",
+    "variants":  {
+                     "empty":  {
+                                   "exe_sha256":  "D9709F3790B132A015E09A0DFCB2E9EC9D034A0CA761D31F4E781DE3506B8747",
+                                   "args":  [
+                                                "--variant=empty"
+                                            ],
+                                   "B":  {
+                                             "ws_mib":  53.32,
+                                             "ws_mib_per_round":  [
+                                                                      78.684,
+                                                                      51.734,
+                                                                      53.32
+                                                                  ],
+                                             "pws_mib":  31.328,
+                                             "commit_mib":  100.871,
+                                             "threads":  7,
+                                             "handles":  2465,
+                                             "static_cpu_ms_per_5s":  0
+                                         },
+                                   "A":  {
+                                             "ws_mib":  53.047,
+                                             "ws_mib_per_round":  [
+                                                                      78.25,
+                                                                      52.062,
+                                                                      53.047
+                                                                  ],
+                                             "pws_mib":  31.023,
+                                             "commit_mib":  73.348,
+                                             "threads":  7,
+                                             "handles":  2467,
+                                             "static_cpu_ms_per_5s":  0
+                                         }
+                               },
+                     "ascii":  {
+                                   "exe_sha256":  "D9709F3790B132A015E09A0DFCB2E9EC9D034A0CA761D31F4E781DE3506B8747",
+                                   "args":  [
+                                                "--variant=ascii"
+                                            ],
+                                   "B":  {
+                                             "ws_mib":  71.855,
+                                             "ws_mib_per_round":  [
+                                                                      79.348,
+                                                                      71.855,
+                                                                      71.828
+                                                                  ],
+                                             "pws_mib":  47.773,
+                                             "commit_mib":  111.703,
+                                             "threads":  7,
+                                             "handles":  2470,
+                                             "static_cpu_ms_per_5s":  0
+                                         },
+                                   "A":  {
+                                             "ws_mib":  71.297,
+                                             "ws_mib_per_round":  [
+                                                                      78.719,
+                                                                      71.168,
+                                                                      71.297
+                                                                  ],
+                                             "pws_mib":  47.191,
+                                             "commit_mib":  91.527,
+                                             "threads":  7,
+                                             "handles":  2474,
+                                             "static_cpu_ms_per_5s":  0
+                                         }
+                               },
+                     "chinese":  {
+                                     "exe_sha256":  "D9709F3790B132A015E09A0DFCB2E9EC9D034A0CA761D31F4E781DE3506B8747",
+                                     "args":  [
+                                                  "--variant=chinese"
+                                              ],
+                                     "B":  {
+                                               "ws_mib":  72.648,
+                                               "ws_mib_per_round":  [
+                                                                        72.648,
+                                                                        73.91,
+                                                                        71.672
+                                                                    ],
+                                               "pws_mib":  47.633,
+                                               "commit_mib":  111.613,
+                                               "threads":  7,
+                                               "handles":  2470,
+                                               "static_cpu_ms_per_5s":  0
+                                           },
+                                     "A":  {
+                                               "ws_mib":  71.977,
+                                               "ws_mib_per_round":  [
+                                                                        71.949,
+                                                                        73.289,
+                                                                        71.977
+                                                                    ],
+                                               "pws_mib":  46.941,
+                                               "commit_mib":  91.641,
+                                               "threads":  7,
+                                               "handles":  2474,
+                                               "static_cpu_ms_per_5s":  0
+                                           }
+                                 },
+                     "form":  {
+                                  "exe_sha256":  "D9709F3790B132A015E09A0DFCB2E9EC9D034A0CA761D31F4E781DE3506B8747",
+                                  "args":  [
+                                               "--variant=form"
+                                           ],
+                                  "B":  {
+                                            "ws_mib":  75.855,
+                                            "ws_mib_per_round":  [
+                                                                     82.527,
+                                                                     75.855,
+                                                                     74.73
+                                                                 ],
+                                            "pws_mib":  49.363,
+                                            "commit_mib":  112.734,
+                                            "threads":  7,
+                                            "handles":  2470,
+                                            "static_cpu_ms_per_5s":  0
+                                        },
+                                  "A":  {
+                                            "ws_mib":  75.098,
+                                            "ws_mib_per_round":  [
+                                                                     81.867,
+                                                                     75.098,
+                                                                     74.035
+                                                                 ],
+                                            "pws_mib":  48.59,
+                                            "commit_mib":  92.926,
+                                            "threads":  7,
+                                            "handles":  2474,
+                                            "static_cpu_ms_per_5s":  0
+                                        }
+                              },
+                     "list":  {
+                                  "exe_sha256":  "D9709F3790B132A015E09A0DFCB2E9EC9D034A0CA761D31F4E781DE3506B8747",
+                                  "args":  [
+                                               "--variant=list"
+                                           ],
+                                  "B":  {
+                                            "ws_mib":  79.684,
+                                            "ws_mib_per_round":  [
+                                                                     89.562,
+                                                                     77.312,
+                                                                     79.684
+                                                                 ],
+                                            "pws_mib":  52.793,
+                                            "commit_mib":  120.25,
+                                            "threads":  7,
+                                            "handles":  2474,
+                                            "static_cpu_ms_per_5s":  0
+                                        },
+                                  "A":  {
+                                            "ws_mib":  78.988,
+                                            "ws_mib_per_round":  [
+                                                                     88.961,
+                                                                     76.719,
+                                                                     78.988
+                                                                 ],
+                                            "pws_mib":  52.027,
+                                            "commit_mib":  100.637,
+                                            "threads":  7,
+                                            "handles":  2478,
+                                            "static_cpu_ms_per_5s":  0
+                                        }
+                              }
+                 }
+}

@@ -1,0 +1,85 @@
+﻿{
+    "tag":  "cap2",
+    "timestamp":  "2026-12-19 15:49:22.219",
+    "exe":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\target\\release\\slint-eval.exe",
+    "exe_sha256":  "B24DAEB6D08AD30F1B4C8A5AA28C308CB1689865E47DF189FD859C71D5D7FE2F",
+    "exe_bytes":  15682560,
+    "backend_env":  "winit-femtovg",
+    "extra_args":  [
+
+                   ],
+    "extra_env":  {
+
+                  },
+    "snapshot_times_ms":  [
+                              2000,
+                              4500
+                          ],
+    "os":  "Microsoft Windows 10 专业工作站版",
+    "os_version":  "10.0.19045",
+    "ps_version":  "5.1.19041.7940",
+    "ps_is64bit":  true,
+    "slint_version":  "1.19.1",
+    "markers":  {
+                    "B_t_ms":  404,
+                    "B_detected_ms":  744.1,
+                    "A_t_ms":  8916,
+                    "A_detected_ms":  9266.1,
+                    "exit_code":  0
+                },
+    "snapshots":  [
+                      {
+                          "label":  "cap2_B1",
+                          "state":  "B",
+                          "index":  1,
+                          "state_elapsed_ms_before":  2007.2,
+                          "state_elapsed_ms_after":  2313.7,
+                          "working_set_mib":  82.43,
+                          "page_total_from_pages_mib":  82.406,
+                          "reconciliation_diff_bytes":  24576,
+                          "json":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w2-pages\\cap2_B1.json",
+                          "regions_csv":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w2-pages\\cap2_B1.regions.csv"
+                      },
+                      {
+                          "label":  "cap2_B2",
+                          "state":  "B",
+                          "index":  2,
+                          "state_elapsed_ms_before":  4528.3,
+                          "state_elapsed_ms_after":  4627.5,
+                          "working_set_mib":  82.176,
+                          "page_total_from_pages_mib":  82.152,
+                          "reconciliation_diff_bytes":  24576,
+                          "json":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w2-pages\\cap2_B2.json",
+                          "regions_csv":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w2-pages\\cap2_B2.regions.csv"
+                      },
+                      {
+                          "label":  "cap2_A1",
+                          "state":  "A",
+                          "index":  1,
+                          "state_elapsed_ms_before":  2035.1,
+                          "state_elapsed_ms_after":  2128.5,
+                          "working_set_mib":  82.184,
+                          "page_total_from_pages_mib":  82.16,
+                          "reconciliation_diff_bytes":  24576,
+                          "json":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w2-pages\\cap2_A1.json",
+                          "regions_csv":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w2-pages\\cap2_A1.regions.csv"
+                      },
+                      {
+                          "label":  "cap2_A2",
+                          "state":  "A",
+                          "index":  2,
+                          "state_elapsed_ms_before":  4536,
+                          "state_elapsed_ms_after":  4635.5,
+                          "working_set_mib":  81.684,
+                          "page_total_from_pages_mib":  81.66,
+                          "reconciliation_diff_bytes":  24576,
+                          "json":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w2-pages\\cap2_A2.json",
+                          "regions_csv":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w2-pages\\cap2_A2.regions.csv"
+                      }
+                  ],
+    "snap_errors":  [
+
+                    ],
+    "pid":  3080,
+    "total_ms":  17366.5
+}

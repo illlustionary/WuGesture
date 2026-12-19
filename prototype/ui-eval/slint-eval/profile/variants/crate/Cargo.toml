@@ -1,0 +1,92 @@
+[package]
+name = "slint-variant"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+description = "Stage 0 T0.1 (W5-W7): Slint render-backend / lifecycle / build-profile variants"
+
+[features]
+default = ["femtovg"]
+# Exact equivalent of slint-eval's default slint features:
+# std + backend-default + renderer-femtovg + renderer-software + accessibility + compat-1-2 + system-tray
+femtovg = [
+    "slint/std",
+    "slint/backend-default",
+    "slint/renderer-femtovg",
+    "slint/renderer-software",
+    "slint/accessibility",
+    "slint/compat-1-2",
+    "slint/system-tray",
+]
+# FemtoVG without the compiled-in software fallback renderer.
+femtovg-only = [
+    "slint/std",
+    "slint/backend-default",
+    "slint/renderer-femtovg",
+    "slint/accessibility",
+    "slint/compat-1-2",
+    "slint/system-tray",
+]
+# Software renderer only (same non-renderer features as `femtovg`).
+software = [
+    "slint/std",
+    "slint/backend-default",
+    "slint/renderer-software",
+    "slint/accessibility",
+    "slint/compat-1-2",
+    "slint/system-tray",
+]
+# Software renderer with non-essential features trimmed (no accessibility / compat / tray).
+software-min = [
+    "slint/std",
+    "slint/backend-default",
+    "slint/renderer-software",
+]
+# Skia (OpenGL) renderer.
+skia = [
+    "slint/std",
+    "slint/backend-default",
+    "slint/renderer-skia-opengl",
+    "slint/accessibility",
+    "slint/compat-1-2",
+    "slint/system-tray",
+]
+
+[dependencies]
+slint = { version = "=1.19.1", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.101.0", features = [
+    "Win32_Foundation",
+    "Win32_UI_HiDpi",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+slint-build = "=1.19.1"
+
+# W5/W7 baseline: identical to slint-eval/Cargo.toml [profile.release].
+[profile.release]
+debug = false
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
+[profile.release-fat]
+inherits = "release"
+lto = "fat"
+
+[profile.release-abort]
+inherits = "release"
+panic = "abort"
+
+[profile.release-opts]
+inherits = "release"
+opt-level = "s"
+
+[profile.release-slim]
+inherits = "release"
+lto = "fat"
+panic = "abort"
+opt-level = "s"

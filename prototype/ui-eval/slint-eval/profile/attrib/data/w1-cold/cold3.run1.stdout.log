@@ -1,0 +1,8 @@
+SELFTEST start pid=5956 rows=1000 hold_b_ms=8000 hold_a_ms=8000 state_a=minimized backend_env=winit-femtovg notifier=ok
+WINDOW_DIAG tag=STATE_B found=true hwnd=0x25E0B92 visible=true style=0x16CF0000 caption=true thickframe=true sysmenu=true minbox=true maxbox=true popup=false dpi_awareness=2 pmv2=true dpi=120 window_px=1475x950
+STATE_B t_ms=403 visible=true minimized=false maximized=false scale_factor=1.250 physical_size=1475x950
+SELFTEST minimize_requested t_ms=8410
+WINDOW_DIAG tag=STATE_A found=true hwnd=0x25E0B92 visible=true style=0x36CF0000 caption=true thickframe=true sysmenu=true minbox=true maxbox=true popup=false dpi_awareness=2 pmv2=true dpi=120 window_px=199x34
+STATE_A t_ms=8915 visible=true minimized=true maximized=false frames_b=17 frames_a=1
+STATE_END t_ms=16916 frames_b=17 frames_a=1
+SELFTEST exit t_ms=16921

@@ -59,6 +59,11 @@ desktop.ini
 # Local release notes drafts
 release-notes/
 
+# Rust build outputs (prototype)
+prototype/**/target/
+prototype/target/
+prototype/**/*.exe
+
 # Local environment files
 .env
 .env.*

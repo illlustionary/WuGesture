@@ -1,0 +1,7 @@
+hwnd=0xE90672 client=(75,30,1475,950) clicks: min=(1325,28) max=(1382,28) close=(1440,28)
+after title-bar drag: client origin moved from (75,30) to (183,75); moved=True
+after minimize click: IsIconic=True
+after maximize click: IsZoomed=True client=(0,0,1920,1080)
+after second maximize click (restore): IsZoomed=False
+after close click: process exited code=0
+RESULT PASS

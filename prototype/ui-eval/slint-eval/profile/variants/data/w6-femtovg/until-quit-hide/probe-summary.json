@@ -1,0 +1,303 @@
+﻿{
+    "environment":  {
+                        "timestamp":  "2026-12-19 16:03:16",
+                        "label":  "w6-until-quit-hide-rerun",
+                        "exe":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\variants\\data\\exe-femtovg-default.exe",
+                        "exe_sha256":  "F59C2EA13DD512FE75DE313CA1AACD14013AAF83F069512C6915D19C8654941B",
+                        "exe_bytes":  15799296,
+                        "backend_env":  "winit-femtovg",
+                        "runs":  3,
+                        "extra_args":  [
+                                           "--lifecycle",
+                                           "until-quit-hide"
+                                       ],
+                        "os":  "Microsoft Windows 10 专业工作站版",
+                        "os_version":  "10.0.19045",
+                        "cpu":  "AMD Ryzen 5 5500U with Radeon Graphics         ",
+                        "total_ram_bytes":  14870372352,
+                        "ps_version":  "5.1.19041.7940"
+                    },
+    "runs":  [
+                 {
+                     "run":  1,
+                     "markers":  {
+                                     "exit_code":  null,
+                                     "probe_total_ms":  25760.8,
+                                     "states_seen":  [
+                                                         "B",
+                                                         "H",
+                                                         "R"
+                                                     ],
+                                     "events":  [
+                                                    "LIFECYCLE mode=until-quit-hide pid=13852 rows=1000 hold_ms=7600 backend_env=winit-femtovg notifier=ok",
+                                                    "PROC_WINDOWS tag=B pid=13852 top_windows=5 visible=3 main_present=1 main_visible=1 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:vis,PseudoConsoleWindow::vis,Winit Thread Event Target::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]",
+                                                    "MARK hide_called t_ms=8344 is_visible=false",
+                                                    "PROC_WINDOWS tag=H pid=13852 top_windows=5 visible=2 main_present=1 main_visible=0 tray_helper_windows=0 detail=[PseudoConsoleWindow::vis,Window Class:WuGesture Slint Eval:hid,Winit Thread Event Target::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]",
+                                                    "MARK frames_H rendered_in_H=0",
+                                                    "MARK reshow_called t_ms=16573 result=true is_visible=true",
+                                                    "PROC_WINDOWS tag=R pid=13852 top_windows=5 visible=3 main_present=1 main_visible=1 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:vis,PseudoConsoleWindow::vis,Winit Thread Event Target::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]",
+                                                    "MARK frames_R rendered_in_R=0",
+                                                    "MARK event_loop_exited t_ms=24977"
+                                                ]
+                                 },
+                     "states":  {
+                                    "B":  {
+                                              "samples_stable":  33,
+                                              "ws_bytes_median":  84410368,
+                                              "pws_bytes_median":  55181312,
+                                              "commit_bytes_median":  148135936,
+                                              "threads_median":  7,
+                                              "handles_median":  2503,
+                                              "cpu_span_ms":  4958.2,
+                                              "static_cpu_delta_ms":  0,
+                                              "static_cpu_ms_per_5s":  0
+                                          },
+                                    "H":  {
+                                              "samples_stable":  34,
+                                              "ws_bytes_median":  84377600,
+                                              "pws_bytes_median":  55119872,
+                                              "commit_bytes_median":  148074496,
+                                              "threads_median":  7,
+                                              "handles_median":  2503,
+                                              "cpu_span_ms":  4978.2,
+                                              "static_cpu_delta_ms":  0,
+                                              "static_cpu_ms_per_5s":  0
+                                          },
+                                    "R":  {
+                                              "samples_stable":  34,
+                                              "ws_bytes_median":  84402176,
+                                              "pws_bytes_median":  55123968,
+                                              "commit_bytes_median":  148074496,
+                                              "threads_median":  7,
+                                              "handles_median":  2511,
+                                              "cpu_span_ms":  4999.5,
+                                              "static_cpu_delta_ms":  0,
+                                              "static_cpu_ms_per_5s":  0
+                                          }
+                                }
+                 },
+                 {
+                     "run":  2,
+                     "markers":  {
+                                     "exit_code":  null,
+                                     "probe_total_ms":  25581.1,
+                                     "states_seen":  [
+                                                         "B",
+                                                         "H",
+                                                         "R"
+                                                     ],
+                                     "events":  [
+                                                    "LIFECYCLE mode=until-quit-hide pid=10548 rows=1000 hold_ms=7600 backend_env=winit-femtovg notifier=ok",
+                                                    "PROC_WINDOWS tag=B pid=10548 top_windows=5 visible=3 main_present=1 main_visible=1 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:vis,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]",
+                                                    "MARK hide_called t_ms=8306 is_visible=false",
+                                                    "PROC_WINDOWS tag=H pid=10548 top_windows=5 visible=2 main_present=1 main_visible=0 tray_helper_windows=0 detail=[PseudoConsoleWindow::vis,Window Class:WuGesture Slint Eval:hid,Winit Thread Event Target::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]",
+                                                    "MARK frames_H rendered_in_H=0",
+                                                    "MARK reshow_called t_ms=16551 result=true is_visible=true",
+                                                    "PROC_WINDOWS tag=R pid=10548 top_windows=5 visible=3 main_present=1 main_visible=1 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:vis,PseudoConsoleWindow::vis,Winit Thread Event Target::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]",
+                                                    "MARK frames_R rendered_in_R=0",
+                                                    "MARK event_loop_exited t_ms=24962"
+                                                ]
+                                 },
+                     "states":  {
+                                    "B":  {
+                                              "samples_stable":  34,
+                                              "ws_bytes_median":  88342528,
+                                              "pws_bytes_median":  59060224,
+                                              "commit_bytes_median":  151805952,
+                                              "threads_median":  7,
+                                              "handles_median":  2511,
+                                              "cpu_span_ms":  5004,
+                                              "static_cpu_delta_ms":  0,
+                                              "static_cpu_ms_per_5s":  0
+                                          },
+                                    "H":  {
+                                              "samples_stable":  33,
+                                              "ws_bytes_median":  88260608,
+                                              "pws_bytes_median":  58957824,
+                                              "commit_bytes_median":  151642112,
+                                              "threads_median":  7,
+                                              "handles_median":  2511,
+                                              "cpu_span_ms":  5022.5,
+                                              "static_cpu_delta_ms":  0,
+                                              "static_cpu_ms_per_5s":  0
+                                          },
+                                    "R":  {
+                                              "samples_stable":  33,
+                                              "ws_bytes_median":  88289280,
+                                              "pws_bytes_median":  58957824,
+                                              "commit_bytes_median":  151642112,
+                                              "threads_median":  7,
+                                              "handles_median":  2519,
+                                              "cpu_span_ms":  5033.6,
+                                              "static_cpu_delta_ms":  0,
+                                              "static_cpu_ms_per_5s":  0
+                                          }
+                                }
+                 },
+                 {
+                     "run":  3,
+                     "markers":  {
+                                     "exit_code":  null,
+                                     "probe_total_ms":  25555.6,
+                                     "states_seen":  [
+                                                         "B",
+                                                         "H",
+                                                         "R"
+                                                     ],
+                                     "events":  [
+                                                    "LIFECYCLE mode=until-quit-hide pid=25300 rows=1000 hold_ms=7600 backend_env=winit-femtovg notifier=ok",
+                                                    "PROC_WINDOWS tag=B pid=25300 top_windows=5 visible=3 main_present=1 main_visible=1 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:vis,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]",
+                                                    "MARK hide_called t_ms=8303 is_visible=false",
+                                                    "PROC_WINDOWS tag=H pid=25300 top_windows=5 visible=2 main_present=1 main_visible=0 tray_helper_windows=0 detail=[PseudoConsoleWindow::vis,Window Class:WuGesture Slint Eval:hid,Winit Thread Event Target::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]",
+                                                    "MARK frames_H rendered_in_H=0",
+                                                    "MARK reshow_called t_ms=16533 result=true is_visible=true",
+                                                    "PROC_WINDOWS tag=R pid=25300 top_windows=5 visible=3 main_present=1 main_visible=1 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:vis,PseudoConsoleWindow::vis,Winit Thread Event Target::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]",
+                                                    "MARK frames_R rendered_in_R=0",
+                                                    "MARK event_loop_exited t_ms=24947"
+                                                ]
+                                 },
+                     "states":  {
+                                    "B":  {
+                                              "samples_stable":  34,
+                                              "ws_bytes_median":  85954560,
+                                              "pws_bytes_median":  56672256,
+                                              "commit_bytes_median":  149499904,
+                                              "threads_median":  7,
+                                              "handles_median":  2511,
+                                              "cpu_span_ms":  5004.2,
+                                              "static_cpu_delta_ms":  0,
+                                              "static_cpu_ms_per_5s":  0
+                                          },
+                                    "H":  {
+                                              "samples_stable":  34,
+                                              "ws_bytes_median":  85848064,
+                                              "pws_bytes_median":  56541184,
+                                              "commit_bytes_median":  149303296,
+                                              "threads_median":  7,
+                                              "handles_median":  2511,
+                                              "cpu_span_ms":  4986.6,
+                                              "static_cpu_delta_ms":  0,
+                                              "static_cpu_ms_per_5s":  0
+                                          },
+                                    "R":  {
+                                              "samples_stable":  34,
+                                              "ws_bytes_median":  85868544,
+                                              "pws_bytes_median":  56541184,
+                                              "commit_bytes_median":  149303296,
+                                              "threads_median":  7,
+                                              "handles_median":  2519,
+                                              "cpu_span_ms":  4988,
+                                              "static_cpu_delta_ms":  0,
+                                              "static_cpu_ms_per_5s":  0
+                                          }
+                                }
+                 }
+             ],
+    "aggregate_across_runs":  {
+                                  "B":  {
+                                            "runs":  3,
+                                            "ws_bytes_median":  85954560,
+                                            "pws_bytes_median":  56672256,
+                                            "commit_bytes_median":  149499904,
+                                            "threads_median":  7,
+                                            "handles_median":  2511,
+                                            "static_cpu_delta_ms_values":  [
+                                                                               0,
+                                                                               0,
+                                                                               0
+                                                                           ],
+                                            "static_cpu_delta_ms_median":  0,
+                                            "static_cpu_ms_per_5s_values":  [
+                                                                                0,
+                                                                                0,
+                                                                                0
+                                                                            ],
+                                            "static_cpu_ms_per_5s_median":  0,
+                                            "per_run_ws_bytes":  [
+                                                                     84410368,
+                                                                     88342528,
+                                                                     85954560
+                                                                 ],
+                                            "per_run_pws_bytes":  [
+                                                                      55181312,
+                                                                      59060224,
+                                                                      56672256
+                                                                  ],
+                                            "per_run_commit_bytes":  [
+                                                                         148135936,
+                                                                         151805952,
+                                                                         149499904
+                                                                     ]
+                                        },
+                                  "H":  {
+                                            "runs":  3,
+                                            "ws_bytes_median":  85848064,
+                                            "pws_bytes_median":  56541184,
+                                            "commit_bytes_median":  149303296,
+                                            "threads_median":  7,
+                                            "handles_median":  2511,
+                                            "static_cpu_delta_ms_values":  [
+                                                                               0,
+                                                                               0,
+                                                                               0
+                                                                           ],
+                                            "static_cpu_delta_ms_median":  0,
+                                            "static_cpu_ms_per_5s_values":  [
+                                                                                0,
+                                                                                0,
+                                                                                0
+                                                                            ],
+                                            "static_cpu_ms_per_5s_median":  0,
+                                            "per_run_ws_bytes":  [
+                                                                     84377600,
+                                                                     88260608,
+                                                                     85848064
+                                                                 ],
+                                            "per_run_pws_bytes":  [
+                                                                      55119872,
+                                                                      58957824,
+                                                                      56541184
+                                                                  ],
+                                            "per_run_commit_bytes":  [
+                                                                         148074496,
+                                                                         151642112,
+                                                                         149303296
+                                                                     ]
+                                        },
+                                  "R":  {
+                                            "runs":  3,
+                                            "ws_bytes_median":  85868544,
+                                            "pws_bytes_median":  56541184,
+                                            "commit_bytes_median":  149303296,
+                                            "threads_median":  7,
+                                            "handles_median":  2519,
+                                            "static_cpu_delta_ms_values":  [
+                                                                               0,
+                                                                               0,
+                                                                               0
+                                                                           ],
+                                            "static_cpu_delta_ms_median":  0,
+                                            "static_cpu_ms_per_5s_values":  [
+                                                                                0,
+                                                                                0,
+                                                                                0
+                                                                            ],
+                                            "static_cpu_ms_per_5s_median":  0,
+                                            "per_run_ws_bytes":  [
+                                                                     84402176,
+                                                                     88289280,
+                                                                     85868544
+                                                                 ],
+                                            "per_run_pws_bytes":  [
+                                                                      55123968,
+                                                                      58957824,
+                                                                      56541184
+                                                                  ],
+                                            "per_run_commit_bytes":  [
+                                                                         148074496,
+                                                                         151642112,
+                                                                         149303296
+                                                                     ]
+                                        }
+                              }
+}

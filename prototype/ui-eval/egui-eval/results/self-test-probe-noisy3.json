@@ -1,0 +1,144 @@
+﻿{
+    "tag":  "self-test",
+    "exe":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\egui-eval\\target\\release\\egui-eval.exe",
+    "args":  [
+                 "--self-test"
+             ],
+    "run_started_utc":  "2026-12-19T04:44:00.2856675Z",
+    "exit_code":  0,
+    "timed_out":  false,
+    "duration_ms":  17174.6,
+    "sample_interval_ms_target":  200,
+    "settle_ms":  2000,
+    "stable_window_ms":  5000,
+    "markers":  {
+                    "MINIMIZE_REQUEST":  8879.4,
+                    "IME_ENV":  880.9,
+                    "B_PHASE_REPAINT_CAUSES":  8880.7,
+                    "MODAL_OPENED":  1240.1,
+                    "STATE_B":  879.2,
+                    "FIRST_FRAME_OK":  902.6,
+                    "DPI_AWARENESS":  880.2,
+                    "MODAL_CLOSED":  1995,
+                    "DISPLAY":  881.9,
+                    "A_END":  16803.5,
+                    "STATE_A":  8903,
+                    "INPUT_CONDITIONS":  881.4,
+                    "SELF_TEST_DONE":  16805.2,
+                    "POINTER_STATE":  8881.6
+                },
+    "markers_rel_utc":  "ms from target process Start()",
+    "states":  {
+                   "A":  {
+                             "state":  "A",
+                             "target_window_rel_ms":  [
+                                                          10903,
+                                                          15903
+                                                      ],
+                             "actual_sample_window_rel_ms":  [
+                                                                 11053.5,
+                                                                 15874.8
+                                                             ],
+                             "actual_span_sec":  4.821,
+                             "sample_count":  24,
+                             "private_ws_sample_count":  5,
+                             "working_set_mb":  179.88,
+                             "private_working_set_mb":  133.73,
+                             "private_bytes_mb":  387.96,
+                             "threads_median":  10,
+                             "handles_median":  2777,
+                             "cpu_delta_ms":  0,
+                             "cpu_delta_ms_per_5s_norm":  0,
+                             "cpu_start_ms":  937.5,
+                             "cpu_end_ms":  937.5
+                         },
+                   "B":  {
+                             "state":  "B",
+                             "target_window_rel_ms":  [
+                                                          2879,
+                                                          7879
+                                                      ],
+                             "actual_sample_window_rel_ms":  [
+                                                                 2916.6,
+                                                                 7707.8
+                                                             ],
+                             "actual_span_sec":  4.791,
+                             "sample_count":  24,
+                             "private_ws_sample_count":  5,
+                             "working_set_mb":  179.86,
+                             "private_working_set_mb":  133.73,
+                             "private_bytes_mb":  387.24,
+                             "threads_median":  11,
+                             "handles_median":  2783,
+                             "cpu_delta_ms":  93.75,
+                             "cpu_delta_ms_per_5s_norm":  97.84,
+                             "cpu_start_ms":  796.9,
+                             "cpu_end_ms":  890.6
+                         }
+               },
+    "bench":  null,
+    "state_errors":  [
+
+                     ],
+    "private_ws_source":  "typeperf 1 Hz \"\\Process(egui-eval)\\Working Set - Private\" (concurrent)",
+    "stdout_log":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\egui-eval\\logs\\self-test.stdout.log",
+    "stderr":  "",
+    "stdout":  [
+                   {
+                       "t_ms":  879.2,
+                       "line":  "STATE_B mode=SelfTest pid=3416 eframe=0.38.1 egui=0.38.1 egui_extras=0.38.1 renderer=wgpu"
+                   },
+                   {
+                       "t_ms":  880.2,
+                       "line":  "DPI_AWARENESS pmv2=true pmv1=false system_aware=false unaware=false awareness_level=2 thread_dpi_ctx=0x22"
+                   },
+                   {
+                       "t_ms":  880.9,
+                       "line":  "IME_ENV imm_enabled=true keyboard_layouts=2"
+                   },
+                   {
+                       "t_ms":  881.4,
+                       "line":  "INPUT_CONDITIONS cursor_parked_to=0,0 ok=true window_centered=true"
+                   },
+                   {
+                       "t_ms":  881.9,
+                       "line":  "DISPLAY native_pixels_per_point=Some(1.25) egui_pixels_per_point=1.250 zoom_factor=1.000 logical_rect=1220.0x790.4"
+                   },
+                   {
+                       "t_ms":  902.6,
+                       "line":  "FIRST_FRAME_OK built_rows=23 total_rows=1000 ui_frames=1"
+                   },
+                   {
+                       "t_ms":  1240.1,
+                       "line":  "MODAL_OPENED t_ms=351"
+                   },
+                   {
+                       "t_ms":  1995,
+                       "line":  "MODAL_CLOSED t_ms=1116"
+                   },
+                   {
+                       "t_ms":  8879.4,
+                       "line":  "MINIMIZE_REQUEST t_ms=8000 ui_frames_total=64 b_stable_ui_frames_2s_7s=8 rows_built_min=23 rows_built_max=23 rows_built_last=23"
+                   },
+                   {
+                       "t_ms":  8880.7,
+                       "line":  "B_PHASE_REPAINT_CAUSES [main.rs:615  x41 | area.rs:713  x15 | main.rs:651  x13 | mod.rs:37  x9 | main.rs:601  x7 | context.rs:591  x4 | area.rs:616  x1 | area.rs:757  x1]"
+                   },
+                   {
+                       "t_ms":  8881.6,
+                       "line":  "POINTER_STATE has_pointer=false hover_pos=None"
+                   },
+                   {
+                       "t_ms":  8903,
+                       "line":  "STATE_A t_ms_since_minimize_request=23.3 logic_calls_total=65 ui_frames_total=64 minimized=Some(true) visible=Some(false)"
+                   },
+                   {
+                       "t_ms":  16803.5,
+                       "line":  "A_END a_duration_ms=7900.6 ui_frames_in_A=0 logic_calls_total=78 a_stable_logic_calls_2s_7s=5 rows_built_min=23 rows_built_max=23 rows_built_last=23"
+                   },
+                   {
+                       "t_ms":  16805.2,
+                       "line":  "SELF_TEST_DONE total_ui_frames=64 total_logic_calls=78 b_stable_ui_frames_2s_7s=8 a_stable_logic_calls_2s_7s=5 a_ui_frames=0"
+                   }
+               ]
+}

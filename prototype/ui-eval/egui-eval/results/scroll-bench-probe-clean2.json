@@ -1,0 +1,96 @@
+﻿{
+    "tag":  "scroll-bench",
+    "exe":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\egui-eval\\target\\release\\egui-eval.exe",
+    "args":  [
+                 "--scroll-bench"
+             ],
+    "run_started_utc":  "2026-12-19T04:46:26.1129469Z",
+    "exit_code":  0,
+    "timed_out":  false,
+    "duration_ms":  6921.6,
+    "sample_interval_ms_target":  200,
+    "settle_ms":  2000,
+    "stable_window_ms":  5000,
+    "markers":  {
+                    "IME_ENV":  1025.5,
+                    "DPI_AWARENESS":  1024.3,
+                    "FIRST_FRAME_OK":  1049.8,
+                    "BENCH_START":  1668.8,
+                    "BENCH_END":  6654,
+                    "STATE_B":  1022.9,
+                    "DISPLAY":  1028,
+                    "INPUT_CONDITIONS":  1026.4
+                },
+    "markers_rel_utc":  "ms from target process Start()",
+    "states":  {
+
+               },
+    "bench":  {
+                  "marker_window_rel_ms":  [
+                                               1668.8,
+                                               6654
+                                           ],
+                  "marker_duration_ms":  4985.2,
+                  "actual_sample_window_rel_ms":  [
+                                                      1817.6,
+                                                      6531.9
+                                                  ],
+                  "actual_sample_span_sec":  4.714,
+                  "sample_count":  23,
+                  "frames":  300,
+                  "working_set_mb":  171.14,
+                  "private_working_set_mb":  125.35,
+                  "private_working_set_samples":  5,
+                  "private_bytes_mb":  379.17,
+                  "threads_median":  9,
+                  "handles_median":  2780,
+                  "cpu_delta_ms_observed":  1406.25,
+                  "cpu_total_ms_est":  1487.06,
+                  "cpu_ms_per_frame_est":  4.957,
+                  "app_bench_end_line":  "BENCH_END frames=300 elapsed_ms=4983.5 avg_period_ms=16.61 ui_update_median_ms=2.014 ui_update_p95_ms=2.631 ui_update_max_ms=3.959 ui_interval_median_ms=16.67 ui_interval_p95_ms=18.24 built_rows_avg=23.99 built_rows_max=24 total_rows=1000"
+              },
+    "state_errors":  [
+
+                     ],
+    "private_ws_source":  "typeperf 1 Hz \"\\Process(egui-eval)\\Working Set - Private\" (concurrent)",
+    "stdout_log":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\egui-eval\\logs\\scroll-bench.stdout.log",
+    "stderr":  "",
+    "stdout":  [
+                   {
+                       "t_ms":  1022.9,
+                       "line":  "STATE_B mode=ScrollBench pid=1376 eframe=0.38.1 egui=0.38.1 egui_extras=0.38.1 renderer=wgpu"
+                   },
+                   {
+                       "t_ms":  1024.3,
+                       "line":  "DPI_AWARENESS pmv2=true pmv1=false system_aware=false unaware=false awareness_level=2 thread_dpi_ctx=0x22"
+                   },
+                   {
+                       "t_ms":  1025.5,
+                       "line":  "IME_ENV imm_enabled=true keyboard_layouts=2"
+                   },
+                   {
+                       "t_ms":  1026.4,
+                       "line":  "INPUT_CONDITIONS cursor_parked_to=0,0 ok=true window_centered=true"
+                   },
+                   {
+                       "t_ms":  1028,
+                       "line":  "DISPLAY native_pixels_per_point=Some(1.25) egui_pixels_per_point=1.250 zoom_factor=1.000 logical_rect=1220.0x790.4"
+                   },
+                   {
+                       "t_ms":  1029.1,
+                       "line":  "BENCH_WARMUP"
+                   },
+                   {
+                       "t_ms":  1049.8,
+                       "line":  "FIRST_FRAME_OK built_rows=23 total_rows=1000 ui_frames=1"
+                   },
+                   {
+                       "t_ms":  1668.8,
+                       "line":  "BENCH_START total_rows=1000 warmup_frames=30 target_frames=300"
+                   },
+                   {
+                       "t_ms":  6654,
+                       "line":  "BENCH_END frames=300 elapsed_ms=4983.5 avg_period_ms=16.61 ui_update_median_ms=2.014 ui_update_p95_ms=2.631 ui_update_max_ms=3.959 ui_interval_median_ms=16.67 ui_interval_p95_ms=18.24 built_rows_avg=23.99 built_rows_max=24 total_rows=1000"
+                   }
+               ]
+}

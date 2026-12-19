@@ -1,0 +1,280 @@
+﻿{
+    "environment":  {
+                        "timestamp":  "2026-12-19 15:45:11.452",
+                        "tag":  "baseline",
+                        "exe":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\target\\release\\slint-eval.exe",
+                        "exe_sha256":  "B24DAEB6D08AD30F1B4C8A5AA28C308CB1689865E47DF189FD859C71D5D7FE2F",
+                        "exe_bytes":  15682560,
+                        "backend_env":  "winit-femtovg",
+                        "extra_args":  [
+
+                                       ],
+                        "extra_env":  {
+
+                                      },
+                        "runs":  3,
+                        "startup_samples_enabled":  false,
+                        "os":  "Microsoft Windows 10 专业工作站版",
+                        "os_version":  "10.0.19045",
+                        "os_build":  "19045",
+                        "os_last_boot":  "2026-12-16 17:15:17",
+                        "cpu":  "AMD Ryzen 5 5500U with Radeon Graphics",
+                        "total_ram_bytes":  14870372352,
+                        "ps_version":  "5.1.19041.7940",
+                        "ps_is64bit":  true,
+                        "slint_version":  "1.19.1",
+                        "renderer":  "winit 0.30.13 + femtovg 0.28.0 (OpenGL), SLINT_BACKEND=winit-femtovg"
+                    },
+    "runs":  [
+                 {
+                     "tag":  "baseline",
+                     "run":  1,
+                     "markers":  {
+                                     "A_detected_ms":  12341.6,
+                                     "A_frames_b":  2,
+                                     "A_t_ms":  9718,
+                                     "B_t_ms":  1204,
+                                     "A_frames_a":  1,
+                                     "END_t_ms":  17724,
+                                     "B_detected_ms":  3813.3,
+                                     "exit_code":  0,
+                                     "probe_total_ms":  20541.9
+                                 },
+                     "states":  {
+                                    "B":  {
+                                              "samples_stable":  30,
+                                              "first_sample_ws_bytes":  83406848,
+                                              "first_sample_state_elapsed_ms":  28.3,
+                                              "ws_bytes_median":  83369984,
+                                              "ws_bytes_min":  83324928,
+                                              "ws_bytes_max":  83406848,
+                                              "pws_bytes_median":  55123968,
+                                              "pws_bytes_min":  55078912,
+                                              "pws_bytes_max":  55160832,
+                                              "commit_bytes_median":  147791872,
+                                              "commit_bytes_min":  147746816,
+                                              "commit_bytes_max":  154660864,
+                                              "threads_median":  8,
+                                              "handles_median":  2483,
+                                              "cpu_span_ms":  5103.4,
+                                              "static_cpu_delta_ms":  0,
+                                              "static_cpu_ms_per_5s":  0
+                                          },
+                                    "A":  {
+                                              "samples_stable":  32,
+                                              "first_sample_ws_bytes":  83603456,
+                                              "first_sample_state_elapsed_ms":  80.9,
+                                              "ws_bytes_median":  83210240,
+                                              "ws_bytes_min":  83210240,
+                                              "ws_bytes_max":  83603456,
+                                              "pws_bytes_median":  54685696,
+                                              "pws_bytes_min":  54685696,
+                                              "pws_bytes_max":  55078912,
+                                              "commit_bytes_median":  127135744,
+                                              "commit_bytes_min":  127135744,
+                                              "commit_bytes_max":  147746816,
+                                              "threads_median":  8,
+                                              "handles_median":  2487,
+                                              "cpu_span_ms":  4932.3,
+                                              "static_cpu_delta_ms":  0,
+                                              "static_cpu_ms_per_5s":  0
+                                          }
+                                },
+                     "startup":  null
+                 },
+                 {
+                     "tag":  "baseline",
+                     "run":  2,
+                     "markers":  {
+                                     "A_detected_ms":  11092.8,
+                                     "A_frames_b":  119,
+                                     "A_t_ms":  9156,
+                                     "B_t_ms":  641,
+                                     "A_frames_a":  1,
+                                     "END_t_ms":  17163,
+                                     "B_detected_ms":  2607.6,
+                                     "exit_code":  0,
+                                     "probe_total_ms":  19277.3
+                                 },
+                     "states":  {
+                                    "B":  {
+                                              "samples_stable":  33,
+                                              "first_sample_ws_bytes":  82419712,
+                                              "first_sample_state_elapsed_ms":  0.1,
+                                              "ws_bytes_median":  81571840,
+                                              "ws_bytes_min":  81494016,
+                                              "ws_bytes_max":  82382848,
+                                              "pws_bytes_median":  52981760,
+                                              "pws_bytes_min":  52903936,
+                                              "pws_bytes_max":  53837824,
+                                              "commit_bytes_median":  148111360,
+                                              "commit_bytes_min":  147509248,
+                                              "commit_bytes_max":  153624576,
+                                              "threads_median":  7,
+                                              "handles_median":  2506,
+                                              "cpu_span_ms":  5022.5,
+                                              "static_cpu_delta_ms":  828.125,
+                                              "static_cpu_ms_per_5s":  824.415
+                                          },
+                                    "A":  {
+                                              "samples_stable":  33,
+                                              "first_sample_ws_bytes":  81559552,
+                                              "first_sample_state_elapsed_ms":  93,
+                                              "ws_bytes_median":  81559552,
+                                              "ws_bytes_min":  81559552,
+                                              "ws_bytes_max":  81559552,
+                                              "pws_bytes_median":  52895744,
+                                              "pws_bytes_min":  52895744,
+                                              "pws_bytes_max":  52895744,
+                                              "commit_bytes_median":  126627840,
+                                              "commit_bytes_min":  126627840,
+                                              "commit_bytes_max":  147435520,
+                                              "threads_median":  7,
+                                              "handles_median":  2516,
+                                              "cpu_span_ms":  4988.8,
+                                              "static_cpu_delta_ms":  0,
+                                              "static_cpu_ms_per_5s":  0
+                                          }
+                                },
+                     "startup":  null
+                 },
+                 {
+                     "tag":  "baseline",
+                     "run":  3,
+                     "markers":  {
+                                     "A_detected_ms":  11944.8,
+                                     "A_frames_b":  140,
+                                     "A_t_ms":  9695,
+                                     "B_t_ms":  1174,
+                                     "A_frames_a":  1,
+                                     "END_t_ms":  17696,
+                                     "B_detected_ms":  3379.7,
+                                     "exit_code":  0,
+                                     "probe_total_ms":  20211.7
+                                 },
+                     "states":  {
+                                    "B":  {
+                                              "samples_stable":  31,
+                                              "first_sample_ws_bytes":  81432576,
+                                              "first_sample_state_elapsed_ms":  0.1,
+                                              "ws_bytes_median":  81190912,
+                                              "ws_bytes_min":  80994304,
+                                              "ws_bytes_max":  81448960,
+                                              "pws_bytes_median":  52551680,
+                                              "pws_bytes_min":  52359168,
+                                              "pws_bytes_max":  52895744,
+                                              "commit_bytes_median":  146894848,
+                                              "commit_bytes_min":  146522112,
+                                              "commit_bytes_max":  152883200,
+                                              "threads_median":  7,
+                                              "handles_median":  2484,
+                                              "cpu_span_ms":  5001.2,
+                                              "static_cpu_delta_ms":  1000,
+                                              "static_cpu_ms_per_5s":  999.76
+                                          },
+                                    "A":  {
+                                              "samples_stable":  33,
+                                              "first_sample_ws_bytes":  81936384,
+                                              "first_sample_state_elapsed_ms":  94,
+                                              "ws_bytes_median":  81362944,
+                                              "ws_bytes_min":  81362944,
+                                              "ws_bytes_max":  81936384,
+                                              "pws_bytes_median":  52682752,
+                                              "pws_bytes_min":  52682752,
+                                              "pws_bytes_max":  53256192,
+                                              "commit_bytes_median":  126136320,
+                                              "commit_bytes_min":  126136320,
+                                              "commit_bytes_max":  147259392,
+                                              "threads_median":  7,
+                                              "handles_median":  2496,
+                                              "cpu_span_ms":  5018.9,
+                                              "static_cpu_delta_ms":  0,
+                                              "static_cpu_ms_per_5s":  0
+                                          }
+                                },
+                     "startup":  null
+                 }
+             ],
+    "aggregate_across_runs":  {
+                                  "B":  {
+                                            "runs":  3,
+                                            "ws_bytes_per_run":  [
+                                                                     83369984,
+                                                                     81571840,
+                                                                     81190912
+                                                                 ],
+                                            "ws_bytes_median":  81571840,
+                                            "ws_bytes_min":  81190912,
+                                            "ws_bytes_max":  83369984,
+                                            "pws_bytes_per_run":  [
+                                                                      55123968,
+                                                                      52981760,
+                                                                      52551680
+                                                                  ],
+                                            "pws_bytes_median":  52981760,
+                                            "pws_bytes_min":  52551680,
+                                            "pws_bytes_max":  55123968,
+                                            "commit_bytes_per_run":  [
+                                                                         147791872,
+                                                                         148111360,
+                                                                         146894848
+                                                                     ],
+                                            "commit_bytes_median":  147791872,
+                                            "commit_bytes_min":  146894848,
+                                            "commit_bytes_max":  148111360,
+                                            "threads_median":  7,
+                                            "handles_median":  2484,
+                                            "static_cpu_ms_per_5s_values":  [
+                                                                                0,
+                                                                                824.415,
+                                                                                999.76
+                                                                            ],
+                                            "static_cpu_ms_per_5s_median":  824.415,
+                                            "samples_stable_per_run":  [
+                                                                           30,
+                                                                           33,
+                                                                           31
+                                                                       ]
+                                        },
+                                  "A":  {
+                                            "runs":  3,
+                                            "ws_bytes_per_run":  [
+                                                                     83210240,
+                                                                     81559552,
+                                                                     81362944
+                                                                 ],
+                                            "ws_bytes_median":  81559552,
+                                            "ws_bytes_min":  81362944,
+                                            "ws_bytes_max":  83210240,
+                                            "pws_bytes_per_run":  [
+                                                                      54685696,
+                                                                      52895744,
+                                                                      52682752
+                                                                  ],
+                                            "pws_bytes_median":  52895744,
+                                            "pws_bytes_min":  52682752,
+                                            "pws_bytes_max":  54685696,
+                                            "commit_bytes_per_run":  [
+                                                                         127135744,
+                                                                         126627840,
+                                                                         126136320
+                                                                     ],
+                                            "commit_bytes_median":  126627840,
+                                            "commit_bytes_min":  126136320,
+                                            "commit_bytes_max":  127135744,
+                                            "threads_median":  7,
+                                            "handles_median":  2496,
+                                            "static_cpu_ms_per_5s_values":  [
+                                                                                0,
+                                                                                0,
+                                                                                0
+                                                                            ],
+                                            "static_cpu_ms_per_5s_median":  0,
+                                            "samples_stable_per_run":  [
+                                                                           32,
+                                                                           33,
+                                                                           33
+                                                                       ]
+                                        }
+                              }
+}

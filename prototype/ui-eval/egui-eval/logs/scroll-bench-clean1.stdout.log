@@ -1,0 +1,9 @@
+﻿[   983.1 ms] STATE_B mode=ScrollBench pid=17716 eframe=0.38.1 egui=0.38.1 egui_extras=0.38.1 renderer=wgpu
+[   996.2 ms] DPI_AWARENESS pmv2=true pmv1=false system_aware=false unaware=false awareness_level=2 thread_dpi_ctx=0x22
+[   998.0 ms] IME_ENV imm_enabled=true keyboard_layouts=2
+[   998.5 ms] INPUT_CONDITIONS cursor_parked_to=0,0 ok=true window_centered=true
+[   999.0 ms] DISPLAY native_pixels_per_point=Some(1.25) egui_pixels_per_point=1.250 zoom_factor=1.000 logical_rect=1220.0x790.4
+[   999.3 ms] BENCH_WARMUP
+[ 1,006.6 ms] FIRST_FRAME_OK built_rows=23 total_rows=1000 ui_frames=1
+[ 1,621.7 ms] BENCH_START total_rows=1000 warmup_frames=30 target_frames=300
+[ 6,608.2 ms] BENCH_END frames=300 elapsed_ms=4984.6 avg_period_ms=16.62 ui_update_median_ms=1.668 ui_update_p95_ms=2.247 ui_update_max_ms=3.403 ui_interval_median_ms=16.67 ui_interval_p95_ms=18.16 built_rows_avg=23.99 built_rows_max=24 total_rows=1000

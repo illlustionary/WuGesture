@@ -1,0 +1,505 @@
+﻿{
+    "note":  "slint-eval.exe (SHA-256 B24DAEB6D08AD30F1B4C8A5AA28C308CB1689865E47DF189FD859C71D5D7FE2F) --self-test, SLINT_BACKEND=winit-femtovg, stale window +1.0..6.5 s after STATE marker; MiB = 1,048,576 bytes. \u0027cold\u0027/\u0027hot\u0027 startup comparison is in cold-warm.json.",
+    "environment":  {
+                        "timestamp":  "2026-12-19 15:45:11.452",
+                        "tag":  "baseline",
+                        "exe":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\target\\release\\slint-eval.exe",
+                        "exe_sha256":  "B24DAEB6D08AD30F1B4C8A5AA28C308CB1689865E47DF189FD859C71D5D7FE2F",
+                        "exe_bytes":  15682560,
+                        "backend_env":  "winit-femtovg",
+                        "extra_args":  [
+
+                                       ],
+                        "extra_env":  {
+
+                                      },
+                        "runs":  3,
+                        "startup_samples_enabled":  false,
+                        "os":  "Microsoft Windows 10 专业工作站版",
+                        "os_version":  "10.0.19045",
+                        "os_build":  "19045",
+                        "os_last_boot":  "2026-12-16 17:15:17",
+                        "cpu":  "AMD Ryzen 5 5500U with Radeon Graphics",
+                        "total_ram_bytes":  14870372352,
+                        "ps_version":  "5.1.19041.7940",
+                        "ps_is64bit":  true,
+                        "slint_version":  "1.19.1",
+                        "renderer":  "winit 0.30.13 + femtovg 0.28.0 (OpenGL), SLINT_BACKEND=winit-femtovg"
+                    },
+    "original_report_reference":  {
+                                      "source":  "prototype/ui-eval/slint-eval/REPORT.md 搂4.1 / scripts/measurements/probe-summary.json",
+                                      "B":  {
+                                                "ws_mib":  85.77,
+                                                "pws_mib":  58.05,
+                                                "commit_mib":  146.69
+                                            },
+                                      "A":  {
+                                                "ws_mib":  85.25,
+                                                "pws_mib":  57.46,
+                                                "commit_mib":  126.88
+                                            }
+                                  },
+    "aggregate":  {
+                      "batch1":  {
+                                     "runs":  3,
+                                     "B":  {
+                                               "ws_mib_median":  77.793,
+                                               "ws_mib_min":  77.43,
+                                               "ws_mib_max":  79.508,
+                                               "ws_mib_per_round":  [
+                                                                        79.508,
+                                                                        77.793,
+                                                                        77.43
+                                                                    ],
+                                               "pws_mib_median":  50.527,
+                                               "pws_mib_min":  50.117,
+                                               "pws_mib_max":  52.57,
+                                               "pws_mib_per_round":  [
+                                                                         52.57,
+                                                                         50.527,
+                                                                         50.117
+                                                                     ],
+                                               "commit_mib_median":  140.945,
+                                               "commit_mib_min":  140.09,
+                                               "commit_mib_max":  141.25,
+                                               "commit_mib_per_round":  [
+                                                                            140.945,
+                                                                            141.25,
+                                                                            140.09
+                                                                        ],
+                                               "static_cpu_ms_per_5s_per_round":  [
+                                                                                      0,
+                                                                                      824.415,
+                                                                                      999.76
+                                                                                  ],
+                                               "frames_b_per_round":  [
+                                                                          2,
+                                                                          119,
+                                                                          140
+                                                                      ],
+                                               "threads_median":  7,
+                                               "handles_median":  2484
+                                           },
+                                     "A":  {
+                                               "ws_mib_median":  77.781,
+                                               "ws_mib_min":  77.594,
+                                               "ws_mib_max":  79.355,
+                                               "ws_mib_per_round":  [
+                                                                        79.355,
+                                                                        77.781,
+                                                                        77.594
+                                                                    ],
+                                               "pws_mib_median":  50.445,
+                                               "pws_mib_min":  50.242,
+                                               "pws_mib_max":  52.152,
+                                               "pws_mib_per_round":  [
+                                                                         52.152,
+                                                                         50.445,
+                                                                         50.242
+                                                                     ],
+                                               "commit_mib_median":  120.762,
+                                               "commit_mib_min":  120.293,
+                                               "commit_mib_max":  121.246,
+                                               "commit_mib_per_round":  [
+                                                                            121.246,
+                                                                            120.762,
+                                                                            120.293
+                                                                        ],
+                                               "static_cpu_ms_per_5s_per_round":  [
+                                                                                      0,
+                                                                                      0,
+                                                                                      0
+                                                                                  ],
+                                               "frames_b_per_round":  [
+                                                                          2,
+                                                                          119,
+                                                                          140
+                                                                      ],
+                                               "threads_median":  7,
+                                               "handles_median":  2496
+                                           }
+                                 },
+                      "batch2_rerun":  {
+                                           "runs":  3,
+                                           "B":  {
+                                                     "ws_mib_median":  80.859,
+                                                     "ws_mib_min":  77.891,
+                                                     "ws_mib_max":  81.785,
+                                                     "ws_mib_per_round":  [
+                                                                              80.859,
+                                                                              77.891,
+                                                                              81.785
+                                                                          ],
+                                                     "pws_mib_median":  53.059,
+                                                     "pws_mib_min":  50.102,
+                                                     "pws_mib_max":  53.965,
+                                                     "pws_mib_per_round":  [
+                                                                               53.059,
+                                                                               50.102,
+                                                                               53.965
+                                                                           ],
+                                                     "commit_mib_median":  142.305,
+                                                     "commit_mib_min":  139.961,
+                                                     "commit_mib_max":  142.379,
+                                                     "commit_mib_per_round":  [
+                                                                                  142.305,
+                                                                                  139.961,
+                                                                                  142.379
+                                                                              ],
+                                                     "static_cpu_ms_per_5s_per_round":  [
+                                                                                            0,
+                                                                                            76.169,
+                                                                                            0
+                                                                                        ],
+                                                     "frames_b_per_round":  [
+                                                                                0,
+                                                                                3,
+                                                                                32
+                                                                            ],
+                                                     "threads_median":  7,
+                                                     "handles_median":  2482
+                                                 },
+                                           "A":  {
+                                                     "ws_mib_median":  80.262,
+                                                     "ws_mib_min":  77.484,
+                                                     "ws_mib_max":  81.246,
+                                                     "ws_mib_per_round":  [
+                                                                              80.262,
+                                                                              77.484,
+                                                                              81.246
+                                                                          ],
+                                                     "pws_mib_median":  52.391,
+                                                     "pws_mib_min":  49.621,
+                                                     "pws_mib_max":  53.332,
+                                                     "pws_mib_per_round":  [
+                                                                               52.391,
+                                                                               49.621,
+                                                                               53.332
+                                                                           ],
+                                                     "commit_mib_median":  122.496,
+                                                     "commit_mib_min":  119.074,
+                                                     "commit_mib_max":  122.609,
+                                                     "commit_mib_per_round":  [
+                                                                                  122.609,
+                                                                                  119.074,
+                                                                                  122.496
+                                                                              ],
+                                                     "static_cpu_ms_per_5s_per_round":  [
+                                                                                            0,
+                                                                                            0,
+                                                                                            0
+                                                                                        ],
+                                                     "frames_b_per_round":  [
+                                                                                0,
+                                                                                3,
+                                                                                32
+                                                                            ],
+                                                     "threads_median":  7,
+                                                     "handles_median":  2486
+                                                 }
+                                       },
+                      "all6":  {
+                                   "runs":  6,
+                                   "B":  {
+                                             "ws_mib_median":  78.699,
+                                             "ws_mib_min":  77.43,
+                                             "ws_mib_max":  81.785,
+                                             "ws_mib_per_round":  [
+                                                                      79.508,
+                                                                      77.793,
+                                                                      77.43,
+                                                                      80.859,
+                                                                      77.891,
+                                                                      81.785
+                                                                  ],
+                                             "pws_mib_median":  51.549,
+                                             "pws_mib_min":  50.102,
+                                             "pws_mib_max":  53.965,
+                                             "pws_mib_per_round":  [
+                                                                       52.57,
+                                                                       50.527,
+                                                                       50.117,
+                                                                       53.059,
+                                                                       50.102,
+                                                                       53.965
+                                                                   ],
+                                             "commit_mib_median":  141.098,
+                                             "commit_mib_min":  139.961,
+                                             "commit_mib_max":  142.379,
+                                             "commit_mib_per_round":  [
+                                                                          140.945,
+                                                                          141.25,
+                                                                          140.09,
+                                                                          142.305,
+                                                                          139.961,
+                                                                          142.379
+                                                                      ],
+                                             "static_cpu_ms_per_5s_per_round":  [
+                                                                                    0,
+                                                                                    824.415,
+                                                                                    999.76,
+                                                                                    0,
+                                                                                    76.169,
+                                                                                    0
+                                                                                ],
+                                             "frames_b_per_round":  [
+                                                                        2,
+                                                                        119,
+                                                                        140,
+                                                                        0,
+                                                                        3,
+                                                                        32
+                                                                    ],
+                                             "threads_median":  7,
+                                             "handles_median":  2483.5
+                                         },
+                                   "A":  {
+                                             "ws_mib_median":  78.568,
+                                             "ws_mib_min":  77.484,
+                                             "ws_mib_max":  81.246,
+                                             "ws_mib_per_round":  [
+                                                                      79.355,
+                                                                      77.781,
+                                                                      77.594,
+                                                                      80.262,
+                                                                      77.484,
+                                                                      81.246
+                                                                  ],
+                                             "pws_mib_median":  51.299,
+                                             "pws_mib_min":  49.621,
+                                             "pws_mib_max":  53.332,
+                                             "pws_mib_per_round":  [
+                                                                       52.152,
+                                                                       50.445,
+                                                                       50.242,
+                                                                       52.391,
+                                                                       49.621,
+                                                                       53.332
+                                                                   ],
+                                             "commit_mib_median":  121.004,
+                                             "commit_mib_min":  119.074,
+                                             "commit_mib_max":  122.609,
+                                             "commit_mib_per_round":  [
+                                                                          121.246,
+                                                                          120.762,
+                                                                          120.293,
+                                                                          122.609,
+                                                                          119.074,
+                                                                          122.496
+                                                                      ],
+                                             "static_cpu_ms_per_5s_per_round":  [
+                                                                                    0,
+                                                                                    0,
+                                                                                    0,
+                                                                                    0,
+                                                                                    0,
+                                                                                    0
+                                                                                ],
+                                             "frames_b_per_round":  [
+                                                                        2,
+                                                                        119,
+                                                                        140,
+                                                                        0,
+                                                                        3,
+                                                                        32
+                                                                    ],
+                                             "threads_median":  7,
+                                             "handles_median":  2491.5
+                                         }
+                               }
+                  },
+    "rounds":  [
+                   {
+                       "batch":  "batch1",
+                       "run":  1,
+                       "B":  {
+                                 "ws_mib":  79.508,
+                                 "pws_mib":  52.57,
+                                 "commit_mib":  140.945,
+                                 "frames_b":  2
+                             },
+                       "A":  {
+                                 "ws_mib":  79.355,
+                                 "pws_mib":  52.152,
+                                 "commit_mib":  121.246,
+                                 "frames_b":  2,
+                                 "frames_a":  1
+                             },
+                       "static_cpu_ms_per_5s":  {
+                                                    "B":  0,
+                                                    "A":  0
+                                                },
+                       "markers":  {
+                                       "A_detected_ms":  12341.6,
+                                       "A_frames_b":  2,
+                                       "A_t_ms":  9718,
+                                       "B_t_ms":  1204,
+                                       "A_frames_a":  1,
+                                       "END_t_ms":  17724,
+                                       "B_detected_ms":  3813.3,
+                                       "exit_code":  0,
+                                       "probe_total_ms":  20541.9
+                                   }
+                   },
+                   {
+                       "batch":  "batch1",
+                       "run":  2,
+                       "B":  {
+                                 "ws_mib":  77.793,
+                                 "pws_mib":  50.527,
+                                 "commit_mib":  141.25,
+                                 "frames_b":  119
+                             },
+                       "A":  {
+                                 "ws_mib":  77.781,
+                                 "pws_mib":  50.445,
+                                 "commit_mib":  120.762,
+                                 "frames_b":  119,
+                                 "frames_a":  1
+                             },
+                       "static_cpu_ms_per_5s":  {
+                                                    "B":  824.415,
+                                                    "A":  0
+                                                },
+                       "markers":  {
+                                       "A_detected_ms":  11092.8,
+                                       "A_frames_b":  119,
+                                       "A_t_ms":  9156,
+                                       "B_t_ms":  641,
+                                       "A_frames_a":  1,
+                                       "END_t_ms":  17163,
+                                       "B_detected_ms":  2607.6,
+                                       "exit_code":  0,
+                                       "probe_total_ms":  19277.3
+                                   }
+                   },
+                   {
+                       "batch":  "batch1",
+                       "run":  3,
+                       "B":  {
+                                 "ws_mib":  77.43,
+                                 "pws_mib":  50.117,
+                                 "commit_mib":  140.09,
+                                 "frames_b":  140
+                             },
+                       "A":  {
+                                 "ws_mib":  77.594,
+                                 "pws_mib":  50.242,
+                                 "commit_mib":  120.293,
+                                 "frames_b":  140,
+                                 "frames_a":  1
+                             },
+                       "static_cpu_ms_per_5s":  {
+                                                    "B":  999.76,
+                                                    "A":  0
+                                                },
+                       "markers":  {
+                                       "A_detected_ms":  11944.8,
+                                       "A_frames_b":  140,
+                                       "A_t_ms":  9695,
+                                       "B_t_ms":  1174,
+                                       "A_frames_a":  1,
+                                       "END_t_ms":  17696,
+                                       "B_detected_ms":  3379.7,
+                                       "exit_code":  0,
+                                       "probe_total_ms":  20211.7
+                                   }
+                   },
+                   {
+                       "batch":  "batch2_rerun",
+                       "run":  1,
+                       "B":  {
+                                 "ws_mib":  80.859,
+                                 "pws_mib":  53.059,
+                                 "commit_mib":  142.305,
+                                 "frames_b":  0
+                             },
+                       "A":  {
+                                 "ws_mib":  80.262,
+                                 "pws_mib":  52.391,
+                                 "commit_mib":  122.609,
+                                 "frames_b":  0,
+                                 "frames_a":  1
+                             },
+                       "static_cpu_ms_per_5s":  {
+                                                    "B":  0,
+                                                    "A":  0
+                                                },
+                       "markers":  {
+                                       "A_detected_ms":  9737.3,
+                                       "A_frames_b":  0,
+                                       "A_t_ms":  8931,
+                                       "B_t_ms":  403,
+                                       "A_frames_a":  1,
+                                       "END_t_ms":  16932,
+                                       "B_detected_ms":  1230.5,
+                                       "exit_code":  0,
+                                       "probe_total_ms":  18346.7
+                                   }
+                   },
+                   {
+                       "batch":  "batch2_rerun",
+                       "run":  2,
+                       "B":  {
+                                 "ws_mib":  77.891,
+                                 "pws_mib":  50.102,
+                                 "commit_mib":  139.961,
+                                 "frames_b":  3
+                             },
+                       "A":  {
+                                 "ws_mib":  77.484,
+                                 "pws_mib":  49.621,
+                                 "commit_mib":  119.074,
+                                 "frames_b":  3,
+                                 "frames_a":  1
+                             },
+                       "static_cpu_ms_per_5s":  {
+                                                    "B":  76.169,
+                                                    "A":  0
+                                                },
+                       "markers":  {
+                                       "A_detected_ms":  12715.1,
+                                       "A_frames_b":  3,
+                                       "A_t_ms":  9572,
+                                       "B_t_ms":  1058,
+                                       "A_frames_a":  1,
+                                       "END_t_ms":  17573,
+                                       "B_detected_ms":  4118.7,
+                                       "exit_code":  0,
+                                       "probe_total_ms":  20783.9
+                                   }
+                   },
+                   {
+                       "batch":  "batch2_rerun",
+                       "run":  3,
+                       "B":  {
+                                 "ws_mib":  81.785,
+                                 "pws_mib":  53.965,
+                                 "commit_mib":  142.379,
+                                 "frames_b":  32
+                             },
+                       "A":  {
+                                 "ws_mib":  81.246,
+                                 "pws_mib":  53.332,
+                                 "commit_mib":  122.496,
+                                 "frames_b":  32,
+                                 "frames_a":  1
+                             },
+                       "static_cpu_ms_per_5s":  {
+                                                    "B":  0,
+                                                    "A":  0
+                                                },
+                       "markers":  {
+                                       "A_detected_ms":  9797.8,
+                                       "A_frames_b":  32,
+                                       "A_t_ms":  8914,
+                                       "B_t_ms":  406,
+                                       "A_frames_a":  1,
+                                       "END_t_ms":  16915,
+                                       "B_detected_ms":  1265.6,
+                                       "exit_code":  0,
+                                       "probe_total_ms":  17879.6
+                                   }
+                   }
+               ]
+}

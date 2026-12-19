@@ -1,0 +1,13 @@
+LIFECYCLE mode=minimize-restore pid=21824 rows=1000 hold_ms=7600 backend_env=winit-femtovg notifier=ok
+STATE_B t_ms=611 frames_total=3 visible=true minimized=false maximized=false scale_factor=1.250
+PROC_WINDOWS tag=B pid=21824 top_windows=5 visible=3 main_present=1 main_visible=1 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:vis,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]
+MARK minimize_requested t_ms=8221
+STATE_A t_ms=8831 frames_total=4 visible=true minimized=true maximized=false scale_factor=1.250
+PROC_WINDOWS tag=A pid=21824 top_windows=5 visible=3 main_present=1 main_visible=1 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:vis,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]
+MARK frames_A rendered_in_A=0
+MARK restore_requested t_ms=16455
+STATE_R t_ms=17255 frames_total=6 visible=true minimized=false maximized=false scale_factor=1.250 restored_from_minimized=1
+PROC_WINDOWS tag=R pid=21824 top_windows=5 visible=3 main_present=1 main_visible=1 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:vis,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]
+MARK frames_R rendered_in_R=0
+STATE_END t_ms=24873 frames_total=6 visible=true minimized=false frames_R=0
+MARK event_loop_returned t_ms=24873

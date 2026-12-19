@@ -1,0 +1,6 @@
+SELFTEST start pid=2624 variant=form font_mode=system font_file=C:\Windows\Fonts\msyh.ttc rows=1000 hold_b_ms=8000 hold_a_ms=8000 state_a=minimized backend_env=winit-femtovg notifier=ok
+STATE_B t_ms=405 visible=true minimized=false maximized=false scale_factor=1.250 physical_size=1475x950
+SELFTEST minimize_requested t_ms=8414
+STATE_A t_ms=8918 visible=true minimized=true maximized=false frames_b=0 frames_a=1
+STATE_END t_ms=16920 frames_b=0 frames_a=1
+SELFTEST exit t_ms=16929

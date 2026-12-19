@@ -1,0 +1,537 @@
+// Milestone 0.2a Slint evaluation UI.
+// Covers: frameless window + custom title bar, form widgets, 1000-row virtualized
+// ListView, and an in-window modal overlay.
+
+import { Button, CheckBox, ComboBox, LineEdit, ListView, Switch, TextEdit } from "std-widgets.slint";
+
+export struct RowData {
+    index: int,
+    name: string,
+    binding: string,
+    scope: string,
+    enabled: bool,
+    category: string,
+}
+
+component TitleButton inherits Rectangle {
+    in property <string> glyph;
+    in property <string> label-text;
+    in property <bool> danger: false;
+    callback clicked();
+
+    width: 44px;
+    height: 38px;
+    border-radius: 6px;
+    background: touch.has-hover ? (root.danger ? #DC2626 : #374151) : transparent;
+
+    accessible-role: button;
+    accessible-label: root.label-text;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    Text {
+        width: 100%;
+        height: 100%;
+        text: root.glyph;
+        color: #F9FAFB;
+        font-size: 16px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component Pill inherits Rectangle {
+    in property <bool> on;
+    width: 66px;
+    height: 22px;
+    border-radius: 11px;
+    background: root.on ? #DCFCE7 : #E2E8F0;
+    Text {
+        width: 100%;
+        height: 100%;
+        text: root.on ? "已启用" : "已停用";
+        color: root.on ? #166534 : #475569;
+        font-size: 12px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component GestureRow inherits Rectangle {
+    in property <RowData> item;
+    in property <bool> selected;
+    callback picked();
+
+    height: 38px;
+    background: touch.has-hover ? #E8F0FE : (root.selected ? #DBEAFE : #FFFFFF);
+
+    if root.selected : Rectangle {
+        x: 0;
+        y: 5px;
+        width: 3px;
+        height: parent.height - 10px;
+        border-radius: 2px;
+        background: #2563EB;
+    }
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 12px;
+        spacing: 10px;
+
+        Text {
+            width: 46px;
+            text: "\{root.item.index + 1}";
+            color: #64748B;
+            font-size: 13px;
+            vertical-alignment: center;
+        }
+        Text {
+            width: 218px;
+            text: root.item.name;
+            color: #0F172A;
+            font-size: 14px;
+            font-weight: 600;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+        Text {
+            width: 132px;
+            text: root.item.binding;
+            color: #334155;
+            font-size: 13px;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+        Text {
+            width: 138px;
+            text: root.item.scope;
+            color: #334155;
+            font-size: 13px;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+        Pill { on: root.item.enabled; }
+        Text {
+            horizontal-stretch: 1;
+            text: root.item.category;
+            color: #64748B;
+            font-size: 13px;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.picked();
+        }
+    }
+}
+
+component FieldLabel inherits Text {
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+export component AppWindow inherits Window {
+    title: "WuGesture Slint Eval";
+    no-frame: true;
+    resize-border-width: 6px;
+    preferred-width: 1180px;
+    preferred-height: 760px;
+    min-width: 1040px;
+    min-height: 640px;
+    background: #F1F5F9;
+    default-font-family: "Microsoft YaHei UI";
+
+    in-out property <[RowData]> rows;
+    in-out property <int> selected-row: 0;
+    in-out property <string> gesture-name: "三指下滑";
+    in-out property <string> note: "在此输入中文备注，验证 IME 组词与候选窗。";
+    in-out property <string> dialog-note: "";
+    in-out property <int> scope-index: 0;
+    in-out property <bool> global-enabled: true;
+    in-out property <bool> show-toast: true;
+    in-out property <bool> dialog-open: false;
+    in-out property <float> scroll-pos: 0.0;
+    property <string> global-state-text: root.global-enabled ? "开" : "关";
+
+    callback minimize-window();
+    callback maximize-window();
+    callback close-window();
+    callback reset-requested();
+
+    // ---- custom title bar -------------------------------------------------
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: 46px;
+        background: #0F172A;
+
+        // Dragging is delegated to the windowing system via WindowMoveArea.
+        WindowMoveArea {
+            x: 0;
+            y: 0;
+            width: parent.width - 146px;
+            height: parent.height;
+
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 12px;
+                spacing: 10px;
+                alignment: start;
+
+                Rectangle {
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 7px;
+                    background: #2563EB;
+                    Text {
+                        width: 100%;
+                        height: 100%;
+                        text: "W";
+                        color: white;
+                        font-size: 15px;
+                        font-weight: 800;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+                Text {
+                    text: "WuGesture · Slint 评估样例";
+                    color: #F8FAFC;
+                    font-size: 15px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: "阶段 0 · 无边框自绘标题栏";
+                    color: #94A3B8;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            x: parent.width - 144px;
+            y: 4px;
+            width: 138px;
+            height: 38px;
+            spacing: 2px;
+            alignment: end;
+
+            TitleButton {
+                glyph: "−";
+                label-text: "最小化";
+                clicked => { root.minimize-window(); }
+            }
+            TitleButton {
+                glyph: "□";
+                label-text: "最大化或还原";
+                clicked => { root.maximize-window(); }
+            }
+            TitleButton {
+                glyph: "×";
+                label-text: "关闭";
+                danger: true;
+                clicked => { root.close-window(); }
+            }
+        }
+    }
+
+    // ---- main body --------------------------------------------------------
+    HorizontalLayout {
+        x: 0;
+        y: 46px;
+        width: parent.width;
+        height: parent.height - 46px;
+        padding: 18px;
+        spacing: 18px;
+
+        // Form card
+        Rectangle {
+            width: 356px;
+            background: #FFFFFF;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: #E2E8F0;
+            drop-shadow-blur: 10px;
+            drop-shadow-offset-y: 3px;
+            drop-shadow-color: #00000012;
+
+            VerticalLayout {
+                padding: 20px;
+                spacing: 12px;
+
+                Text {
+                    text: "手势配置表单";
+                    color: #0F172A;
+                    font-size: 20px;
+                    font-weight: 700;
+                }
+                Text {
+                    text: "LineEdit / TextEdit / ComboBox / Switch / CheckBox";
+                    color: #64748B;
+                    font-size: 12px;
+                }
+
+                VerticalLayout {
+                    spacing: 5px;
+                    FieldLabel { text: "手势名称（单行输入，IME 测试）"; }
+                    LineEdit {
+                        height: 36px;
+                        placeholder-text: "请输入中文，例如：三指下滑";
+                        text <=> root.gesture-name;
+                    }
+                }
+
+                VerticalLayout {
+                    spacing: 5px;
+                    FieldLabel { text: "备注（TextEdit 多行输入）"; }
+                    TextEdit {
+                        height: 72px;
+                        vertical-stretch: 0;
+                        placeholder-text: "可输入中文备注…";
+                        text <=> root.note;
+                    }
+                }
+
+                VerticalLayout {
+                    spacing: 5px;
+                    FieldLabel { text: "触发范围（ComboBox）"; }
+                    ComboBox {
+                        height: 36px;
+                        model: ["全部应用", "仅 WuGesture 窗口", "指定进程"];
+                        current-index <=> root.scope-index;
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 12px;
+                    height: 34px;
+                    Switch {
+                        checked <=> root.global-enabled;
+                    }
+                    Text {
+                        text: "启用全局手势（Switch）";
+                        color: #1E293B;
+                        font-size: 14px;
+                        vertical-alignment: center;
+                    }
+                }
+
+                CheckBox {
+                    height: 30px;
+                    text: "手势触发时显示悬浮提示（CheckBox）";
+                    checked <=> root.show-toast;
+                }
+
+                Rectangle { height: 1px; background: #E2E8F0; }
+
+                HorizontalLayout {
+                    spacing: 10px;
+                    Button {
+                        text: "保存配置";
+                        clicked => { root.dialog-open = true; }
+                    }
+                    Button {
+                        text: "重置表单";
+                        clicked => { root.reset-requested(); }
+                    }
+                }
+
+                Text {
+                    text: "当前表单：\{root.gesture-name} · 范围索引 \{root.scope-index} · 全局 \{root.global-state-text}";
+                    color: #64748B;
+                    font-size: 12px;
+                    overflow: elide;
+                    wrap: no-wrap;
+                }
+                Rectangle { vertical-stretch: 1; }
+            }
+        }
+
+        // Virtualized list card
+        Rectangle {
+            horizontal-stretch: 1;
+            background: #FFFFFF;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: #E2E8F0;
+            drop-shadow-blur: 10px;
+            drop-shadow-offset-y: 3px;
+            drop-shadow-color: #00000012;
+            clip: true;
+
+            VerticalLayout {
+                padding-top: 18px;
+                padding-bottom: 14px;
+                padding-left: 0px;
+                padding-right: 0px;
+                spacing: 0px;
+
+                HorizontalLayout {
+                    padding-left: 20px;
+                    padding-right: 20px;
+                    padding-bottom: 12px;
+                    spacing: 10px;
+                    Text {
+                        text: "手势列表";
+                        color: #0F172A;
+                        font-size: 20px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: "ListView 虚拟化 · 共 \{root.rows.length} 行 · 仅实例化可见行";
+                        color: #64748B;
+                        font-size: 12px;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                }
+
+                // Column headers
+                Rectangle {
+                    height: 34px;
+                    background: #F8FAFC;
+                    border-width: 1px;
+                    border-color: #E2E8F0;
+
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 26px;
+                        spacing: 10px;
+                        Text { width: 46px; text: "#"; color: #64748B; font-size: 12px; font-weight: 700; vertical-alignment: center; }
+                        Text { width: 218px; text: "手势名称"; color: #64748B; font-size: 12px; font-weight: 700; vertical-alignment: center; }
+                        Text { width: 132px; text: "默认绑定"; color: #64748B; font-size: 12px; font-weight: 700; vertical-alignment: center; }
+                        Text { width: 138px; text: "触发范围"; color: #64748B; font-size: 12px; font-weight: 700; vertical-alignment: center; }
+                        Text { width: 66px; text: "状态"; color: #64748B; font-size: 12px; font-weight: 700; vertical-alignment: center; }
+                        Text { horizontal-stretch: 1; text: "分类"; color: #64748B; font-size: 12px; font-weight: 700; vertical-alignment: center; }
+                    }
+                }
+
+                list := ListView {
+                    vertical-stretch: 1;
+                    // content-y is driven by Rust in --scroll-bench to exercise virtualization.
+                    content-y: -root.scroll-pos * 1px;
+
+                    for item in root.rows : GestureRow {
+                        item: item;
+                        selected: root.selected-row == item.index;
+                        picked => {
+                            root.selected-row = item.index;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- status bar -------------------------------------------------------
+    Rectangle {
+        x: 0;
+        y: parent.height - 30px;
+        width: parent.width;
+        height: 30px;
+        background: #E2E8F0;
+
+        HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            spacing: 12px;
+            Text {
+                horizontal-stretch: 1;
+                text: "已选中第 \{root.selected-row + 1} 行  ·  Slint 1.19.1  ·  默认后端（winit + FemtoVG）  ·  Per-Monitor V2 DPI 已验证";
+                color: #475569;
+                font-size: 12px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                text: "无边框 · 自绘标题栏 · 内嵌弹层";
+                color: #64748B;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    // ---- in-window modal dialog overlay ----------------------------------
+    if root.dialog-open : Rectangle {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        background: #0F172A99;
+
+        TouchArea {
+            clicked => { root.dialog-open = false; }
+        }
+
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 480px;
+            height: 300px;
+            background: #FFFFFF;
+            border-radius: 14px;
+            drop-shadow-blur: 32px;
+            drop-shadow-offset-y: 10px;
+            drop-shadow-color: #00000055;
+
+            // Absorb clicks so that clicking on the card does not close the dialog.
+            TouchArea { }
+
+            VerticalLayout {
+                padding: 24px;
+                spacing: 12px;
+
+                Text {
+                    text: "保存手势配置";
+                    color: #0F172A;
+                    font-size: 20px;
+                    font-weight: 700;
+                }
+                Text {
+                    text: "确认将当前表单内容写入配置？此弹层在窗口内绘制，不使用独立原生 Dialog 窗口。";
+                    color: #475569;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+                LineEdit {
+                    height: 36px;
+                    placeholder-text: "可填写变更说明（中文输入测试）";
+                    text <=> root.dialog-note;
+                }
+                Rectangle { vertical-stretch: 1; }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 10px;
+                    Button {
+                        text: "取消";
+                        clicked => { root.dialog-open = false; }
+                    }
+                    Button {
+                        text: "确认保存";
+                        clicked => { root.dialog-open = false; }
+                    }
+                }
+            }
+        }
+    }
+}

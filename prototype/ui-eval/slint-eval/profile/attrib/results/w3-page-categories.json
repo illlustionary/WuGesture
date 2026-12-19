@@ -1,0 +1,238 @@
+﻿{
+    "note":  "cap-\u003cvariant\u003e_B1.json, single clean capture per variant (attrib-variants.exe --self-test --variant=X, stable window +2 s after STATE_B)",
+    "variants":  {
+                     "empty":  {
+                                   "working_set_mib":  53.641,
+                                   "commit_mib":  104.79,
+                                   "categories":  {
+                                                      "image_exe":  {
+                                                                        "ws_mib":  1.676,
+                                                                        "pct":  3.13
+                                                                    },
+                                                      "image_other_dll":  {
+                                                                              "ws_mib":  14.215,
+                                                                              "pct":  26.51
+                                                                          },
+                                                      "image_graphics_driver":  {
+                                                                                    "ws_mib":  6.973,
+                                                                                    "pct":  13.01
+                                                                                },
+                                                      "font_mapped":  {
+                                                                          "ws_mib":  0,
+                                                                          "pct":  0
+                                                                      },
+                                                      "mapped_other_file":  {
+                                                                                "ws_mib":  0.199,
+                                                                                "pct":  0.37
+                                                                            },
+                                                      "mapped_unnamed":  {
+                                                                             "ws_mib":  1.301,
+                                                                             "pct":  2.43
+                                                                         },
+                                                      "private":  {
+                                                                      "ws_mib":  29.25,
+                                                                      "pct":  54.56
+                                                                  },
+                                                      "image_unknown":  {
+                                                                            "ws_mib":  0,
+                                                                            "pct":  0
+                                                                        }
+                                                  },
+                                   "fonts":  [
+
+                                             ]
+                               },
+                     "ascii":  {
+                                   "working_set_mib":  71.965,
+                                   "commit_mib":  120.98,
+                                   "categories":  {
+                                                      "image_exe":  {
+                                                                        "ws_mib":  2.93,
+                                                                        "pct":  4.07
+                                                                    },
+                                                      "image_other_dll":  {
+                                                                              "ws_mib":  14.254,
+                                                                              "pct":  19.81
+                                                                          },
+                                                      "image_graphics_driver":  {
+                                                                                    "ws_mib":  7.531,
+                                                                                    "pct":  10.47
+                                                                                },
+                                                      "font_mapped":  {
+                                                                          "ws_mib":  0.164,
+                                                                          "pct":  0.23
+                                                                      },
+                                                      "mapped_other_file":  {
+                                                                                "ws_mib":  0.281,
+                                                                                "pct":  0.39
+                                                                            },
+                                                      "mapped_unnamed":  {
+                                                                             "ws_mib":  1.332,
+                                                                             "pct":  1.85
+                                                                         },
+                                                      "private":  {
+                                                                      "ws_mib":  45.445,
+                                                                      "pct":  63.17
+                                                                  },
+                                                      "image_unknown":  {
+                                                                            "ws_mib":  0,
+                                                                            "pct":  0
+                                                                        }
+                                                  },
+                                   "fonts":  [
+                                                 {
+                                                     "path":  "C:\\Windows\\Fonts\\msyhbd.ttc",
+                                                     "ws_mib":  0.082
+                                                 },
+                                                 {
+                                                     "path":  "C:\\Windows\\Fonts\\msyh.ttc",
+                                                     "ws_mib":  0.082
+                                                 }
+                                             ]
+                               },
+                     "chinese":  {
+                                     "working_set_mib":  72.77,
+                                     "commit_mib":  123.3,
+                                     "categories":  {
+                                                        "image_exe":  {
+                                                                          "ws_mib":  3.445,
+                                                                          "pct":  4.74
+                                                                      },
+                                                        "image_other_dll":  {
+                                                                                "ws_mib":  14.254,
+                                                                                "pct":  19.6
+                                                                            },
+                                                        "image_graphics_driver":  {
+                                                                                      "ws_mib":  7.531,
+                                                                                      "pct":  10.35
+                                                                                  },
+                                                        "font_mapped":  {
+                                                                            "ws_mib":  0.566,
+                                                                            "pct":  0.78
+                                                                        },
+                                                        "mapped_other_file":  {
+                                                                                  "ws_mib":  0.281,
+                                                                                  "pct":  0.39
+                                                                              },
+                                                        "mapped_unnamed":  {
+                                                                               "ws_mib":  1.309,
+                                                                               "pct":  1.8
+                                                                           },
+                                                        "private":  {
+                                                                        "ws_mib":  45.355,
+                                                                        "pct":  62.35
+                                                                    },
+                                                        "image_unknown":  {
+                                                                              "ws_mib":  0,
+                                                                              "pct":  0
+                                                                          }
+                                                    },
+                                     "fonts":  [
+                                                   {
+                                                       "path":  "C:\\Windows\\Fonts\\msyh.ttc",
+                                                       "ws_mib":  0.328
+                                                   },
+                                                   {
+                                                       "path":  "C:\\Windows\\Fonts\\msyhbd.ttc",
+                                                       "ws_mib":  0.238
+                                                   }
+                                               ]
+                                 },
+                     "form":  {
+                                  "working_set_mib":  75.754,
+                                  "commit_mib":  122.25,
+                                  "categories":  {
+                                                     "image_exe":  {
+                                                                       "ws_mib":  4.719,
+                                                                       "pct":  6.23
+                                                                   },
+                                                     "image_other_dll":  {
+                                                                             "ws_mib":  14.305,
+                                                                             "pct":  18.89
+                                                                         },
+                                                     "image_graphics_driver":  {
+                                                                                   "ws_mib":  7.559,
+                                                                                   "pct":  9.98
+                                                                               },
+                                                     "font_mapped":  {
+                                                                         "ws_mib":  0.699,
+                                                                         "pct":  0.92
+                                                                     },
+                                                     "mapped_other_file":  {
+                                                                               "ws_mib":  0.281,
+                                                                               "pct":  0.37
+                                                                           },
+                                                     "mapped_unnamed":  {
+                                                                            "ws_mib":  1.312,
+                                                                            "pct":  1.73
+                                                                        },
+                                                     "private":  {
+                                                                     "ws_mib":  46.852,
+                                                                     "pct":  61.87
+                                                                 },
+                                                     "image_unknown":  {
+                                                                           "ws_mib":  0,
+                                                                           "pct":  0
+                                                                       }
+                                                 },
+                                  "fonts":  [
+                                                {
+                                                    "path":  "C:\\Windows\\Fonts\\msyh.ttc",
+                                                    "ws_mib":  0.41
+                                                },
+                                                {
+                                                    "path":  "C:\\Windows\\Fonts\\msyhbd.ttc",
+                                                    "ws_mib":  0.289
+                                                }
+                                            ]
+                              },
+                     "list":  {
+                                  "working_set_mib":  78.566,
+                                  "commit_mib":  124.4,
+                                  "categories":  {
+                                                     "image_exe":  {
+                                                                       "ws_mib":  4.957,
+                                                                       "pct":  6.31
+                                                                   },
+                                                     "image_other_dll":  {
+                                                                             "ws_mib":  14.293,
+                                                                             "pct":  18.2
+                                                                         },
+                                                     "image_graphics_driver":  {
+                                                                                   "ws_mib":  7.582,
+                                                                                   "pct":  9.65
+                                                                               },
+                                                     "font_mapped":  {
+                                                                         "ws_mib":  0.77,
+                                                                         "pct":  0.98
+                                                                     },
+                                                     "mapped_other_file":  {
+                                                                               "ws_mib":  0.281,
+                                                                               "pct":  0.36
+                                                                           },
+                                                     "mapped_unnamed":  {
+                                                                            "ws_mib":  1.332,
+                                                                            "pct":  1.7
+                                                                        },
+                                                     "private":  {
+                                                                     "ws_mib":  49.324,
+                                                                     "pct":  62.8
+                                                                 },
+                                                     "image_unknown":  {
+                                                                           "ws_mib":  0,
+                                                                           "pct":  0
+                                                                       }
+                                                 },
+                                  "fonts":  [
+                                                {
+                                                    "path":  "C:\\Windows\\Fonts\\msyh.ttc",
+                                                    "ws_mib":  0.414
+                                                },
+                                                {
+                                                    "path":  "C:\\Windows\\Fonts\\msyhbd.ttc",
+                                                    "ws_mib":  0.355
+                                                }
+                                            ]
+                              }
+                 }
+}

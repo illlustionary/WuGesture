@@ -1,0 +1,85 @@
+﻿{
+    "tag":  "cap-chinese",
+    "timestamp":  "2026-12-19 15:56:01.804",
+    "exe":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\probes\\attrib-variants\\target\\release\\attrib-variants.exe",
+    "exe_sha256":  "D9709F3790B132A015E09A0DFCB2E9EC9D034A0CA761D31F4E781DE3506B8747",
+    "exe_bytes":  15682560,
+    "backend_env":  "winit-femtovg",
+    "extra_args":  [
+                       "--variant=chinese"
+                   ],
+    "extra_env":  {
+
+                  },
+    "snapshot_times_ms":  [
+                              2000,
+                              4500
+                          ],
+    "os":  "Microsoft Windows 10 专业工作站版",
+    "os_version":  "10.0.19045",
+    "ps_version":  "5.1.19041.7940",
+    "ps_is64bit":  true,
+    "slint_version":  "1.19.1",
+    "markers":  {
+                    "B_t_ms":  404,
+                    "B_detected_ms":  760,
+                    "A_t_ms":  8914,
+                    "A_detected_ms":  9285.1,
+                    "exit_code":  0
+                },
+    "snapshots":  [
+                      {
+                          "label":  "cap-chinese_B1",
+                          "state":  "B",
+                          "index":  1,
+                          "state_elapsed_ms_before":  2018.6,
+                          "state_elapsed_ms_after":  2266.7,
+                          "working_set_mib":  72.77,
+                          "page_total_from_pages_mib":  72.742,
+                          "reconciliation_diff_bytes":  28672,
+                          "json":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w3-pages\\cap-chinese_B1.json",
+                          "regions_csv":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w3-pages\\cap-chinese_B1.regions.csv"
+                      },
+                      {
+                          "label":  "cap-chinese_B2",
+                          "state":  "B",
+                          "index":  2,
+                          "state_elapsed_ms_before":  4501.3,
+                          "state_elapsed_ms_after":  4595.9,
+                          "working_set_mib":  71.836,
+                          "page_total_from_pages_mib":  71.809,
+                          "reconciliation_diff_bytes":  28672,
+                          "json":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w3-pages\\cap-chinese_B2.json",
+                          "regions_csv":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w3-pages\\cap-chinese_B2.regions.csv"
+                      },
+                      {
+                          "label":  "cap-chinese_A1",
+                          "state":  "A",
+                          "index":  1,
+                          "state_elapsed_ms_before":  2012.4,
+                          "state_elapsed_ms_after":  2105.1,
+                          "working_set_mib":  71.699,
+                          "page_total_from_pages_mib":  71.672,
+                          "reconciliation_diff_bytes":  28672,
+                          "json":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w3-pages\\cap-chinese_A1.json",
+                          "regions_csv":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w3-pages\\cap-chinese_A1.regions.csv"
+                      },
+                      {
+                          "label":  "cap-chinese_A2",
+                          "state":  "A",
+                          "index":  2,
+                          "state_elapsed_ms_before":  4506.9,
+                          "state_elapsed_ms_after":  4609.7,
+                          "working_set_mib":  71.23,
+                          "page_total_from_pages_mib":  71.203,
+                          "reconciliation_diff_bytes":  28672,
+                          "json":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w3-pages\\cap-chinese_A2.json",
+                          "regions_csv":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w3-pages\\cap-chinese_A2.regions.csv"
+                      }
+                  ],
+    "snap_errors":  [
+
+                    ],
+    "pid":  13668,
+    "total_ms":  17363.9
+}

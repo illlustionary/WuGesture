@@ -1,0 +1,17 @@
+﻿{
+    "timestamp":  "2026-12-19 16:11:07",
+    "label":  "w5-software-default",
+    "exe":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\variants\\data\\exe-software-default.exe",
+    "exe_sha256":  "DB438B861E4E6CCEEAFA6A3544F34CEF24954159CB1ED9AB13F93D9112EF3730",
+    "exe_bytes":  14693376,
+    "backend_env":  "winit-software",
+    "runs":  3,
+    "extra_args":  [
+                       "--self-test"
+                   ],
+    "os":  "Microsoft Windows 10 专业工作站版",
+    "os_version":  "10.0.19045",
+    "cpu":  "AMD Ryzen 5 5500U with Radeon Graphics         ",
+    "total_ram_bytes":  14870372352,
+    "ps_version":  "5.1.19041.7940"
+}

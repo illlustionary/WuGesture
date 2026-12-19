@@ -1,0 +1,14 @@
+﻿[   983.7 ms] STATE_B mode=SelfTest pid=23568 eframe=0.38.1 egui=0.38.1 egui_extras=0.38.1 renderer=wgpu
+[   985.4 ms] DPI_AWARENESS pmv2=true pmv1=false system_aware=false unaware=false awareness_level=2 thread_dpi_ctx=0x22
+[   986.4 ms] IME_ENV imm_enabled=true keyboard_layouts=2
+[   986.9 ms] INPUT_CONDITIONS cursor_parked_to=0,0 ok=true window_centered=true
+[   987.5 ms] DISPLAY native_pixels_per_point=Some(1.25) egui_pixels_per_point=1.250 zoom_factor=1.000 logical_rect=1220.0x790.4
+[ 1,011.5 ms] FIRST_FRAME_OK built_rows=23 total_rows=1000 ui_frames=1
+[ 1,334.5 ms] MODAL_OPENED t_ms=351
+[ 2,103.4 ms] MODAL_CLOSED t_ms=1120
+[ 8,985.0 ms] MINIMIZE_REQUEST t_ms=8001 ui_frames_total=58 b_stable_ui_frames_2s_7s=5 rows_built_min=23 rows_built_max=23 rows_built_last=23
+[ 8,986.8 ms] B_PHASE_REPAINT_CAUSES [main.rs:615  x41 | area.rs:713  x14 | mod.rs:37  x9 | main.rs:601  x7 | main.rs:651  x7 | context.rs:591  x2 | area.rs:616  x1 | area.rs:757  x1]
+[ 8,989.0 ms] POINTER_STATE has_pointer=false hover_pos=None
+[ 9,006.8 ms] STATE_A t_ms_since_minimize_request=21.8 logic_calls_total=59 ui_frames_total=58 minimized=Some(true) visible=Some(false)
+[16,912.0 ms] A_END a_duration_ms=7900.7 ui_frames_in_A=0 logic_calls_total=72 a_stable_logic_calls_2s_7s=5 rows_built_min=23 rows_built_max=23 rows_built_last=23
+[16,912.8 ms] SELF_TEST_DONE total_ui_frames=58 total_logic_calls=72 b_stable_ui_frames_2s_7s=5 a_stable_logic_calls_2s_7s=5 a_ui_frames=0

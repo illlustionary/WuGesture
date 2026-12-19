@@ -1,0 +1,62 @@
+﻿{
+    "target":  "baseline",
+    "tag":  "baseline_final",
+    "exe":  "D:\\Workspace\\WuGesture-refactor\\prototype\\core-proto\\target\\release\\console-shell.exe",
+    "pid":  21388,
+    "started_at":  "2026-12-19T12:25:43.4138219+08:00",
+    "settle_sec":  0.7,
+    "sample_sec":  6,
+    "interval_sec":  0.25,
+    "exit_code":  0,
+    "stdout_log":  "D:\\Workspace\\WuGesture-refactor\\prototype\\core-proto\\evidence\\baseline_final.stdout.log",
+    "stderr_log":  "D:\\Workspace\\WuGesture-refactor\\prototype\\core-proto\\evidence\\baseline_final.stderr.log",
+    "samples_csv":  "D:\\Workspace\\WuGesture-refactor\\prototype\\core-proto\\evidence\\baseline_final.samples.csv",
+    "state":  {
+                  "sample_count":  22,
+                  "working_set_mb":  {
+                                         "median":  4.78,
+                                         "min":  4.78,
+                                         "max":  4.78
+                                     },
+                  "private_ws_mb":  {
+                                        "median":  0.78,
+                                        "min":  0.78,
+                                        "max":  0.78
+                                    },
+                  "private_bytes_mb":  {
+                                           "median":  1.12,
+                                           "min":  1.12,
+                                           "max":  1.12
+                                       },
+                  "handles":  {
+                                  "median":  49,
+                                  "min":  49,
+                                  "max":  49
+                              },
+                  "threads":  {
+                                  "median":  1,
+                                  "min":  1,
+                                  "max":  1
+                              },
+                  "wmi_working_set_mb":  {
+                                             "median":  4.78,
+                                             "min":  4.78,
+                                             "max":  4.78
+                                         },
+                  "wmi_private_bytes_mb":  {
+                                               "median":  1.12,
+                                               "min":  1.12,
+                                               "max":  1.12
+                                           },
+                  "wmi_handles":  {
+                                      "median":  49,
+                                      "min":  49,
+                                      "max":  49
+                                  },
+                  "wmi_threads":  {
+                                      "median":  1,
+                                      "min":  1,
+                                      "max":  1
+                                  }
+              }
+}

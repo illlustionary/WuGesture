@@ -1,0 +1,5 @@
+SCROLL_BENCH start pid=24904 rows=1000 duration_ms=6000 row_height=38 backend_env=winit-femtovg notifier=ok
+SCROLL_BENCH active t_ms=711
+SCROLL_BENCH first_tick t_ms=743
+SCROLL_BENCH result frames=360 duration_s=6.00 render_ms_mean=1.315 render_ms_p50=1.185 render_ms_p95=2.040 render_ms_p99=3.145 render_ms_max=4.990 timer_ticks=359 timer_hz=60.0
+SCROLL_BENCH exit t_ms=6895

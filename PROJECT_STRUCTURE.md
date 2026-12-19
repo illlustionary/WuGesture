@@ -8,6 +8,7 @@ WuGesture/
 ├─ scripts/                  # 11 个 PowerShell 脚本
 ├─ src/WuGesture.App/        # Application、Configuration、GestureEngine、Overlay、Resources、Updater、Web、csproj
 ├─ tests/WuGesture.App.Tests/# 按模块分目录的 xUnit 测试
+├─ prototype/                 # 阶段 0 技术验证原型（Rust，不参与发行构建）
 ├─ .vscode/  .workbuddy/      # 编辑器设置、会话记忆
 └─ 根文件                    # AGENTS.md、README.md、PROJECT_STRUCTURE.md、Directory.Build.*、其余根配置
 ```
@@ -220,6 +221,12 @@ WuGesture/
 - `Updater/`（1 个）：更新服务
 - `GlobalUsings.cs`、`TemporaryDirectory.cs`、`TestData.cs` — 测试全局 using 与共享辅助
 - `WuGesture.App.Tests.csproj` — xUnit 测试工程
+## 原型验证 prototype（阶段 0，独立 Cargo 工程，不参与发行构建）
+- `prototype/core-proto/` — Rust 核心原型：钩子、8 方向识别、分层轨迹窗、按需帧调度、自测与内存探针
+- `prototype/ui-eval/slint-eval/` — Slint 最小样例与能力/占用评估报告
+- `prototype/ui-eval/slint-eval/profile/attrib/` — T0.1 基线页级归因、内容变体与字体专项报告/探针
+- `prototype/ui-eval/slint-eval/profile/variants/` — T0.1 后端/生命周期/构建变体实测报告与数据
+- `prototype/ui-eval/egui-eval/` — egui 最小样例与能力/占用评估报告
 ## 维护规则
 - 本文件与 `src/WuGesture.App/Web/PROJECT_STRUCTURE.md` 只写“路径 → 模块/文件职责”索引，不写功能长文、配置细节、计划、测试明细或变更日志。
 - 文档落点：架构与行为 `docs/architecture.md`；构建发行 `docs/releasing.md`；README 素材 `docs/images/`；未完成/搁置待办 `docs/design/待办项.md`（对应素材仅在未完成时放 `docs/design/assets/`）。

@@ -1,0 +1,86 @@
+﻿{
+    "tag":  "cap-list-minimal",
+    "timestamp":  "2026-12-19 16:03:07.574",
+    "exe":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\probes\\attrib-variants\\target\\release\\attrib-variants.exe",
+    "exe_sha256":  "D9709F3790B132A015E09A0DFCB2E9EC9D034A0CA761D31F4E781DE3506B8747",
+    "exe_bytes":  15682560,
+    "backend_env":  "winit-femtovg",
+    "extra_args":  [
+                       "--variant=list",
+                       "--font-mode=minimal"
+                   ],
+    "extra_env":  {
+
+                  },
+    "snapshot_times_ms":  [
+                              2000,
+                              4500
+                          ],
+    "os":  "Microsoft Windows 10 专业工作站版",
+    "os_version":  "10.0.19045",
+    "ps_version":  "5.1.19041.7940",
+    "ps_is64bit":  true,
+    "slint_version":  "1.19.1",
+    "markers":  {
+                    "B_t_ms":  403,
+                    "B_detected_ms":  1198.4,
+                    "A_t_ms":  8914,
+                    "A_detected_ms":  9690.7,
+                    "exit_code":  0
+                },
+    "snapshots":  [
+                      {
+                          "label":  "cap-list-minimal_B1",
+                          "state":  "B",
+                          "index":  1,
+                          "state_elapsed_ms_before":  2000.9,
+                          "state_elapsed_ms_after":  2449.1,
+                          "working_set_mib":  78.121,
+                          "page_total_from_pages_mib":  78.094,
+                          "reconciliation_diff_bytes":  28672,
+                          "json":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w4-font\\cap-list-minimal_B1.json",
+                          "regions_csv":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w4-font\\cap-list-minimal_B1.regions.csv"
+                      },
+                      {
+                          "label":  "cap-list-minimal_B2",
+                          "state":  "B",
+                          "index":  2,
+                          "state_elapsed_ms_before":  4525.1,
+                          "state_elapsed_ms_after":  4650.6,
+                          "working_set_mib":  77.363,
+                          "page_total_from_pages_mib":  77.336,
+                          "reconciliation_diff_bytes":  28672,
+                          "json":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w4-font\\cap-list-minimal_B2.json",
+                          "regions_csv":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w4-font\\cap-list-minimal_B2.regions.csv"
+                      },
+                      {
+                          "label":  "cap-list-minimal_A1",
+                          "state":  "A",
+                          "index":  1,
+                          "state_elapsed_ms_before":  2019.8,
+                          "state_elapsed_ms_after":  2144,
+                          "working_set_mib":  77.262,
+                          "page_total_from_pages_mib":  77.234,
+                          "reconciliation_diff_bytes":  28672,
+                          "json":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w4-font\\cap-list-minimal_A1.json",
+                          "regions_csv":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w4-font\\cap-list-minimal_A1.regions.csv"
+                      },
+                      {
+                          "label":  "cap-list-minimal_A2",
+                          "state":  "A",
+                          "index":  2,
+                          "state_elapsed_ms_before":  4517.5,
+                          "state_elapsed_ms_after":  4625,
+                          "working_set_mib":  76.762,
+                          "page_total_from_pages_mib":  76.734,
+                          "reconciliation_diff_bytes":  28672,
+                          "json":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w4-font\\cap-list-minimal_A2.json",
+                          "regions_csv":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w4-font\\cap-list-minimal_A2.regions.csv"
+                      }
+                  ],
+    "snap_errors":  [
+
+                    ],
+    "pid":  21632,
+    "total_ms":  17825.8
+}

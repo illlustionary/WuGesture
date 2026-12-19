@@ -1,0 +1,6 @@
+LIFECYCLE mode=default-hide pid=26428 rows=1000 hold_ms=1200 backend_env=winit-femtovg notifier=ok
+STATE_B t_ms=986 frames_total=1 visible=true minimized=false maximized=false scale_factor=1.250
+PROC_WINDOWS tag=B pid=26428 top_windows=5 visible=3 main_present=1 main_visible=1 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:vis,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]
+MARK hide_called t_ms=2204 is_visible=false
+PROC_WINDOWS tag=JUST_HIDDEN pid=26428 top_windows=5 visible=2 main_present=1 main_visible=0 tray_helper_windows=0 detail=[PseudoConsoleWindow::vis,Window Class:WuGesture Slint Eval:hid,Winit Thread Event Target::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]
+MARK event_loop_returned t_ms=2246 (default run_event_loop returned after hide)

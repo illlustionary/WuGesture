@@ -1,0 +1,116 @@
+﻿{
+    "environment":  {
+                        "timestamp":  "2026-12-19 16:52:12",
+                        "label":  "w7-opts",
+                        "exe":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\variants\\data\\exe-femtovg-opts.exe",
+                        "exe_sha256":  "D031A92631AA144E857A42DED798983819BB8BF0277A8D86F1B28336EFA6F10A",
+                        "exe_bytes":  12745728,
+                        "backend_env":  "winit-femtovg",
+                        "runs":  1,
+                        "extra_args":  [
+                                           "--self-test"
+                                       ],
+                        "os":  "Microsoft Windows 10 专业工作站版",
+                        "os_version":  "10.0.19045",
+                        "cpu":  "AMD Ryzen 5 5500U with Radeon Graphics         ",
+                        "total_ram_bytes":  14870372352,
+                        "ps_version":  "5.1.19041.7940"
+                    },
+    "runs":  [
+                 {
+                     "run":  1,
+                     "markers":  {
+                                     "exit_code":  null,
+                                     "probe_total_ms":  17699.9,
+                                     "foreground_topmost_set":  true,
+                                     "states_seen":  [
+                                                         "B",
+                                                         "A"
+                                                     ],
+                                     "events":  [
+                                                    "SELFTEST start pid=6968 rows=1000 hold_b_ms=8000 hold_a_ms=8000 state_a=minimized backend_env=winit-femtovg notifier=ok",
+                                                    "WINDOW_DIAG tag=STATE_B found=true hwnd=0x27C05DA visible=true style=0x16CF0000 caption=true thickframe=true sysmenu=true minbox=true maxbox=true popup=false dpi_awareness=2 pmv2=true dpi=120 window_px=1475x950",
+                                                    "SELFTEST minimize_requested t_ms=8409",
+                                                    "WINDOW_DIAG tag=STATE_A found=true hwnd=0x27C05DA visible=true style=0x36CF0000 caption=true thickframe=true sysmenu=true minbox=true maxbox=true popup=false dpi_awareness=2 pmv2=true dpi=120 window_px=199x34",
+                                                    "SELFTEST exit t_ms=16921"
+                                                ]
+                                 },
+                     "states":  {
+                                    "B":  {
+                                              "samples_stable":  33,
+                                              "ws_bytes_median":  83349504,
+                                              "pws_bytes_median":  55648256,
+                                              "commit_bytes_median":  147906560,
+                                              "threads_median":  7,
+                                              "handles_median":  2461,
+                                              "cpu_span_ms":  5116.8,
+                                              "static_cpu_delta_ms":  0,
+                                              "static_cpu_ms_per_5s":  0
+                                          },
+                                    "A":  {
+                                              "samples_stable":  34,
+                                              "ws_bytes_median":  82743296,
+                                              "pws_bytes_median":  54976512,
+                                              "commit_bytes_median":  127406080,
+                                              "threads_median":  7,
+                                              "handles_median":  2465,
+                                              "cpu_span_ms":  5062.5,
+                                              "static_cpu_delta_ms":  0,
+                                              "static_cpu_ms_per_5s":  0
+                                          }
+                                }
+                 }
+             ],
+    "aggregate_across_runs":  {
+                                  "B":  {
+                                            "runs":  1,
+                                            "ws_bytes_median":  83349504,
+                                            "pws_bytes_median":  55648256,
+                                            "commit_bytes_median":  147906560,
+                                            "threads_median":  7,
+                                            "handles_median":  2461,
+                                            "static_cpu_delta_ms_values":  [
+                                                                               0
+                                                                           ],
+                                            "static_cpu_delta_ms_median":  0,
+                                            "static_cpu_ms_per_5s_values":  [
+                                                                                0
+                                                                            ],
+                                            "static_cpu_ms_per_5s_median":  0,
+                                            "per_run_ws_bytes":  [
+                                                                     83349504
+                                                                 ],
+                                            "per_run_pws_bytes":  [
+                                                                      55648256
+                                                                  ],
+                                            "per_run_commit_bytes":  [
+                                                                         147906560
+                                                                     ]
+                                        },
+                                  "A":  {
+                                            "runs":  1,
+                                            "ws_bytes_median":  82743296,
+                                            "pws_bytes_median":  54976512,
+                                            "commit_bytes_median":  127406080,
+                                            "threads_median":  7,
+                                            "handles_median":  2465,
+                                            "static_cpu_delta_ms_values":  [
+                                                                               0
+                                                                           ],
+                                            "static_cpu_delta_ms_median":  0,
+                                            "static_cpu_ms_per_5s_values":  [
+                                                                                0
+                                                                            ],
+                                            "static_cpu_ms_per_5s_median":  0,
+                                            "per_run_ws_bytes":  [
+                                                                     82743296
+                                                                 ],
+                                            "per_run_pws_bytes":  [
+                                                                      54976512
+                                                                  ],
+                                            "per_run_commit_bytes":  [
+                                                                         127406080
+                                                                     ]
+                                        }
+                              }
+}

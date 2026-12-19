@@ -1,0 +1,323 @@
+// T0.1 W3/W4 attribution probe UI.
+// One window, cumulative content branches selected at runtime by `variant`:
+//   0 empty   : blank window surface only
+//   1 ascii   : + ASCII text block
+//   2 chinese : + Chinese text block (CJK glyphs)
+//   3 form    : + std-widgets form controls (LineEdit/TextEdit/ComboBox/Switch/CheckBox/Button)
+//   4 list    : + 1000-row virtualized ListView (same row model shape as slint-eval)
+// Only the active branch is instantiated; font loading / text shaping happens lazily for
+// rendered text items.
+
+import { Button, CheckBox, ComboBox, LineEdit, ListView, Switch, TextEdit } from "std-widgets.slint";
+
+export struct RowData {
+    index: int,
+    name: string,
+    binding: string,
+    scope: string,
+    enabled: bool,
+    category: string,
+}
+
+component StatusPill inherits Rectangle {
+    in property <bool> on;
+    width: 66px;
+    height: 22px;
+    border-radius: 11px;
+    background: root.on ? #DCFCE7 : #E2E8F0;
+    Text {
+        width: 100%;
+        height: 100%;
+        text: root.on ? "已启用" : "已停用";
+        color: root.on ? #166534 : #475569;
+        font-size: 12px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component RowDelegate inherits Rectangle {
+    in property <RowData> item;
+    height: 38px;
+    background: #FFFFFF;
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 12px;
+        spacing: 10px;
+
+        Text {
+            width: 46px;
+            text: "\{root.item.index + 1}";
+            color: #64748B;
+            font-size: 13px;
+            vertical-alignment: center;
+        }
+        Text {
+            width: 200px;
+            text: root.item.name;
+            color: #0F172A;
+            font-size: 14px;
+            font-weight: 600;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+        Text {
+            width: 126px;
+            text: root.item.binding;
+            color: #334155;
+            font-size: 13px;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+        Text {
+            width: 126px;
+            text: root.item.scope;
+            color: #334155;
+            font-size: 13px;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+        StatusPill { on: root.item.enabled; }
+        Text {
+            horizontal-stretch: 1;
+            text: root.item.category;
+            color: #64748B;
+            font-size: 13px;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component VariantWindow inherits Window {
+    title: "WuGesture Attrib Variants";
+    no-frame: true;
+    preferred-width: 1180px;
+    preferred-height: 760px;
+    background: #F1F5F9;
+    // Same default family as the slint-eval baseline sample.
+    default-font-family: "Microsoft YaHei UI";
+
+    in property <int> variant: 0;
+    in-out property <[RowData]> rows;
+    in-out property <string> gesture-name: "三指下滑";
+    in-out property <string> note: "在此输入中文备注，验证 IME 组词与候选窗。";
+    in-out property <int> scope-index: 0;
+    in-out property <bool> global-enabled: true;
+    in-out property <bool> show-toast: true;
+
+    // ---- 1: ASCII text -----------------------------------------------------
+    if root.variant >= 1 : Rectangle {
+        x: 24px;
+        y: 24px;
+        width: parent.width - 48px;
+        height: 132px;
+        background: #FFFFFF;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: #E2E8F0;
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 8px;
+            Text {
+                text: "WuGesture footprint attribution probe";
+                color: #0F172A;
+                font-size: 20px;
+                font-weight: 700;
+            }
+            Text {
+                text: "ASCII only: The quick brown fox jumps over the lazy dog 0123456789";
+                color: #475569;
+                font-size: 14px;
+                font-weight: 600;
+            }
+            Text {
+                text: "LineEdit / TextEdit / ComboBox / Switch / CheckBox / ListView";
+                color: #64748B;
+                font-size: 12px;
+            }
+            Text {
+                text: "0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz !@#$%^&*()_+-=[]:,.<>/?\\|";
+                color: #64748B;
+                font-size: 12px;
+            }
+        }
+    }
+
+    // ---- 2: Chinese text ---------------------------------------------------
+    if root.variant >= 2 : Rectangle {
+        x: 24px;
+        y: 168px;
+        width: parent.width - 48px;
+        height: 132px;
+        background: #FFFFFF;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: #E2E8F0;
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 8px;
+            Text {
+                text: "手势配置表单";
+                color: #0F172A;
+                font-size: 20px;
+                font-weight: 700;
+            }
+            Text {
+                text: "三指下滑 · 四指横滑 · 双指轻点 · 捏合缩放 · 长按拖拽";
+                color: #1E293B;
+                font-size: 14px;
+                font-weight: 600;
+            }
+            Text {
+                text: "在此输入中文备注，验证 IME 组词与候选窗。";
+                color: #475569;
+                font-size: 13px;
+            }
+            Text {
+                text: "已启用 / 已停用 · 全部应用 · 仅 WuGesture 窗口 · 指定进程 · 导航 · 窗口管理 · 媒体控制 · 系统";
+                color: #64748B;
+                font-size: 12px;
+            }
+        }
+    }
+
+    // ---- 3: form controls --------------------------------------------------
+    if root.variant >= 3 : Rectangle {
+        x: 24px;
+        y: 312px;
+        width: 356px;
+        height: parent.height - 336px;
+        background: #FFFFFF;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: #E2E8F0;
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 10px;
+
+            Text {
+                text: "手势配置表单";
+                color: #0F172A;
+                font-size: 20px;
+                font-weight: 700;
+            }
+            Text {
+                text: "LineEdit / TextEdit / ComboBox / Switch / CheckBox";
+                color: #64748B;
+                font-size: 12px;
+            }
+            VerticalLayout {
+                spacing: 5px;
+                Text { text: "手势名称（单行输入，IME 测试）"; color: #475569; font-size: 13px; font-weight: 600; }
+                LineEdit {
+                    height: 36px;
+                    placeholder-text: "请输入中文，例如：三指下滑";
+                    text <=> root.gesture-name;
+                }
+            }
+            VerticalLayout {
+                spacing: 5px;
+                Text { text: "备注（TextEdit 多行输入）"; color: #475569; font-size: 13px; font-weight: 600; }
+                TextEdit {
+                    height: 60px;
+                    vertical-stretch: 0;
+                    placeholder-text: "可输入中文备注…";
+                    text <=> root.note;
+                }
+            }
+            VerticalLayout {
+                spacing: 5px;
+                Text { text: "触发范围（ComboBox）"; color: #475569; font-size: 13px; font-weight: 600; }
+                ComboBox {
+                    height: 36px;
+                    model: ["全部应用", "仅 WuGesture 窗口", "指定进程"];
+                    current-index <=> root.scope-index;
+                }
+            }
+            HorizontalLayout {
+                spacing: 12px;
+                height: 34px;
+                Switch { checked <=> root.global-enabled; }
+                Text { text: "启用全局手势（Switch）"; color: #1E293B; font-size: 14px; vertical-alignment: center; }
+            }
+            CheckBox {
+                height: 30px;
+                text: "手势触发时显示悬浮提示（CheckBox）";
+                checked <=> root.show-toast;
+            }
+            Rectangle { height: 1px; background: #E2E8F0; }
+            HorizontalLayout {
+                spacing: 10px;
+                Button { text: "保存配置"; }
+                Button { text: "重置表单"; }
+            }
+            Rectangle { vertical-stretch: 1; }
+        }
+    }
+
+    // ---- 4: 1000-row ListView ----------------------------------------------
+    if root.variant >= 4 : Rectangle {
+        x: 398px;
+        y: 312px;
+        width: parent.width - 422px;
+        height: parent.height - 336px;
+        background: #FFFFFF;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: #E2E8F0;
+        clip: true;
+
+        VerticalLayout {
+            padding-top: 16px;
+            padding-bottom: 12px;
+            padding-left: 0px;
+            padding-right: 0px;
+            spacing: 0px;
+
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                padding-bottom: 10px;
+                spacing: 10px;
+                Text { text: "手势列表"; color: #0F172A; font-size: 20px; font-weight: 700; }
+                Text {
+                    horizontal-stretch: 1;
+                    text: "ListView · 共 \{root.rows.length} 行";
+                    color: #64748B;
+                    font-size: 12px;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                }
+            }
+
+            Rectangle {
+                height: 34px;
+                background: #F8FAFC;
+                border-width: 1px;
+                border-color: #E2E8F0;
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 26px;
+                    spacing: 10px;
+                    Text { width: 46px; text: "#"; color: #64748B; font-size: 12px; font-weight: 700; vertical-alignment: center; }
+                    Text { width: 200px; text: "手势名称"; color: #64748B; font-size: 12px; font-weight: 700; vertical-alignment: center; }
+                    Text { width: 126px; text: "默认绑定"; color: #64748B; font-size: 12px; font-weight: 700; vertical-alignment: center; }
+                    Text { width: 126px; text: "触发范围"; color: #64748B; font-size: 12px; font-weight: 700; vertical-alignment: center; }
+                    Text { width: 66px; text: "状态"; color: #64748B; font-size: 12px; font-weight: 700; vertical-alignment: center; }
+                    Text { horizontal-stretch: 1; text: "分类"; color: #64748B; font-size: 12px; font-weight: 700; vertical-alignment: center; }
+                }
+            }
+
+            ListView {
+                vertical-stretch: 1;
+                for item in root.rows : RowDelegate { item: item; }
+            }
+        }
+    }
+}

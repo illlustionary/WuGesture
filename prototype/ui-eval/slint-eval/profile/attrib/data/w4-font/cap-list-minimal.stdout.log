@@ -1,0 +1,7 @@
+FONT_MINIMAL file=C:\Windows\Fonts\msyh.ttc families=2 family_names=["Microsoft YaHei UI", "Microsoft YaHei"]
+SELFTEST start pid=21632 variant=list font_mode=minimal font_file=C:\Windows\Fonts\msyh.ttc rows=1000 hold_b_ms=8000 hold_a_ms=8000 state_a=minimized backend_env=winit-femtovg notifier=ok
+STATE_B t_ms=403 visible=true minimized=false maximized=false scale_factor=1.250 physical_size=1475x950
+SELFTEST minimize_requested t_ms=8412
+STATE_A t_ms=8914 visible=true minimized=true maximized=false frames_b=0 frames_a=1
+STATE_END t_ms=16916 frames_b=0 frames_a=1
+SELFTEST exit t_ms=16922

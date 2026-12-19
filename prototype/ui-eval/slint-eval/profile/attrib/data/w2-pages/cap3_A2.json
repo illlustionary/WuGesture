@@ -1,0 +1,568 @@
+﻿{
+    "label":  "cap3_A2",
+    "pid":  2596,
+    "timestamp":  "2026-12-19 15:49:55.261",
+    "open_process_ok":  true,
+    "query_working_set_failed":  false,
+    "working_set_bytes":  107409408,
+    "working_set_mib":  102.434,
+    "page_total_from_pages_bytes":  107388928,
+    "page_total_from_pages_mib":  102.414,
+    "reconciliation_diff_bytes":  20480,
+    "pagefile_usage_bytes":  140103680,
+    "private_usage_bytes":  140103680,
+    "peak_working_set_bytes":  109158400,
+    "total_pages":  26218,
+    "regions_committed":  700,
+    "categories":  {
+                       "image_exe":  {
+                                         "ws_bytes":  5636096,
+                                         "ws_mib":  5.375,
+                                         "ws_pages":  1376,
+                                         "shared_pages":  1373,
+                                         "pct_of_ws":  5.25
+                                     },
+                       "image_other_dll":  {
+                                               "ws_bytes":  20226048,
+                                               "ws_mib":  19.289,
+                                               "ws_pages":  4938,
+                                               "shared_pages":  4515,
+                                               "pct_of_ws":  18.83
+                                           },
+                       "image_graphics_driver":  {
+                                                     "ws_bytes":  17321984,
+                                                     "ws_mib":  16.52,
+                                                     "ws_pages":  4229,
+                                                     "shared_pages":  3973,
+                                                     "pct_of_ws":  16.13
+                                                 },
+                       "font_mapped":  {
+                                           "ws_bytes":  1191936,
+                                           "ws_mib":  1.137,
+                                           "ws_pages":  291,
+                                           "shared_pages":  291,
+                                           "pct_of_ws":  1.11
+                                       },
+                       "mapped_other_file":  {
+                                                 "ws_bytes":  589824,
+                                                 "ws_mib":  0.562,
+                                                 "ws_pages":  144,
+                                                 "shared_pages":  144,
+                                                 "pct_of_ws":  0.55
+                                             },
+                       "mapped_unnamed":  {
+                                              "ws_bytes":  1560576,
+                                              "ws_mib":  1.488,
+                                              "ws_pages":  381,
+                                              "shared_pages":  381,
+                                              "pct_of_ws":  1.45
+                                          },
+                       "private":  {
+                                       "ws_bytes":  60862464,
+                                       "ws_mib":  58.043,
+                                       "ws_pages":  14859,
+                                       "shared_pages":  2,
+                                       "pct_of_ws":  56.67
+                                   },
+                       "image_unknown":  {
+                                             "ws_bytes":  0,
+                                             "ws_mib":  0,
+                                             "ws_pages":  0,
+                                             "shared_pages":  0,
+                                             "pct_of_ws":  0
+                                         }
+                   },
+    "fonts":  [
+                  {
+                      "path":  "C:\\Windows\\Fonts\\msyh.ttc",
+                      "ws_bytes":  729088,
+                      "ws_mib":  0.695,
+                      "ws_pages":  178,
+                      "regions":  2
+                  },
+                  {
+                      "path":  "C:\\Windows\\Fonts\\msyhbd.ttc",
+                      "ws_bytes":  389120,
+                      "ws_mib":  0.371,
+                      "ws_pages":  95,
+                      "regions":  1
+                  },
+                  {
+                      "path":  "C:\\Windows\\Fonts\\seguiemj.ttf",
+                      "ws_bytes":  57344,
+                      "ws_mib":  0.055,
+                      "ws_pages":  14,
+                      "regions":  1
+                  },
+                  {
+                      "path":  "C:\\Windows\\Fonts\\segoeui.ttf",
+                      "ws_bytes":  16384,
+                      "ws_mib":  0.016,
+                      "ws_pages":  4,
+                      "regions":  1
+                  }
+              ],
+    "gfx_modules":  [
+                        {
+                            "path":  "C:\\Windows\\System32\\DriverStore\\FileRepository\\u0369826.inf_amd64_d91a656b5b5a706f\\B369681\\atidxx64.dll",
+                            "ws_bytes":  7667712,
+                            "ws_mib":  7.312,
+                            "ws_pages":  1872,
+                            "regions":  13
+                        },
+                        {
+                            "path":  "C:\\Windows\\System32\\DriverStore\\FileRepository\\u0369826.inf_amd64_d91a656b5b5a706f\\B369681\\atio6axx.dll",
+                            "ws_bytes":  6406144,
+                            "ws_mib":  6.109,
+                            "ws_pages":  1564,
+                            "regions":  43
+                        },
+                        {
+                            "path":  "C:\\Windows\\System32\\DWrite.dll",
+                            "ws_bytes":  950272,
+                            "ws_mib":  0.906,
+                            "ws_pages":  232,
+                            "regions":  5
+                        },
+                        {
+                            "path":  "C:\\Windows\\System32\\d3d11.dll",
+                            "ws_bytes":  929792,
+                            "ws_mib":  0.887,
+                            "ws_pages":  227,
+                            "regions":  5
+                        },
+                        {
+                            "path":  "C:\\Windows\\System32\\opengl32.dll",
+                            "ws_bytes":  323584,
+                            "ws_mib":  0.309,
+                            "ws_pages":  79,
+                            "regions":  7
+                        },
+                        {
+                            "path":  "C:\\Windows\\System32\\gdi32full.dll",
+                            "ws_bytes":  299008,
+                            "ws_mib":  0.285,
+                            "ws_pages":  73,
+                            "regions":  5
+                        },
+                        {
+                            "path":  "C:\\Windows\\System32\\DriverStore\\FileRepository\\u0369826.inf_amd64_d91a656b5b5a706f\\B369681\\aticfx64.dll",
+                            "ws_bytes":  290816,
+                            "ws_mib":  0.277,
+                            "ws_pages":  71,
+                            "regions":  7
+                        },
+                        {
+                            "path":  "C:\\Windows\\System32\\dxgi.dll",
+                            "ws_bytes":  266240,
+                            "ws_mib":  0.254,
+                            "ws_pages":  65,
+                            "regions":  6
+                        },
+                        {
+                            "path":  "C:\\Windows\\System32\\gdi32.dll",
+                            "ws_bytes":  151552,
+                            "ws_mib":  0.145,
+                            "ws_pages":  37,
+                            "regions":  5
+                        },
+                        {
+                            "path":  "C:\\Windows\\System32\\glu32.dll",
+                            "ws_bytes":  36864,
+                            "ws_mib":  0.035,
+                            "ws_pages":  9,
+                            "regions":  6
+                        }
+                    ],
+    "modules_by_measured_ws_top25":  [
+                                         {
+                                             "module":  "atidxx64.dll",
+                                             "path":  "C:\\Windows\\System32\\DriverStore\\FileRepository\\u0369826.inf_amd64_d91a656b5b5a706f\\B369681\\atidxx64.dll",
+                                             "category":  "image_graphics_driver",
+                                             "ws_bytes":  7667712,
+                                             "ws_mib":  7.312,
+                                             "ws_pages":  1872,
+                                             "shared_pages":  1838
+                                         },
+                                         {
+                                             "module":  "atio6axx.dll",
+                                             "path":  "C:\\Windows\\System32\\DriverStore\\FileRepository\\u0369826.inf_amd64_d91a656b5b5a706f\\B369681\\atio6axx.dll",
+                                             "category":  "image_graphics_driver",
+                                             "ws_bytes":  6406144,
+                                             "ws_mib":  6.109,
+                                             "ws_pages":  1564,
+                                             "shared_pages":  1421
+                                         },
+                                         {
+                                             "module":  "slint-eval.exe",
+                                             "path":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\target\\release\\slint-eval.exe",
+                                             "category":  "image_exe",
+                                             "ws_bytes":  5636096,
+                                             "ws_mib":  5.375,
+                                             "ws_pages":  1376,
+                                             "shared_pages":  1373
+                                         },
+                                         {
+                                             "module":  "ntdll.dll",
+                                             "path":  "C:\\Windows\\System32\\ntdll.dll",
+                                             "category":  "image_other_dll",
+                                             "ws_bytes":  2068480,
+                                             "ws_mib":  1.973,
+                                             "ws_pages":  505,
+                                             "shared_pages":  485
+                                         },
+                                         {
+                                             "module":  "combase.dll",
+                                             "path":  "C:\\Windows\\System32\\combase.dll",
+                                             "category":  "image_other_dll",
+                                             "ws_bytes":  1413120,
+                                             "ws_mib":  1.348,
+                                             "ws_pages":  345,
+                                             "shared_pages":  336
+                                         },
+                                         {
+                                             "module":  "d2d1.dll",
+                                             "path":  "C:\\Windows\\System32\\d2d1.dll",
+                                             "category":  "image_other_dll",
+                                             "ws_bytes":  991232,
+                                             "ws_mib":  0.945,
+                                             "ws_pages":  242,
+                                             "shared_pages":  235
+                                         },
+                                         {
+                                             "module":  "DWrite.dll",
+                                             "path":  "C:\\Windows\\System32\\DWrite.dll",
+                                             "category":  "image_graphics_driver",
+                                             "ws_bytes":  950272,
+                                             "ws_mib":  0.906,
+                                             "ws_pages":  232,
+                                             "shared_pages":  221
+                                         },
+                                         {
+                                             "module":  "d3d11.dll",
+                                             "path":  "C:\\Windows\\System32\\d3d11.dll",
+                                             "category":  "image_graphics_driver",
+                                             "ws_bytes":  929792,
+                                             "ws_mib":  0.887,
+                                             "ws_pages":  227,
+                                             "shared_pages":  219
+                                         },
+                                         {
+                                             "module":  "tsbx.dll",
+                                             "path":  "D:\\a_folder_for_some_software\\WorkBuddy\\versions\\5.13.2\\resources\\app.asar.unpacked\\cli\\vendor\\sandbox\\5.13.15\\tsbx.dll",
+                                             "category":  "image_other_dll",
+                                             "ws_bytes":  929792,
+                                             "ws_mib":  0.887,
+                                             "ws_pages":  227,
+                                             "shared_pages":  188
+                                         },
+                                         {
+                                             "module":  "KernelBase.dll",
+                                             "path":  "C:\\Windows\\System32\\KernelBase.dll",
+                                             "category":  "image_other_dll",
+                                             "ws_bytes":  868352,
+                                             "ws_mib":  0.828,
+                                             "ws_pages":  212,
+                                             "shared_pages":  203
+                                         },
+                                         {
+                                             "module":  "msctf.dll",
+                                             "path":  "C:\\Windows\\System32\\msctf.dll",
+                                             "category":  "image_other_dll",
+                                             "ws_bytes":  798720,
+                                             "ws_mib":  0.762,
+                                             "ws_pages":  195,
+                                             "shared_pages":  189
+                                         },
+                                         {
+                                             "module":  "weasel.dll",
+                                             "path":  "C:\\Windows\\System32\\weasel.dll",
+                                             "category":  "image_other_dll",
+                                             "ws_bytes":  679936,
+                                             "ws_mib":  0.648,
+                                             "ws_pages":  166,
+                                             "shared_pages":  161
+                                         },
+                                         {
+                                             "module":  "TextInputFramework.dll",
+                                             "path":  "C:\\Windows\\System32\\TextInputFramework.dll",
+                                             "category":  "image_other_dll",
+                                             "ws_bytes":  655360,
+                                             "ws_mib":  0.625,
+                                             "ws_pages":  160,
+                                             "shared_pages":  155
+                                         },
+                                         {
+                                             "module":  "CoreUIComponents.dll",
+                                             "path":  "C:\\Windows\\System32\\CoreUIComponents.dll",
+                                             "category":  "image_other_dll",
+                                             "ws_bytes":  610304,
+                                             "ws_mib":  0.582,
+                                             "ws_pages":  149,
+                                             "shared_pages":  144
+                                         },
+                                         {
+                                             "module":  "windows.storage.dll",
+                                             "path":  "C:\\Windows\\System32\\windows.storage.dll",
+                                             "category":  "image_other_dll",
+                                             "ws_bytes":  606208,
+                                             "ws_mib":  0.578,
+                                             "ws_pages":  148,
+                                             "shared_pages":  135
+                                         },
+                                         {
+                                             "module":  "rpcrt4.dll",
+                                             "path":  "C:\\Windows\\System32\\rpcrt4.dll",
+                                             "category":  "image_other_dll",
+                                             "ws_bytes":  593920,
+                                             "ws_mib":  0.566,
+                                             "ws_pages":  145,
+                                             "shared_pages":  140
+                                         },
+                                         {
+                                             "module":  "atiadlxx.dll",
+                                             "path":  "C:\\Windows\\System32\\atiadlxx.dll",
+                                             "category":  "image_other_dll",
+                                             "ws_bytes":  585728,
+                                             "ws_mib":  0.559,
+                                             "ws_pages":  143,
+                                             "shared_pages":  137
+                                         },
+                                         {
+                                             "module":  "CoreMessaging.dll",
+                                             "path":  "C:\\Windows\\System32\\CoreMessaging.dll",
+                                             "category":  "image_other_dll",
+                                             "ws_bytes":  487424,
+                                             "ws_mib":  0.465,
+                                             "ws_pages":  119,
+                                             "shared_pages":  114
+                                         },
+                                         {
+                                             "module":  "GdiPlus.dll",
+                                             "path":  "C:\\Windows\\WinSxS\\amd64_microsoft.windows.gdiplus_6595b64144ccf1df_1.1.19041.7940_none_91a32348cc8907c3\\GdiPlus.dll",
+                                             "category":  "image_other_dll",
+                                             "ws_bytes":  475136,
+                                             "ws_mib":  0.453,
+                                             "ws_pages":  116,
+                                             "shared_pages":  111
+                                         },
+                                         {
+                                             "module":  "user32.dll",
+                                             "path":  "C:\\Windows\\System32\\user32.dll",
+                                             "category":  "image_other_dll",
+                                             "ws_bytes":  442368,
+                                             "ws_mib":  0.422,
+                                             "ws_pages":  108,
+                                             "shared_pages":  102
+                                         },
+                                         {
+                                             "module":  "ucrtbase.dll",
+                                             "path":  "C:\\Windows\\System32\\ucrtbase.dll",
+                                             "category":  "image_other_dll",
+                                             "ws_bytes":  405504,
+                                             "ws_mib":  0.387,
+                                             "ws_pages":  99,
+                                             "shared_pages":  95
+                                         },
+                                         {
+                                             "module":  "shell32.dll",
+                                             "path":  "C:\\Windows\\System32\\shell32.dll",
+                                             "category":  "image_other_dll",
+                                             "ws_bytes":  335872,
+                                             "ws_mib":  0.32,
+                                             "ws_pages":  82,
+                                             "shared_pages":  67
+                                         },
+                                         {
+                                             "module":  "opengl32.dll",
+                                             "path":  "C:\\Windows\\System32\\opengl32.dll",
+                                             "category":  "image_graphics_driver",
+                                             "ws_bytes":  323584,
+                                             "ws_mib":  0.309,
+                                             "ws_pages":  79,
+                                             "shared_pages":  48
+                                         },
+                                         {
+                                             "module":  "gdi32full.dll",
+                                             "path":  "C:\\Windows\\System32\\gdi32full.dll",
+                                             "category":  "image_graphics_driver",
+                                             "ws_bytes":  299008,
+                                             "ws_mib":  0.285,
+                                             "ws_pages":  73,
+                                             "shared_pages":  64
+                                         },
+                                         {
+                                             "module":  "msvcrt.dll",
+                                             "path":  "C:\\Windows\\System32\\msvcrt.dll",
+                                             "category":  "image_other_dll",
+                                             "ws_bytes":  294912,
+                                             "ws_mib":  0.281,
+                                             "ws_pages":  72,
+                                             "shared_pages":  65
+                                         }
+                                     ],
+    "mapped_other_top25":  [
+                               {
+                                   "path":  "\u003cmapped unnamed\u003e",
+                                   "category":  "mapped_unnamed",
+                                   "ws_bytes":  1560576,
+                                   "ws_mib":  1.488,
+                                   "ws_pages":  381
+                               },
+                               {
+                                   "path":  "C:\\Windows\\ServiceProfiles\\LocalService\\AppData\\Local\\FontCache\\~FontCache-FontFace.dat",
+                                   "category":  "mapped_other_file",
+                                   "ws_bytes":  286720,
+                                   "ws_mib":  0.273,
+                                   "ws_pages":  70
+                               },
+                               {
+                                   "path":  "C:\\Windows\\Globalization\\Sorting\\SortDefault.nls",
+                                   "category":  "mapped_other_file",
+                                   "ws_bytes":  114688,
+                                   "ws_mib":  0.109,
+                                   "ws_pages":  28
+                               },
+                               {
+                                   "path":  "C:\\Windows\\System32\\locale.nls",
+                                   "category":  "mapped_other_file",
+                                   "ws_bytes":  90112,
+                                   "ws_mib":  0.086,
+                                   "ws_pages":  22
+                               },
+                               {
+                                   "path":  "C:\\Windows\\ServiceProfiles\\LocalService\\AppData\\Local\\FontCache\\~FontCache-S-1-5-21-2364178569-1558532787-2750850513-1001.dat",
+                                   "category":  "mapped_other_file",
+                                   "ws_bytes":  53248,
+                                   "ws_mib":  0.051,
+                                   "ws_pages":  13
+                               },
+                               {
+                                   "path":  "C:\\Windows\\SystemResources\\msctf.dll.mun",
+                                   "category":  "mapped_other_file",
+                                   "ws_bytes":  16384,
+                                   "ws_mib":  0.016,
+                                   "ws_pages":  4
+                               },
+                               {
+                                   "path":  "C:\\Windows\\System32\\zh-CN\\kernel32.dll.mui",
+                                   "category":  "mapped_other_file",
+                                   "ws_bytes":  8192,
+                                   "ws_mib":  0.008,
+                                   "ws_pages":  2
+                               },
+                               {
+                                   "path":  "C:\\Program Files\\WindowsApps\\Microsoft.LanguageExperiencePackzh-CN_19041.81.277.0_neutral__8wekyb3d8bbwe\\Windows\\System32\\zh-CN\\user32.dll.mui",
+                                   "category":  "mapped_other_file",
+                                   "ws_bytes":  8192,
+                                   "ws_mib":  0.008,
+                                   "ws_pages":  2
+                               },
+                               {
+                                   "path":  "C:\\Users\\illusionary\\AppData\\Local\\AMD\\DxCache\\b0d8f062c53717787b6bf2ff955ac7655850eeb9ffc0530c.bin",
+                                   "category":  "mapped_other_file",
+                                   "ws_bytes":  8192,
+                                   "ws_mib":  0.008,
+                                   "ws_pages":  2
+                               },
+                               {
+                                   "path":  "C:\\Program Files\\WindowsApps\\Microsoft.LanguageExperiencePackzh-CN_19041.81.277.0_neutral__8wekyb3d8bbwe\\Windows\\System32\\zh-CN\\msctf.dll.mui",
+                                   "category":  "mapped_other_file",
+                                   "ws_bytes":  4096,
+                                   "ws_mib":  0.004,
+                                   "ws_pages":  1
+                               }
+                           ],
+    "get_process_modules_top10_by_image_size":  [
+                                                    {
+                                                        "module":  "atio6axx.dll",
+                                                        "path":  "C:\\WINDOWS\\System32\\DriverStore\\FileRepository\\u0369826.inf_amd64_d91a656b5b5a706f\\B369681\\atio6axx.dll",
+                                                        "module_memory_size_bytes":  48140288,
+                                                        "module_memory_size_mib":  45.91,
+                                                        "measured_ws_bytes":  6406144,
+                                                        "measured_ws_mib":  6.11
+                                                    },
+                                                    {
+                                                        "module":  "atidxx64.dll",
+                                                        "path":  "C:\\WINDOWS\\System32\\DriverStore\\FileRepository\\u0369826.inf_amd64_d91a656b5b5a706f\\B369681\\atidxx64.dll",
+                                                        "module_memory_size_bytes":  32845824,
+                                                        "module_memory_size_mib":  31.32,
+                                                        "measured_ws_bytes":  7667712,
+                                                        "measured_ws_mib":  7.31
+                                                    },
+                                                    {
+                                                        "module":  "slint-eval.exe",
+                                                        "path":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\target\\release\\slint-eval.exe",
+                                                        "module_memory_size_bytes":  15691776,
+                                                        "module_memory_size_mib":  14.96,
+                                                        "measured_ws_bytes":  5636096,
+                                                        "measured_ws_mib":  5.38
+                                                    },
+                                                    {
+                                                        "module":  "windows.storage.dll",
+                                                        "path":  "C:\\WINDOWS\\SYSTEM32\\windows.storage.dll",
+                                                        "module_memory_size_bytes":  8044544,
+                                                        "module_memory_size_mib":  7.67,
+                                                        "measured_ws_bytes":  606208,
+                                                        "measured_ws_mib":  0.58
+                                                    },
+                                                    {
+                                                        "module":  "shell32.dll",
+                                                        "path":  "C:\\WINDOWS\\System32\\shell32.dll",
+                                                        "module_memory_size_bytes":  7827456,
+                                                        "module_memory_size_mib":  7.46,
+                                                        "measured_ws_bytes":  335872,
+                                                        "measured_ws_mib":  0.32
+                                                    },
+                                                    {
+                                                        "module":  "d2d1.dll",
+                                                        "path":  "C:\\WINDOWS\\system32\\d2d1.dll",
+                                                        "module_memory_size_bytes":  6033408,
+                                                        "module_memory_size_mib":  5.75,
+                                                        "measured_ws_bytes":  991232,
+                                                        "measured_ws_mib":  0.95
+                                                    },
+                                                    {
+                                                        "module":  "SETUPAPI.dll",
+                                                        "path":  "C:\\WINDOWS\\System32\\SETUPAPI.dll",
+                                                        "module_memory_size_bytes":  4657152,
+                                                        "module_memory_size_mib":  4.44,
+                                                        "measured_ws_bytes":  196608,
+                                                        "measured_ws_mib":  0.19
+                                                    },
+                                                    {
+                                                        "module":  "CoreUIComponents.dll",
+                                                        "path":  "C:\\WINDOWS\\SYSTEM32\\CoreUIComponents.dll",
+                                                        "module_memory_size_bytes":  3518464,
+                                                        "module_memory_size_mib":  3.36,
+                                                        "measured_ws_bytes":  610304,
+                                                        "measured_ws_mib":  0.58
+                                                    },
+                                                    {
+                                                        "module":  "combase.dll",
+                                                        "path":  "C:\\WINDOWS\\System32\\combase.dll",
+                                                        "module_memory_size_bytes":  3493888,
+                                                        "module_memory_size_mib":  3.33,
+                                                        "measured_ws_bytes":  1413120,
+                                                        "measured_ws_mib":  1.35
+                                                    },
+                                                    {
+                                                        "module":  "KERNELBASE.dll",
+                                                        "path":  "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+                                                        "module_memory_size_bytes":  3108864,
+                                                        "module_memory_size_mib":  2.96,
+                                                        "measured_ws_bytes":  868352,
+                                                        "measured_ws_mib":  0.83
+                                                    }
+                                                ],
+    "regions_path":  null,
+    "state":  "A",
+    "state_elapsed_ms_before":  4515.7,
+    "state_elapsed_ms_after":  4628.7,
+    "process_gauges":  {
+                           "ws_bytes":  107409408,
+                           "commit_bytes":  140103680,
+                           "threads":  11,
+                           "handles":  2587
+                       }
+}

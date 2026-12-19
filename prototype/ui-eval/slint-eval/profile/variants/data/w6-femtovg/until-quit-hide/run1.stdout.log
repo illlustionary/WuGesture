@@ -1,0 +1,13 @@
+LIFECYCLE mode=until-quit-hide pid=13852 rows=1000 hold_ms=7600 backend_env=winit-femtovg notifier=ok
+STATE_B t_ms=726 frames_total=6 visible=true minimized=false maximized=false scale_factor=1.250
+PROC_WINDOWS tag=B pid=13852 top_windows=5 visible=3 main_present=1 main_visible=1 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:vis,PseudoConsoleWindow::vis,Winit Thread Event Target::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]
+MARK hide_called t_ms=8344 is_visible=false
+STATE_H t_ms=8950 frames_total=11 visible=false minimized=false maximized=false scale_factor=1.250 hidden_component_alive=1
+PROC_WINDOWS tag=H pid=13852 top_windows=5 visible=2 main_present=1 main_visible=0 tray_helper_windows=0 detail=[PseudoConsoleWindow::vis,Window Class:WuGesture Slint Eval:hid,Winit Thread Event Target::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]
+MARK frames_H rendered_in_H=0
+MARK reshow_called t_ms=16573 result=true is_visible=true
+STATE_R t_ms=17374 frames_total=13 visible=true minimized=false maximized=false scale_factor=1.250 reshown=1
+PROC_WINDOWS tag=R pid=13852 top_windows=5 visible=3 main_present=1 main_visible=1 tray_helper_windows=0 detail=[Window Class:WuGesture Slint Eval:vis,PseudoConsoleWindow::vis,Winit Thread Event Target::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]
+MARK frames_R rendered_in_R=0
+STATE_END t_ms=24976 frames_total=13 visible=true minimized=false frames_R=0
+MARK event_loop_exited t_ms=24977

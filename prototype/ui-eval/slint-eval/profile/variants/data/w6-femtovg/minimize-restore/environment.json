@@ -1,0 +1,18 @@
+﻿{
+    "timestamp":  "2026-12-19 15:54:03",
+    "label":  "w6-minimize-restore",
+    "exe":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\variants\\data\\exe-femtovg-default.exe",
+    "exe_sha256":  "B968787903F3F86497C47ADC2F0C5B0E57CC197740DFD955EEBB62A7E0B47993",
+    "exe_bytes":  15795200,
+    "backend_env":  "winit-femtovg",
+    "runs":  3,
+    "extra_args":  [
+                       "--lifecycle",
+                       "minimize-restore"
+                   ],
+    "os":  "Microsoft Windows 10 专业工作站版",
+    "os_version":  "10.0.19045",
+    "cpu":  "AMD Ryzen 5 5500U with Radeon Graphics         ",
+    "total_ram_bytes":  14870372352,
+    "ps_version":  "5.1.19041.7940"
+}

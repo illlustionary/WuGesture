@@ -1,0 +1,85 @@
+﻿{
+    "tag":  "cap-form",
+    "timestamp":  "2026-12-19 15:56:19.988",
+    "exe":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\probes\\attrib-variants\\target\\release\\attrib-variants.exe",
+    "exe_sha256":  "D9709F3790B132A015E09A0DFCB2E9EC9D034A0CA761D31F4E781DE3506B8747",
+    "exe_bytes":  15682560,
+    "backend_env":  "winit-femtovg",
+    "extra_args":  [
+                       "--variant=form"
+                   ],
+    "extra_env":  {
+
+                  },
+    "snapshot_times_ms":  [
+                              2000,
+                              4500
+                          ],
+    "os":  "Microsoft Windows 10 专业工作站版",
+    "os_version":  "10.0.19045",
+    "ps_version":  "5.1.19041.7940",
+    "ps_is64bit":  true,
+    "slint_version":  "1.19.1",
+    "markers":  {
+                    "B_t_ms":  406,
+                    "B_detected_ms":  752.6,
+                    "A_t_ms":  8919,
+                    "A_detected_ms":  9273.3,
+                    "exit_code":  0
+                },
+    "snapshots":  [
+                      {
+                          "label":  "cap-form_B1",
+                          "state":  "B",
+                          "index":  1,
+                          "state_elapsed_ms_before":  2023,
+                          "state_elapsed_ms_after":  2271.3,
+                          "working_set_mib":  75.754,
+                          "page_total_from_pages_mib":  75.727,
+                          "reconciliation_diff_bytes":  28672,
+                          "json":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w3-pages\\cap-form_B1.json",
+                          "regions_csv":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w3-pages\\cap-form_B1.regions.csv"
+                      },
+                      {
+                          "label":  "cap-form_B2",
+                          "state":  "B",
+                          "index":  2,
+                          "state_elapsed_ms_before":  4518.4,
+                          "state_elapsed_ms_after":  4614.7,
+                          "working_set_mib":  75.07,
+                          "page_total_from_pages_mib":  75.043,
+                          "reconciliation_diff_bytes":  28672,
+                          "json":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w3-pages\\cap-form_B2.json",
+                          "regions_csv":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w3-pages\\cap-form_B2.regions.csv"
+                      },
+                      {
+                          "label":  "cap-form_A1",
+                          "state":  "A",
+                          "index":  1,
+                          "state_elapsed_ms_before":  2001.2,
+                          "state_elapsed_ms_after":  2087.9,
+                          "working_set_mib":  74.922,
+                          "page_total_from_pages_mib":  74.895,
+                          "reconciliation_diff_bytes":  28672,
+                          "json":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w3-pages\\cap-form_A1.json",
+                          "regions_csv":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w3-pages\\cap-form_A1.regions.csv"
+                      },
+                      {
+                          "label":  "cap-form_A2",
+                          "state":  "A",
+                          "index":  2,
+                          "state_elapsed_ms_before":  4512,
+                          "state_elapsed_ms_after":  4608.5,
+                          "working_set_mib":  74.422,
+                          "page_total_from_pages_mib":  74.395,
+                          "reconciliation_diff_bytes":  28672,
+                          "json":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w3-pages\\cap-form_A2.json",
+                          "regions_csv":  "D:\\Workspace\\WuGesture-refactor\\prototype\\ui-eval\\slint-eval\\profile\\attrib\\data\\w3-pages\\cap-form_A2.regions.csv"
+                      }
+                  ],
+    "snap_errors":  [
+
+                    ],
+    "pid":  9996,
+    "total_ms":  17361.8
+}

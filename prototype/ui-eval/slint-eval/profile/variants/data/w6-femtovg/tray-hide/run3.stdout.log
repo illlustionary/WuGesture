@@ -1,0 +1,14 @@
+LIFECYCLE mode=tray-hide pid=26436 rows=1000 hold_ms=7600 backend_env=winit-femtovg notifier=ok tray_shown=1
+STATE_B t_ms=778 frames_total=10 visible=true minimized=false maximized=false scale_factor=1.250 tray_shown=1
+PROC_WINDOWS tag=B pid=26436 top_windows=6 visible=3 main_present=1 main_visible=1 tray_helper_windows=1 detail=[Window Class:WuGesture Slint Eval:vis,SlintSystemTrayWindow::hid,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]
+MARK hide_called t_ms=8401 is_visible=false
+STATE_H t_ms=9103 frames_total=12 visible=false minimized=false maximized=false scale_factor=1.250 hidden_tray_visible=1
+PROC_WINDOWS tag=H pid=26436 top_windows=6 visible=2 main_present=1 main_visible=0 tray_helper_windows=1 detail=[PseudoConsoleWindow::vis,Window Class:WuGesture Slint Eval:hid,SlintSystemTrayWindow::hid,Winit Thread Event Target::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]
+MARK frames_H rendered_in_H=0
+MARK tray_click_invoked t_ms=16714
+MARK tray_click_reshow t_ms=16730 result=true visible=true
+STATE_R t_ms=17531 frames_total=14 visible=true minimized=false maximized=false scale_factor=1.250 reshown_after_tray=1
+PROC_WINDOWS tag=R pid=26436 top_windows=6 visible=3 main_present=1 main_visible=1 tray_helper_windows=1 detail=[Window Class:WuGesture Slint Eval:vis,PseudoConsoleWindow::vis,SlintSystemTrayWindow::hid,Winit Thread Event Target::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]
+MARK frames_R rendered_in_R=0
+STATE_END t_ms=25141 frames_total=14 visible=true minimized=false frames_R=0
+MARK event_loop_returned t_ms=25142

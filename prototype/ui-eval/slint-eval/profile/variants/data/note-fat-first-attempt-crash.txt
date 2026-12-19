@@ -1,0 +1,9 @@
+W7 release-fat first build attempt (transient rustc crash; retried and succeeded):
+
+error: could not compile `static_assertions` (lib)
+
+Caused by:
+  process didn't exit successfully: `C:/Users/illusionary/.rustup/toolchains/stable-x86_64-pc-windows-msvc/bin/rustc.exe --crate-name static_assertions --edition=2015 C:/Users/illusionary/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/static_assertions-1.1.0/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent --crate-type lib --emit=dep-info,metadata,link -C opt-level=3 -C linker-plugin-lto -C codegen-units=1 ... -C strip=symbols ...` (exit code: 0xc0000005, STATUS_ACCESS_VIOLATION)
+warning: build failed, waiting for other jobs to finish...
+
+Retry (same command, same toolchain) completed successfully: release-fat BUILD_EXIT=0 elapsed=00:03:00.

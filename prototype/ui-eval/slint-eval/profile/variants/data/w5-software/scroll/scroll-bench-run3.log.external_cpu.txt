@@ -1,0 +1,1 @@
+﻿EXTERNAL_CPU cpu_ms_in_bench=31.3 bench_span_ms=6,004 cpu_pct_one_core=0.5

@@ -1,0 +1,153 @@
+﻿{
+    "note":  "minimal = --font-mode=minimal --font-file=C:\\Windows\\Fonts\\msyh.ttc: before Slint platform init, set_shared_collection(Collection::new(CollectionOptions{shared:true, system_fonts:false})) with only msyh.ttc registered (memory-mapped); requires slint feature unstable-fontique-012. env_defaultfont = SLINT_DEFAULT_FONT=C:\\Windows\\Fonts\\msyh.ttc with --font-mode=system.",
+    "configs":  {
+                    "empty_system":  {
+                                         "summary_file":  "data\\w3-variants\\v-empty.summary.json",
+                                         "B":  {
+                                                   "ws_mib":  53.32,
+                                                   "pws_mib":  31.328,
+                                                   "commit_mib":  100.871,
+                                                   "ws_per_round_mib":  [
+                                                                            78.684,
+                                                                            51.734,
+                                                                            53.32
+                                                                        ]
+                                               },
+                                         "A":  {
+                                                   "ws_mib":  53.047,
+                                                   "pws_mib":  31.023,
+                                                   "commit_mib":  73.348
+                                               }
+                                     },
+                    "empty_minimal":  {
+                                          "summary_file":  "data\\w4-font\\w4-empty-minimal.summary.json",
+                                          "B":  {
+                                                    "ws_mib":  50.742,
+                                                    "pws_mib":  29.191,
+                                                    "commit_mib":  91.152,
+                                                    "ws_per_round_mib":  [
+                                                                             50.742,
+                                                                             50.191,
+                                                                             51.371
+                                                                         ]
+                                                },
+                                          "A":  {
+                                                    "ws_mib":  50.836,
+                                                    "pws_mib":  29.258,
+                                                    "commit_mib":  72.062
+                                                }
+                                      },
+                    "chinese_system":  {
+                                           "summary_file":  "data\\w3-variants\\v-chinese.summary.json",
+                                           "B":  {
+                                                     "ws_mib":  72.648,
+                                                     "pws_mib":  47.633,
+                                                     "commit_mib":  111.613,
+                                                     "ws_per_round_mib":  [
+                                                                              72.648,
+                                                                              73.91,
+                                                                              71.672
+                                                                          ]
+                                                 },
+                                           "A":  {
+                                                     "ws_mib":  71.977,
+                                                     "pws_mib":  46.941,
+                                                     "commit_mib":  91.641
+                                                 }
+                                       },
+                    "chinese_minimal":  {
+                                            "summary_file":  "data\\w4-font\\w4-chinese-minimal.summary.json",
+                                            "B":  {
+                                                      "ws_mib":  71.531,
+                                                      "pws_mib":  47.418,
+                                                      "commit_mib":  111.387,
+                                                      "ws_per_round_mib":  [
+                                                                               71.621,
+                                                                               71.531,
+                                                                               71.383
+                                                                           ]
+                                                  },
+                                            "A":  {
+                                                      "ws_mib":  70.73,
+                                                      "pws_mib":  46.578,
+                                                      "commit_mib":  91.371
+                                                  }
+                                        },
+                    "chinese_system_env_defaultfont":  {
+                                                           "summary_file":  "data\\w4-font\\w4-env-defaultfont-chinese.summary.json",
+                                                           "B":  {
+                                                                     "ws_mib":  92.848,
+                                                                     "pws_mib":  67.773,
+                                                                     "commit_mib":  131.246,
+                                                                     "ws_per_round_mib":  [
+                                                                                              93.152,
+                                                                                              91.496,
+                                                                                              92.848
+                                                                                          ]
+                                                                 },
+                                                           "A":  {
+                                                                     "ws_mib":  92.227,
+                                                                     "pws_mib":  67.125,
+                                                                     "commit_mib":  110.746
+                                                                 }
+                                                       },
+                    "list_system":  {
+                                        "summary_file":  "data\\w3-variants\\v-list.summary.json",
+                                        "B":  {
+                                                  "ws_mib":  79.684,
+                                                  "pws_mib":  52.793,
+                                                  "commit_mib":  120.25,
+                                                  "ws_per_round_mib":  [
+                                                                           89.562,
+                                                                           77.312,
+                                                                           79.684
+                                                                       ]
+                                              },
+                                        "A":  {
+                                                  "ws_mib":  78.988,
+                                                  "pws_mib":  52.027,
+                                                  "commit_mib":  100.637
+                                              }
+                                    },
+                    "list_minimal":  {
+                                         "summary_file":  "data\\w4-font\\w4-list-minimal.summary.json",
+                                         "B":  {
+                                                   "ws_mib":  77.664,
+                                                   "pws_mib":  51.871,
+                                                   "commit_mib":  119.812,
+                                                   "ws_per_round_mib":  [
+                                                                            77.664,
+                                                                            75.602,
+                                                                            78.715
+                                                                        ]
+                                               },
+                                         "A":  {
+                                                   "ws_mib":  77.074,
+                                                   "pws_mib":  51.215,
+                                                   "commit_mib":  100.191
+                                               }
+                                     },
+                    "delta_minimal_minus_system":  {
+                                                       "empty":  {
+                                                                     "B_ws_mib":  -2.58,
+                                                                     "B_pws_mib":  -2.14,
+                                                                     "B_commit_mib":  -9.72
+                                                                 },
+                                                       "chinese":  {
+                                                                       "B_ws_mib":  -1.12,
+                                                                       "B_pws_mib":  -0.22,
+                                                                       "B_commit_mib":  -0.23
+                                                                   },
+                                                       "list":  {
+                                                                    "B_ws_mib":  -2.02,
+                                                                    "B_pws_mib":  -0.92,
+                                                                    "B_commit_mib":  -0.44
+                                                                },
+                                                       "env_defaultfont_minus_system_chinese":  {
+                                                                                                    "B_ws_mib":  20.2,
+                                                                                                    "B_pws_mib":  20.14,
+                                                                                                    "B_commit_mib":  19.63
+                                                                                                }
+                                                   }
+                }
+}

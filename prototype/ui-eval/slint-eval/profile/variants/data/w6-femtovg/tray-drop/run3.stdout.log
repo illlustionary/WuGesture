@@ -1,0 +1,14 @@
+LIFECYCLE mode=tray-drop pid=7060 rows=1000 hold_ms=7600 backend_env=winit-femtovg notifier=ok tray_shown=1
+STATE_B t_ms=707 frames_total=3 visible=true minimized=false maximized=false scale_factor=1.250 tray_shown=1
+PROC_WINDOWS tag=B pid=7060 top_windows=6 visible=3 main_present=1 main_visible=1 tray_helper_windows=1 detail=[Window Class:WuGesture Slint Eval:vis,SlintSystemTrayWindow::hid,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]
+MARK hide_called t_ms=8325
+PROC_WINDOWS tag=HIDDEN_BEFORE_DROP pid=7060 top_windows=6 visible=2 main_present=1 main_visible=0 tray_helper_windows=1 detail=[Window Class:WuGesture Slint Eval:hid,SlintSystemTrayWindow::hid,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]
+MARK component_dropped t_ms=8360
+PROC_WINDOWS tag=AFTER_DROP pid=7060 top_windows=6 visible=2 main_present=1 main_visible=0 tray_helper_windows=1 detail=[Window Class:WuGesture Slint Eval:hid,SlintSystemTrayWindow::hid,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]
+STATE_D t_ms=9161 frames_total=3 main_window_destroyed_tray_alive=1
+PROC_WINDOWS tag=D pid=7060 top_windows=5 visible=2 main_present=0 main_visible=0 tray_helper_windows=1 detail=[SlintSystemTrayWindow::hid,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]
+MARK recreated_shown t_ms=16774 notifier2=ok
+STATE_R t_ms=17582 frames_total=12 visible=true minimized=false maximized=false scale_factor=1.250 recreated_window=1
+PROC_WINDOWS tag=R pid=7060 top_windows=6 visible=3 main_present=1 main_visible=1 tray_helper_windows=1 detail=[SlintSystemTrayWindow::hid,Window Class:WuGesture Slint Eval:vis,Winit Thread Event Target::vis,PseudoConsoleWindow::vis,MSCTFIME UI:MSCTFIME UI:hid,IME:Default IME:hid]
+STATE_END t_ms=25191 frames_total=12 visible=true minimized=false frames_R=12
+MARK event_loop_returned t_ms=25191
