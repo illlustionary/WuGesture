@@ -45,6 +45,21 @@ public sealed class WindowStateStoreTests
         Assert.Equal(smallWorkArea, bounds);
     }
 
+    [Theory]
+    [InlineData(false, FormWindowState.Normal, false)]
+    [InlineData(false, FormWindowState.Maximized, false)]
+    [InlineData(false, FormWindowState.Minimized, false)]
+    [InlineData(true, FormWindowState.Minimized, false)]
+    [InlineData(true, FormWindowState.Normal, true)]
+    [InlineData(true, FormWindowState.Maximized, true)]
+    public void ShouldPersistOnClose_OnlyPersistsRevealedNonMinimizedWindows(
+        bool hasRevealedWindow,
+        FormWindowState windowState,
+        bool expected)
+    {
+        Assert.Equal(expected, WindowStateStore.ShouldPersistOnClose(hasRevealedWindow, windowState));
+    }
+
     [Fact]
     public void GetMinimumSize_ScalesAndClampsToTheWorkingArea()
     {

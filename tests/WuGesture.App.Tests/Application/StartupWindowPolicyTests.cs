@@ -44,4 +44,19 @@ public sealed class StartupWindowPolicyTests
     {
         Assert.Equal(expected, StartupWindowPolicy.ShouldSuppressShow(waitForWebUiBeforeReveal, startupShowAllowed));
     }
+
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, false)]
+    public void ShouldMaximizeOnFirstReveal_AppliesTheSavedStateOnlyOnce(
+        bool pendingStartupMaximized,
+        bool alreadyMaximized,
+        bool expected)
+    {
+        Assert.Equal(
+            expected,
+            StartupWindowPolicy.ShouldMaximizeOnFirstReveal(pendingStartupMaximized, alreadyMaximized));
+    }
 }

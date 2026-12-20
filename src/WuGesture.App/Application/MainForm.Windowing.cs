@@ -169,7 +169,7 @@ public sealed partial class MainForm
         if (windowStateStore.TryLoad(dpi, out var bounds, out var maximized))
         {
             Bounds = bounds;
-            startMaximized = maximized;
+            startupMaximizedPending = maximized;
             return;
         }
 
@@ -197,6 +197,11 @@ public sealed partial class MainForm
 
     private void SaveWindowState()
     {
+        if (!WindowStateStore.ShouldPersistOnClose(hasRevealedConfigurationWindow, WindowState))
+        {
+            return;
+        }
+
         windowStateStore.Save(WindowState, Bounds, RestoreBounds);
     }
 

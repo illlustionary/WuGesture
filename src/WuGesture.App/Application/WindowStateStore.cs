@@ -90,6 +90,16 @@ internal sealed class WindowStateStore
         }
     }
 
+    /// <summary>
+    /// Whether closing or hiding this instance may overwrite the persisted window state. A process that
+    /// never revealed the configuration window (the elevation hand-off before the elevated instance
+    /// takes over, a failed startup, or a background instance still hidden in the tray) must keep the
+    /// state the last real reveal saved; a minimized window would replace the normal/maximized layout
+    /// with the minimized placeholder bounds.
+    /// </summary>
+    public static bool ShouldPersistOnClose(bool hasRevealedWindow, FormWindowState windowState)
+        => hasRevealedWindow && windowState != FormWindowState.Minimized;
+
     public void Save(FormWindowState windowState, Rectangle bounds, Rectangle restoreBounds)
     {
         try

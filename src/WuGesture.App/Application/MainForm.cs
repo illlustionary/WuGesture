@@ -39,7 +39,7 @@ public sealed partial class MainForm : Form
     private GestureFeedbackCoordinator? gestureFeedbackCoordinator;
     private EdgeActionService? edgeActionService;
     private MouseTrailForm? mouseTrailForm;
-    private bool startMaximized;
+    private bool startupMaximizedPending;
     private bool isClosing;
     private bool isExiting;
     private bool isRestoringConfiguration;
@@ -48,6 +48,7 @@ public sealed partial class MainForm : Form
     private bool isUserPaused;
     private bool isEditorPaused;
     private bool startupShowAllowed;
+    private bool hasRevealedConfigurationWindow;
     private bool initializationStarted;
     private bool? appliedLaunchAtStartup;
     private bool hasWebUiLoaded;
@@ -206,11 +207,6 @@ public sealed partial class MainForm : Form
         if (hideConfigWindowOnLaunch)
         {
             HideStartupWindow();
-        }
-
-        if (startMaximized && !hideConfigWindowOnLaunch)
-        {
-            WindowState = FormWindowState.Maximized;
         }
 
         LevelOsdOverlay.Configure(
@@ -846,6 +842,10 @@ public sealed partial class MainForm : Form
             return;
         }
 
+        // 只有真正显示过配置窗口的实例才允许在退出/隐藏时写回窗口状态；提权交接、启动失败等
+        // 从未显示过窗口的进程保持上一次真实退出保存的位置与最大化状态。
+        hasRevealedConfigurationWindow = true;
+
         // 普通启动在页面就绪前拦截了首次 Show()，这里放行，之后托盘恢复/单实例唤醒照常显示窗口。
         startupShowAllowed = true;
 
@@ -858,6 +858,16 @@ public sealed partial class MainForm : Form
         {
             RestoreAndActivateWindow();
         }
+
+        // 已保存的最大化只在首次真正显示窗口时应用一次。隐藏启动时窗口仍处于最小化/隐藏状态，
+        // 必须等 Show()/还原允许显示之后再设置 WindowState，否则会把窗口提前显示出来或破坏托盘隐藏。
+        var alreadyMaximized = WindowState == FormWindowState.Maximized || NativeMethods.IsZoomed(Handle);
+        if (StartupWindowPolicy.ShouldMaximizeOnFirstReveal(startupMaximizedPending, alreadyMaximized))
+        {
+            WindowState = FormWindowState.Maximized;
+        }
+
+        startupMaximizedPending = false;
 
         // Show()/还原只是让窗口可见，DWM 可能在第一次 WM_PAINT 之前就合成一帧还没画好的表面，
         // 标题栏会先白闪一下。这里在窗口真正可见后立刻同步画一次，让第一帧就是主题色。

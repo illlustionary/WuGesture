@@ -32,4 +32,12 @@ internal static class StartupWindowPolicy
     /// </summary>
     public static bool ShouldSuppressShow(bool waitForWebUiBeforeReveal, bool startupShowAllowed)
         => waitForWebUiBeforeReveal && !startupShowAllowed;
+
+    /// <summary>
+    /// Whether the first reveal of the configuration window should apply the saved maximized state. The
+    /// decision is made once; a window that is already maximized is left alone, and later tray restores or
+    /// single-instance wakes never re-apply it, so they cannot override a state the user changed manually.
+    /// </summary>
+    public static bool ShouldMaximizeOnFirstReveal(bool pendingStartupMaximized, bool alreadyMaximized)
+        => pendingStartupMaximized && !alreadyMaximized;
 }

@@ -77,7 +77,7 @@ WuGesture/
 - `Application/Program.cs` — 入口、单实例与辅助启动参数
 - `Application/ScheduledTaskLauncher.cs` — 高权限计划任务注册与触发
 - `Application/StartupHandoff.cs` — 计划任务启动标记传递
-- `Application/StartupWindowPolicy.cs` — 启动期窗口显示时机策略
+- `Application/StartupWindowPolicy.cs` — 启动期窗口显示时机与首次最大化策略
 - `Application/SystemTheme.cs` — 系统应用明暗偏好读取
 - `Application/TitleBarController.cs` — 自绘标题栏绘制与命中
 - `Application/TitleBarLayout.cs` — 标题栏纯几何计算
