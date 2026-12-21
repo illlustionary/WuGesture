@@ -27,7 +27,7 @@
 ## 文档放置与维护
 
 1. 根目录只保留 `README.md`、`PROJECT_STRUCTURE.md`、`AGENTS.md` 等入口/规则文件，不放计划、审查、迁移、排障等过程性文档。
-2. `docs/` 只放长期有效的现状型文档：`docs/architecture.md`（架构与关键行为）、`docs/releasing.md`（构建与发行）、`docs/images/`（README 引用素材）。
+2. `docs/` 只放长期有效的现状型文档：`docs/architecture.md`（架构与关键行为）、`docs/releasing.md`（构建与发行）、`docs/memory.md`（当前程序内存占用现状）、`docs/images/`（README 引用素材）。
 3. `docs/design/待办项.md` 统一记录未完成、搁置或仍在思考的想法与需求，每项写明状态与范围；已完成条目立即删除。`docs/design/assets/` 仅在对应设计未完成时保留，完成后随文档一并删除。
 4. 审查清单、整改计划、阶段重构/界面改造计划、走查产物等过程性文档完成并入结论后直接删除，历史由 git 提交记录承载；不要新建 `docs/archive/` 之类归档目录。
 5. 两份 `PROJECT_STRUCTURE.md`（根目录与 `src/WuGesture.App/Web/`）只写文件/模块位置索引与极短职责，不写功能长文、配置细节、计划、测试明细或变更日志；行为细节分别写 `docs/architecture.md` 与 `docs/releasing.md`。

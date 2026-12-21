@@ -4,7 +4,7 @@
 ```text
 WuGesture/
 ├─ .github/                  # workflows/、actions/setup-build/、dependabot.yml
-├─ docs/                     # architecture.md、releasing.md、design/待办项.md、images/
+├─ docs/                     # architecture.md、releasing.md、memory.md、design/待办项.md、images/
 ├─ scripts/                  # 11 个 PowerShell 脚本
 ├─ src/WuGesture.App/        # Application、Configuration、GestureEngine、Overlay、Resources、Updater、Web、csproj
 ├─ tests/WuGesture.App.Tests/# 按模块分目录的 xUnit 测试
@@ -26,6 +26,7 @@ WuGesture/
 ## docs
 - `docs/architecture.md` — 架构与行为说明
 - `docs/releasing.md` — 本地发布与维护流程
+- `docs/memory.md` — 当前程序内存占用现状（后台常驻与配置窗口，含测量方法）
 - `docs/design/待办项.md` — 未完成或搁置的想法
 - `docs/design/低占用重构方案.md` — 低占用重写路线记录（未排期）
 - `docs/design/低占用重构分阶段计划.md` — 低占用重构分阶段迁移执行计划
@@ -222,6 +223,6 @@ WuGesture/
 - `WuGesture.App.Tests.csproj` — xUnit 测试工程
 ## 维护规则
 - 本文件与 `src/WuGesture.App/Web/PROJECT_STRUCTURE.md` 只写“路径 → 模块/文件职责”索引，不写功能长文、配置细节、计划、测试明细或变更日志。
-- 文档落点：架构与行为 `docs/architecture.md`；构建发行 `docs/releasing.md`；README 素材 `docs/images/`；未完成/搁置待办 `docs/design/待办项.md`（对应素材仅在未完成时放 `docs/design/assets/`）。
+- 文档落点：架构与行为 `docs/architecture.md`；构建发行 `docs/releasing.md`；内存占用现状 `docs/memory.md`；README 素材 `docs/images/`；未完成/搁置待办 `docs/design/待办项.md`（对应素材仅在未完成时放 `docs/design/assets/`）。
 - 过程性文档（审查清单、整改计划、阶段计划、走查产物）完成即删除并由 git 记录历史，不建 `docs/archive/`。
 - 目录或文件布局、启动流程、配置、构建发布、WebView 消息、核心模块职责变化时同步本索引；增删文档时同步清理仓库内失效引用。
