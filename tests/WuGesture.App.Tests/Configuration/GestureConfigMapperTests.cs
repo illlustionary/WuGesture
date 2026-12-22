@@ -76,6 +76,63 @@ public sealed class GestureConfigMapperTests
     }
 
     [Fact]
+    public void ToAction_MapsTrimmedExtensionFields()
+    {
+        var action = Assert.IsType<ExtensionAction>(
+            GestureConfigMapper.ToAction(TestData.Extension("  test.extension  ", "  hide  ")));
+
+        Assert.Equal("test.extension", action.ExtensionId);
+        Assert.Equal("hide", action.ActionId);
+    }
+
+    [Fact]
+    public void ToAction_RejectsIncompleteExtensionActions()
+    {
+        Assert.Null(GestureConfigMapper.ToAction(TestData.Extension("", "hide")));
+        Assert.Null(GestureConfigMapper.ToAction(TestData.Extension("   ", "hide")));
+        Assert.Null(GestureConfigMapper.ToAction(TestData.Extension("test.extension", "")));
+        Assert.Null(GestureConfigMapper.ToAction(TestData.Extension("test.extension", "   ")));
+        Assert.Null(GestureConfigMapper.ToAction(new GestureActionConfig
+        {
+            Type = GestureConfigContract.ActionTypes.Extension
+        }));
+    }
+
+    [Fact]
+    public void ToRules_UsesExtensionSummaryAsTheDefaultActionName()
+    {
+        var config = TestData.Config(TestData.Rule(
+            ["Left"],
+            TestData.Extension("test.extension", "hide")));
+
+        var rule = Assert.Single(GestureConfigMapper.ToRules(config));
+
+        Assert.Equal("扩展: test.extension/hide", rule.ActionName);
+        Assert.IsType<ExtensionAction>(rule.Action);
+    }
+
+    [Fact]
+    public void FromRules_WritesExtensionActionFields()
+    {
+        var rule = new GestureRule(
+            [GestureDirection.Down],
+            GestureConfigContract.Scopes.Global,
+            "隐藏任务栏",
+            new ExtensionAction("test.extension", "hide"));
+
+        var config = GestureConfigMapper.FromRules([rule]);
+
+        var action = Assert.Single(config.Rules).Action;
+        Assert.Equal(GestureConfigContract.ActionTypes.Extension, action.Type);
+        Assert.Equal("test.extension", action.ExtensionId);
+        Assert.Equal("hide", action.ExtensionActionId);
+
+        var mapped = Assert.IsType<ExtensionAction>(GestureConfigMapper.ToAction(action));
+        Assert.Equal("test.extension", mapped.ExtensionId);
+        Assert.Equal("hide", mapped.ActionId);
+    }
+
+    [Fact]
     public void ToRules_MapsModifierButtonsAndRemovesTheTrigger()
     {
         var config = TestData.Config(TestData.Rule(

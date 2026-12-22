@@ -300,6 +300,16 @@ describe('toPayloadUiSettings', () => {
     })
   })
 
+  it('扩展禁用列表缺失或非数组时回退空数组，并 trim、去空、忽略大小写去重', () => {
+    expect(toPayloadUiSettings({}).extensions).toEqual({ disabled: [] })
+    expect(toPayloadUiSettings({ extensions: { disabled: 'bad' } }).extensions).toEqual({ disabled: [] })
+    expect(
+      toPayloadUiSettings({
+        extensions: { disabled: [' Test.Ext ', '', '   ', 'test.ext', 'other.ext', 'OTHER.EXT'] }
+      }).extensions
+    ).toEqual({ disabled: ['Test.Ext', 'other.ext'] })
+  })
+
   it('边缘提示全局开关默认为开启并透传关闭状态', () => {
     expect(toPayloadUiSettings({}).appBehavior.edgeScrollHintEnabled).toBe(true)
     expect(

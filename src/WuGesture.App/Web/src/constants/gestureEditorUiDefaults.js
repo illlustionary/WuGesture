@@ -150,6 +150,10 @@ export const DEFAULT_UI_SETTINGS = {
   },
   onboarding: {
     welcomeCompleted: false
+  },
+  // 扩展禁用列表：空数组表示全部启用，新安装扩展默认启用。
+  extensions: {
+    disabled: []
   }
 }
 

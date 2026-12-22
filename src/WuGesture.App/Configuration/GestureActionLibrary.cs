@@ -108,6 +108,8 @@ internal static class GestureActionLibrary
             .Select(argument => (argument ?? "").Trim())
             .Where(argument => argument.Length > 0)
             .ToList();
+        action.ExtensionId = (action.ExtensionId ?? "").Trim();
+        action.ExtensionActionId = (action.ExtensionActionId ?? "").Trim();
     }
 
     public static bool IsEmpty(GestureActionConfig? action)
@@ -115,7 +117,8 @@ internal static class GestureActionLibrary
         return action is null ||
             (((action.Keys?.Count ?? 0) == 0) &&
              (action.Path ?? "").Length == 0 &&
-             (action.Operation ?? "").Length == 0);
+             (action.Operation ?? "").Length == 0 &&
+             (action.ExtensionId ?? "").Length == 0);
     }
 
     private static GestureActionDefinition? Resolve(
@@ -199,6 +202,11 @@ internal static class GestureActionLibrary
         builder.Append(action.Path ?? "");
         builder.Append(KeySeparator);
         builder.AppendJoin(ListSeparator, action.Arguments ?? []);
+        // 扩展动作的两个标识也进入内容指纹，保证不同扩展动作的库条目不会被误合并。
+        builder.Append(KeySeparator);
+        builder.Append((action.ExtensionId ?? "").Trim());
+        builder.Append(KeySeparator);
+        builder.Append((action.ExtensionActionId ?? "").Trim());
         return builder.ToString();
     }
 
@@ -210,5 +218,7 @@ internal static class GestureActionLibrary
         target.Amount = source.Amount;
         target.Path = source.Path;
         target.Arguments = [.. source.Arguments];
+        target.ExtensionId = source.ExtensionId;
+        target.ExtensionActionId = source.ExtensionActionId;
     }
 }

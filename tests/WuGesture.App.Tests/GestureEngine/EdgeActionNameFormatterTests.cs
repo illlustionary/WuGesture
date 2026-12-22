@@ -53,4 +53,22 @@ public sealed class EdgeActionNameFormatterTests
 
         Assert.Equal("边缘点击 右边 右键", EdgeActionNameFormatter.GetHintName(config));
     }
+
+    [Fact]
+    public void GetHintName_FallsBackToExtensionSummary()
+    {
+        var config = CreateClickAction("");
+        config.Action = TestData.Extension(" test.extension ", " hide ");
+
+        Assert.Equal("扩展: test.extension/hide", EdgeActionNameFormatter.GetHintName(config));
+    }
+
+    [Fact]
+    public void GetHintName_FallsBackToTriggerDescriptionWhenExtensionFieldsAreIncomplete()
+    {
+        var config = CreateClickAction("");
+        config.Action = TestData.Extension("test.extension", "");
+
+        Assert.Equal("边缘点击 右边 右键", EdgeActionNameFormatter.GetHintName(config));
+    }
 }

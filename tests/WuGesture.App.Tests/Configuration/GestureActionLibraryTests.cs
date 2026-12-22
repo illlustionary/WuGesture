@@ -117,4 +117,79 @@ public sealed class GestureActionLibraryTests
         Assert.Equal("", edge.ActionName);
         Assert.Equal(["Win", "Tab"], edge.Action.Keys);
     }
+
+    [Fact]
+    public void NormalizeCommand_TrimsExtensionIds()
+    {
+        var action = TestData.Extension("  test.extension  ", "  hide  ");
+
+        GestureActionLibrary.NormalizeCommand(action);
+
+        Assert.Equal("test.extension", action.ExtensionId);
+        Assert.Equal("hide", action.ExtensionActionId);
+    }
+
+    [Fact]
+    public void IsEmpty_TreatsExtensionIdAsConfigured()
+    {
+        Assert.False(GestureActionLibrary.IsEmpty(TestData.Extension("test.extension", "hide")));
+        Assert.False(GestureActionLibrary.IsEmpty(TestData.Extension("test.extension", "")));
+        Assert.True(GestureActionLibrary.IsEmpty(TestData.Extension("", "hide")));
+        Assert.True(GestureActionLibrary.IsEmpty(new GestureActionConfig()));
+        Assert.True(GestureActionLibrary.IsEmpty(null));
+    }
+
+    [Fact]
+    public void Normalize_PromotesExtensionActionsAndDeduplicatesEqualCommands()
+    {
+        var normalized = GestureConfigNormalizer.Normalize(TestData.Config(
+            TestData.Rule(["Left"], TestData.Extension("test.extension", "hide"), actionName: "隐藏任务栏"),
+            TestData.Rule(["Right"], TestData.Extension(" test.extension ", " hide "), actionName: "隐藏任务栏")));
+
+        var definition = Assert.Single(normalized.Actions);
+        Assert.Equal(GestureConfigContract.ActionTypes.Extension, definition.Type);
+        Assert.Equal("test.extension", definition.ExtensionId);
+        Assert.Equal("hide", definition.ExtensionActionId);
+        Assert.Equal(definition.Id, normalized.Rules[0].ActionId);
+        Assert.Equal(definition.Id, normalized.Rules[1].ActionId);
+        Assert.Equal("test.extension", normalized.Rules[1].Action.ExtensionId);
+        Assert.Equal("hide", normalized.Rules[1].Action.ExtensionActionId);
+    }
+
+    [Fact]
+    public void Normalize_SeparatesLibraryEntriesForDifferentExtensionActions()
+    {
+        var normalized = GestureConfigNormalizer.Normalize(TestData.Config(
+            TestData.Rule(["Left"], TestData.Extension("test.extension", "hide"), actionName: "任务栏"),
+            TestData.Rule(["Right"], TestData.Extension("test.extension", "show"), actionName: "任务栏"),
+            TestData.Rule(["Up"], TestData.Extension("other.extension", "hide"), actionName: "任务栏")));
+
+        Assert.Equal(3, normalized.Actions.Count);
+        Assert.Equal(3, normalized.Rules.Select(rule => rule.ActionId).Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [Fact]
+    public void Normalize_KeepsExtensionLibraryEntryWithoutCheckingExtensionAvailability()
+    {
+        var config = TestData.Config(TestData.Rule(["Left"], actionName: "隐藏任务栏", actionId: "act_extension"));
+        config.Actions.Add(new GestureActionDefinition
+        {
+            Id = "act_extension",
+            Name = "隐藏任务栏",
+            Type = GestureConfigContract.ActionTypes.Extension,
+            ExtensionId = "missing.extension",
+            ExtensionActionId = "hide"
+        });
+
+        var normalized = GestureConfigNormalizer.Normalize(config);
+
+        var library = Assert.Single(normalized.Actions);
+        Assert.Equal("act_extension", library.Id);
+        Assert.Equal("missing.extension", library.ExtensionId);
+        Assert.Equal("hide", library.ExtensionActionId);
+        Assert.Equal("act_extension", normalized.Rules[0].ActionId);
+        Assert.Equal("missing.extension", normalized.Rules[0].Action.ExtensionId);
+        Assert.Equal("hide", normalized.Rules[0].Action.ExtensionActionId);
+        Assert.Equal("隐藏任务栏", normalized.Rules[0].ActionName);
+    }
 }

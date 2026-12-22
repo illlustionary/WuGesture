@@ -63,6 +63,7 @@
     ],
     "actionTypes": [
       "brightness",
+      "extension",
       "hotkey",
       "program",
       "volume",
@@ -408,6 +409,9 @@
     },
     "onboarding": {
       "welcomeCompleted": false
+    },
+    "extensions": {
+      "disabled": []
     }
   }
 }

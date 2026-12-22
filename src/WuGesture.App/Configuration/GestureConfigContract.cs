@@ -28,6 +28,7 @@ public static class GestureConfigContract
         public const string Volume = "volume";
         public const string Brightness = "brightness";
         public const string Program = "program";
+        public const string Extension = "extension";
     }
 
     public static class Operations

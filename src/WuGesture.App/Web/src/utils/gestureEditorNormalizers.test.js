@@ -80,6 +80,7 @@ describe('枚举与数值规范化', () => {
 
   it('动作类型大小写不敏感，未知值回退到 hotkey', () => {
     expect(normalizeActionType('VOLUME')).toBe('volume')
+    expect(normalizeActionType('EXTENSION')).toBe('extension')
     expect(normalizeActionType(undefined)).toBe('hotkey')
   })
 

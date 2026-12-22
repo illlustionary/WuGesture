@@ -26,6 +26,7 @@ internal static class GestureConfigNormalizer
         config.UiSettings.WebDav ??= new WebDavUiSettings();
         config.UiSettings.Update ??= new UpdateUiSettings();
         config.UiSettings.Onboarding ??= new OnboardingUiSettings();
+        config.UiSettings.Extensions ??= new ExtensionsUiSettings();
         NormalizeApplications(config.Applications);
         NormalizeRules(config.Rules);
         config.EdgeActions = EdgeActionConfigNormalizer.Normalize(config.EdgeActions).ToList();
@@ -253,6 +254,27 @@ internal static class GestureConfigNormalizer
 
         var update = settings.Update;
         update.Source = NormalizeUpdateSource(update.Source);
+
+        settings.Extensions.Disabled = NormalizeExtensionIds(settings.Extensions.Disabled);
+    }
+
+    /// <summary>
+    /// 扩展 id 按忽略大小写去重（与扩展管理器的 id 比较规则一致），去首尾空白并丢弃空项。
+    /// </summary>
+    private static List<string> NormalizeExtensionIds(IEnumerable<string>? values)
+    {
+        var result = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var value in values ?? [])
+        {
+            var normalized = (value ?? "").Trim();
+            if (normalized.Length > 0 && seen.Add(normalized))
+            {
+                result.Add(normalized);
+            }
+        }
+
+        return result;
     }
 
     private static string NormalizeUpdateSource(string? value)

@@ -102,6 +102,15 @@ internal static class EdgeActionNameFormatter
             };
         }
 
+        if (string.Equals(actionType, GestureConfigContract.ActionTypes.Extension, StringComparison.Ordinal))
+        {
+            var extensionId = (config.ExtensionId ?? "").Trim();
+            var extensionActionId = (config.ExtensionActionId ?? "").Trim();
+            return extensionId.Length > 0 && extensionActionId.Length > 0
+                ? $"扩展: {extensionId}/{extensionActionId}"
+                : "";
+        }
+
         return "";
     }
 

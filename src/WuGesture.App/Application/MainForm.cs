@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Security.Principal;
 using System.Text.Json;
 using Microsoft.Win32;
+using WuGesture.App.Extensions;
 using WuGesture.App.GestureEngine;
 using WuGesture.App.Updater;
 
@@ -39,6 +40,7 @@ public sealed partial class MainForm : Form
     private GestureService? gestureService;
     private GestureFeedbackCoordinator? gestureFeedbackCoordinator;
     private EdgeActionService? edgeActionService;
+    private ExtensionManager? extensionManager;
     private MouseTrailForm? mouseTrailForm;
     private bool startupMaximizedPending;
     private bool isClosing;
@@ -223,6 +225,8 @@ public sealed partial class MainForm : Form
 
         ShowConfigWarningIfNeeded();
 
+        // 扩展必须在配置加载完成之后、手势/边缘服务启动之前初始化，动作执行器通过静态 ExtensionRuntime 访问。
+        InitializeExtensions(config.Config.UiSettings.Extensions);
         scopeContextProvider = new ConfiguredScopeContextProvider(config.Config.Applications);
         gestureService = new GestureService(new GestureMatcher(config.Rules), scopeContextProvider);
         gestureService.UpdateExcludedApplications(config.Config.UiSettings.AppBehavior.ExcludedApplications);
@@ -304,6 +308,7 @@ public sealed partial class MainForm : Form
             }
         }
 
+        DisposeExtensions();
         if (!CanUseUi())
         {
             return;
@@ -407,6 +412,40 @@ public sealed partial class MainForm : Form
         catch (Exception exception)
         {
             AppLogger.Warning("MainForm", "dispose-failed", "Disposing gesture services failed.", exception);
+        }
+
+        // 先停止手势/边缘服务，再释放扩展实例（插件在 Dispose 里恢复系统状态），最后清空静态入口。
+        DisposeExtensions();
+    }
+
+    private void InitializeExtensions(ExtensionsUiSettings settings)
+    {
+        var manager = new ExtensionManager(
+            AppPaths.ExtensionsDirectory,
+            AppIdentity.GetVersion(),
+            settings.Disabled);
+        manager.Load();
+        extensionManager = manager;
+        ExtensionRuntime.Manager = manager;
+    }
+
+    private void DisposeExtensions()
+    {
+        var manager = ExtensionRuntime.Manager ?? extensionManager;
+        ExtensionRuntime.Manager = null;
+        extensionManager = null;
+        if (manager is null)
+        {
+            return;
+        }
+
+        try
+        {
+            manager.Dispose();
+        }
+        catch (Exception exception)
+        {
+            AppLogger.Warning("MainForm", "extension-dispose-failed", "Disposing the extension manager failed.", exception);
         }
     }
 
@@ -1599,6 +1638,36 @@ public sealed partial class MainForm : Form
         }
 
         gestureFeedbackCoordinator?.ApplyUiSettings(uiSettings);
+        ApplyExtensionSettings(uiSettings.Extensions);
+    }
+
+    /// <summary>
+    /// 配置保存/重载/导入后把持久化的禁用列表同步到当前扩展管理器；只处理已扫描到的扩展，
+    /// 缺失插件的 id 仍保留在配置里，等插件放回后下次启动按禁用状态加载。
+    /// </summary>
+    private void ApplyExtensionSettings(ExtensionsUiSettings settings)
+    {
+        var manager = ExtensionRuntime.Manager;
+        if (manager is null || settings is null)
+        {
+            return;
+        }
+
+        var desiredDisabled = new HashSet<string>(settings.Disabled ?? [], StringComparer.OrdinalIgnoreCase);
+        foreach (var snapshot in manager.GetSnapshots())
+        {
+            if (desiredDisabled.Contains(snapshot.Id))
+            {
+                if (snapshot.Status != ExtensionStatus.Disabled)
+                {
+                    manager.SetEnabled(snapshot.Id, enabled: false);
+                }
+            }
+            else if (snapshot.Status == ExtensionStatus.Disabled)
+            {
+                manager.SetEnabled(snapshot.Id, enabled: true);
+            }
+        }
     }
 
     private void ShowLevelOsd(LevelOsdRequest request)

@@ -527,6 +527,42 @@ public sealed class GestureConfigNormalizerTests
     }
 
     [Fact]
+    public void Normalize_FillsMissingExtensionSettingsAndNormalizesDisabledIds()
+    {
+        var missing = GestureConfigNormalizer.Normalize(TestData.ConfigWithUi(ui => ui.Extensions = null!));
+        Assert.NotNull(missing.UiSettings.Extensions);
+        Assert.Empty(missing.UiSettings.Extensions.Disabled);
+
+        var config = new GestureConfig();
+        config.UiSettings.Extensions.Disabled = [" Test.Ext ", "", "   ", "test.ext", "other.ext", "OTHER.EXT"];
+
+        GestureConfigNormalizer.Normalize(config);
+
+        Assert.Equal(["Test.Ext", "other.ext"], config.UiSettings.Extensions.Disabled);
+    }
+
+    [Fact]
+    public void Normalize_KeepsIncompleteExtensionConfigInsteadOfDroppingIt()
+    {
+        var config = TestData.Config(TestData.Rule(
+            ["Up"],
+            TestData.Extension(" test.extension ", " "),
+            actionName: "待补充"));
+
+        var normalized = GestureConfigNormalizer.Normalize(config);
+
+        var definition = Assert.Single(normalized.Actions);
+        Assert.Equal(GestureConfigContract.ActionTypes.Extension, definition.Type);
+        Assert.Equal("test.extension", definition.ExtensionId);
+        Assert.Equal("", definition.ExtensionActionId);
+        Assert.Equal(definition.Id, normalized.Rules[0].ActionId);
+        var action = normalized.Rules[0].Action;
+        Assert.Equal("test.extension", action.ExtensionId);
+        Assert.Equal("", action.ExtensionActionId);
+        Assert.Null(GestureConfigMapper.ToAction(action));
+    }
+
+    [Fact]
     public void Normalize_TrimsWebDavSettingsButKeepsThePassword()
     {
         var config = new GestureConfig();

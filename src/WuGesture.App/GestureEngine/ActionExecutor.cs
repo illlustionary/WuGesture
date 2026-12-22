@@ -3,6 +3,8 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using WuGesture.App.Extensions;
+using WuGesture.Extensibility;
 
 namespace WuGesture.App.GestureEngine;
 
@@ -58,7 +60,35 @@ public sealed class ActionExecutor
             case ProgramAction program:
                 ExecuteProgram(program);
                 break;
+            case ExtensionAction extension:
+                ExecuteExtension(extension, targetWindow, location);
+                break;
         }
+    }
+
+    private static void ExecuteExtension(ExtensionAction action, IntPtr targetWindow, Point? location)
+    {
+        // 与亮度动作一致：在动作发生瞬间确定光标坐标，供扩展感知手势起点/边缘位置。
+        var cursor = location ?? CaptureCursorPosition();
+        var context = new ExtensionActionContext
+        {
+            TargetWindow = targetWindow,
+            CursorX = cursor.X,
+            CursorY = cursor.Y
+        };
+
+        if (ExtensionRuntime.TryExecute(action.ExtensionId, action.ActionId, context, out var error))
+        {
+            return;
+        }
+
+        // 与既有动作失败保持一致：这里只记日志并抛异常，由动作派发链统一上报 GestureActionFailed / EdgeActionFailed。
+        var message = string.IsNullOrWhiteSpace(error) ? "扩展动作执行失败" : error;
+        AppLogger.Warning(
+            "ActionExecutor",
+            "extension-action-failed",
+            $"Extension action '{action.ExtensionId}/{action.ActionId}' failed: {message}");
+        throw new InvalidOperationException(message);
     }
 
     private static void ExecuteHotkey(HotkeyAction action, IntPtr targetWindow)

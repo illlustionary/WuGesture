@@ -135,7 +135,7 @@ WuGesture/
 - `Extensions/ExtensionState.cs` — 状态枚举、快照模型与日志委托
 ### GestureEngine/（62）
 - `GestureEngine/ActionDispatcher.cs` — 滚轮/松键动作派发队列
-- `GestureEngine/ActionExecutor.cs` — 快捷键/窗口/程序动作执行
+- `GestureEngine/ActionExecutor.cs` — 快捷键/窗口/程序/扩展动作执行
 - `GestureEngine/ApplicationExclusionMatcher.cs` — 排除项匹配与规则标志
 - `GestureEngine/AudioController.cs` — 系统音量与静音控制
 - `GestureEngine/BrightnessAdjustmentQueue.cs` — 亮度增量后台串行队列
@@ -245,7 +245,7 @@ WuGesture/
 - `Configuration/`（8 个）：配置存储、规范化、映射与默认配置等
 - `Contracts/`（1 个）：UI 契约一致性
 - `Extensions/`（5 个）：扩展清单解析、加载状态、执行/禁用与扩展目录路径
-- `GestureEngine/`（25 个）：识别、匹配、动作、边缘与亮度等
+- `GestureEngine/`（26 个）：识别、匹配、动作、边缘与亮度等
 - `Overlay/`（11 个）：渲染、定位、OSD 与彩蛋语音等
 - `Updater/`（1 个）：更新服务
 - `GlobalUsings.cs`、`TemporaryDirectory.cs`、`TestData.cs` — 测试全局 using 与共享辅助

@@ -433,6 +433,15 @@ internal sealed class ConfigurationCoordinator : IDisposable
     internal static GestureConfig CreateConfig(string json, GestureUiSettings? fallbackUiSettings)
     {
         var message = JsonSerializer.Deserialize<RulesWebMessage>(json, WebMessageJson.Options);
+        var uiSettings = message?.UiSettings ?? fallbackUiSettings ?? new GestureUiSettings();
+        if (message?.UiSettings is not null &&
+            fallbackUiSettings?.Extensions is not null &&
+            !HasUiSettingsExtensionsSection(json))
+        {
+            // 旧版前端不认识扩展启用状态字段：保存时保留宿主已有的禁用列表，避免普通保存把已禁用扩展重新启用。
+            uiSettings.Extensions = fallbackUiSettings.Extensions;
+        }
+
         return new GestureConfig
         {
             SchemaVersion = GestureConfigContract.Schema.CurrentVersion,
@@ -441,8 +450,24 @@ internal sealed class ConfigurationCoordinator : IDisposable
             Applications = message?.Applications ?? [],
             Categories = message?.Categories ?? [],
             EdgeActions = message?.EdgeActions ?? [],
-            UiSettings = message?.UiSettings ?? fallbackUiSettings ?? new GestureUiSettings()
+            UiSettings = uiSettings
         };
+    }
+
+    private static bool HasUiSettingsExtensionsSection(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            return document.RootElement.ValueKind == JsonValueKind.Object &&
+                document.RootElement.TryGetProperty("uiSettings", out var uiSettings) &&
+                uiSettings.ValueKind == JsonValueKind.Object &&
+                uiSettings.TryGetProperty("extensions", out _);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     private WebDavUiSettings ReadWebDavSettings(string json)

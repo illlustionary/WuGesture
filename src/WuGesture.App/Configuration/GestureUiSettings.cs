@@ -24,6 +24,17 @@ public sealed class GestureUiSettings
     public UpdateUiSettings Update { get; set; } = new();
 
     public OnboardingUiSettings Onboarding { get; set; } = new();
+
+    public ExtensionsUiSettings Extensions { get; set; } = new();
+}
+
+/// <summary>
+/// 扩展的启用状态。只持久化禁用列表：默认空列表表示全部启用，这样新安装的扩展不会因为
+/// 不在旧的启用列表里而被默认禁用。
+/// </summary>
+public sealed class ExtensionsUiSettings
+{
+    public List<string> Disabled { get; set; } = [];
 }
 
 public sealed class AppearanceUiSettings

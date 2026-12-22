@@ -97,6 +97,37 @@ public sealed class ConfigurationCoordinatorTests
     }
 
     [Fact]
+    public void CreateConfig_KeepsExistingExtensionDisabledListWhenTheMessageOmitsIt()
+    {
+        var fallback = new GestureUiSettings
+        {
+            Extensions = new ExtensionsUiSettings { Disabled = ["test.extension"] }
+        };
+
+        var config = ConfigurationCoordinator.CreateConfig(
+            """{"type":"save-rules","uiSettings":{"appearance":{"theme":"dark"}}}""",
+            fallback);
+
+        Assert.Equal(GestureConfigContract.AppearanceThemes.Dark, config.UiSettings.Appearance.Theme);
+        Assert.Equal(["test.extension"], config.UiSettings.Extensions.Disabled);
+    }
+
+    [Fact]
+    public void CreateConfig_UsesMessageExtensionDisabledListWhenPresent()
+    {
+        var fallback = new GestureUiSettings
+        {
+            Extensions = new ExtensionsUiSettings { Disabled = ["test.extension"] }
+        };
+
+        var config = ConfigurationCoordinator.CreateConfig(
+            """{"type":"save-rules","uiSettings":{"extensions":{"disabled":[]}}}""",
+            fallback);
+
+        Assert.Empty(config.UiSettings.Extensions.Disabled);
+    }
+
+    [Fact]
     public void BuildExportDocument_RemovesTheWebDavPassword()
     {
         const string json = """

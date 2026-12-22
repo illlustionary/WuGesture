@@ -126,6 +126,16 @@ public static class GestureConfigMapper
             return new ProgramAction(path, arguments);
         }
 
+        if (string.Equals(actionType, GestureConfigContract.ActionTypes.Extension, StringComparison.OrdinalIgnoreCase))
+        {
+            // 扩展缺失/禁用只影响运行时可用性：字段不完整的配置返回 null 让规则不激活，但不丢弃配置。
+            var extensionId = (config.ExtensionId ?? "").Trim();
+            var extensionActionId = (config.ExtensionActionId ?? "").Trim();
+            return extensionId.Length > 0 && extensionActionId.Length > 0
+                ? new ExtensionAction(extensionId, extensionActionId)
+                : null;
+        }
+
         return null;
     }
 
@@ -161,6 +171,12 @@ public static class GestureConfigMapper
                 Path = program.Path,
                 Arguments = program.Arguments.ToList()
             },
+            ExtensionAction extension => new GestureActionConfig
+            {
+                Type = GestureConfigContract.ActionTypes.Extension,
+                ExtensionId = extension.ExtensionId,
+                ExtensionActionId = extension.ActionId
+            },
             _ => new GestureActionConfig()
         };
     }
@@ -190,6 +206,7 @@ public static class GestureConfigMapper
             VolumeControlAction volume => $"{GestureConfigContract.ActionTypes.Volume}-{ToConfigOperationName(volume.Operation)}",
             BrightnessControlAction brightness => $"{GestureConfigContract.ActionTypes.Brightness}-{ToConfigOperationName(brightness.Operation)}",
             ProgramAction program => Path.GetFileNameWithoutExtension(program.Path),
+            ExtensionAction extension => $"扩展: {extension.ExtensionId}/{extension.ActionId}",
             _ => ""
         };
     }

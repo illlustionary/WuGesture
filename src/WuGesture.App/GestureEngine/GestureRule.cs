@@ -53,6 +53,8 @@ public sealed record BrightnessControlAction(BrightnessControlOperation Operatio
 
 public sealed record ProgramAction(string Path, IReadOnlyList<string> Arguments) : GestureAction;
 
+public sealed record ExtensionAction(string ExtensionId, string ActionId) : GestureAction;
+
 public enum WindowControlOperation
 {
     ToggleTopMost,

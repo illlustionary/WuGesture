@@ -96,6 +96,18 @@ public class GestureActionConfig
     public string Path { get; set; } = "";
 
     public List<string> Arguments { get; set; } = [];
+
+    /// <summary>
+    /// 扩展动作所属的扩展 id（<see cref="GestureConfigContract.ActionTypes.Extension"/> 专用）。
+    /// 扩展缺失或禁用时配置原样保留，仅运行时按不可用处理。
+    /// </summary>
+    public string ExtensionId { get; set; } = "";
+
+    /// <summary>
+    /// 扩展内动作 id（<see cref="GestureConfigContract.ActionTypes.Extension"/> 专用），与
+    /// <see cref="ExtensionId"/> 一起定位插件暴露的 <c>IExtensionAction</c>。
+    /// </summary>
+    public string ExtensionActionId { get; set; } = "";
 }
 
 /// <summary>

@@ -43,7 +43,8 @@ export const ACTION_TYPES = {
   window: 'window',
   volume: 'volume',
   brightness: 'brightness',
-  program: 'program'
+  program: 'program',
+  extension: 'extension'
 }
 
 export const OPERATIONS = {

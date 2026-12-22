@@ -77,6 +77,17 @@ internal static class TestData
         };
     }
 
+    /// <summary>扩展动作；两个 id 原样写入，便于测试空白清理、字段缺失与内容去重。</summary>
+    public static GestureActionConfig Extension(string extensionId, string actionId)
+    {
+        return new GestureActionConfig
+        {
+            Type = GestureConfigContract.ActionTypes.Extension,
+            ExtensionId = extensionId,
+            ExtensionActionId = actionId
+        };
+    }
+
     /// <summary>
     /// 手势规则：默认全局作用域、右键触发。动作留空时保留默认的空动作，用于测试“尚无动作”的绑定。
     /// </summary>

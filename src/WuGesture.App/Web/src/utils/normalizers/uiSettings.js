@@ -25,7 +25,8 @@ export function cloneUiSettings(settings) {
     appBehavior: normalizeAppBehaviorSettings(source.appBehavior),
     webDav: normalizeWebDavSettings(source.webDav),
     update: normalizeUpdateSettings(source.update),
-    onboarding: normalizeOnboardingSettings(source.onboarding)
+    onboarding: normalizeOnboardingSettings(source.onboarding),
+    extensions: normalizeExtensionsSettings(source.extensions)
   }
 }
 
@@ -38,4 +39,30 @@ export function normalizeOnboardingSettings(settings) {
   return {
     welcomeCompleted: Boolean(settings?.welcomeCompleted ?? DEFAULT_UI_SETTINGS.onboarding.welcomeCompleted)
   }
+}
+
+/** 扩展禁用列表与宿主 GestureUiSettings.Extensions 一致：trim、去空、忽略大小写去重，非数组回退空数组。 */
+export function normalizeExtensionsSettings(settings) {
+  settings = normalizeObjectKeys(settings)
+  const disabled = settings?.disabled
+  if (!Array.isArray(disabled)) {
+    return { disabled: [] }
+  }
+
+  const seen = new Set()
+  const normalizedDisabled = []
+  for (const value of disabled) {
+    const normalized = String(value ?? '').trim()
+    if (!normalized) {
+      continue
+    }
+    const key = normalized.toLowerCase()
+    if (seen.has(key)) {
+      continue
+    }
+    seen.add(key)
+    normalizedDisabled.push(normalized)
+  }
+
+  return { disabled: normalizedDisabled }
 }

@@ -474,4 +474,76 @@ public sealed class GestureConfigStoreTests
 
         Assert.Equal(originalJson, File.ReadAllText(path));
     }
+
+    [Fact]
+    public void SaveAndLoad_RoundTripsExtensionActionsThroughSaveLoadAndImport()
+    {
+        using var directory = new TemporaryDirectory();
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
+        var store = new GestureConfigStore(path);
+        var config = DefaultGestureConfig.Create();
+        config.Rules.Add(TestData.Rule(
+            ["Left"],
+            TestData.Extension("test.extension", "hide"),
+            actionName: "隐藏任务栏"));
+        config.UiSettings.Extensions.Disabled = [" test.extension ", "test.extension", "other.extension"];
+
+        store.SaveAndLoad(config);
+
+        var reloaded = store.LoadOrCreate();
+        var rule = reloaded.Config.Rules.Single(item => item.ActionName == "隐藏任务栏");
+        Assert.Equal(GestureConfigContract.ActionTypes.Extension, rule.Action.Type);
+        Assert.Equal("test.extension", rule.Action.ExtensionId);
+        Assert.Equal("hide", rule.Action.ExtensionActionId);
+        Assert.True(GestureConfigMapper.ToAction(rule.Action) is ExtensionAction);
+
+        var libraryEntry = Assert.Single(reloaded.Config.Actions, action => action.Id == rule.ActionId);
+        Assert.Equal(GestureConfigContract.ActionTypes.Extension, libraryEntry.Type);
+        Assert.Equal("test.extension", libraryEntry.ExtensionId);
+        Assert.Equal("hide", libraryEntry.ExtensionActionId);
+        Assert.Equal(["test.extension", "other.extension"], reloaded.Config.UiSettings.Extensions.Disabled);
+
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        var persistedAction = document.RootElement
+            .GetProperty("rules")
+            .EnumerateArray()
+            .Single(item => item.GetProperty("actionName").GetString() == "隐藏任务栏")
+            .GetProperty("action");
+        Assert.Equal("extension", persistedAction.GetProperty("type").GetString());
+        Assert.Equal("test.extension", persistedAction.GetProperty("extensionId").GetString());
+        Assert.Equal("hide", persistedAction.GetProperty("extensionActionId").GetString());
+        var persistedDisabled = document.RootElement
+            .GetProperty("uiSettings")
+            .GetProperty("extensions")
+            .GetProperty("disabled");
+        Assert.Equal(
+            new[] { "test.extension", "other.extension" },
+            persistedDisabled.EnumerateArray().Select(item => item.GetString() ?? ""));
+
+        // 导入与 WebDAV 恢复都走 SaveJsonAndLoad，导出文件同样需要保留扩展动作与禁用列表。
+        var importedPath = Path.Combine(directory.Path, "imported.settings.json");
+        var importedStore = new GestureConfigStore(importedPath);
+        var exportedJson = ConfigurationCoordinator.BuildExportDocument(File.ReadAllText(path));
+        var imported = importedStore.SaveJsonAndLoad(exportedJson);
+
+        var importedRule = imported.Config.Rules.Single(item => item.ActionName == "隐藏任务栏");
+        Assert.Equal("test.extension", importedRule.Action.ExtensionId);
+        Assert.Equal("hide", importedRule.Action.ExtensionActionId);
+        Assert.Equal(["test.extension", "other.extension"], imported.Config.UiSettings.Extensions.Disabled);
+    }
+
+    [Fact]
+    public void LoadOrCreate_DefaultsMissingExtensionDisabledListToAllEnabled()
+    {
+        using var directory = new TemporaryDirectory();
+        var path = Path.Combine(directory.Path, "wugesture.settings.json");
+        File.WriteAllText(
+            path,
+            "{\"schemaVersion\":1,\"rules\":[{\"actionName\":\"保留的手势\"}],\"uiSettings\":{\"appearance\":{\"theme\":\"dark\"}}}");
+
+        var loaded = new GestureConfigStore(path).LoadOrCreate();
+
+        Assert.NotNull(loaded.Config.UiSettings.Extensions);
+        Assert.Empty(loaded.Config.UiSettings.Extensions.Disabled);
+    }
 }
