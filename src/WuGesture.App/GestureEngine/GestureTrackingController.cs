@@ -26,6 +26,7 @@ internal sealed class GestureTrackingController
 
     private readonly Action<Action> post;
     private readonly Func<bool> isDisposed;
+    private readonly Func<Point, double> dpiScaleProvider;
     private readonly GestureRecognizer recognizer = new();
     private readonly GestureSession session = new();
     private readonly GestureSessionFeedback feedback;
@@ -36,6 +37,7 @@ internal sealed class GestureTrackingController
     private readonly GestureInputCapture inputCapture;
     private GestureMatcher matcher;
     private int minimumGestureDistance = GestureRuntimeDefaults.MinimumGestureDistance;
+    private double dpiScale = 1.0;
     private string? recordingRequestId;
     private GestureExecutionContext activeGestureContext = GestureExecutionContext.Empty;
     private bool isPaused;
@@ -50,13 +52,16 @@ internal sealed class GestureTrackingController
         EdgeClickController edgeClickController,
         GestureInputCapture inputCapture,
         Action<Action> post,
-        Func<bool> isDisposed)
+        Func<bool> isDisposed,
+        Func<Point, double>? dpiScaleProvider = null)
     {
         this.matcher = matcher;
+        ApplyMatcher(matcher);
         this.edgeClickController = edgeClickController;
         this.inputCapture = inputCapture;
         this.post = post;
         this.isDisposed = isDisposed;
+        this.dpiScaleProvider = dpiScaleProvider ?? (_ => 1.0);
         sessionPolicy = new GestureSessionPolicy(scopeContextProvider ?? new ForegroundWindowScopeContextProvider());
         feedback = new GestureSessionFeedback(session, post, isDisposed);
         feedback.PreviewMatched += (_, args) => PreviewMatched?.Invoke(this, args);
@@ -81,7 +86,14 @@ internal sealed class GestureTrackingController
     public void UpdateMatcher(GestureMatcher newMatcher)
     {
         // Keep the parser-side matcher in step with configuration reloads.
+        ApplyMatcher(newMatcher);
+    }
+
+    private void ApplyMatcher(GestureMatcher newMatcher)
+    {
         matcher = newMatcher;
+        // 斜向门控只取决于规则库，与灵敏度档位无关；ApplySensitivity 不重置该掩码。
+        recognizer.ApplyRulePatterns(newMatcher.Rules.Select(rule => (IReadOnlyList<GestureDirection>)rule.Pattern));
     }
 
     public void ApplySensitivity(int percent)
@@ -238,6 +250,12 @@ internal sealed class GestureTrackingController
                 fullscreenChecked);
         }
 
+        // 阈值按逻辑单位定义，这里按光标所在显示器的 DPI 缩放为物理像素；每次手势开始取一次，
+        // 跨显示器移动后下一次手势即可生效。
+        dpiScale = GestureDpiScale.Normalize(dpiScaleProvider(item.Location));
+        recognizer.ApplyDpiScale(dpiScale);
+        minimumGestureDistance = recognizer.MinimumGestureDistance;
+
         activeMouseButton = button;
         activeModifiers = item.Modifiers;
         session.Start(Interlocked.Increment(ref nextSessionId), item.Location);
@@ -281,7 +299,7 @@ internal sealed class GestureTrackingController
             edgeClickController.ClearHint();
         }
 
-        if (Distance(session.LastPoint, location) < GestureRuntimeDefaults.MinimumPointDistance)
+        if (Distance(session.LastPoint, location) < GestureRuntimeDefaults.MinimumPointDistance * dpiScale)
         {
             return;
         }
@@ -554,10 +572,13 @@ internal sealed class GestureTrackingController
         }
 
         var publicButton = ToPublicButton(button);
+        var isCommitted = session.MaxDistanceFromStart() >= minimumGestureDistance;
         var recognizedPattern = recognizer.Recognize(session.Points);
         var pattern = recognizedPattern;
-        var rule = matcher.Match(pattern, gestureContext.ScopeContext, publicButton, modifiers);
-        if (rule is null && session.IsRulePreviewActive(sessionId))
+        var rule = isCommitted
+            ? matcher.Match(pattern, gestureContext.ScopeContext, publicButton, modifiers)
+            : null;
+        if (rule is null && isCommitted && session.IsRulePreviewActive(sessionId))
         {
             // The preview already showed a matched rule (colored trail + rule name). Appending
             // the release point above can add a direction or change the last one, so re-match
@@ -575,7 +596,7 @@ internal sealed class GestureTrackingController
 
         if (rule is null)
         {
-            if (session.Points.Count < 2 || PathLength(session.Points) < minimumGestureDistance)
+            if (session.Points.Count < 2 || !isCommitted)
             {
                 feedback.PublishProgress(sessionId, path, [], false, publicButton, force: true);
                 var startLocation = path.Count > 0 ? path[0] : location;
@@ -713,7 +734,11 @@ internal sealed class GestureTrackingController
         GestureMouseButton button,
         GestureModifierButtons modifiers)
     {
-        var rule = matcher.Match(pattern, context, button, modifiers);
+        // Until the session passes the minimum gesture distance it is still a click candidate,
+        // so only the direction arrows may show; rule previews are revealed after committing.
+        var rule = session.MaxDistanceFromStart() >= minimumGestureDistance
+            ? matcher.Match(pattern, context, button, modifiers)
+            : null;
         if (rule is null)
         {
             if (pattern.Count == 0)
@@ -744,17 +769,6 @@ internal sealed class GestureTrackingController
         var dx = a.X - b.X;
         var dy = a.Y - b.Y;
         return Math.Sqrt(dx * dx + dy * dy);
-    }
-
-    private static double PathLength(IReadOnlyList<Point> path)
-    {
-        var length = 0.0;
-        for (var i = 1; i < path.Count; i++)
-        {
-            length += Distance(path[i - 1], path[i]);
-        }
-
-        return length;
     }
 
     private static GestureMouseButton ToPublicButton(ActiveMouseButton button)

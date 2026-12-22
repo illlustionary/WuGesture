@@ -48,17 +48,6 @@ internal static class GestureConfigNormalizer
             // 轨迹只用于配置界面的 SVG 预览，规范化不影响规则匹配身份。
             rule.Trajectory = GestureTrajectory.NormalizeStoredPoints(rule.Trajectory);
 
-            // Older multi-stroke rules could contain a diagonal in a later stroke. The recognizer
-            // collapses those strokes to horizontal/vertical, so the rule can no longer match.
-            // Keep the user's data instead of deleting it, but make the reason discoverable.
-            if (rule.Pattern.Count > 1 && rule.Pattern.Any(IsDiagonalDirection))
-            {
-                AppLogger.Warning(
-                    "GestureConfigNormalizer",
-                    "legacy-multistroke-diagonal",
-                    $"Rule '{rule.ActionName}' has a diagonal direction in a multi-stroke gesture and cannot match at runtime.");
-            }
-
             rule.Action ??= new GestureActionConfig();
             rule.Action.Path = (rule.Action.Path ?? "").Trim();
             rule.Action.Arguments ??= [];
@@ -109,15 +98,6 @@ internal static class GestureConfigNormalizer
         }
 
         return result;
-    }
-
-    private static bool IsDiagonalDirection(string direction)
-    {
-        return direction.Trim().ToLowerInvariant() is
-            "upleft" or
-            "upright" or
-            "downleft" or
-            "downright";
     }
 
     private static string NormalizeWheelModifier(string? value)

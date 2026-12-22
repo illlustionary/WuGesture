@@ -63,6 +63,30 @@ internal sealed class GestureSession
 
     public void Append(Point point) => points.Add(point);
 
+    public double MaxDistanceFromStart()
+    {
+        if (points.Count < 2)
+        {
+            return 0;
+        }
+
+        var start = points[0];
+        var maxDistance = 0.0;
+        for (var i = 1; i < points.Count; i++)
+        {
+            var point = points[i];
+            var dx = (double)point.X - start.X;
+            var dy = (double)point.Y - start.Y;
+            var distance = Math.Sqrt(dx * dx + dy * dy);
+            if (distance > maxDistance)
+            {
+                maxDistance = distance;
+            }
+        }
+
+        return maxDistance;
+    }
+
     public void MarkWheelActivity() => HasWheelActivity = true;
 
     public IReadOnlyList<Point> Snapshot() => points.ToArray();

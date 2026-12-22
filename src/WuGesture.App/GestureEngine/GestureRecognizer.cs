@@ -4,13 +4,53 @@ namespace WuGesture.App.GestureEngine;
 
 public sealed class GestureRecognizer
 {
+    private readonly bool[] diagonalStrokes = new bool[GestureRuntimeDefaults.MaxGestureSteps];
     private GestureRecognizerSettings settings = GestureSensitivityProfiles.Standard;
+    private double dpiScale = 1.0;
 
-    public int MinimumGestureDistance => settings.MinimumGestureDistance;
+    // 阈值以逻辑单位（DIP）配置在 settings 中，返回给调用方的距离统一为当前 DPI 下的物理像素。
+    public int MinimumGestureDistance => (int)Math.Round(settings.MinimumGestureDistance * dpiScale);
+
+    private double EffectiveMovePixels => settings.EffectiveMove * dpiScale;
+
+    private double MinimumTurnDistancePixels => settings.MinimumTurnDistance * dpiScale;
+
+    private double FirstStabilizeDistancePixels => EffectiveMovePixels * 2.0;
+
+    public void ApplyDpiScale(double scale)
+    {
+        dpiScale = GestureDpiScale.Normalize(scale);
+    }
 
     public void ApplySensitivity(int percent)
     {
         settings = GestureSensitivityProfiles.Resolve(percent);
+    }
+
+    /// <summary>
+    /// 按当前规则库重建每一笔是否需要斜向量化：只有规则里真正出现斜向方向的位置才启用
+    /// 8 方向识别，其余位置保持 4 方向（正交）判定，避免把直线误判成相邻斜向。
+    /// </summary>
+    public void ApplyRulePatterns(IEnumerable<IReadOnlyList<GestureDirection>> patterns)
+    {
+        Array.Clear(diagonalStrokes);
+        foreach (var pattern in patterns)
+        {
+            for (var index = 0; index < pattern.Count && index < diagonalStrokes.Length; index++)
+            {
+                if (IsDiagonal(pattern[index]))
+                {
+                    diagonalStrokes[index] = true;
+                }
+            }
+        }
+    }
+
+    public bool RequiresDiagonalAt(int strokeIndex)
+    {
+        return strokeIndex >= 0 &&
+               strokeIndex < diagonalStrokes.Length &&
+               diagonalStrokes[strokeIndex];
     }
 
     public IReadOnlyList<GestureDirection> Recognize(IReadOnlyList<Point> points)
@@ -31,20 +71,49 @@ public sealed class GestureRecognizer
         var stableSegmentEnd = segmentStart;
         GestureDirection? activeDirection = null;
         Point? turnStart = null;
+        var firstStrokeStabilized = false;
 
         for (var i = 1; i < effectivePoints.Count; i++)
         {
             var current = effectivePoints[i];
             if (activeDirection is null)
             {
-                if (Distance(segmentStart, current) < settings.EffectiveMove)
+                if (Distance(segmentStart, current) < EffectiveMovePixels)
                 {
                     continue;
                 }
 
-                activeDirection = ToDirection(current.X - segmentStart.X, current.Y - segmentStart.Y, directions.Count);
+                activeDirection = ToDirection(current.X - segmentStart.X, current.Y - segmentStart.Y, 0);
                 stableSegmentEnd = current;
+                // 首个有效采样点已越过稳定窗口时直接锁定，长首段行为与原先一致。
+                if (Distance(segmentStart, current) >= FirstStabilizeDistancePixels)
+                {
+                    firstStrokeStabilized = true;
+                }
+
                 continue;
+            }
+
+            if (directions.Count == 0 && !firstStrokeStabilized)
+            {
+                // 首段暂定：在稳定窗口内始终按“起点→当前点”的整体向量重新量化首方向，
+                // 避免单个 24px 采样点的起手抖动把整条直线锁错；达到稳定距离后才锁定并允许转向判定。
+                // 取舍：短于约 2×EffectiveMove 的首段会与起手抖动不可区分而被并入首方向
+                // （与 WGestures/WinShun 的容差思路一致）。
+                // 若指针回到起点 EffectiveMove 内，整体向量已不可靠（例如短距离折返），
+                // 此时交回既有容差/转向判定处理。
+                if (Distance(segmentStart, current) >= EffectiveMovePixels)
+                {
+                    activeDirection = ToDirection(current.X - segmentStart.X, current.Y - segmentStart.Y, 0);
+                    stableSegmentEnd = current;
+                    turnStart = null;
+                    if (Distance(segmentStart, current) >= FirstStabilizeDistancePixels)
+                    {
+                        firstStrokeStabilized = true;
+                    }
+
+                    continue;
+                }
             }
 
             var activeAngle = DirectionToAngle(activeDirection.Value);
@@ -59,18 +128,30 @@ public sealed class GestureRecognizer
             }
 
             turnStart ??= stableSegmentEnd;
-            if (Distance(turnStart.Value, current) < settings.MinimumTurnDistance)
+            if (Distance(turnStart.Value, current) < MinimumTurnDistancePixels)
             {
                 continue;
             }
 
             var turnAngle = ToAngle(turnStart.Value, current);
-            if (AngleDistance(turnAngle, activeAngle) < settings.TurnAngle)
+            // 仅当规则要求下一笔画使用斜向时才放宽转向门槛：正交↔斜向的方向变化恰为 45°，
+            // 需要低于 45° 的门槛（同时保留噪声余量），否则 Standard=55°/Strict=70° 的
+            // TurnAngle 永远无法触发第二段斜向。正交规则的转向仍使用 settings.TurnAngle，
+            // 行为保持不变。注意 Standard/Strict 下 DirectionTolerance 为 35°/25°（小于 45°），
+            // 而 Relaxed 极端档 DirectionTolerance 为 55° 会把 45° 变化视为同向，
+            // 属于现有灵敏度设计，本次不调整。
+            // AddDirection 之后 directions.Count 自增 1 并传给 ToDirection 作为新笔画索引，
+            // 因此即将开始的下一笔画索引为 directions.Count + 1。
+            var nextStrokeIndex = directions.Count + 1;
+            var turnAngleThreshold = RequiresDiagonalAt(nextStrokeIndex)
+                ? Math.Min(settings.TurnAngle, GestureRuntimeDefaults.MinimumDiagonalTurnAngle)
+                : settings.TurnAngle;
+            if (AngleDistance(turnAngle, activeAngle) < turnAngleThreshold)
             {
                 continue;
             }
 
-            AddDirection(directions, CorrectFirstStrokeForMultiStroke(directions, activeDirection.Value, segmentStart, turnStart.Value));
+            AddDirection(directions, activeDirection.Value);
             if (directions.Count >= GestureRuntimeDefaults.MaxGestureSteps)
             {
                 return directions.ToArray();
@@ -98,7 +179,7 @@ public sealed class GestureRecognizer
         for (var i = 1; i < points.Count; i++)
         {
             var current = points[i];
-            if (Distance(lastEffectivePoint, current) < settings.EffectiveMove)
+            if (Distance(lastEffectivePoint, current) < EffectiveMovePixels)
             {
                 continue;
             }
@@ -109,7 +190,7 @@ public sealed class GestureRecognizer
 
         var lastPoint = points[^1];
         if (lastPoint != lastEffectivePoint &&
-            Distance(lastEffectivePoint, lastPoint) >= settings.MinimumTurnDistance)
+            Distance(lastEffectivePoint, lastPoint) >= MinimumTurnDistancePixels)
         {
             effectivePoints.Add(lastPoint);
         }
@@ -125,23 +206,9 @@ public sealed class GestureRecognizer
         }
     }
 
-    private static GestureDirection CorrectFirstStrokeForMultiStroke(
-        List<GestureDirection> directions,
-        GestureDirection direction,
-        Point segmentStart,
-        Point segmentEnd)
+    private GestureDirection ToDirection(int dx, int dy, int completedStrokeCount)
     {
-        if (directions.Count != 0 || !IsDiagonal(direction))
-        {
-            return direction;
-        }
-
-        return ToCardinalDirection(segmentEnd.X - segmentStart.X, segmentEnd.Y - segmentStart.Y);
-    }
-
-    private static GestureDirection ToDirection(int dx, int dy, int completedStrokeCount)
-    {
-        return completedStrokeCount == 0
+        return RequiresDiagonalAt(completedStrokeCount)
             ? ToEightDirection(dx, dy)
             : ToCardinalDirection(dx, dy);
     }

@@ -60,7 +60,8 @@ public sealed class GestureService : IDisposable
             edgeClickController,
             inputCapture,
             Post,
-            () => disposed);
+            () => disposed,
+            GestureDpiScale.GetForPoint);
         tracking.Recognized += (_, args) => GestureRecognized?.Invoke(this, args);
         tracking.RecordingCompleted += (_, args) => GestureRecordingCompleted?.Invoke(this, args);
         tracking.PreviewMatched += (_, args) => GesturePreviewMatched?.Invoke(this, args);
@@ -341,7 +342,10 @@ public sealed class GestureService : IDisposable
         {
             e.Handled = true;
             var delta = e.Delta;
-            parserWorker.Enqueue(() => tracking.ProcessWheel(delta));
+            // A wheel notch modifies the gesture path accumulated so far, so it must be parsed
+            // after the pending latest move; otherwise it could resolve an empty/stale direction
+            // and lock the wrong wheel rule.
+            parserWorker.EnqueueAfterLatestMove(() => tracking.ProcessWheel(delta));
             return;
         }
 
@@ -360,7 +364,9 @@ public sealed class GestureService : IDisposable
         string? recordingId)
     {
         var start = new GestureStartInput(location, button, modifiers, timestamp, recordingId);
-        parserWorker.Enqueue(() => tracking.StartTracking(start));
+        // Flush any move still pending from a previous session first: otherwise that stale move
+        // would be parsed after this start and corrupt the new session's direction path.
+        parserWorker.EnqueueAfterLatestMove(() => tracking.StartTracking(start));
     }
 
     private void OnGestureMoved(Point location, GestureModifierButtons modifiers, long timestamp)
@@ -375,7 +381,9 @@ public sealed class GestureService : IDisposable
 
     private void OnGestureModifiersChanged(GestureModifierButtons modifiers)
     {
-        parserWorker.Enqueue(() => tracking.ProcessModifiersChanged(modifiers));
+        // Modifiers re-resolve the preview from the current path, so they must observe the
+        // pending latest move instead of racing ahead of it.
+        parserWorker.EnqueueAfterLatestMove(() => tracking.ProcessModifiersChanged(modifiers));
     }
 
     private void EnqueueParserAction(Action<GestureService> action)

@@ -13,6 +13,8 @@ internal static class GestureRuntimeDefaults
     public const double DiagonalTolerance = 22.5;
     public const double DirectionTolerance = 35.0;
     public const double TurnAngle = 55.0;
+    // 正交↔斜向的方向变化恰为 45°，需要低于 45° 的转向门槛才能识别，同时保留噪声余量。
+    public const double MinimumDiagonalTurnAngle = 40.0;
     public const double MinimumTurnDistance = 15.0;
     // 安全上限：识别本身是线性扫描，上限只用于防止异常超长路径无限制增长。
     // 必须大于未匹配彩蛋阈值（20 个方向），以便识别并展示超过 20 个方向的手势。
