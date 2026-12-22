@@ -3,6 +3,7 @@ using System.Security.Principal;
 using System.Text.Json;
 using Microsoft.Win32;
 using WuGesture.App.GestureEngine;
+using WuGesture.App.Updater;
 
 namespace WuGesture.App;
 
@@ -105,7 +106,8 @@ public sealed partial class MainForm : Form
             action => BeginInvokeSafe(action),
             () => webViewHost.IsReady && hasWebUiLoaded,
             () => Visible && WindowState != FormWindowState.Minimized,
-            RequestClose);
+            RequestClose,
+            ShowUpdateNotification);
         webMessageRouter = new WebMessageRouter(
             CreateWebMessageHandlers(),
             HandleStatusRequest,
@@ -609,6 +611,27 @@ public sealed partial class MainForm : Form
         }
 
         MinimizeWindow();
+    }
+
+    private void ShowUpdateNotification(UpdateReleaseInfo release)
+    {
+        var currentVersion = UpdateService.GetCurrentDisplayVersion();
+        var title = $"{AppIdentity.DisplayName} 发现新版本 {release.TagName}";
+        var text = $"当前版本 {currentVersion}，点击打开更新页面查看说明并更新。";
+        trayMenuController.ShowUpdateNotification(title, text, OnUpdateNotificationClicked);
+    }
+
+    private void OnUpdateNotificationClicked()
+    {
+        if (isClosing || IsDisposed)
+        {
+            return;
+        }
+
+        // 先登记跳转意图，再由 RestoreFromTray 走原有恢复流程：WebView 可能已被释放重建，
+        // 恢复过程中页面加载完成后会通过 PostPendingPrompt 带着 openAbout 发出更新提示。
+        updateCoordinator.PrepareNotificationNavigation();
+        RestoreFromTray();
     }
 
     private async void RestoreFromTray()

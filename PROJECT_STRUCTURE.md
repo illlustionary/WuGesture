@@ -90,10 +90,10 @@ WuGesture/
 - `Application/SystemTheme.cs` — 系统应用明暗偏好读取
 - `Application/TitleBarController.cs` — 自绘标题栏绘制与命中
 - `Application/TitleBarLayout.cs` — 标题栏纯几何计算
-- `Application/TrayMenuController.cs` — 托盘图标与右键菜单控制
+- `Application/TrayMenuController.cs` — 托盘图标、右键菜单与系统通知控制
 - `Application/TrayMenuRenderer.cs` — 托盘菜单自绘渲染
 - `Application/TrayVisibilityPolicy.cs` — 托盘隐藏与外部显示请求策略
-- `Application/UpdateCoordinator.cs` — 更新检查（含每日自动检查）/下载/重启协调
+- `Application/UpdateCoordinator.cs` — 更新检查（含每日自动检查与后台通知）/下载/重启协调
 - `Application/WebMessageRouter.cs` — WebView 入站消息路由
 - `Application/WebViewHost.cs` — WebView2 生命周期与导航宿主
 - `Application/WebViewHostContract.cs` — 虚拟主机与 profile 路径契约

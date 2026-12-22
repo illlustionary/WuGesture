@@ -33,6 +33,7 @@ internal sealed class TrayMenuController : IDisposable
     private readonly Icon pausedTrayIcon;
     private readonly float dpiScale;
     private TrayMenuPalette? appliedPalette;
+    private Action? updateNotificationClickHandler;
 
     public TrayMenuController(
         Action openConfiguration,
@@ -66,6 +67,17 @@ internal sealed class TrayMenuController : IDisposable
         trayIcon.ContextMenuStrip = trayMenu;
         trayIcon.Visible = true;
         trayIcon.DoubleClick += (_, _) => openConfiguration();
+        trayIcon.BalloonTipClicked += (_, _) => updateNotificationClickHandler?.Invoke();
+    }
+
+    /// <summary>在系统通知区域弹出更新提示；点击通知时调用回调。</summary>
+    public void ShowUpdateNotification(string title, string text, Action onClick)
+    {
+        updateNotificationClickHandler = onClick;
+        trayIcon.BalloonTipTitle = title;
+        trayIcon.BalloonTipText = text;
+        trayIcon.BalloonTipIcon = ToolTipIcon.Info;
+        trayIcon.ShowBalloonTip(10000);
     }
 
     /// <summary>
@@ -107,6 +119,7 @@ internal sealed class TrayMenuController : IDisposable
 
     public void Dispose()
     {
+        updateNotificationClickHandler = null;
         trayIcon.Visible = false;
         trayIcon.Dispose();
         trayMenu.Dispose();

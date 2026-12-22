@@ -38,7 +38,13 @@ function commit() {
         <ToggleCheckbox
           v-model="draft.update.checkForUpdates"
           label="自动检查更新"
-          note="启动时检查一次，之后每 24 小时自动检查一次；发现新版本会弹窗提示，不会自动安装。"
+          note="启动时检查一次，之后每 24 小时自动检查一次；发现新版本会在配置窗口提示，窗口在后台时通过系统通知提醒，不会自动安装。"
+          @change="commit"
+        />
+        <ToggleCheckbox
+          v-model="draft.update.notifyOnUpdateAvailable"
+          label="新版本系统通知"
+          note="配置窗口隐藏或最小化时，发现新版本会发送 Windows 系统通知；点击通知会打开配置窗口并进入「关于&更新」页。"
           @change="commit"
         />
       </div>

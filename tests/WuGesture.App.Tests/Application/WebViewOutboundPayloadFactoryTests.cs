@@ -163,6 +163,21 @@ public sealed class WebViewOutboundPayloadFactoryTests
         Assert.Equal("WuGesture-v1.1.0-windows-x64.zip", availableRoot.GetProperty("assetName").GetString());
         Assert.Equal(2048, availableRoot.GetProperty("assetSize").GetInt64());
         Assert.True(availableRoot.GetProperty("manual").GetBoolean());
+        Assert.False(availableRoot.GetProperty("openAbout").GetBoolean());
+
+        using var availableFromNotification = Parse(WebViewOutboundPayloadFactory.UpdateAvailable(
+            "1.0.0",
+            "v1.1.0",
+            "github",
+            "gitee",
+            "notes",
+            "2026-12-16",
+            "https://example.com/release",
+            "WuGesture-v1.1.0-windows-x64.zip",
+            2048,
+            false,
+            openAbout: true));
+        Assert.True(availableFromNotification.RootElement.GetProperty("openAbout").GetBoolean());
 
         using var progress = Parse(WebViewOutboundPayloadFactory.UpdateProgress("downloading", 42, 420, 1000));
         Assert.Equal(WebViewMessageTypes.UpdateProgress, progress.RootElement.GetProperty("type").GetString());

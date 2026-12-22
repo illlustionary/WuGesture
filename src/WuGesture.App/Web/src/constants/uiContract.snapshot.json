@@ -403,6 +403,7 @@
     },
     "update": {
       "checkForUpdates": true,
+      "notifyOnUpdateAvailable": true,
       "source": "gitee"
     },
     "onboarding": {

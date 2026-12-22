@@ -83,6 +83,9 @@ export function useGestureUpdater({ state, setMessage, webView }) {
       }
       state.updateError = ''
       state.updateDialogOpen = true
+      if (message.openAbout) {
+        emitGestureEditorEvent(GESTURE_EDITOR_EVENTS.navigate, { route: '/about', replace: true })
+      }
       manualCheck = false
       return
     }

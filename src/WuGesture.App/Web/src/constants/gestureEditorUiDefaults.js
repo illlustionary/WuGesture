@@ -145,6 +145,7 @@ export const DEFAULT_UI_SETTINGS = {
   },
   update: {
     checkForUpdates: true,
+    notifyOnUpdateAvailable: true,
     source: UPDATE_SOURCES.gitee
   },
   onboarding: {

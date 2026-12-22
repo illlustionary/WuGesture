@@ -26,6 +26,7 @@ internal sealed class UpdateCoordinator : IDisposable
     private readonly TimeSpan autoCheckDelay;
     private readonly TimeSpan autoCheckInterval;
     private readonly Action cleanupStaleFiles;
+    private readonly Action<UpdateReleaseInfo>? notifyUpdateAvailable;
     private readonly object autoCheckGate = new();
 
     private CancellationTokenSource? autoCheckCancellation;
@@ -33,12 +34,14 @@ internal sealed class UpdateCoordinator : IDisposable
     private CancellationTokenSource? downloadCancellation;
     private UpdateReleaseInfo? availableRelease;
     private string? promptedVersion;
+    private string? notifiedVersion;
     private int isChecking;
     private int pendingManualCheck;
     private volatile bool isApplying;
     private bool autoCheckStarted;
     private bool disposed;
     private bool pendingPrompt;
+    private bool navigateToAboutOnPrompt;
 
     public UpdateCoordinator(
         Func<UpdateUiSettings?> getSettings,
@@ -46,7 +49,8 @@ internal sealed class UpdateCoordinator : IDisposable
         Action<Action> dispatch,
         Func<bool> isWebViewReady,
         Func<bool> canPrompt,
-        Action exitForUpdate)
+        Action exitForUpdate,
+        Action<UpdateReleaseInfo>? notifyUpdateAvailable = null)
         : this(
             getSettings,
             postMessage,
@@ -56,7 +60,8 @@ internal sealed class UpdateCoordinator : IDisposable
             exitForUpdate,
             AutoCheckDelay,
             AutoCheckInterval,
-            UpdateService.CleanupStaleFiles)
+            UpdateService.CleanupStaleFiles,
+            notifyUpdateAvailable: notifyUpdateAvailable)
     {
     }
 
@@ -70,7 +75,8 @@ internal sealed class UpdateCoordinator : IDisposable
         TimeSpan autoCheckDelay,
         TimeSpan autoCheckInterval,
         Action cleanupStaleFiles,
-        Func<string?, CancellationToken, Task<UpdateCheckResult>>? checkForUpdatesAsync = null)
+        Func<string?, CancellationToken, Task<UpdateCheckResult>>? checkForUpdatesAsync = null,
+        Action<UpdateReleaseInfo>? notifyUpdateAvailable = null)
     {
         updateService = new UpdateService();
         this.checkForUpdatesAsync = checkForUpdatesAsync ?? updateService.CheckAsync;
@@ -83,6 +89,7 @@ internal sealed class UpdateCoordinator : IDisposable
         this.autoCheckDelay = autoCheckDelay;
         this.autoCheckInterval = autoCheckInterval;
         this.cleanupStaleFiles = cleanupStaleFiles;
+        this.notifyUpdateAvailable = notifyUpdateAvailable;
     }
 
     public void StartAutoCheck()
@@ -272,7 +279,19 @@ internal sealed class UpdateCoordinator : IDisposable
             return;
         }
 
-        TryPostPrompt(manual: false);
+        TryPostPrompt(manual: false, fromNotification: navigateToAboutOnPrompt);
+    }
+
+    /// <summary>用户点击了后台更新通知：下次提示必须切到「关于&更新」页并弹窗。</summary>
+    public void PrepareNotificationNavigation()
+    {
+        if (availableRelease is null)
+        {
+            return;
+        }
+
+        pendingPrompt = true;
+        navigateToAboutOnPrompt = true;
     }
 
     public void OpenReleasePage()
@@ -392,7 +411,12 @@ internal sealed class UpdateCoordinator : IDisposable
                 "update-available",
                 $"Version {result.Release.TagName} is available from {result.Release.Source}.");
             StageAvailableRelease(result.Release);
-            TryPostPrompt(manual);
+            var posted = TryPostPrompt(manual);
+            if (!manual && !posted && !canPrompt())
+            {
+                TryNotifyUpdateAvailable(result.Release);
+            }
+
             return;
         }
 
@@ -420,11 +444,11 @@ internal sealed class UpdateCoordinator : IDisposable
         pendingPrompt = true;
     }
 
-    private void TryPostPrompt(bool manual)
+    private bool TryPostPrompt(bool manual, bool fromNotification = false)
     {
         if (availableRelease is null)
         {
-            return;
+            return false;
         }
 
         var version = availableRelease.Version;
@@ -435,30 +459,58 @@ internal sealed class UpdateCoordinator : IDisposable
                 DeferPrompt("the configuration UI is not ready yet");
             }
 
-            return;
+            return false;
         }
 
         if (!manual)
         {
-            if (string.Equals(promptedVersion, version, StringComparison.Ordinal))
+            if (!fromNotification && string.Equals(promptedVersion, version, StringComparison.Ordinal))
             {
-                return;
+                return false;
             }
 
             if (!canPrompt())
             {
                 DeferPrompt("the configuration window is hidden or minimized");
-                return;
+                return false;
             }
         }
 
-        PostAvailable(availableRelease, manual);
+        var openAbout = fromNotification || navigateToAboutOnPrompt;
+        PostAvailable(availableRelease, manual, openAbout);
         promptedVersion = version;
         pendingPrompt = false;
+        navigateToAboutOnPrompt = false;
         AppLogger.Information(
             "UpdateCoordinator",
             "update-prompt-posted",
             $"Showing update {version} in the configuration UI.");
+        return true;
+    }
+
+    private void TryNotifyUpdateAvailable(UpdateReleaseInfo release)
+    {
+        if (getSettings()?.NotifyOnUpdateAvailable != true)
+        {
+            return;
+        }
+
+        if (string.Equals(notifiedVersion, release.Version, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        if (string.Equals(promptedVersion, release.Version, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        notifiedVersion = release.Version;
+        notifyUpdateAvailable?.Invoke(release);
+        AppLogger.Information(
+            "UpdateCoordinator",
+            "update-notification-shown",
+            $"Notified about update {release.Version} through the system tray notification.");
     }
 
     private void DeferPrompt(string reason)
@@ -474,7 +526,7 @@ internal sealed class UpdateCoordinator : IDisposable
         pendingPrompt = true;
     }
 
-    private void PostAvailable(UpdateReleaseInfo release, bool manual)
+    private void PostAvailable(UpdateReleaseInfo release, bool manual, bool openAbout)
     {
         PostMessage(WebViewOutboundPayloadFactory.UpdateAvailable(
             UpdateService.GetCurrentDisplayVersion(),
@@ -486,7 +538,8 @@ internal sealed class UpdateCoordinator : IDisposable
             release.HtmlUrl,
             release.Asset.Name,
             release.Asset.Size,
-            manual));
+            manual,
+            openAbout));
     }
 
     private void PostNone(string currentVersion)

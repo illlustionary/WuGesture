@@ -186,6 +186,8 @@ public sealed class UpdateUiSettings
 {
     public bool CheckForUpdates { get; set; } = true;
 
+    public bool NotifyOnUpdateAvailable { get; set; } = true;
+
     public string Source { get; set; } = GestureConfigContract.UpdateSources.Gitee;
 }
 

@@ -219,6 +219,7 @@ internal static class WebViewRulesPayloadFactory
             update = new
             {
                 checkForUpdates = uiSettings.Update.CheckForUpdates,
+                notifyOnUpdateAvailable = uiSettings.Update.NotifyOnUpdateAvailable,
                 source = uiSettings.Update.Source
             },
             onboarding = new

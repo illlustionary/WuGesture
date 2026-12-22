@@ -460,6 +460,14 @@ describe('界面设置规范化', () => {
     expect(normalizeUpdateSettings({}).source).toBe('gitee')
   })
 
+  it('新版本系统通知开关默认开启，保留显式关闭并按布尔值归一化', () => {
+    expect(normalizeUpdateSettings({}).notifyOnUpdateAvailable).toBe(true)
+    expect(normalizeUpdateSettings({ notifyOnUpdateAvailable: false }).notifyOnUpdateAvailable).toBe(false)
+    expect(normalizeUpdateSettings({ notifyOnUpdateAvailable: 0 }).notifyOnUpdateAvailable).toBe(false)
+    expect(normalizeUpdateSettings({ notifyOnUpdateAvailable: '' }).notifyOnUpdateAvailable).toBe(false)
+    expect(normalizeUpdateSettings({ NotifyOnUpdateAvailable: false }).notifyOnUpdateAvailable).toBe(false)
+  })
+
   it('主题大小写不敏感，未知值回退到默认主题', () => {
     expect(normalizeAppearanceSettings({ theme: 'DARK' }).theme).toBe('dark')
     expect(normalizeAppearanceSettings({ theme: 'neon' }).theme).toBe('system')

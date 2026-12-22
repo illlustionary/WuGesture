@@ -196,7 +196,8 @@ internal static class WebViewOutboundPayloadFactory
         string htmlUrl,
         string assetName,
         long assetSize,
-        bool manual)
+        bool manual,
+        bool openAbout = false)
     {
         return Serialize(new
         {
@@ -210,7 +211,8 @@ internal static class WebViewOutboundPayloadFactory
             htmlUrl,
             assetName,
             assetSize,
-            manual
+            manual,
+            openAbout
         });
     }
 

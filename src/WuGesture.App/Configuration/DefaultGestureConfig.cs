@@ -69,6 +69,7 @@ public static class DefaultGestureConfig
             Update = new UpdateUiSettings
             {
                 CheckForUpdates = true,
+                NotifyOnUpdateAvailable = true,
                 Source = GestureConfigContract.UpdateSources.Gitee
             }
         };
