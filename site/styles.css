@@ -625,43 +625,6 @@ code {
   height: auto;
 }
 
-.hero-chip {
-  position: absolute;
-  left: -22px;
-  bottom: -22px;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 10px 14px 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
-  color: var(--text-soft);
-  font-size: 13px;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.hero-chip .chip-trail {
-  width: 32px;
-  height: 20px;
-  flex: none;
-  color: var(--accent);
-}
-
-.hero-chip strong {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.hero-chip .chip-divider {
-  width: 1px;
-  height: 14px;
-  background: var(--border);
-}
-
 /* ---------- 通用区块标题 ---------- */
 .section {
   padding: 92px 0;
@@ -1532,11 +1495,6 @@ code {
     margin-inline: auto;
   }
 
-  .hero-chip {
-    left: 14px;
-    bottom: -20px;
-  }
-
   .faq-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;
@@ -1650,10 +1608,6 @@ code {
   .hero-actions {
     gap: 10px;
     margin-top: 24px;
-  }
-
-  .hero-chip {
-    display: none;
   }
 
   .hero-visual::before {
