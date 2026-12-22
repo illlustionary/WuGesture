@@ -33,6 +33,7 @@
 - [项目结构](#项目结构)
 - [开发文档](#开发文档)
 - [持续集成与发行](#持续集成与发行)
+- [许可](#许可)
 - [致谢](#致谢)
 
 ## 功能特性
@@ -352,3 +353,7 @@ git push origin main
 - 部分代码与实现思路参考了 [yingDev/WGestures](https://github.com/yingDev/WGestures)。
 - 配置界面使用 [Vue 3](https://vuejs.org/)、[Vite](https://vite.dev/) 与 [UnoCSS](https://unocss.dev/)。
 - 桌面宿主基于 WinForms 与 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/)。
+
+## 许可
+
+本项目以 [GNU Affero General Public License v3.0（AGPL-3.0-only）](./LICENSE.txt) 发布。你可以自由使用、修改和分发，但修改后的作品在通过网络向用户提供服务时，也需要按相同许可公开对应源码。第三方资源（如 Fluent UI System Icons）仍适用各自的许可，见「致谢」。

@@ -16,6 +16,7 @@ WuGesture/
 - `AGENTS.md` — 代理协作与改动约束
 - `README.md` — 用户功能、安装与构建概览
 - `PROJECT_STRUCTURE.md` — 项目文件位置索引（本文件）
+- `LICENSE.txt` — 项目许可全文（AGPL-3.0-only，版权方 illlustionary）
 - `WuGesture.slnx` — .NET 解决方案
 - `Directory.Build.props` — 共用构建属性与分析器开关
 - `Directory.Build.targets` — 移除 WebView2 WPF 引用冲突
