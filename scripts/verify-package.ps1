@@ -17,6 +17,7 @@ $expectedEntries = @(
     "WuGesture/WuGesture.dll",
     "WuGesture/WuGesture.deps.json",
     "WuGesture/WuGesture.runtimeconfig.json",
+    "WuGesture/WuGesture.Extensibility.dll",
     "WuGesture/Web/index.html",
     "WuGesture/WebView2Loader.dll",
     "WuGesture/Microsoft.Web.WebView2.Core.dll",

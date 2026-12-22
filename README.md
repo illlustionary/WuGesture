@@ -4,7 +4,7 @@
 
 **Windows 鼠标手势与边缘操作工具** —— 按住右键或中键划一笔，就能执行快捷键、控制窗口、调节音量亮度或启动程序；屏幕四角、四边、边缘滚动和边缘点击也能分别绑定动作。
 
-支持 8 方向与多笔画组合、鼠标键 / 滚轮修饰、全局 / 分类 / 程序三级规则、可被手势和边缘操作复用的动作库，以及触发角、摩擦边、边缘滚动、边缘点击四类边缘操作。界面遵循 Material Design 3，提供浅色 / 深色与自定义配色。
+支持 8 方向与多笔画组合、鼠标键 / 滚轮修饰、全局 / 分类 / 程序三级规则、可被手势和边缘操作复用的动作库，以及触发角、摩擦边、边缘滚动、边缘点击四类边缘操作；并可通过扩展插件提供额外动作（首个官方插件为任务栏控制）。界面遵循 Material Design 3，提供浅色 / 深色与自定义配色。
 
 [![release](https://img.shields.io/github/v/release/illlustionary/WuGesture?color=4c8eda&label=release)](https://github.com/illlustionary/WuGesture/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/illlustionary/WuGesture/ci.yml?branch=main&label=CI)](https://github.com/illlustionary/WuGesture/actions)
@@ -61,6 +61,7 @@
 | 音量控制 | 音量 +、音量 −、静音 |
 | 亮度控制 | 亮度 +、亮度 − |
 | 程序 | 启动程序，或打开文档、快捷方式、批处理、脚本等任意文件，参数按顺序传入 |
+| 扩展 | 由已安装的扩展插件提供动作，如任务栏控制插件的隐藏 / 显示 / 切换任务栏 |
 
 窗口控制只会作用于真正的应用窗口，桌面、任务栏、任务视图、Alt+Tab、开始菜单、搜索等 Shell 界面会被跳过，避免把桌面或 Shell 最小化。
 
@@ -89,6 +90,13 @@
 <p align="center"><img src="docs/images/edge-actions.webp" width="720" alt="触发角：屏幕四角分别绑定动作"></p>
 
 四个角、四条边、每条边的左 / 中 / 右键和每个滚动方向都能单独绑定动作，上图即为四角各自绑定快捷键的配置。
+
+### 扩展
+
+- **扩展动作插件**：安装扩展后可以在动作库中创建「扩展动作」，和内置动作一样绑定到手势规则或边缘操作；也可以在「设置 > 扩展」页启用、禁用或手动执行扩展动作。
+- **独立目录与失败隔离**：扩展放在 `%AppData%\WuGesture\extensions\<id>\`（便携模式为 `<程序目录>\extensions\<id>\`），每个扩展在独立可回收的加载上下文中运行；清单错误、契约版本不符或加载失败只影响该扩展自身，不会影响宿主或其他扩展。
+- **官方插件**：首个官方插件为任务栏控制（完全隐藏 / 显示 / 切换任务栏），插件源码与扩展开发指南维护在独立仓库，通过 [`WuGesture.Extensibility`](src/WuGesture.Extensibility) 契约 SDK 对接（与宿主同为 AGPL-3.0-only）。
+- **安全提示**：扩展以完全信任方式在宿主进程内运行，没有沙箱隔离，仅安装可信来源的扩展。
 
 ### 可视化反馈
 
@@ -131,6 +139,7 @@
 | — | 排除项 | 不响应手势的程序，可单独关闭其边缘操作 |
 | 设置 | 外观&提示 | 主题&外观（浅色 / 深色 / 跟随系统，配色来源与调色板，MD3 经典 / Expressive 胶囊 / Fluent 轻量三套界面风格，线性与填充图标随风格切换）、侧栏、轨迹线、手势提示、音量&亮度提示 |
 | 设置 | 应用行为 | 手势灵敏度、应用行为（启动方式、全屏行为） |
+| 设置 | 扩展 | 扩展列表与启用开关、扩展动作手动执行、重载、打开扩展目录、安全提示 |
 | 设置 | 备份&恢复 | 导出、导入、WebDAV 备份与恢复、恢复默认 |
 | — | 关于&更新 | 版本、更新设置（更新源、自动检查与系统通知）、发行说明、检查更新 |
 
@@ -175,6 +184,7 @@
 | --- | --- |
 | `%AppData%\WuGesture\wugesture.settings.json` | 主设置：手势规则、动作库、分类、程序、边缘操作、界面与行为设置、WebDAV 与更新设置，以及配置窗口的位置与大小（`windowState`，不参与导出/导入） |
 | `%AppData%\WuGesture\wugesture.settings.backup-<时间戳>.json` | 原子替换失败时保留的上一份设置文件 |
+| `%AppData%\WuGesture\extensions\<id>\` | 已安装的扩展插件（便携模式下为 `<程序目录>\extensions\<id>\`），删除对应目录即可卸载 |
 | `%LocalAppData%\WuGesture\WebView2` | WebView2 浏览器配置目录 |
 | `%LocalAppData%\WuGesture\logs` | 应用日志（排查启动、更新、覆盖层问题） |
 | `%LocalAppData%\WuGesture\updates` | 自动更新下载的安装包与临时文件 |
@@ -228,6 +238,20 @@
 <summary>怎么彻底退出</summary>
 
 托盘菜单「退出」，或在命令行执行 `WuGesture.exe --exit`。关闭按钮的默认行为是最小化到托盘，可在「设置 > 应用行为」改为直接关闭。
+
+</details>
+
+<details>
+<summary>扩展目录在哪里，怎么安装扩展</summary>
+
+把扩展文件夹（包含 `extension.json` 与插件程序集）放入 `%AppData%\WuGesture\extensions\<扩展 id>\`，开启便携模式时放入 `<程序目录>\extensions\<扩展 id>\`，然后在「设置 > 扩展」点击「重载」即可识别；也可以在该页点击「打开目录」直接定位。卸载时删除对应扩展目录并重载即可，已引用该扩展的动作和规则会保留，但会标记为不可用。
+
+</details>
+
+<details>
+<summary>安装扩展安全吗</summary>
+
+扩展以**完全信任**方式在 WuGesture 进程内运行，没有沙箱或权限隔离，可以执行与宿主相同的操作，因此仅应安装可信来源的扩展。单个扩展加载或执行失败不会影响宿主和其他扩展；禁用、重载扩展或退出宿主时，宿主会调用扩展的 `Dispose` 让其恢复自己改动过的系统状态。
 
 </details>
 
@@ -299,10 +323,13 @@ WuGesture/
 │  ├─ GestureEngine/             全局鼠标钩子、手势识别、规则匹配、动作执行、边缘操作
 │  ├─ Overlay/                   透明分层覆盖层与轨迹线、提示、OSD 渲染
 │  ├─ Configuration/             配置模型、默认值、原子存储与迁移
+│  ├─ Extensions/                扩展加载、清单校验、状态管理与动作派发
 │  ├─ Updater/                   自动更新检查、下载与安装
 │  ├─ Resources/                 图标等嵌入资源
 │  └─ Web/                       Vue 3 + Vite 配置界面
+├─ src/WuGesture.Extensibility/  扩展契约 SDK（AGPL-3.0-only）
 ├─ tests/WuGesture.App.Tests/    .NET 单元测试
+├─ tests/WuGesture.TestExtensions/ 扩展测试假插件
 ├─ scripts/                      发布、打包、覆盖率校验与站点组装脚本
 ├─ site/                         GitHub Pages 预览站点：产品单页与 demo 包装页
 ├─ docs/                         架构与发行文档、截图
@@ -356,4 +383,6 @@ git push origin main
 
 ## 许可
 
-Copyright (C) 2026 illlustionary。本项目以 [GNU Affero General Public License v3.0（AGPL-3.0-only）](./LICENSE.txt) 发布。你可以自由使用、修改和分发，但修改后的作品在通过网络向用户提供服务时，也需要按相同许可公开对应源码。第三方资源（如 Fluent UI System Icons）仍适用各自的许可，见「致谢」。
+Copyright (C) 2026 illlustionary。WuGesture 宿主项目以 [GNU Affero General Public License v3.0（AGPL-3.0-only）](./LICENSE.txt) 发布。你可以自由使用、修改和分发，但修改后的作品在通过网络向用户提供服务时，也需要按相同许可公开对应源码。
+
+扩展契约 SDK [`src/WuGesture.Extensibility`](src/WuGesture.Extensibility) 与宿主同为 AGPL-3.0-only（见 [`LICENSE.txt`](./LICENSE.txt)），随宿主发行包提供 `WuGesture/WuGesture.Extensibility.dll`；插件仓库编译时引用宿主仓库的 `src/WuGesture.Extensibility` 工程，或从发行 ZIP 取该 dll。官方插件仓库同样采用 AGPL-3.0-only。第三方资源（如 Fluent UI System Icons）仍适用各自的许可，见「致谢」。

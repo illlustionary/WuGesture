@@ -4,8 +4,8 @@ WuGesture 扩展契约 SDK，只依赖 .NET 基础类库（BCL），不引用 Wi
 
 ## 许可
 
-- 本 SDK 以 **MIT** 许可发布，全文见同目录 `LICENSE`。
-- WuGesture 宿主程序以 **AGPL-3.0-only** 发布；插件可独立选择许可，但引用本 SDK 时须遵守 MIT 条款。
+- 本 SDK 与 WuGesture 宿主同为 **AGPL-3.0-only**，许可全文见仓库根 `LICENSE.txt`。
+- 插件仓库同样采用 **AGPL-3.0-only**；插件编译时引用宿主仓库的 `src/WuGesture.Extensibility` 工程，或使用宿主发行 ZIP 中的 `WuGesture/WuGesture.Extensibility.dll`。
 
 ## 接口版本规则
 

@@ -28,6 +28,7 @@
    本机 PowerShell 执行策略禁止运行 `pnpm.ps1`，pnpm 命令一律用 `cmd /c "..."` 调用。标签一旦推送就会触发发行流水线，门禁失败只能删除远程标签再重建，所以不要跳过这一步；只跑 `dotnet build` 不足以发现前端 Prettier、类型和测试问题。
 8. 执行命令默认使用 PowerShell 7（`pwsh`），不要再用 Windows PowerShell 5.1（`powershell.exe`）。5.1 会按 GBK 解析 UTF-8 脚本，含中文路径的脚本会乱码并静默跑错目录。例外：应用运行时的 `Updater` 仍固定调用系统自带的 `powershell.exe` 5.1，以兼容未安装 PowerShell 7 的用户，不要改成 `pwsh`。
 9. 用户说「发版」时：默认先用 `scripts/draft-release-notes.ps1 -NextVersion vX.Y.Z` 生成 `release-notes/vX.Y.Z.md`，人工改写为面向用户的说明后，把最终正文完整展示给用户请其审查；未经用户明确确认不得创建或推送 `v*` 标签，不允许自行发行。版本号按改动范围选择：修复与小型体验改进只升 patch 位（如 `v1.15.0 → v1.15.1`），有面向用户的新功能或较大改动才升 minor 位（如 `v1.15.0 → v1.16.0`）。用户确认无误后，直接运行 `.\scripts\tag-release.ps1 -Version vX.Y.Z` 完成附注标签与推送，无需再次询问；执行前须按第 7 条跑完本地门禁。草稿保留在本地 `release-notes/`（被 `.gitignore` 忽略），不要删除、不要 `git add -f` 强制提交。
+10. 修改任何影响扩展系统的代码或文档后（包括 `src/WuGesture.Extensibility/`、`src/WuGesture.App/Extensions/`、`Application/ExtensionCoordinator.cs`、`WebViewMessageTypes`/`WebViewExtensionsPayloadFactory` 中的扩展消息与负载、`GestureConfig`/`GestureActionLibrary`/`GestureConfigMapper`/`GestureConfigNormalizer`/`GestureUiSettings` 中的扩展动作字段与禁用列表、`ActionExecutor`/`EdgeActionFormatting` 的扩展分支、扩展设置页与动作选择器的扩展分组、扩展目录/加载/执行/异常传播/许可边界等），**必须同步更新跨仓库协作文档 `D:\Workspace\WuGesture-Shared\扩展系统协作.md`**（契约摘要、已确认约定、待确认问题、变更记录），并在回复中说明更新了哪些内容；涉及插件契约或需要插件侧配合时，在文档中注明待插件侧处理事项。共享目录只放文档，不放代码、脚本、dll 或密钥。
 
 ## 文档放置与维护
 

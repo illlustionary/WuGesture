@@ -51,6 +51,12 @@ if (-not (Test-Path $webEntryPath)) {
     throw "Web frontend output was not found at $webEntryPath."
 }
 
+# 扩展 SDK 契约程序集必须随宿主发布，供扩展运行时做类型恒等解析。
+$extensibilityPath = Join-Path $OutputPath "WuGesture.Extensibility.dll"
+if (-not (Test-Path -LiteralPath $extensibilityPath)) {
+    throw "WuGesture.Extensibility.dll was not found at $extensibilityPath."
+}
+
 # Portable settings (wugesture.settings.json next to a previous local build) must never be published into an
 # update package.
 $straySettingsPath = Join-Path $OutputPath "wugesture.settings.json"

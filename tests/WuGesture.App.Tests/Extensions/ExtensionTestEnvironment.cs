@@ -43,19 +43,35 @@ internal sealed class ExtensionTestEnvironment : IDisposable
     public void Dispose()
     {
         Environment.SetEnvironmentVariable(MarkerEnvironmentVariableName, previousMarkerValue);
-        // 可回收 ALC 卸载后不强制 GC，插件程序集文件映射会暂时占用 dll；测试清理前主动回收并重试删除。
-        for (var attempt = 0; ; attempt++)
+        CleanupTemporaryDirectory();
+    }
+
+    private void CleanupTemporaryDirectory()
+    {
+        const int maxAttempts = 10;
+        const int retryDelayMilliseconds = 200;
+        for (var attempt = 1; ; attempt++)
         {
             try
             {
                 temp.Dispose();
                 return;
             }
-            catch (Exception exception) when ((exception is IOException or UnauthorizedAccessException) && attempt < 4)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
+                // 可回收 ALC 卸载后不强制 GC，插件程序集文件映射可能延迟释放；覆盖率采集（coverlet）等场景下
+                // 插件 dll 可能一直被占用到进程结束。测试结束时的临时目录清理失败不应影响测试结论：
+                // 先多次触发回收并短暂等待重试（约 2 秒），仍失败就吞掉这个清理期的 IO/访问异常。
+                // 其他异常不属于清理竞争，保持照常抛出。
+                if (attempt >= maxAttempts)
+                {
+                    return;
+                }
+
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
                 GC.Collect();
+                Thread.Sleep(retryDelayMilliseconds);
             }
         }
     }

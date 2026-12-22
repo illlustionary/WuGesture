@@ -8,7 +8,7 @@ WuGesture/
 ├─ scripts/                  # 12 个 PowerShell 脚本
 ├─ site/                     # 预览站点：产品单页与 demo 包装页
 ├─ src/WuGesture.App/        # Application、Configuration、Extensions、GestureEngine、Overlay、Resources、Updater、Web、csproj
-├─ src/WuGesture.Extensibility/ # 扩展契约 SDK（MIT）
+├─ src/WuGesture.Extensibility/ # 扩展契约 SDK（AGPL-3.0-only）
 ├─ tests/WuGesture.App.Tests/ # 按模块分目录的 xUnit 测试
 ├─ tests/WuGesture.TestExtensions/ # 测试假插件工程
 ├─ .vscode/  .workbuddy/      # 编辑器设置、会话记忆
@@ -34,7 +34,6 @@ WuGesture/
 - `docs/design/待办项.md` — 未完成或搁置的想法
 - `docs/design/低占用重构方案.md` — 低占用重写路线记录（未排期）
 - `docs/design/低占用重构分阶段计划.md` — 低占用重构分阶段迁移执行计划
-- `docs/design/扩展系统宿主实现方案.md` — 扩展系统与任务栏插件的宿主侧实施计划（未实施）
 - `docs/images/` — README 截图与演示 GIF
 ## scripts
 - `scripts/common.ps1` — 脚本共享辅助函数
@@ -44,7 +43,7 @@ WuGesture/
 - `scripts/generate-app-icon.ps1` — 由 SVG 生成多尺寸 ICO
 - `scripts/package-debug.ps1` — 生成 Debug 调试压缩包
 - `scripts/package-release.ps1` — 按附注标签正文生成带版本的发行包
-- `scripts/publish-app.ps1` — 发布应用到输出目录
+- `scripts/publish-app.ps1` — 发布应用到输出目录并校验扩展 SDK 程序集
 - `scripts/sync-gitee.ps1` — 同步 main 与标签到 Gitee
 - `scripts/tag-release.ps1` — 由本地草稿创建附注标签并推送发行
 - `scripts/upload-gitee-release.ps1` — 上传 Gitee 发行版附件
@@ -235,12 +234,11 @@ WuGesture/
 - `Resources/Sounds/{ngmhhy,nsgyzcsbs}.mp3` — 未匹配彩蛋语音
 - Web/：前端详细结构见 `src/WuGesture.App/Web/PROJECT_STRUCTURE.md`
 ## 扩展 SDK src/WuGesture.Extensibility
-- `WuGesture.Extensibility.csproj` — SDK 工程定义与 MIT 许可打包
+- `WuGesture.Extensibility.csproj` — SDK 工程定义
 - `ExtensionApi.cs` — 契约版本与程序集名常量
 - `IWuGestureExtension.cs` — 扩展入口接口
 - `IExtensionAction.cs` — 扩展动作接口
 - `ExtensionActionContext.cs` — 动作执行上下文
-- `LICENSE` — MIT 许可全文
 - `README.md` — SDK 用法、许可边界与接口版本规则
 ## 测试 tests/WuGesture.App.Tests
 - `Application/`（22 个）：主窗策略、便携/更新、WebView 消息等

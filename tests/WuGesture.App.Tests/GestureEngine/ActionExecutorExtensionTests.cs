@@ -18,8 +18,17 @@ public sealed class ActionExecutorExtensionTests : IDisposable
 
     public void Dispose()
     {
-        ExtensionRuntime.Manager = previousManager;
-        env.Dispose();
+        // 清理临时目录前先置空静态入口，避免残留的 Manager 引用阻碍插件程序集与目录释放。
+        var managerToRestore = previousManager;
+        ExtensionRuntime.Manager = null;
+        try
+        {
+            env.Dispose();
+        }
+        finally
+        {
+            ExtensionRuntime.Manager = managerToRestore;
+        }
     }
 
     [Fact]

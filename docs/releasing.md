@@ -33,7 +33,7 @@
 git push origin main
 ```
 
-草稿脚本会执行 `git fetch origin --tags`（可用 `-SkipFetch` 跳过）读取远程最新标签，取最新 `v*` 发行标签到 `HEAD` 的提交，按 Conventional Commit 前缀粗略分组并附上 `git diff --stat` 摘要，同时校验 `-NextVersion` 大于上一发行标签；它只写草稿，不修改标签、不提交。草稿本身带有 HTML 注释和「参考」区，且不包含校验行，发布前需要人工改写并删除这些草稿内容。确认后执行 `tag-release.ps1`：它要求说明文件存在且非空，且不能残留草稿标记（`<!--`、「（发布前删除）」、草稿声明等），并确认本地与 `origin` 均不存在同名标签，否则中止；随后用 `git tag -a -F` 读取说明文件正文创建附注标签并推送到 `origin`，`-SkipPush` 只创建本地标签，推送失败时会删除刚创建的本地标签并报错。草稿文件不会被修改或删除，继续保留在本地 `release-notes\`。推送 `v*` 标签后，GitHub Actions 的 `.github/workflows/release.yml` 在收到标签后生成 framework-dependent `win-x64` 发行包、ZIP 文件和更新说明，并创建 GitHub Release。`package-release.ps1` 要求标签是附注标签且正文非空，否则会在构建前直接中止并提示先创建附注标签；更新说明正文原样取自标签正文，末尾自动追加 `SHA256 (WuGesture-vX.Y.Z-windows-x64.zip): <哈希>` 校验行。ZIP 内的根目录固定为 `WuGesture`，而 ZIP 文件名保留版本号，例如 `WuGesture-vX.Y.Z-windows-x64.zip`。应用内更新下载完成后直接读取发行说明（Release 描述）里的这行校验，不再附加或下载单独的校验文件；重新运行工作流覆盖 ZIP 时也会同步刷新更新说明。仅需在本地生成待检查发行包时，先创建带说明的附注标签，再执行：
+草稿脚本会执行 `git fetch origin --tags`（可用 `-SkipFetch` 跳过）读取远程最新标签，取最新 `v*` 发行标签到 `HEAD` 的提交，按 Conventional Commit 前缀粗略分组并附上 `git diff --stat` 摘要，同时校验 `-NextVersion` 大于上一发行标签；它只写草稿，不修改标签、不提交。草稿本身带有 HTML 注释和「参考」区，且不包含校验行，发布前需要人工改写并删除这些草稿内容。确认后执行 `tag-release.ps1`：它要求说明文件存在且非空，且不能残留草稿标记（`<!--`、「（发布前删除）」、草稿声明等），并确认本地与 `origin` 均不存在同名标签，否则中止；随后用 `git tag -a -F` 读取说明文件正文创建附注标签并推送到 `origin`，`-SkipPush` 只创建本地标签，推送失败时会删除刚创建的本地标签并报错。草稿文件不会被修改或删除，继续保留在本地 `release-notes\`。推送 `v*` 标签后，GitHub Actions 的 `.github/workflows/release.yml` 在收到标签后生成 framework-dependent `win-x64` 发行包、ZIP 文件和更新说明，并创建附带 ZIP 的 GitHub Release。`package-release.ps1` 要求标签是附注标签且正文非空，否则会在构建前直接中止并提示先创建附注标签；更新说明正文原样取自标签正文，末尾自动追加 `SHA256 (WuGesture-vX.Y.Z-windows-x64.zip): <哈希>` 校验行。ZIP 内的根目录固定为 `WuGesture`，而 ZIP 文件名保留版本号，例如 `WuGesture-vX.Y.Z-windows-x64.zip`。应用内更新下载完成后直接读取发行说明（Release 描述）里的这行校验，不再附加或下载单独的校验文件；重新运行工作流覆盖 ZIP 时也会同步刷新更新说明。仅需在本地生成待检查发行包时，先创建带说明的附注标签，再执行：
 
 ```pwsh
 .\scripts\package-release.ps1 -Version vX.Y.Z
@@ -41,11 +41,13 @@ git push origin main
 
 该命令使用 `artifacts\release\` 作为唯一输出根目录，其中包含 `WuGesture\`、版本化 ZIP 和 `RELEASE_NOTES.md`；SHA256 也会打印到控制台，方便手工核对。通用发布命令单独使用 `artifacts\publish\WuGesture\`。
 
-打包完成后，`package-release.ps1` 会自动调用 `scripts\verify-package.ps1` 校验发行包：必需文件（`WuGesture.exe`、`WuGesture.dll`、`Web\index.html`、`WebView2Loader.dll`、WebView2 程序集等）齐全，`Web\index.html` 引用的哈希资源都存在，没有混入 `node_modules` 或 `*.test.*` / `*.spec.*`，并且 `WuGesture.exe` 的文件版本与标签版本一致。任一检查失败都不会继续生成更新说明或发布；需要单独复查已有 ZIP 时，可手动执行：
+打包完成后，`package-release.ps1` 会自动调用 `scripts\verify-package.ps1` 校验发行包：必需文件（`WuGesture.exe`、`WuGesture.dll`、`WuGesture.Extensibility.dll`、`Web\index.html`、`WebView2Loader.dll`、WebView2 程序集等）齐全，`Web\index.html` 引用的哈希资源都存在，没有混入 `node_modules` 或 `*.test.*` / `*.spec.*`，并且 `WuGesture.exe` 的文件版本与标签版本一致。任一检查失败都不会继续生成更新说明或发布；需要单独复查已有 ZIP 时，可手动执行：
 
 ```pwsh
 .\scripts\verify-package.ps1 -ArchivePath artifacts\release\WuGesture-vX.Y.Z-windows-x64.zip -Version vX.Y.Z
 ```
+
+扩展契约 SDK 与宿主同为 AGPL-3.0-only，SDK 程序集随宿主发行 ZIP 提供（`WuGesture/WuGesture.Extensibility.dll`），不单独发布 SDK 包；`publish-app.ps1` 会校验宿主发布目录包含 `WuGesture.Extensibility.dll`，扩展在运行时复用宿主默认加载上下文中的同一份 SDK 程序集以保证类型恒等。插件仓库编译时引用宿主仓库的 `src\WuGesture.Extensibility` 工程，或从发行 ZIP 取该 dll。
 
 ### 发行门禁
 
