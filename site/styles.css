@@ -304,28 +304,6 @@ code {
   height: 15px;
 }
 
-.btn-light {
-  min-height: 48px;
-  padding: 0 24px;
-  background: #ffffff;
-  color: #1b3354;
-  font-size: 15.5px;
-  box-shadow: 0 10px 26px rgba(4, 14, 28, 0.26);
-}
-
-.btn-light:hover {
-  background: #e9f2ff;
-  transform: translateY(-1px);
-}
-
-.btn-light:active {
-  transform: translateY(0);
-}
-
-.btn-light:focus-visible {
-  outline-color: #ffe08a;
-}
-
 .text-link {
   display: inline-flex;
   align-items: center;
@@ -851,105 +829,6 @@ code {
   font-size: 14px;
   line-height: 1.75;
   text-align: center;
-}
-
-/* ---------- 在线体验引导带 ---------- */
-.demo-banner {
-  position: relative;
-  overflow: hidden;
-  padding: 62px 48px 64px;
-  border-radius: 26px;
-  background: linear-gradient(135deg, #1a2d49 0%, #233856 42%, #1e4d83 100%);
-  box-shadow: var(--shadow-lg);
-  color: #ffffff;
-  text-align: center;
-}
-
-.demo-banner::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(44% 64% at 88% 4%, rgba(82, 158, 241, 0.52), transparent 72%),
-    radial-gradient(40% 58% at 4% 100%, rgba(232, 181, 70, 0.24), transparent 70%);
-}
-
-.demo-banner::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-  background-size: 42px 42px;
-  -webkit-mask-image: radial-gradient(70% 90% at 80% 40%, #000000, transparent 100%);
-  mask-image: radial-gradient(70% 90% at 80% 40%, #000000, transparent 100%);
-  opacity: 0.8;
-}
-
-.demo-banner > :not(.banner-trail) {
-  position: relative;
-  z-index: 1;
-}
-
-.banner-trail {
-  position: absolute;
-  right: -30px;
-  bottom: -46px;
-  z-index: 0;
-  width: 380px;
-  height: 260px;
-  color: rgba(255, 255, 255, 0.13);
-  pointer-events: none;
-}
-
-.banner-trail path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 14;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.banner-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 13px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.11);
-  color: #dbe9fb;
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.banner-badge::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #7ec5ff;
-  box-shadow: 0 0 0 3px rgba(126, 197, 255, 0.2);
-}
-
-.demo-banner h2 {
-  max-width: 20em;
-  margin: 18px auto 14px;
-  color: #ffffff;
-  font-size: clamp(1.7rem, 3.4vw, 2.5rem);
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-}
-
-.demo-banner p {
-  max-width: 660px;
-  margin: 0 auto 28px;
-  color: #d3e1f3;
-  font-size: 16px;
-  line-height: 1.85;
 }
 
 /* ---------- 快速上手 ---------- */
@@ -1546,11 +1425,6 @@ code {
     margin-top: 52px;
     padding-top: 44px;
   }
-
-  .demo-banner {
-    padding: 48px 28px 50px;
-    border-radius: 22px;
-  }
 }
 
 @media (max-width: 640px) {
@@ -1646,20 +1520,6 @@ code {
 
   .live-demo-head h3 {
     font-size: 19px;
-  }
-
-  .demo-banner {
-    padding: 40px 22px 42px;
-    border-radius: 20px;
-  }
-
-  .demo-banner p {
-    font-size: 14.5px;
-  }
-
-  .demo-banner .btn-light {
-    width: 100%;
-    max-width: 280px;
   }
 
   .steps > li {
