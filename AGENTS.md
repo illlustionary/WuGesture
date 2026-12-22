@@ -37,3 +37,4 @@
 4. 审查清单、整改计划、阶段重构/界面改造计划、走查产物等过程性文档完成并入结论后直接删除，历史由 git 提交记录承载；不要新建 `docs/archive/` 之类归档目录。
 5. 两份 `PROJECT_STRUCTURE.md`（根目录与 `src/WuGesture.App/Web/`）只写文件/模块位置索引与极短职责，不写功能长文、配置细节、计划、测试明细或变更日志；行为细节分别写 `docs/architecture.md` 与 `docs/releasing.md`。
 6. 新增、移动或删除文档后同步更新 `PROJECT_STRUCTURE.md` 索引与仓库内引用，删除文档时清理失效引用。
+7. `site/` 是 GitHub Pages 预览站点（产品单页 + `/demo/` iframe 包装页），站内图片由构建脚本从 `docs/images/` 复制为 `assets/images/`，不要在 `site/` 内另存副本；改站点后用 `scripts\build-site.ps1` 本地验证，推送 `main` 后由 `pages.yml` 自动部署；站点文案需与当前界面保持同步。

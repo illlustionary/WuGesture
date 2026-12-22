@@ -5,7 +5,8 @@
 WuGesture/
 ├─ .github/                  # workflows/、actions/setup-build/、dependabot.yml
 ├─ docs/                     # architecture.md、releasing.md、memory.md、design/待办项.md、images/
-├─ scripts/                  # 11 个 PowerShell 脚本
+├─ scripts/                  # 12 个 PowerShell 脚本
+├─ site/                     # 预览站点：产品单页与 demo 包装页
 ├─ src/WuGesture.App/        # Application、Configuration、GestureEngine、Overlay、Resources、Updater、Web、csproj
 ├─ tests/WuGesture.App.Tests/# 按模块分目录的 xUnit 测试
 ├─ .vscode/  .workbuddy/      # 编辑器设置、会话记忆
@@ -33,6 +34,7 @@ WuGesture/
 - `docs/images/` — README 截图与演示 GIF
 ## scripts
 - `scripts/common.ps1` — 脚本共享辅助函数
+- `scripts/build-site.ps1` — 组装 GitHub Pages 预览站点输出到 `artifacts\site`
 - `scripts/check-coverage.ps1` — 校验覆盖率阈值
 - `scripts/draft-release-notes.ps1` — 由提交生成附注标签更新说明草稿
 - `scripts/generate-app-icon.ps1` — 由 SVG 生成多尺寸 ICO
@@ -43,10 +45,16 @@ WuGesture/
 - `scripts/tag-release.ps1` — 由本地草稿创建附注标签并推送发行
 - `scripts/upload-gitee-release.ps1` — 上传 Gitee 发行版附件
 - `scripts/verify-package.ps1` — 校验发行 ZIP 完整性
+## site
+- `site/index.html` — 产品单页：功能特性、界面导览、下载安装与常见问题
+- `site/styles.css` — 产品单页与 demo 包装页共用样式（浅色/深色主题）
+- `site/demo/index.html` — 在线体验包装页，用 iframe 嵌入前端构建产物
+- 站点图片在构建时由 `docs/images/` 复制为 `assets/images/`，不在 `site/` 内另存副本。
 ## .github
 - `.github/workflows/ci.yml` — 推送/PR 触发测试入口
 - `.github/workflows/test.yml` — 共用构建、格式与单测流程
 - `.github/workflows/release.yml` — `v*` 标签打包发行流程
+- `.github/workflows/pages.yml` — `main` 变更站点/前端/截图时构建并部署 GitHub Pages
 - `.github/actions/setup-build/action.yml` — 构建环境准备 action
 - `.github/dependabot.yml` — NuGet/npm/Actions 依赖更新
 ## 桌面应用 src/WuGesture.App

@@ -155,6 +155,8 @@
 2. **完整解压**到任意目录（不要直接在压缩包里运行）；
 3. 运行根目录的 `WuGesture.exe`。
 
+想先看界面可以打开 [在线预览站点](https://illlustionary.github.io/WuGesture/)：介绍页展示功能与截图，[在线体验](https://illlustionary.github.io/WuGesture/demo/) 可直接在浏览器里打开配置界面（示例数据，刷新即重置；手势录制、自动更新、WebDAV 等桌面功能不可用）。
+
 覆盖升级时退出应用后直接替换整个目录即可；也可以让应用内更新自动完成。卸载时删除程序目录，再按需清理下面列出的用户数据目录。
 
 ## 快速上手
@@ -300,9 +302,10 @@ WuGesture/
 │  ├─ Resources/                 图标等嵌入资源
 │  └─ Web/                       Vue 3 + Vite 配置界面
 ├─ tests/WuGesture.App.Tests/    .NET 单元测试
-├─ scripts/                      发布、打包、覆盖率校验脚本
+├─ scripts/                      发布、打包、覆盖率校验与站点组装脚本
+├─ site/                         GitHub Pages 预览站点：产品单页与 demo 包装页
 ├─ docs/                         架构与发行文档、截图
-└─ .github/workflows/            CI、共享测试与发行流水线
+└─ .github/workflows/            CI、站点部署、共享测试与发行流水线
 ```
 
 ## 开发文档
@@ -318,6 +321,7 @@ WuGesture/
 | --- | --- | --- |
 | `ci.yml` | 推送到 `main` / PR | Prettier 检查、前端类型检查、前端 Vitest、`dotnet build -warnaserror`、`dotnet format --verify-no-changes`、带覆盖率的测试与覆盖率下限校验 |
 | `test.yml` | 被其他工作流复用 | 同一套测试门禁 |
+| `pages.yml` | 推送到 `main` 且改动 `site/`、`docs/images/`、前端、构建脚本或本工作流，或手动触发 | 构建前端与预览站点并部署到 GitHub Pages（`/` 产品单页与 `/demo/` 在线界面预览） |
 | `release.yml` | 推送 `v*` 标签 | 先跑测试，再打包、创建 GitHub Release，并把代码与标签镜像到 Gitee、创建 Gitee Release |
 
 发行步骤：确认 `main` 通过 CI 后，生成并改写发行说明草稿，把最终正文交给用户审查确认，确认后创建附注标签并推送。

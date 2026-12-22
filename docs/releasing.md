@@ -86,6 +86,16 @@ git push origin :refs/tags/vX.Y.Z
 
 安装目录不可写时会先弹出 UAC 请求管理员权限；用户取消则更新中止。替换过程写入 `%LocalAppData%\WuGesture\logs\update-*.log`，应用日志保留 7 天的同类文件可供排查。因为更新是按完整发行包替换，发布 ZIP 必须保持 `WuGesture\` 根目录和完整的 `Web\` 目录。
 
+## 预览站点
+
+GitHub Pages 站点源文件在 `site/`。`scripts\build-site.ps1` 会执行前端 `pnpm build`，把 `site/`、`docs/images/` 与 `artifacts\site\demo\app`（前端构建产物）一起组装到 `artifacts\site`：
+
+```pwsh
+pwsh -NoProfile -File .\scripts\build-site.ps1
+```
+
+本地构建后用任意静态服务器预览 `artifacts\site` 即可；加 `-SkipWebBuild` 可复用现有的 `src\WuGesture.App\Web\dist`。推送到 `main` 且改动 `site/`、`docs/images/`、前端或脚本时，`.github/workflows/pages.yml` 会自动部署到 `https://illlustionary.github.io/WuGesture/`，其中 `/demo/` 用 iframe 嵌入 `/demo/app/`（现有前端构建产物，浏览器预览模式，示例数据不保存）。站点图片的单一来源是 `docs/images/`，不要在 `site/` 内另存副本。
+
 ## Gitee 同步
 
 若需在 GitHub Actions 同步发布至 Gitee，请在 GitHub 仓库 Actions secrets 中配置：
