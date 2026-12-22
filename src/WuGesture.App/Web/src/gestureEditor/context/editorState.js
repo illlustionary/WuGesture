@@ -61,7 +61,17 @@ const editorState = reactive({
   updateProgress: 0,
   updatePhase: '',
   updateError: '',
-  updateDialogOpen: false
+  updateDialogOpen: false,
+  // 宿主下发的扩展列表与目录；extensionsLoaded 用于区分“尚未收到 extensions 消息”和“确实没有扩展”。
+  extensions: [],
+  extensionsDirectory: '',
+  extensionsLoaded: false,
+  // 扩展页手动执行动作：等待 extension-action-result 期间记录当前动作，按 extensionId + actionId 匹配。
+  pendingExtensionAction: null,
+  // 扩展启用开关请求：等待宿主推送新列表或 config-result 期间记录目标状态，用于禁用开关并显示处理中。
+  pendingExtensionToggle: null,
+  // 最近一次扩展动作执行结果（含展示文案），供扩展页页内提示与 toast 共用。
+  extensionActionResult: null
 })
 
 const activeScope = ref(SCOPE_KINDS.global)

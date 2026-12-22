@@ -107,9 +107,9 @@ src/
 - `context/useEditorConfigBridge.js`：宿主消息桥接。
 - `context/useEditorApplicationFlow.js`、`context/useEditorExclusions.js`：应用选择与排除项流程。
 - `events/gestureEditorEventBus.js`：应用内事件总线。
-- `stores/`：窄 store——`useGestureEditorLifecycleStore`、`useGestureEditorOverlayStore`、`useGestureEdgeActionsStore`、`useGestureExclusionsStore`、`useGestureQuickSearchStore`。
+- `stores/`：窄 store——`useGestureEditorLifecycleStore`、`useGestureEditorOverlayStore`、`useGestureEdgeActionsStore`、`useGestureExclusionsStore`、`useGestureQuickSearchStore`、`useGestureExtensionsStore`。
 - `modules/`（规则与数据）：`useGestureScopes`、`useGestureApplications`、`useCategoryApplications`、`useGestureRuleEditor`、`useGestureActionLibrary`。
-- `modules/`（配置与宿主）：`useGestureConfigPersistence`、`useGesturePortableMode`、`useGestureUpdater`、`useGestureEditorWebViewBridge`。
+- `modules/`（配置与宿主）：`useGestureConfigPersistence`、`useGesturePortableMode`、`useGestureUpdater`、`useGestureEditorWebViewBridge`、`useGestureExtensions`。
 - `modules/`（导航与通知）：`useGestureEditorNavigation`、`useGestureEditorNotifications`、`useGestureEditorApplicationPicker`。
 ### utils
 - `utils/normalizers/`：按域拆分的归一化纯函数（外观、侧栏、轨迹、提示、OSD、行为、WebDAV、更新、浮层、排除项、动作、边缘操作、作用域、UI 设置等，`index.js` 汇总；`gestureEditorNormalizers.js` 为旧路径转发层）。
@@ -121,6 +121,7 @@ src/
 - `utils/gestureEditorFormatters.js`、`gestureEditorRuntimeMessages.js`：展示文案与失败消息去重。
 - `utils/gestureEditorCollections.js`、`gestureEditorRuleIdentity.js`：侧栏条目聚合 / 规则身份键。
 - `utils/gestureActionLibrary.js`：动作定义创建、复制与校验工具。
+- `utils/extensions.ts`：扩展状态归一化、可用性/状态文案、动作分组与执行结果文案。
 - `utils/gestureDirectionSegments.ts`：手势方向与滚轮片段角度。
 - `utils/gestureTrajectory.ts`：轨迹归一化、SVG 路径/样式、匀速时长与方向示意生成。
 - `utils/hotkeyFormatter.ts`：快捷键键名格式化与拆分。
@@ -133,13 +134,13 @@ src/
 - `pages/actions/index.vue`、`components/ActionUsageDialog.vue`：动作库页与引用位置弹窗。
 - `pages/edge/index.vue`：边缘操作页；`components/` 为屏幕示意图、开关设置与动作卡片/弹窗；`composables/useEdgeActionDraft.js` 草稿逻辑；`edgeScreenHotspots.ts` 热区数据。
 - `pages/exclusions/index.vue`、`exclusionToggles.js`：排除项页与开关补丁。
-- `pages/settings/index.vue`：设置子页（应用行为页含手势灵敏度卡片）；`components/` 为各设置卡片（轨迹线、手势提示、OSD、灵敏度、应用行为、侧栏、备份&恢复、WebDAV、便携模式、更新、亮度检测）；`composables/useUiSettingsDraft.js` 草稿与防抖保存。
+- `pages/settings/index.vue`：设置子页（应用行为页含手势灵敏度卡片）；`components/` 为各设置卡片（轨迹线、手势提示、OSD、灵敏度、应用行为、侧栏、扩展、备份&恢复、WebDAV、便携模式、更新、亮度检测）；`composables/useUiSettingsDraft.js` 草稿与防抖保存。
 - `pages/settings/theme/`：主题&外观页（`index.vue`、`components/PalettePresetGrid.vue`、`components/ThemePreview.vue`）。
 - `pages/about/index.vue`、`components/AboutUpdatePanel.vue`：关于&更新页。
 - `pages/dev/md3/index.vue`：仅开发环境的 MD3 令牌预览页。
 
 ## 测试、构建与编码约定
-- 单元测试使用 Vitest，与被测模块同目录，命名 `*.test.js` / `*.test.ts`；复用 `vite.config.js` 路径别名，共 52 个测试文件。
+- 单元测试使用 Vitest，与被测模块同目录，命名 `*.test.js` / `*.test.ts`；复用 `vite.config.js` 路径别名，共 60 个测试文件。
 - 常用命令见 `package.json`：`pnpm test`、`pnpm typecheck`、`pnpm format:check`、`pnpm build`。
 - 前端构建由桌面工程驱动（`.csproj` 自动调用 `vite build`），完整命令与输出见根目录 `PROJECT_STRUCTURE.md`。
 - 编码约定：新模块/新组件使用 TypeScript，不主动迁移存量 `.js`（除非重写该模块）。

@@ -33,6 +33,7 @@ public sealed partial class MainForm : Form
     private readonly ElevationLauncher elevationLauncher;
     private readonly WebMessageRouter webMessageRouter;
     private readonly ConfigurationCoordinator configurationCoordinator;
+    private readonly ExtensionCoordinator extensionCoordinator;
     private readonly ApplicationPickerCoordinator applicationPickerCoordinator;
     private readonly UpdateCoordinator updateCoordinator;
     private ConfiguredScopeContextProvider? scopeContextProvider;
@@ -96,6 +97,13 @@ public sealed partial class MainForm : Form
             PostConfigResult,
             PostWebDavResult,
             () => this,
+            BeginInvokeSafe);
+        extensionCoordinator = new ExtensionCoordinator(
+            () => loadedConfig,
+            TryPostWebMessage,
+            PostConfigResult,
+            configurationCoordinator.SaveCurrent,
+            OpenDirectoryInExplorer,
             BeginInvokeSafe);
         applicationPickerCoordinator = new ApplicationPickerCoordinator(
             () => loadedConfig,
@@ -1183,6 +1191,7 @@ public sealed partial class MainForm : Form
 
         PostStatus(isUserPaused ? "paused" : "running");
         PostRules();
+        extensionCoordinator.PostExtensions();
         hasWebUiLoaded = true;
         PostUpdateCompleted();
         updateCoordinator.PostPendingPrompt();
@@ -1236,7 +1245,12 @@ public sealed partial class MainForm : Form
             [WebViewMessageTypes.CheckUpdate] = _ => updateCoordinator.CheckForUpdate(manual: true),
             [WebViewMessageTypes.StartUpdate] = _ => updateCoordinator.StartUpdate(),
             [WebViewMessageTypes.CancelUpdate] = _ => updateCoordinator.Cancel(),
-            [WebViewMessageTypes.OpenUpdatePage] = _ => updateCoordinator.OpenReleasePage()
+            [WebViewMessageTypes.OpenUpdatePage] = _ => updateCoordinator.OpenReleasePage(),
+            [WebViewMessageTypes.GetExtensions] = _ => extensionCoordinator.GetExtensions(),
+            [WebViewMessageTypes.SetExtensionEnabled] = extensionCoordinator.SetExtensionEnabled,
+            [WebViewMessageTypes.ReloadExtensions] = _ => extensionCoordinator.ReloadExtensions(),
+            [WebViewMessageTypes.OpenExtensionsFolder] = _ => extensionCoordinator.OpenExtensionsFolder(),
+            [WebViewMessageTypes.InvokeExtensionAction] = extensionCoordinator.InvokeExtensionAction
         };
     }
 
@@ -1654,19 +1668,25 @@ public sealed partial class MainForm : Form
         }
 
         var desiredDisabled = new HashSet<string>(settings.Disabled ?? [], StringComparer.OrdinalIgnoreCase);
+        var changed = false;
         foreach (var snapshot in manager.GetSnapshots())
         {
             if (desiredDisabled.Contains(snapshot.Id))
             {
                 if (snapshot.Status != ExtensionStatus.Disabled)
                 {
-                    manager.SetEnabled(snapshot.Id, enabled: false);
+                    changed |= manager.SetEnabled(snapshot.Id, enabled: false);
                 }
             }
             else if (snapshot.Status == ExtensionStatus.Disabled)
             {
-                manager.SetEnabled(snapshot.Id, enabled: true);
+                changed |= manager.SetEnabled(snapshot.Id, enabled: true);
             }
+        }
+
+        if (changed)
+        {
+            extensionCoordinator.PostExtensions();
         }
     }
 

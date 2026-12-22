@@ -93,3 +93,21 @@ internal sealed class SetPortableModeWebMessage
 
     public bool Enabled { get; set; }
 }
+
+internal sealed class SetExtensionEnabledWebMessage
+{
+    public string Type { get; set; } = "";
+
+    public string ExtensionId { get; set; } = "";
+
+    public bool? Enabled { get; set; }
+}
+
+internal sealed class InvokeExtensionActionWebMessage
+{
+    public string Type { get; set; } = "";
+
+    public string ExtensionId { get; set; } = "";
+
+    public string ActionId { get; set; } = "";
+}

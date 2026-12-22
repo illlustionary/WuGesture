@@ -108,8 +108,70 @@ describe('createActionDraft', () => {
       name: '',
       actionType: 'hotkey',
       keysText: '',
-      programArguments: []
+      programArguments: [],
+      extensionId: '',
+      extensionActionId: ''
     })
     expect(isActionCommandEmpty(draft)).toBe(true)
+  })
+})
+
+describe('扩展动作命令字段', () => {
+  it('复制扩展动作时保留 extensionId 与 extensionActionId，非扩展类型清空这两个字段', () => {
+    const target = {}
+    copyActionCommand(
+      {
+        actionType: 'extension',
+        extensionId: ' wugesture.taskbar-control ',
+        extensionActionId: ' hide ',
+        keysText: 'Alt + Left'
+      },
+      target
+    )
+
+    expect(target).toMatchObject({
+      actionType: 'extension',
+      extensionId: 'wugesture.taskbar-control',
+      extensionActionId: 'hide'
+    })
+
+    const plain = {}
+    copyActionCommand(
+      { actionType: 'hotkey', keysText: 'Alt + Left', extensionId: 'ext', extensionActionId: 'act' },
+      plain
+    )
+    expect(plain.extensionId).toBe('')
+    expect(plain.extensionActionId).toBe('')
+  })
+
+  it('扩展动作以 extensionId 判断是否已配置', () => {
+    expect(isActionCommandEmpty({ actionType: 'extension', extensionId: '' })).toBe(true)
+    expect(isActionCommandEmpty({ actionType: 'extension', extensionId: 'ext.id' })).toBe(false)
+  })
+
+  it('buildActionKey 区分不同扩展动作，且不依赖普通动作字段', () => {
+    const first = { actionType: 'extension', extensionId: 'ext', extensionActionId: 'hide' }
+    const second = { actionType: 'extension', extensionId: 'ext', extensionActionId: 'show' }
+
+    expect(buildActionKey(first, '扩展动作')).not.toBe(buildActionKey(second, '扩展动作'))
+    expect(buildActionKey(first, '扩展动作')).toBe(
+      buildActionKey({ type: 'extension', extensionId: ' ext ', extensionActionId: ' hide ' }, '扩展动作')
+    )
+  })
+
+  it('创建动作库条目时保留扩展字段', () => {
+    const action = createActionFromCommand(
+      { actionType: 'extension', extensionId: 'ext', extensionActionId: 'hide' },
+      '隐藏任务栏',
+      'act_ext'
+    )
+
+    expect(action).toMatchObject({
+      id: 'act_ext',
+      name: '隐藏任务栏',
+      actionType: 'extension',
+      extensionId: 'ext',
+      extensionActionId: 'hide'
+    })
   })
 })

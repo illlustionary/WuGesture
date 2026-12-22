@@ -41,7 +41,9 @@ export function toViewRule(rule, id) {
     programArguments: normalizeProgramArguments(rule.arguments),
     programName: String(rule.programName ?? '').trim(),
     programIcon: String(rule.programIcon ?? '').trim(),
-    programMissing: Boolean(rule.programMissing)
+    programMissing: Boolean(rule.programMissing),
+    extensionId: String(rule.extensionId ?? rule.action?.extensionId ?? '').trim(),
+    extensionActionId: String(rule.extensionActionId ?? rule.action?.extensionActionId ?? '').trim()
   }
 }
 
@@ -99,7 +101,9 @@ export function createRuleModel(scopeKind, scopeName, values = {}, id) {
     programArguments: normalizeProgramArguments(values.programArguments),
     programName: String(values.programName ?? '').trim(),
     programIcon: String(values.programIcon ?? '').trim(),
-    programMissing: Boolean(values.programMissing)
+    programMissing: Boolean(values.programMissing),
+    extensionId: String(values.extensionId ?? '').trim(),
+    extensionActionId: String(values.extensionActionId ?? '').trim()
   }
 }
 
@@ -123,6 +127,8 @@ export function createEmptyGestureDraft() {
     programArguments: [],
     programName: '',
     programIcon: '',
-    programMissing: false
+    programMissing: false,
+    extensionId: '',
+    extensionActionId: ''
   }
 }

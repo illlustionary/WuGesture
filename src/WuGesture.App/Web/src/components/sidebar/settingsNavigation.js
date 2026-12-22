@@ -19,6 +19,7 @@ export const SIDEBAR_SETTINGS_GROUPS = [
 
 export const SIDEBAR_SETTINGS_LINKS = [
   { to: '/settings/app-behavior', label: '应用行为', icon: 'toggle-left' },
+  { to: '/settings/extensions', label: '扩展', icon: 'briefcase' },
   { to: '/settings/backup', label: '备份&恢复', icon: 'cloud' }
 ]
 

@@ -152,7 +152,9 @@ export function useGestureRuleEditor({
       programArguments: normalizeProgramArguments(draft.programArguments),
       programName: String(draft.programName ?? '').trim(),
       programIcon: String(draft.programIcon ?? '').trim(),
-      programMissing: Boolean(draft.programMissing)
+      programMissing: Boolean(draft.programMissing),
+      extensionId: String(draft.extensionId ?? '').trim(),
+      extensionActionId: String(draft.extensionActionId ?? '').trim()
     }
 
     if (state.gestureEditorMode === 'edit') {
@@ -319,7 +321,9 @@ export function useGestureRuleEditor({
       programArguments: normalizeProgramArguments(rule?.programArguments),
       programName: String(rule?.programName ?? '').trim(),
       programIcon: String(rule?.programIcon ?? '').trim(),
-      programMissing: Boolean(rule?.programMissing)
+      programMissing: Boolean(rule?.programMissing),
+      extensionId: String(rule?.extensionId ?? '').trim(),
+      extensionActionId: String(rule?.extensionActionId ?? '').trim()
     }
     state.gestureRecognitionMessage = '点击开始录制。再次点击可停止。'
     state.gestureEditorOpen = true

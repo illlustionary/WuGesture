@@ -12,15 +12,18 @@ import IconActionButton from '@/components/ui/IconActionButton.vue'
 import RulesSection from '@/components/rules/RulesSection.vue'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
 import { useGestureEditorNavigation } from '@/gestureEditor/modules/useGestureEditorNavigation'
-import { EDGE_TRIGGER_TYPES, SCOPE_KINDS } from '@/constants/gestureEditorOptions'
-import { getEdgeActionKey } from '@/utils/gestureEditorNormalizers'
+import { useGestureExtensionsStore } from '@/gestureEditor/stores/useGestureExtensionsStore'
+import { ACTION_TYPES, EDGE_TRIGGER_TYPES, SCOPE_KINDS } from '@/constants/gestureEditorOptions'
+import { normalizeActionType, getEdgeActionKey } from '@/utils/gestureEditorNormalizers'
 import { getEdgeActionLabel } from '@/utils/gestureEditorFormatters'
+import { findExtension, getExtensionDisplayName } from '@/utils/extensions'
 import { isActionCommandEmpty, createActionDraft } from '@/utils/gestureActionLibrary'
 import { formatListCount } from '@/utils/listCount'
 import { matchesSearchQuery, normalizeSearchQuery } from '@/utils/listSearch'
 import ActionUsageDialog from './components/ActionUsageDialog.vue'
 
 const editor = useGestureEditorContext()
+const extensionsStore = useGestureExtensionsStore()
 const navigation = useGestureEditorNavigation()
 const router = useRouter()
 const dialogOpen = ref(false)
@@ -36,9 +39,21 @@ const filteredActions = computed(() => {
   }
 
   return editor.state.actions.filter(action =>
-    matchesSearchQuery([action.name, editor.getActionLabel(action)], searchQuery.value)
+    matchesSearchQuery(
+      [action.name, editor.getActionLabel(action), isExtensionAction(action) ? extensionSourceName(action) : ''],
+      searchQuery.value
+    )
   )
 })
+
+function isExtensionAction(action) {
+  return normalizeActionType(action?.actionType) === ACTION_TYPES.extension
+}
+
+function extensionSourceName(action) {
+  const extension = findExtension(extensionsStore.extensions, action?.extensionId)
+  return extension ? getExtensionDisplayName(extension) : String(action?.extensionId ?? '').trim() || '未知扩展'
+}
 // 卡片头不再重复「动作列表」：页面标题已是「动作库」，这里只给计数摘要。
 const actionCountSummary = computed(() =>
   formatListCount({
@@ -258,6 +273,14 @@ function scopeLabel(rule) {
                     data-list-command
                     @click="openEdit(action)"
                   >
+                    <span
+                      v-if="isExtensionAction(action)"
+                      class="action-table__source"
+                      data-action-source="extension"
+                    >
+                      <span class="action-table__source-badge">扩展</span>
+                      <span class="action-table__source-name">{{ extensionSourceName(action) }}</span>
+                    </span>
                     <ActionCommandLabel
                       :source="action"
                       :key-display-names="editor.keyDisplayNames"
@@ -441,6 +464,7 @@ function scopeLabel(rule) {
 
 .command-button {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
   gap: var(--wg-list-inline-gap);
@@ -462,5 +486,34 @@ function scopeLabel(rule) {
   &:hover {
     background: var(--wg-list-row-hover-surface);
   }
+}
+
+.action-table__source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.action-table__source-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--md-sys-size-chip);
+  padding: 0 var(--md-sys-spacing-sm);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-size: var(--md-sys-typescale-label-small-size);
+  line-height: var(--md-sys-typescale-label-small-line-height);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
+}
+
+.action-table__source-name {
+  overflow: hidden;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

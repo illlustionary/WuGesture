@@ -32,6 +32,8 @@ internal static class WebViewRulesPayloadFactory
                 amount = action.Amount,
                 path = action.Path,
                 arguments = action.Arguments,
+                extensionId = action.ExtensionId,
+                extensionActionId = action.ExtensionActionId,
                 programName = Path.GetFileNameWithoutExtension(action.Path),
                 programIcon = ProgramIcon(action.Path),
                 programMissing = !string.IsNullOrWhiteSpace(action.Path) && !ProgramPathExists(action.Path)
@@ -53,6 +55,8 @@ internal static class WebViewRulesPayloadFactory
                 amount = rule.Action.Amount,
                 path = rule.Action.Path,
                 arguments = rule.Action.Arguments,
+                extensionId = rule.Action.ExtensionId,
+                extensionActionId = rule.Action.ExtensionActionId,
                 programName = Path.GetFileNameWithoutExtension(rule.Action.Path),
                 programIcon = ProgramIcon(rule.Action.Path),
                 programMissing = !string.IsNullOrWhiteSpace(rule.Action.Path) && !ProgramPathExists(rule.Action.Path)
@@ -76,6 +80,8 @@ internal static class WebViewRulesPayloadFactory
                     amount = action.Action.Amount,
                     path = action.Action.Path,
                     arguments = action.Action.Arguments,
+                    extensionId = action.Action.ExtensionId,
+                    extensionActionId = action.Action.ExtensionActionId,
                     programName = Path.GetFileNameWithoutExtension(action.Action.Path),
                     programIcon = ProgramIcon(action.Action.Path),
                     programMissing = !string.IsNullOrWhiteSpace(action.Action.Path) && !ProgramPathExists(action.Action.Path)
@@ -225,6 +231,10 @@ internal static class WebViewRulesPayloadFactory
             onboarding = new
             {
                 welcomeCompleted = uiSettings.Onboarding.WelcomeCompleted
+            },
+            extensions = new
+            {
+                disabled = uiSettings.Extensions.Disabled
             }
         };
     }

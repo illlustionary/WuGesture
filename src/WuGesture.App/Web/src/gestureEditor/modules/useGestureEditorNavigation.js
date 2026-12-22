@@ -21,9 +21,14 @@ export function useGestureEditorNavigation() {
     })
   }
 
+  function navigateToExtensions() {
+    return navigate({ name: 'settings-extensions' })
+  }
+
   return {
     getRouteGroup,
     navigateToExclusion,
+    navigateToExtensions,
     navigateToScope,
     replaceScope
   }

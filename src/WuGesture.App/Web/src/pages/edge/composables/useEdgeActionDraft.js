@@ -69,7 +69,9 @@ function createEmptyDraft() {
     programName: '',
     programIcon: '',
     programMissing: false,
-    programArguments: []
+    programArguments: [],
+    extensionId: '',
+    extensionActionId: ''
   }
 }
 
@@ -91,6 +93,8 @@ function toCommitPatch(action) {
     programName: action.programName,
     programIcon: action.programIcon,
     programMissing: action.programMissing,
-    programArguments: [...(action.programArguments ?? [])]
+    programArguments: [...(action.programArguments ?? [])],
+    extensionId: action.extensionId,
+    extensionActionId: action.extensionActionId
   }
 }

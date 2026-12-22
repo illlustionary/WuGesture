@@ -822,7 +822,9 @@ describe('normalizeActions', () => {
         programName: '',
         programIcon: '',
         programMissing: false,
-        programArguments: []
+        programArguments: [],
+        extensionId: '',
+        extensionActionId: ''
       }
     ])
   })

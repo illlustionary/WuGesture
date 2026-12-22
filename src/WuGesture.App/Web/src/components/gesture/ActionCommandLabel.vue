@@ -20,12 +20,15 @@ const props = withDefaults(
 
 const label = computed(() => props.emptyText || getActionLabel(props.source, props.keyDisplayNames))
 const keysText = computed(() => String(props.source?.keysText ?? ''))
-const isWindowAction = computed(() => normalizeActionType(props.source?.actionType) === ACTION_TYPES.window)
+const actionType = computed(() => normalizeActionType(props.source?.actionType))
+const isLabelOnlyAction = computed(
+  () => actionType.value === ACTION_TYPES.window || actionType.value === ACTION_TYPES.extension
+)
 </script>
 
 <template>
   <span
-    v-if="isWindowAction"
+    v-if="isLabelOnlyAction"
     class="keycap keycap--subtle"
     >{{ label }}</span
   >

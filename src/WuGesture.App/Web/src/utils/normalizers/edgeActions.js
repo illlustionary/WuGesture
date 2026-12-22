@@ -60,7 +60,9 @@ export function normalizeEdgeAction(action) {
     programName: String(action?.action?.programName ?? action?.programName ?? '').trim(),
     programIcon: String(action?.action?.programIcon ?? action?.programIcon ?? '').trim(),
     programMissing: Boolean(action?.action?.programMissing ?? action?.programMissing ?? false),
-    programArguments: normalizeProgramArguments(action?.action?.arguments ?? action?.programArguments)
+    programArguments: normalizeProgramArguments(action?.action?.arguments ?? action?.programArguments),
+    extensionId: String(action?.action?.extensionId ?? action?.extensionId ?? '').trim(),
+    extensionActionId: String(action?.action?.extensionActionId ?? action?.extensionActionId ?? '').trim()
   }
   normalized.location = normalizeEdgeLocation(action?.location, normalized.triggerType)
   normalized.wheelDirection =

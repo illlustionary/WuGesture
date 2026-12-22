@@ -21,9 +21,10 @@ describe('侧栏设置导航分组', () => {
     ])
   })
 
-  it('应用行为与备份&恢复是分组之后的单页入口', () => {
+  it('应用行为、扩展与备份&恢复是分组之后的单页入口', () => {
     expect(SIDEBAR_SETTINGS_LINKS).toEqual([
       { to: '/settings/app-behavior', label: '应用行为', icon: 'toggle-left' },
+      { to: '/settings/extensions', label: '扩展', icon: 'briefcase' },
       { to: '/settings/backup', label: '备份&恢复', icon: 'cloud' }
     ])
   })

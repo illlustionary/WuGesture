@@ -48,6 +48,12 @@ export default {
       component: settingsPage,
       props: { section: 'sidebar' }
     },
+    {
+      path: 'extensions',
+      name: 'settings-extensions',
+      component: settingsPage,
+      props: { section: 'extensions' }
+    },
     // 旧链接兼容：配置与 WebDAV 已合并为「备份&恢复」，手势灵敏度已并入「应用行为」，更新设置已迁入「关于&更新」。
     { path: 'config', redirect: '/settings/backup' },
     { path: 'webdav', redirect: '/settings/backup' },

@@ -69,6 +69,14 @@ export function toPayloadAction(rule) {
     }
   }
 
+  if (normalizeActionType(rule.actionType) === ACTION_TYPES.extension) {
+    return {
+      type: ACTION_TYPES.extension,
+      extensionId: String(rule.extensionId ?? '').trim(),
+      extensionActionId: String(rule.extensionActionId ?? '').trim()
+    }
+  }
+
   return {
     type: ACTION_TYPES.hotkey,
     keys: parseKeys(rule.keysText)

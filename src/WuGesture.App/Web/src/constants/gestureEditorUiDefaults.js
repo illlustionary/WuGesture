@@ -236,6 +236,8 @@ export function createDefaultEdgeAction(triggerType, location, wheelDirection = 
     programIcon: '',
     programMissing: false,
     programArguments: [],
+    extensionId: '',
+    extensionActionId: '',
     ...overrides
   }
 }

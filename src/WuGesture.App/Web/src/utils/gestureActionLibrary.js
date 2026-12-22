@@ -43,7 +43,8 @@ export function copyActionCommand(source, target) {
     return target
   }
 
-  target.actionType = normalizeActionType(source.actionType ?? source.type)
+  const actionType = normalizeActionType(source.actionType ?? source.type)
+  target.actionType = actionType
   target.keysText = readKeysText(source)
   target.windowOperation = normalizeWindowOperation(source.windowOperation ?? readOperation(source))
   target.volumeOperation = normalizeVolumeOperation(source.volumeOperation ?? readOperation(source))
@@ -62,6 +63,13 @@ export function copyActionCommand(source, target) {
   target.programName = String(source.programName ?? '').trim()
   target.programIcon = String(source.programIcon ?? '').trim()
   target.programMissing = Boolean(source.programMissing ?? false)
+  if (actionType === ACTION_TYPES.extension) {
+    target.extensionId = String(source.extensionId ?? '').trim()
+    target.extensionActionId = String(source.extensionActionId ?? '').trim()
+  } else {
+    target.extensionId = ''
+    target.extensionActionId = ''
+  }
   return target
 }
 
@@ -77,6 +85,10 @@ export function isActionCommandEmpty(binding) {
 
   if (actionType === ACTION_TYPES.program) {
     return String(binding?.programPath ?? binding?.path ?? '').trim().length === 0
+  }
+
+  if (actionType === ACTION_TYPES.extension) {
+    return String(binding?.extensionId ?? '').trim().length === 0
   }
 
   return false
@@ -104,7 +116,9 @@ export function buildActionKey(binding, name = '') {
     )
       .map(argument => String(argument ?? '').trim())
       .filter(Boolean)
-      .join('\u001e')
+      .join('\u001e'),
+    String(binding?.extensionId ?? '').trim(),
+    String(binding?.extensionActionId ?? '').trim()
   ].join('\u001f')
 }
 
@@ -132,6 +146,8 @@ export function createActionDraft() {
     programArguments: [],
     programName: '',
     programIcon: '',
-    programMissing: false
+    programMissing: false,
+    extensionId: '',
+    extensionActionId: ''
   }
 }

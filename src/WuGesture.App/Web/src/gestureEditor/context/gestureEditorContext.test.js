@@ -104,6 +104,13 @@ const FACADE_KEYS = [
   // 便携模式
   'openDataFolder',
   'setPortableMode',
+  // 扩展
+  'requestExtensions',
+  'reloadExtensions',
+  'openExtensionsFolder',
+  'setExtensionEnabled',
+  'invokeExtensionAction',
+  'clearExtensionActionResult',
   // 更新
   'checkForUpdate',
   'startUpdate',

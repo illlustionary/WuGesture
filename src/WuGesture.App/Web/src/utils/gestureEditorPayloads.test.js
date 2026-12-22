@@ -405,3 +405,58 @@ describe('getWebDavSignature', () => {
     expect(first).not.toBe(getWebDavSignature({ address: 'https://dav.example.com', password: 'secret' }))
   })
 })
+
+describe('扩展动作负载', () => {
+  it('toPayloadAction 只输出扩展类型与扩展/动作标识，不带普通动作字段', () => {
+    expect(
+      toPayloadAction({
+        actionType: 'extension',
+        extensionId: ' wugesture.taskbar-control ',
+        extensionActionId: ' hide ',
+        keysText: 'Alt + Left',
+        programPath: 'C:\\a.exe'
+      })
+    ).toEqual({
+      type: 'extension',
+      extensionId: 'wugesture.taskbar-control',
+      extensionActionId: 'hide'
+    })
+  })
+
+  it('规则、动作库与边缘操作负载均保留扩展字段', () => {
+    const rule = toPayloadRule({
+      scopeKind: 'global',
+      patternText: 'Left',
+      mouseButton: 'right',
+      actionType: 'extension',
+      actionName: '隐藏任务栏',
+      extensionId: 'ext',
+      extensionActionId: 'hide'
+    })
+    expect(rule.actionName).toBe('隐藏任务栏')
+    expect(rule.action).toEqual({ type: 'extension', extensionId: 'ext', extensionActionId: 'hide' })
+
+    expect(
+      toPayloadActionDefinition({
+        id: 'act_1',
+        name: '隐藏任务栏',
+        actionType: 'extension',
+        extensionId: 'ext',
+        extensionActionId: 'hide'
+      })
+    ).toEqual({
+      id: 'act_1',
+      name: '隐藏任务栏',
+      type: 'extension',
+      extensionId: 'ext',
+      extensionActionId: 'hide'
+    })
+
+    const edge = toPayloadEdgeAction({
+      triggerType: 'corner',
+      location: 'top-left',
+      action: { type: 'extension', extensionId: 'ext', extensionActionId: 'hide' }
+    })
+    expect(edge.action).toEqual({ type: 'extension', extensionId: 'ext', extensionActionId: 'hide' })
+  })
+})

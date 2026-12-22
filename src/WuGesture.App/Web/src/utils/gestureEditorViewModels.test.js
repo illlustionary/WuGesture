@@ -66,7 +66,42 @@ describe('toViewRule', () => {
       actionType: 'hotkey',
       amount: 5,
       programArguments: [],
-      programMissing: false
+      programMissing: false,
+      extensionId: '',
+      extensionActionId: ''
+    })
+  })
+
+  it('扩展动作从顶层或嵌套 action 保留扩展标识', () => {
+    expect(
+      toViewRule(
+        {
+          actionType: 'extension',
+          actionName: '隐藏任务栏',
+          extensionId: ' ext ',
+          extensionActionId: ' hide '
+        },
+        2
+      )
+    ).toMatchObject({
+      actionType: 'extension',
+      actionName: '隐藏任务栏',
+      extensionId: 'ext',
+      extensionActionId: 'hide'
+    })
+
+    expect(
+      toViewRule(
+        {
+          actionType: 'extension',
+          action: { type: 'extension', extensionId: 'ext', extensionActionId: 'show' }
+        },
+        3
+      )
+    ).toMatchObject({
+      actionType: 'extension',
+      extensionId: 'ext',
+      extensionActionId: 'show'
     })
   })
 
@@ -218,6 +253,28 @@ describe('createRuleModel', () => {
     ])
     expect(createRuleModel('global', '', { patternText: 'Right' }, 10).trajectory).toEqual([])
   })
+
+  it('保留扩展动作字段', () => {
+    const model = createRuleModel(
+      'global',
+      '',
+      {
+        actionType: 'extension',
+        actionName: '隐藏任务栏',
+        extensionId: ' ext ',
+        extensionActionId: ' hide ',
+        patternText: 'Up'
+      },
+      11
+    )
+
+    expect(model).toMatchObject({
+      actionType: 'extension',
+      actionName: '隐藏任务栏',
+      extensionId: 'ext',
+      extensionActionId: 'hide'
+    })
+  })
 })
 
 describe('createEmptyGestureDraft', () => {
@@ -241,7 +298,9 @@ describe('createEmptyGestureDraft', () => {
       programArguments: [],
       programName: '',
       programIcon: '',
-      programMissing: false
+      programMissing: false,
+      extensionId: '',
+      extensionActionId: ''
     })
   })
 })

@@ -300,6 +300,26 @@ public sealed class ExtensionManagerLoadingTests : IDisposable
     }
 
     [Fact]
+    public void Reload_KeepsDisabledStateAndLoadsNewPlugin()
+    {
+        env.WriteDefaultPlugin();
+        using var manager = env.CreateManager(initiallyDisabledIds: [ExtensionTestEnvironment.DefaultExtensionId]);
+        manager.Load();
+        env.WriteDefaultPlugin("second.extension");
+
+        manager.Reload();
+
+        var snapshots = manager.GetSnapshots();
+        Assert.Equal(["second.extension", ExtensionTestEnvironment.DefaultExtensionId], snapshots.Select(snapshot => snapshot.Id));
+        Assert.Equal(ExtensionStatus.Loaded, snapshots[0].Status);
+        Assert.True(snapshots[0].Enabled);
+        Assert.Equal(ExtensionStatus.Disabled, snapshots[1].Status);
+        Assert.False(snapshots[1].Enabled);
+        Assert.Equal([ExtensionTestEnvironment.DefaultExtensionId], manager.DisabledIds);
+        Assert.Empty(env.MarkerLines);
+    }
+
+    [Fact]
     public void Reload_PicksUpNewPluginAndDisposesPreviousInstance()
     {
         using var manager = env.CreateManager();

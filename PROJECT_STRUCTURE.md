@@ -64,7 +64,7 @@ WuGesture/
 - `.github/dependabot.yml` — NuGet/npm/Actions 依赖更新
 ## 桌面应用 src/WuGesture.App
 - `WuGesture.App.csproj` — 应用工程定义与前端构建集成
-### Application/（44）
+### Application/（46）
 - `Application/AppIdentity.cs` — 应用身份、事件名与启动参数常量
 - `Application/AppLogger.cs` — 应用级 JSONL 日志
 - `Application/AppPaths.cs` — 本地/漫游/便携路径解析
@@ -81,6 +81,7 @@ WuGesture/
 - `Application/ConfigurationCoordinator.cs` — 配置保存/重载/导入导出协调
 - `Application/ElevationLauncher.cs` — 提权与计划任务启动编排
 - `Application/ElevationState.cs` — 管理员令牌与用户 SID 检测
+- `Application/ExtensionCoordinator.cs` — 扩展页 WebView 消息处理与手动执行协调
 - `Application/MainForm.Chrome.cs` — 主窗自绘标题栏接线
 - `Application/MainForm.Windowing.cs` — 主窗状态持久化与托盘隐藏
 - `Application/MainForm.cs` — 主窗、托盘/WebView 装配与启动显示
@@ -100,6 +101,7 @@ WuGesture/
 - `Application/TrayVisibilityPolicy.cs` — 托盘隐藏与外部显示请求策略
 - `Application/UpdateCoordinator.cs` — 更新检查（含每日自动检查与后台通知）/下载/重启协调
 - `Application/WebMessageRouter.cs` — WebView 入站消息路由
+- `Application/WebViewExtensionsPayloadFactory.cs` — extensions 与扩展动作结果负载构造
 - `Application/WebViewHost.cs` — WebView2 生命周期与导航宿主
 - `Application/WebViewHostContract.cs` — 虚拟主机与 profile 路径契约
 - `Application/WebViewMessageDtos.cs` — WebView 入站消息 DTO
@@ -241,7 +243,7 @@ WuGesture/
 - `LICENSE` — MIT 许可全文
 - `README.md` — SDK 用法、许可边界与接口版本规则
 ## 测试 tests/WuGesture.App.Tests
-- `Application/`（20 个）：主窗策略、便携/更新、WebView 消息等
+- `Application/`（22 个）：主窗策略、便携/更新、WebView 消息等
 - `Configuration/`（8 个）：配置存储、规范化、映射与默认配置等
 - `Contracts/`（1 个）：UI 契约一致性
 - `Extensions/`（5 个）：扩展清单解析、加载状态、执行/禁用与扩展目录路径

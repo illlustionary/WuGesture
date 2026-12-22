@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { WEBVIEW_MESSAGE_TYPES } from '@/constants/gestureEditorOptions'
 import { useEditorConfigBridge } from './useEditorConfigBridge'
 
-function createBridge() {
+function createBridge({ initialized = { value: true } } = {}) {
   const callbacks = {
     addSelectedApplication: vi.fn(),
     applyRecordedGesture: vi.fn(),
@@ -10,7 +10,11 @@ function createBridge() {
     handleBrightnessDiagnostic: vi.fn(),
     handleConfigResult: vi.fn(),
     handleUpdateMessage: vi.fn(),
-    handleWebDavResult: vi.fn()
+    handleWebDavResult: vi.fn(),
+    requestExtensions: vi.fn(),
+    handleExtensionsMessage: vi.fn(),
+    handleExtensionActionResult: vi.fn(),
+    handleExtensionConfigResult: vi.fn()
   }
   const state = {
     rules: [],
@@ -20,13 +24,14 @@ function createBridge() {
     uiSettings: {},
     incoming: []
   }
+  const postSilent = vi.fn()
   const bridge = useEditorConfigBridge({
     state,
-    initialized: { value: true },
+    initialized,
     webView: {
       addMessageListener: handler => state.incoming.push(handler),
       isAvailable: () => true,
-      postSilent: vi.fn()
+      postSilent
     },
     notifications: { showToast: vi.fn() },
     shouldShowActionFailure: () => true,
@@ -37,7 +42,7 @@ function createBridge() {
     ...callbacks
   })
 
-  return { bridge, callbacks, state }
+  return { bridge, callbacks, state, postSilent, initialized }
 }
 
 describe('useEditorConfigBridge status and portable fields', () => {
@@ -108,6 +113,52 @@ describe('useEditorConfigBridge brightness diagnostic messages', () => {
     expect(callbacks.handleConfigResult).not.toHaveBeenCalled()
     expect(callbacks.handleWebDavResult).not.toHaveBeenCalled()
     expect(callbacks.handleUpdateMessage).not.toHaveBeenCalled()
+  })
+})
+
+describe('useEditorConfigBridge extension messages', () => {
+  it('初始化时在 get-status 之后请求扩展列表', () => {
+    const { bridge, callbacks, postSilent, initialized } = createBridge({ initialized: { value: false } })
+
+    bridge.initialize()
+
+    expect(initialized.value).toBe(true)
+    expect(postSilent).toHaveBeenCalledWith(WEBVIEW_MESSAGE_TYPES.getStatus)
+    expect(callbacks.requestExtensions).toHaveBeenCalledTimes(1)
+  })
+
+  it('extensions 与 extension-action-result 交给扩展回调处理', () => {
+    const { bridge, callbacks } = createBridge()
+    const extensionsMessage = { type: WEBVIEW_MESSAGE_TYPES.extensions, extensions: [], extensionsDirectory: '' }
+    const resultMessage = {
+      type: WEBVIEW_MESSAGE_TYPES.extensionActionResult,
+      extensionId: 'ext',
+      actionId: 'hide',
+      success: true,
+      error: null
+    }
+
+    bridge.handleMessage(extensionsMessage)
+    expect(callbacks.handleExtensionsMessage).toHaveBeenCalledWith(extensionsMessage)
+    expect(callbacks.handleConfigResult).not.toHaveBeenCalled()
+
+    bridge.handleMessage(resultMessage)
+    expect(callbacks.handleExtensionActionResult).toHaveBeenCalledWith(resultMessage)
+  })
+
+  it('config-result 仍交给原有处理，并同步扩展开关结果', () => {
+    const { bridge, callbacks } = createBridge()
+    const message = {
+      type: WEBVIEW_MESSAGE_TYPES.configResult,
+      success: false,
+      message: '未找到扩展',
+      operation: 'extension-toggle'
+    }
+
+    bridge.handleMessage(message)
+
+    expect(callbacks.handleExtensionConfigResult).toHaveBeenCalledWith(message)
+    expect(callbacks.handleConfigResult).toHaveBeenCalledWith(message)
   })
 
   it('消息枚举中的入站/出站类型与宿主契约一致', () => {

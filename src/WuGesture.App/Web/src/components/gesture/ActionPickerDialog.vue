@@ -4,6 +4,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import PickerShell from '@/components/picker/PickerShell.vue'
 import { normalizePickerQuery, usePickerList } from '@/composables/usePickerList'
 import { getActionLabel } from '@/utils/gestureEditorFormatters'
+import { buildExtensionActionGroups, type ExtensionPickerActionView, type ExtensionSnapshot } from '@/utils/extensions'
 
 export interface ActionPickerAction {
   id: string
@@ -11,11 +12,25 @@ export interface ActionPickerAction {
   [key: string]: unknown
 }
 
+export interface ExtensionActionSelection {
+  actionType: 'extension'
+  type: 'extension'
+  extensionId: string
+  extensionActionId: string
+  name: string
+}
+
+type PickerItemKind = 'new' | 'action' | 'extension'
+
 interface PickerItem {
   key: string
+  kind: PickerItemKind
   action: ActionPickerAction | null
+  extensionAction: ExtensionPickerActionView | null
   title: string
   detail: string
+  reason: string
+  selectable: boolean
   searchText: string
 }
 
@@ -28,10 +43,12 @@ const props = withDefaults(
   defineProps<{
     open: boolean
     actions: ActionPickerAction[]
+    extensions?: ExtensionSnapshot[]
     keyDisplayNames?: Record<string, string>
     selectedId?: string
   }>(),
   {
+    extensions: () => [],
     keyDisplayNames: () => ({}),
     selectedId: ''
   }
@@ -40,6 +57,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   close: []
   select: [action: ActionPickerAction]
+  'select-extension': [action: ExtensionActionSelection]
   create: []
 }>()
 
@@ -74,18 +92,30 @@ const filteredActions = computed(() => {
   })
 })
 
+const extensionGroups = computed<PickerGroup[]>(() =>
+  buildExtensionActionGroups(props.extensions, query.value).map(group => ({
+    name: group.name,
+    items: group.items.map(toExtensionPickerItem)
+  }))
+)
+
 const groups = computed<PickerGroup[]>(() => {
   const newItem: PickerItem = {
     key: '__new__',
+    kind: 'new',
     action: null,
+    extensionAction: null,
     title: '＋ 新建动作',
     detail: '打开新增动作弹窗，保存后自动选中',
+    reason: '',
+    selectable: true,
     searchText: '新建动作 新动作'
   }
 
   if (normalizedQuery.value) {
     return [
       { name: '', items: [newItem] },
+      ...extensionGroups.value,
       { name: '动作库', items: filteredActions.value.map(toPickerItem) }
     ]
   }
@@ -95,6 +125,7 @@ const groups = computed<PickerGroup[]>(() => {
   return [
     { name: '', items: [newItem] },
     ...(recent.length > 0 ? [{ name: '最近使用', items: recent.map(toPickerItem) }] : []),
+    ...extensionGroups.value,
     {
       name: '全部动作',
       items: filteredActions.value.filter(action => !recentKeys.has(action.id)).map(toPickerItem)
@@ -108,6 +139,7 @@ const { activeDescendant, handleKeydown, highlightAt, highlightedIndex, optionId
   open: () => props.open,
   query,
   items: flatItems,
+  isDisabled: item => !item.selectable,
   idPrefix: 'action-picker-option',
   initialIndex: list => selectedHighlightIndex(list),
   queryResetIndex: (value, list) => (value ? firstActionIndex(list) : 0),
@@ -126,8 +158,8 @@ function selectedHighlightIndex(list: PickerItem[]) {
 }
 
 function firstActionIndex(list: PickerItem[]) {
-  // 输入搜索词后默认高亮第一个真实动作，避免回车直接命中首项“新建动作”。
-  const index = list.findIndex(item => item.action)
+  // 输入搜索词后默认高亮第一个可选真实动作，避免回车直接命中首项“新建动作”。
+  const index = list.findIndex(item => item.kind !== 'new' && item.selectable)
   return index >= 0 ? index : 0
 }
 
@@ -136,10 +168,28 @@ function toPickerItem(action: ActionPickerAction): PickerItem {
   const name = String(action.name ?? '').trim()
   return {
     key: action.id,
+    kind: 'action',
     action,
+    extensionAction: null,
     title: name || label,
     detail: name && label !== name ? label : '',
+    reason: '',
+    selectable: true,
     searchText: `${name} ${label}`
+  }
+}
+
+function toExtensionPickerItem(action: ExtensionPickerActionView): PickerItem {
+  return {
+    key: action.key,
+    kind: 'extension',
+    action: null,
+    extensionAction: action,
+    title: action.displayName,
+    detail: action.description || `来自「${action.extensionName}」`,
+    reason: action.selectable ? '' : `不可用：${action.reason}`,
+    selectable: action.selectable,
+    searchText: action.searchText
   }
 }
 
@@ -148,12 +198,28 @@ function itemIndex(item: PickerItem) {
 }
 
 function choose(item: PickerItem) {
-  if (!item) {
+  if (!item || !item.selectable) {
+    return
+  }
+
+  if (item.kind === 'new') {
+    emit('create')
+    return
+  }
+
+  if (item.kind === 'extension' && item.extensionAction) {
+    const { extensionId, actionId, displayName } = item.extensionAction
+    emit('select-extension', {
+      actionType: 'extension',
+      type: 'extension',
+      extensionId,
+      extensionActionId: actionId,
+      name: displayName || actionId
+    })
     return
   }
 
   if (!item.action) {
-    emit('create')
     return
   }
 
@@ -244,17 +310,26 @@ function writeRecentIds(ids: string[]) {
               class="action-picker__item"
               :class="{
                 'is-highlighted': highlightedIndex === itemIndex(item),
-                'action-picker__item--new': !item.action,
-                'is-selected': item.action?.id === selectedId
+                'action-picker__item--new': item.kind === 'new',
+                'is-selected': item.action?.id === selectedId,
+                'is-disabled': !item.selectable
               }"
               role="option"
+              :disabled="!item.selectable"
+              :aria-disabled="item.selectable ? undefined : 'true'"
               :aria-selected="highlightedIndex === itemIndex(item)"
+              :title="item.reason || undefined"
               @click="choose(item)"
               @mouseenter="highlightAt(itemIndex(item))"
             >
               <span class="action-picker__item-text">
                 <strong>{{ item.title }}</strong>
                 <span v-if="item.detail">{{ item.detail }}</span>
+                <span
+                  v-if="item.reason"
+                  class="action-picker__reason"
+                  >{{ item.reason }}</span
+                >
               </span>
               <AppIcon
                 v-if="item.action?.id === selectedId"
@@ -351,6 +426,15 @@ function writeRecentIds(ids: string[]) {
   &.is-selected .action-picker__check {
     color: inherit;
   }
+
+  &.is-disabled {
+    cursor: not-allowed;
+    opacity: var(--md-sys-state-disabled-content-opacity);
+
+    &:hover {
+      background: var(--wg-dialog-option-surface);
+    }
+  }
 }
 
 .action-picker__item--new {
@@ -379,6 +463,10 @@ function writeRecentIds(ids: string[]) {
     color: var(--md-sys-color-on-surface-variant);
     font-size: var(--md-sys-typescale-body-small-size);
     line-height: var(--md-sys-typescale-body-small-line-height);
+  }
+
+  .action-picker__reason {
+    color: var(--md-sys-color-error);
   }
 }
 

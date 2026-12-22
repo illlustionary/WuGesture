@@ -65,7 +65,9 @@ export function normalizeActionDefinition(action, fallbackId = '') {
     programName: String(command?.programName ?? action?.programName ?? '').trim(),
     programIcon: String(command?.programIcon ?? action?.programIcon ?? '').trim(),
     programMissing: Boolean(command?.programMissing ?? action?.programMissing ?? false),
-    programArguments: normalizeProgramArguments(command?.arguments ?? action?.arguments ?? action?.programArguments)
+    programArguments: normalizeProgramArguments(command?.arguments ?? action?.arguments ?? action?.programArguments),
+    extensionId: String(command?.extensionId ?? action?.extensionId ?? '').trim(),
+    extensionActionId: String(command?.extensionActionId ?? action?.extensionActionId ?? '').trim()
   }
 }
 

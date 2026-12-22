@@ -28,7 +28,11 @@ export function useEditorConfigBridge({
   addSelectedApplication,
   applyRecordedGesture,
   applyRecordedHotkey,
-  handleUpdateMessage
+  handleUpdateMessage,
+  requestExtensions,
+  handleExtensionsMessage,
+  handleExtensionActionResult,
+  handleExtensionConfigResult
 }) {
   function initialize() {
     if (initialized.value) {
@@ -51,6 +55,7 @@ export function useEditorConfigBridge({
       handleMessage(event.data)
     })
     webView.postSilent(WEBVIEW_MESSAGE_TYPES.getStatus)
+    requestExtensions?.()
   }
 
   function handleMessage(message) {
@@ -93,7 +98,18 @@ export function useEditorConfigBridge({
       return
     }
 
+    if (message.type === WEBVIEW_MESSAGE_TYPES.extensions) {
+      handleExtensionsMessage?.(message)
+      return
+    }
+
+    if (message.type === WEBVIEW_MESSAGE_TYPES.extensionActionResult) {
+      handleExtensionActionResult?.(message)
+      return
+    }
+
     if (message.type === WEBVIEW_MESSAGE_TYPES.configResult) {
+      handleExtensionConfigResult?.(message)
       handleConfigResult(message)
       return
     }

@@ -1,11 +1,13 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import ConfirmDialog from '@/components/dialog/ConfirmDialog.vue'
 import AppShell from '@/components/layout/AppShell.vue'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
+import { useGestureExtensionsStore } from '@/gestureEditor/stores/useGestureExtensionsStore'
 import AppBehaviorSettings from '@/pages/settings/components/AppBehaviorSettings.vue'
 import BrightnessDiagnosticCard from '@/pages/settings/components/BrightnessDiagnosticCard.vue'
 import ConfigManagement from '@/pages/settings/components/ConfigManagement.vue'
+import ExtensionsSettings from '@/pages/settings/components/ExtensionsSettings.vue'
 import GestureHintSettings from '@/pages/settings/components/GestureHintSettings.vue'
 import GestureSensitivitySettings from '@/pages/settings/components/GestureSensitivitySettings.vue'
 import LevelOsdSettings from '@/pages/settings/components/LevelOsdSettings.vue'
@@ -25,11 +27,23 @@ const SECTION_TITLES = {
   'gesture-hint': '手势提示',
   'level-osd': '音量&亮度提示',
   'app-behavior': '应用行为',
-  sidebar: '侧栏'
+  sidebar: '侧栏',
+  extensions: '扩展'
 }
 const pageTitle = computed(() => SECTION_TITLES[props.section] ?? '设置')
 
 const settingsStore = useGestureEditorContext()
+const extensionsStore = useGestureExtensionsStore()
+
+watch(
+  () => props.section,
+  section => {
+    if (section === 'extensions') {
+      extensionsStore.requestExtensions()
+    }
+  },
+  { immediate: true }
+)
 const {
   draft,
   trailPreviewStyle,
@@ -214,6 +228,20 @@ function confirmPortableSwitch() {
           :draft="draft"
           @queue-persist="queuePersistDraft"
           @flush-persist="flushPersistDraft"
+        />
+        <ExtensionsSettings
+          v-else-if="props.section === 'extensions'"
+          :extensions="extensionsStore.extensions"
+          :extensions-directory="extensionsStore.extensionsDirectory"
+          :extensions-loaded="extensionsStore.extensionsLoaded"
+          :pending-action="extensionsStore.pendingAction"
+          :pending-toggle="extensionsStore.pendingToggle"
+          :action-result="extensionsStore.actionResult"
+          @reload="extensionsStore.reloadExtensions()"
+          @open-folder="extensionsStore.openExtensionsFolder()"
+          @toggle="(extensionId, enabled) => extensionsStore.setExtensionEnabled(extensionId, enabled)"
+          @invoke="(extensionId, actionId) => extensionsStore.invokeExtensionAction(extensionId, actionId)"
+          @dismiss-result="extensionsStore.clearExtensionActionResult()"
         />
       </section>
     </template>

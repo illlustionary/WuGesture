@@ -11,6 +11,7 @@ import EdgeScrollSettings from '@/pages/edge/components/EdgeScrollSettings.vue'
 import { actionKey, useEdgeActionDraft } from '@/pages/edge/composables/useEdgeActionDraft'
 import { ACTION_TYPES, EDGE_TRIGGER_TYPES, OPERATIONS, WHEEL_DIRECTIONS } from '@/constants/gestureEditorOptions'
 import { getEdgeMouseButtonLabel } from '@/utils/gestureEditorFormatters'
+import { formatExtensionActionLabel } from '@/utils/extensions'
 import { formatHotkeyKeysText } from '@/utils/hotkeyFormatter'
 
 const props = defineProps({
@@ -130,6 +131,10 @@ function actionSummary(action) {
 
   if (action.actionType === ACTION_TYPES.program) {
     return action.programName || '打开文件或程序'
+  }
+
+  if (action.actionType === ACTION_TYPES.extension) {
+    return formatExtensionActionLabel(action.extensionId, action.extensionActionId)
   }
 
   return formatHotkeyKeysText(action.keysText, edgeActionsStore.keyDisplayNames) || '未设置快捷键'

@@ -20,6 +20,7 @@ import { useCategoryApplications } from '@/gestureEditor/modules/useCategoryAppl
 import { useGestureApplications } from '@/gestureEditor/modules/useGestureApplications'
 import { useGestureConfigPersistence } from '@/gestureEditor/modules/useGestureConfigPersistence'
 import { useGestureEditorNotifications } from '@/gestureEditor/modules/useGestureEditorNotifications'
+import { useGestureExtensions } from '@/gestureEditor/modules/useGestureExtensions'
 import { useGesturePortableMode } from '@/gestureEditor/modules/useGesturePortableMode'
 import { useGestureEditorWebViewBridge } from '@/gestureEditor/modules/useGestureEditorWebViewBridge'
 import { useGestureRuleEditor } from '@/gestureEditor/modules/useGestureRuleEditor'
@@ -39,6 +40,22 @@ const notifications = useGestureEditorNotifications({
 const shouldShowActionFailure = createMessageDeduplicator()
 
 const webView = useGestureEditorWebViewBridge({ notifications })
+
+const {
+  requestExtensions,
+  reloadExtensions,
+  openExtensionsFolder,
+  setExtensionEnabled,
+  invokeExtensionAction,
+  handleExtensionsMessage,
+  handleExtensionActionResult,
+  handleExtensionConfigResult,
+  clearExtensionActionResult
+} = useGestureExtensions({
+  state,
+  webView,
+  setMessage
+})
 
 const { openDataFolder, setPortableMode } = useGesturePortableMode({ webView })
 
@@ -267,7 +284,11 @@ const { initialize, notifyUiReady, toggleUserPaused } = useEditorConfigBridge({
   addSelectedApplication,
   applyRecordedGesture,
   applyRecordedHotkey,
-  handleUpdateMessage
+  handleUpdateMessage,
+  requestExtensions,
+  handleExtensionsMessage,
+  handleExtensionActionResult,
+  handleExtensionConfigResult
 })
 
 export function useGestureEditorContext() {
@@ -390,6 +411,14 @@ export function useGestureEditorContext() {
     // 便携模式
     openDataFolder,
     setPortableMode,
+
+    // 扩展
+    requestExtensions,
+    reloadExtensions,
+    openExtensionsFolder,
+    setExtensionEnabled,
+    invokeExtensionAction,
+    clearExtensionActionResult,
 
     // 更新
     checkForUpdate,

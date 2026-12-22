@@ -3,7 +3,8 @@ import { computed, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import GestureRuleField from './rule-dialog/fields/GestureRuleField.vue'
 import ActionCreateDialog from './ActionCreateDialog.vue'
-import ActionPickerDialog from './ActionPickerDialog.vue'
+import ActionPickerDialog, { type ExtensionActionSelection } from './ActionPickerDialog.vue'
+import { useGestureExtensionsStore } from '@/gestureEditor/stores/useGestureExtensionsStore'
 import { copyActionCommand } from '@/utils/gestureActionLibrary'
 import { getActionLabel } from '@/utils/gestureEditorFormatters'
 
@@ -38,6 +39,7 @@ const props = withDefaults(
 
 const pickerOpen = ref(false)
 const createOpen = ref(false)
+const extensionsStore = useGestureExtensionsStore()
 
 const selectedAction = computed(
   () => props.actions.find(action => action.id === String(props.draft.actionId ?? '')) ?? null
@@ -54,7 +56,8 @@ const selectedDetail = computed(() => {
     return ''
   }
 
-  return getActionLabel(selectedAction.value, props.keyDisplayNames)
+  const label = getActionLabel(selectedAction.value, props.keyDisplayNames)
+  return label === selectedLabel.value ? '' : label
 })
 
 function openPicker() {
@@ -82,6 +85,17 @@ function selectAction(action: ActionLibraryEntry) {
   copyActionCommand(action, props.draft)
   if (!String(props.draft.actionName ?? '').trim()) {
     props.draft.actionName = String(action.name ?? '')
+  }
+}
+
+function selectExtensionAction(action: ExtensionActionSelection) {
+  pickerOpen.value = false
+
+  props.draft.actionId = ''
+  props.draft.actionDetached = false
+  copyActionCommand(action, props.draft)
+  if (!String(props.draft.actionName ?? '').trim()) {
+    props.draft.actionName = String(action.name ?? '').trim()
   }
 }
 </script>
@@ -134,10 +148,12 @@ function selectAction(action: ActionLibraryEntry) {
     <ActionPickerDialog
       :open="pickerOpen"
       :actions="actions"
+      :extensions="extensionsStore.extensions"
       :key-display-names="keyDisplayNames"
       :selected-id="String(draft.actionId ?? '')"
       @close="closePicker"
       @select="selectAction"
+      @select-extension="selectExtensionAction"
       @create="openCreateDialog"
     />
 

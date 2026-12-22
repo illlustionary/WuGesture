@@ -25,6 +25,7 @@ import {
   parsePattern
 } from './gestureEditorNormalizers'
 import { formatHotkeyKeysText } from './hotkeyFormatter'
+import { formatExtensionActionLabel } from './extensions'
 
 export function getGestureMnemonic(source) {
   const mouseButton = normalizeMouseButton(source?.mouseButton)
@@ -67,6 +68,11 @@ export function getActionLabel(rule, keyDisplayNames = {}) {
 
   if (actionType === ACTION_TYPES.program) {
     return rule?.programName || '打开文件或程序'
+  }
+
+  if (actionType === ACTION_TYPES.extension) {
+    const name = String(rule?.name ?? '').trim() || String(rule?.actionName ?? '').trim()
+    return name || formatExtensionActionLabel(rule?.extensionId, rule?.extensionActionId)
   }
 
   return formatHotkeyKeysText(rule?.keysText, keyDisplayNames) || '点击设置'
