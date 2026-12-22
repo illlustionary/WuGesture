@@ -49,6 +49,7 @@ WuGesture/
 - `site/index.html` — 产品单页：功能特性、界面导览、下载安装与常见问题
 - `site/styles.css` — 产品单页与 demo 包装页共用样式（浅色/深色主题）
 - `site/demo/index.html` — 在线体验包装页，用 iframe 嵌入前端构建产物
+- `site/favicon.svg`、`site/favicon.ico` — 站点图标（应用原始 `Resources/wu.svg`、`Resources/wu.ico` 的副本），构建时同步注入 `demo/app/`
 - 站点图片在构建时由 `docs/images/` 复制为 `assets/images/`，不在 `site/` 内另存副本。
 ## .github
 - `.github/workflows/ci.yml` — 推送/PR 触发测试入口

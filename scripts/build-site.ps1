@@ -71,11 +71,31 @@ $webAppOutputDirectory = Join-Path $outputPath "demo\app"
 New-Item -ItemType Directory -Path $webAppOutputDirectory -Force | Out-Null
 Copy-Item -Path (Join-Path $webDistDirectory "*") -Destination $webAppOutputDirectory -Recurse -Force
 
+# 3.1 前端产物自身没有 favicon 声明：复制站点图标并在构建出的入口页注入引用，避免“新窗口打开”时回退请求域名根 favicon.ico 而 404。
+foreach ($iconName in @("favicon.svg", "favicon.ico")) {
+    Copy-Item -Path (Join-Path $siteDirectory $iconName) -Destination (Join-Path $webAppOutputDirectory $iconName) -Force
+}
+
+$webAppIndexPath = Join-Path $webAppOutputDirectory "index.html"
+$webAppIndexContent = [System.IO.File]::ReadAllText($webAppIndexPath, [System.Text.Encoding]::UTF8)
+if ($webAppIndexContent -notmatch 'rel=["'']icon["'']') {
+    $iconTags = @"
+    <link rel="icon" href="./favicon.ico" sizes="any" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+"@
+    $webAppIndexContent = $webAppIndexContent.Replace("</head>", "$iconTags`n  </head>")
+    [System.IO.File]::WriteAllText($webAppIndexPath, $webAppIndexContent, (New-Object System.Text.UTF8Encoding($false)))
+}
+
 # 4. 校验部署所需的关键入口与素材，缺失时直接失败。
 $requiredFiles = @(
     "index.html",
+    "favicon.svg",
+    "favicon.ico",
     "demo\index.html",
     "demo\app\index.html",
+    "demo\app\favicon.svg",
+    "demo\app\favicon.ico",
     "assets\images\yanshi.gif"
 )
 
