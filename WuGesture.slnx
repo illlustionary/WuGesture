@@ -1,8 +1,10 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/WuGesture.App/WuGesture.App.csproj" />
+    <Project Path="src/WuGesture.Extensibility/WuGesture.Extensibility.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WuGesture.App.Tests/WuGesture.App.Tests.csproj" />
+    <Project Path="tests/WuGesture.TestExtensions/WuGesture.TestExtensions.csproj" />
   </Folder>
 </Solution>

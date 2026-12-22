@@ -68,6 +68,13 @@ internal static class AppPaths
     /// </summary>
     public static string ConfigDataDirectory => IsPortable ? ProgramDirectory : RoamingAppDataRoot;
 
+    /// <summary>
+    /// Directory scanned for extension plugins: one subfolder per extension id, each holding
+    /// <c>extension.json</c> and its entry assembly. It follows the configuration location so portable
+    /// installs keep their extensions beside the executable.
+    /// </summary>
+    public static string ExtensionsDirectory => Path.Combine(ConfigDataDirectory, "extensions");
+
     public static string GetSettingsFilePath()
     {
         return Path.Combine(ConfigDataDirectory, ConfigStorageContract.ConfigFileName);

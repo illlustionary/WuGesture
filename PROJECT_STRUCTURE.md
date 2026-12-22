@@ -7,8 +7,10 @@ WuGesture/
 ├─ docs/                     # architecture.md、releasing.md、memory.md、design/待办项.md、images/
 ├─ scripts/                  # 12 个 PowerShell 脚本
 ├─ site/                     # 预览站点：产品单页与 demo 包装页
-├─ src/WuGesture.App/        # Application、Configuration、GestureEngine、Overlay、Resources、Updater、Web、csproj
-├─ tests/WuGesture.App.Tests/# 按模块分目录的 xUnit 测试
+├─ src/WuGesture.App/        # Application、Configuration、Extensions、GestureEngine、Overlay、Resources、Updater、Web、csproj
+├─ src/WuGesture.Extensibility/ # 扩展契约 SDK（MIT）
+├─ tests/WuGesture.App.Tests/ # 按模块分目录的 xUnit 测试
+├─ tests/WuGesture.TestExtensions/ # 测试假插件工程
 ├─ .vscode/  .workbuddy/      # 编辑器设置、会话记忆
 └─ 根文件                    # AGENTS.md、README.md、PROJECT_STRUCTURE.md、Directory.Build.*、其余根配置
 ```
@@ -125,6 +127,12 @@ WuGesture/
 - `Configuration/SettingsFileStore.cs` — 单文件设置读写共享层
 - `Configuration/WebDavConfigSyncService.cs` — WebDAV 配置备份与恢复
 - `Configuration/WebDavProtocolContract.cs` — WebDAV 协议常量
+### Extensions/（5）
+- `Extensions/ExtensionLoader.cs` — 单插件可回收加载上下文、动作发现与释放
+- `Extensions/ExtensionManager.cs` — 扩展目录扫描、状态/启用切换与动作派发
+- `Extensions/ExtensionManifest.cs` — extension.json 解析与校验
+- `Extensions/ExtensionRuntime.cs` — 静态入口，供动作执行器调用
+- `Extensions/ExtensionState.cs` — 状态枚举、快照模型与日志委托
 ### GestureEngine/（62）
 - `GestureEngine/ActionDispatcher.cs` — 滚轮/松键动作派发队列
 - `GestureEngine/ActionExecutor.cs` — 快捷键/窗口/程序动作执行
@@ -224,15 +232,29 @@ WuGesture/
 - `Resources/Osd/volume-{mute,low,medium,high}.svg` — 音量四态 OSD 图标
 - `Resources/Sounds/{ngmhhy,nsgyzcsbs}.mp3` — 未匹配彩蛋语音
 - Web/：前端详细结构见 `src/WuGesture.App/Web/PROJECT_STRUCTURE.md`
+## 扩展 SDK src/WuGesture.Extensibility
+- `WuGesture.Extensibility.csproj` — SDK 工程定义与 MIT 许可打包
+- `ExtensionApi.cs` — 契约版本与程序集名常量
+- `IWuGestureExtension.cs` — 扩展入口接口
+- `IExtensionAction.cs` — 扩展动作接口
+- `ExtensionActionContext.cs` — 动作执行上下文
+- `LICENSE` — MIT 许可全文
+- `README.md` — SDK 用法、许可边界与接口版本规则
 ## 测试 tests/WuGesture.App.Tests
 - `Application/`（20 个）：主窗策略、便携/更新、WebView 消息等
 - `Configuration/`（8 个）：配置存储、规范化、映射与默认配置等
 - `Contracts/`（1 个）：UI 契约一致性
+- `Extensions/`（5 个）：扩展清单解析、加载状态、执行/禁用与扩展目录路径
 - `GestureEngine/`（25 个）：识别、匹配、动作、边缘与亮度等
 - `Overlay/`（11 个）：渲染、定位、OSD 与彩蛋语音等
 - `Updater/`（1 个）：更新服务
 - `GlobalUsings.cs`、`TemporaryDirectory.cs`、`TestData.cs` — 测试全局 using 与共享辅助
 - `WuGesture.App.Tests.csproj` — xUnit 测试工程
+## 测试假插件 tests/WuGesture.TestExtensions
+- `WuGesture.TestExtensions.csproj` — 引用 SDK 的测试假插件工程
+- `TestExtension.cs` — 正常扩展：echo/fail 动作与 Dispose 标记
+- `FaultyExtensions.cs` — 构造/GetActions 异常、空动作与混合动作假扩展
+- `TestMarker.cs` — 跨加载上下文追加标记文件的辅助
 ## 维护规则
 - 本文件与 `src/WuGesture.App/Web/PROJECT_STRUCTURE.md` 只写“路径 → 模块/文件职责”索引，不写功能长文、配置细节、计划、测试明细或变更日志。
 - 文档落点：架构与行为 `docs/architecture.md`；构建发行 `docs/releasing.md`；内存占用现状 `docs/memory.md`；README 素材 `docs/images/`；未完成/搁置待办 `docs/design/待办项.md`（对应素材仅在未完成时放 `docs/design/assets/`）。

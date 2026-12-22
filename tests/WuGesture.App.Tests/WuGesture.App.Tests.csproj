@@ -23,6 +23,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\WuGesture.App\WuGesture.App.csproj" />
+    <!-- 引用测试假插件工程，使插件 dll 复制到测试输出目录，供扩展加载测试动态放入临时插件目录。 -->
+    <ProjectReference Include="..\WuGesture.TestExtensions\WuGesture.TestExtensions.csproj" />
     <Using Include="WuGesture.App.Configuration" />
   </ItemGroup>
 
