@@ -32,6 +32,7 @@ WuGesture/
 - `docs/design/待办项.md` — 未完成或搁置的想法
 - `docs/design/低占用重构方案.md` — 低占用重写路线记录（未排期）
 - `docs/design/低占用重构分阶段计划.md` — 低占用重构分阶段迁移执行计划
+- `docs/design/扩展系统宿主实现方案.md` — 扩展系统与任务栏插件的宿主侧实施计划（未实施）
 - `docs/images/` — README 截图与演示 GIF
 ## scripts
 - `scripts/common.ps1` — 脚本共享辅助函数
