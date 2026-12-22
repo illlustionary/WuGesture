@@ -356,4 +356,4 @@ git push origin main
 
 ## 许可
 
-本项目以 [GNU Affero General Public License v3.0（AGPL-3.0-only）](./LICENSE.txt) 发布。你可以自由使用、修改和分发，但修改后的作品在通过网络向用户提供服务时，也需要按相同许可公开对应源码。第三方资源（如 Fluent UI System Icons）仍适用各自的许可，见「致谢」。
+Copyright (C) 2026 illlustionary。本项目以 [GNU Affero General Public License v3.0（AGPL-3.0-only）](./LICENSE.txt) 发布。你可以自由使用、修改和分发，但修改后的作品在通过网络向用户提供服务时，也需要按相同许可公开对应源码。第三方资源（如 Fluent UI System Icons）仍适用各自的许可，见「致谢」。
