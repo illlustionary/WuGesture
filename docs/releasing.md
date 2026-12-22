@@ -8,7 +8,7 @@
 .\scripts\publish-app.ps1
 ```
 
-通用发布脚本会关闭正在运行的 `WuGesture`、清理发布输出，再将依赖框架的桌面应用直接发布为用户入口 `WuGesture.exe`。默认输出目录为 `artifacts\publish\WuGesture`。可使用 `-Version`、`-RuntimeIdentifier` 和 `-SelfContained` 指定版本与目标运行时；自动发行始终生成 framework-dependent `win-x64` 包。
+通用发布脚本会先调用 `scripts\common.ps1` 的 `Stop-WuGestureProcess` 关闭正在运行的 `WuGesture`（优先执行 `WuGesture.exe --exit` 请求正常退出并等待进程消失，超时才回退强制结束，普通权限即可关闭管理员实例），再清理发布输出，然后将依赖框架的桌面应用直接发布为用户入口 `WuGesture.exe`。默认输出目录为 `artifacts\publish\WuGesture`。可使用 `-Version`、`-RuntimeIdentifier` 和 `-SelfContained` 指定版本与目标运行时；自动发行始终生成 framework-dependent `win-x64` 包。
 
 ## Debug 打包
 

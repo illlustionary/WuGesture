@@ -134,3 +134,78 @@ function Get-WuGestureTagReleaseNotesBody {
 
     return $body
 }
+
+# 关闭正在运行的 WuGesture 并等待进程结束，避免构建/发布时输出文件被锁定。
+# 优先用 WuGesture.exe --exit 请求正常退出（普通权限也能关闭管理员实例），超时后再回退强制结束；
+# 便携实例的 --exit 对象名按数据目录生成，必须使用运行中实例自身的 exe（读不到 Path 时需显式传 -ExePath）。
+function Stop-WuGestureProcess {
+    param(
+        [string]$ExePath = "",
+        [int]$TimeoutSeconds = 12
+    )
+
+    $running = @(Get-Process -Name "WuGesture" -ErrorAction SilentlyContinue)
+    if ($running.Count -eq 0) {
+        return
+    }
+
+    $ids = @($running | Select-Object -ExpandProperty Id)
+    Write-Host "Stopping running WuGesture process(es): $($ids -join ', ')"
+
+    $candidates = @()
+    if (-not [string]::IsNullOrWhiteSpace($ExePath)) {
+        $candidates += $ExePath
+    }
+    $candidates += @($running | ForEach-Object { $_.Path } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    $repoRoot = Get-WuGestureRepoRoot
+    $candidates += @(
+        (Join-Path $repoRoot "artifacts\debug\WuGesture\WuGesture.exe"),
+        (Join-Path $repoRoot "artifacts\publish\WuGesture\WuGesture.exe")
+    )
+
+    $requestExe = $null
+    foreach ($candidate in $candidates) {
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+            $requestExe = $candidate
+            break
+        }
+    }
+
+    if ($requestExe) {
+        try {
+            & $requestExe --exit | Out-Null
+        } catch {
+            Write-Warning "Unable to send exit request with '$requestExe': $($_.Exception.Message)"
+        }
+    }
+
+    $remaining = @($running)
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    do {
+        Start-Sleep -Milliseconds 200
+        $remaining = @(Get-Process -Name "WuGesture" -ErrorAction SilentlyContinue | Where-Object { $ids -contains $_.Id })
+        if ($remaining.Count -eq 0) {
+            return
+        }
+    } while ((Get-Date) -lt $deadline)
+
+    Write-Warning "WuGesture did not exit after the exit request; forcing termination."
+    foreach ($process in $remaining) {
+        try {
+            Stop-Process -Id $process.Id -Force -ErrorAction Stop
+        } catch {
+            throw "Unable to close WuGesture (PID $($process.Id)): $($_.Exception.Message). If it runs as administrator, run 'WuGesture.exe --exit' from its installation directory (required for portable instances), or close it manually."
+        }
+    }
+
+    $deadline = (Get-Date).AddSeconds(10)
+    do {
+        Start-Sleep -Milliseconds 200
+        $remaining = @(Get-Process -Name "WuGesture" -ErrorAction SilentlyContinue | Where-Object { $ids -contains $_.Id })
+        if ($remaining.Count -eq 0) {
+            return
+        }
+    } while ((Get-Date) -lt $deadline)
+
+    throw "WuGesture process(es) still running after forced termination: $((@($remaining | Select-Object -ExpandProperty Id)) -join ', ')."
+}

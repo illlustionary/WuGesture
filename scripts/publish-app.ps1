@@ -16,13 +16,7 @@ if ([string]::IsNullOrWhiteSpace($OutputPath)) {
     $OutputPath = Join-Path (Get-WuGestureRepoRoot) "artifacts\publish\WuGesture"
 }
 
-$runningProcess = @(Get-Process -Name "WuGesture" -ErrorAction SilentlyContinue)
-if ($runningProcess) {
-    $ids = ($runningProcess | Select-Object -ExpandProperty Id) -join ", "
-    Write-Host "Stopping running WuGesture process(es): $ids"
-    $runningProcess | Stop-Process -Force
-    $runningProcess | Wait-Process
-}
+Stop-WuGestureProcess
 
 Write-Host "Publishing WuGesture application output"
 Write-Host "Configuration: $Configuration"
