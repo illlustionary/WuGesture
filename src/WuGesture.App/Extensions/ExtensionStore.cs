@@ -214,7 +214,7 @@ internal sealed class ExtensionStore
                 return FailInstall(id, extractError, null);
             }
 
-            var manifestError = ValidateInstalledManifest(pluginDirectory, entry.Id);
+            var manifestError = ValidateInstalledManifest(pluginDirectory, entry.Id, entry.Version);
             if (manifestError is not null)
             {
                 return FailInstall(id, manifestError, null);
@@ -402,7 +402,7 @@ internal sealed class ExtensionStore
         return null;
     }
 
-    private string? ValidateInstalledManifest(string pluginDirectory, string expectedId)
+    private string? ValidateInstalledManifest(string pluginDirectory, string expectedId, string expectedVersion)
     {
         var manifestPath = Path.Combine(pluginDirectory, ManifestFileName);
         if (!File.Exists(manifestPath))
@@ -431,6 +431,11 @@ internal sealed class ExtensionStore
         if (!string.Equals(manifest.Id, expectedId, StringComparison.Ordinal))
         {
             return $"扩展清单无效：扩展 id \"{manifest.Id}\" 与索引中的 id \"{expectedId}\" 不一致。";
+        }
+
+        if (!string.Equals(manifest.Version, expectedVersion, StringComparison.Ordinal))
+        {
+            return $"扩展清单无效：扩展版本 \"{manifest.Version}\" 与索引中的版本 \"{expectedVersion}\" 不一致。";
         }
 
         if (parseResult.EntryAssemblyPath is null || !File.Exists(parseResult.EntryAssemblyPath))

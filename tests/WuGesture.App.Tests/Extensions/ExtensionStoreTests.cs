@@ -510,6 +510,29 @@ public sealed class ExtensionStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task InstallAsync_ManifestVersionMismatch_FailsManifestValidation()
+    {
+        var manifestJson = ExtensionTestEnvironment.BuildManifest(
+            id: ExtensionId,
+            version: "2.0.0",
+            minHostVersion: "1.18.0");
+        var package = BuildPackage(
+            ($"{ExtensionId}/extension.json", manifestJson),
+            ($"{ExtensionId}/{ExtensionTestEnvironment.PluginAssemblyFileName}", "placeholder-dll"));
+        var catalogJson = BuildCatalogJson(BuildPlugin(version: "1.0.0", sha256: package.Sha256, size: package.Zip.Length));
+        var handler = CreateCatalogHandler(catalogJson, () => BytesResponse(package.Zip));
+        var store = CreateStore(handler, new Version(1, 18, 0));
+        var before = SnapshotInstallRoot();
+
+        var result = await store.InstallAsync(ExtensionId);
+
+        Assert.False(result.Success);
+        Assert.Equal("扩展清单无效：扩展版本 \"2.0.0\" 与索引中的版本 \"1.0.0\" 不一致。", result.Error);
+        Assert.False(Directory.Exists(Path.Combine(temp.Path, "extensions", ExtensionId)));
+        AssertNoNewInstallDirectories(before);
+    }
+
+    [Fact]
     public async Task InstallAsync_HostTooOld_FailsManifestValidation()
     {
         var manifestJson = ExtensionTestEnvironment.BuildManifest(id: ExtensionId, minHostVersion: "1.19.0");
