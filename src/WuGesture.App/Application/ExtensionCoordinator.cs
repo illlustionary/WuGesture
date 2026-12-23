@@ -178,8 +178,40 @@ internal sealed class ExtensionCoordinator
         PostExtensions();
     }
 
-    public void OpenExtensionsFolder()
+    /// <summary>
+    /// 打开扩展目录。消息可携带可选的 <c>extensionId</c>：只有当管理器快照中存在对应扩展
+    /// （忽略大小写）且 <c>extensions\&lt;规范 id&gt;</c> 目录已存在时才打开该扩展目录；
+    /// 未携带、空白、解析失败、未知 id 或目录不存在时回退打开扩展根目录，不创建扩展子目录。
+    /// </summary>
+    public void OpenExtensionsFolder(string json)
     {
+        var extensionId = "";
+        try
+        {
+            var message = JsonSerializer.Deserialize<OpenExtensionsFolderWebMessage>(json, WebMessageJson.Options);
+            extensionId = (message?.ExtensionId ?? "").Trim();
+        }
+        catch (JsonException)
+        {
+            extensionId = "";
+        }
+
+        if (extensionId.Length > 0)
+        {
+            var canonicalId = ExtensionRuntime.Manager?.GetSnapshots()
+                .FirstOrDefault(snapshot => string.Equals(snapshot.Id, extensionId, StringComparison.OrdinalIgnoreCase))
+                ?.Id;
+            if (canonicalId is not null)
+            {
+                var extensionDirectory = Path.Combine(AppPaths.ExtensionsDirectory, canonicalId);
+                if (Directory.Exists(extensionDirectory))
+                {
+                    openDirectory(extensionDirectory, "extension-directory");
+                    return;
+                }
+            }
+        }
+
         // OpenDirectoryInExplorer 会先创建目录再打开资源管理器。
         openDirectory(AppPaths.ExtensionsDirectory, "extensions-directory");
     }
@@ -422,6 +454,135 @@ internal sealed class ExtensionCoordinator
                     "ExtensionCoordinator",
                     "extension-install-failed",
                     $"Installing extension '{extensionId}' failed: {error}");
+            }
+
+            var payload = WebViewExtensionsPayloadFactory.ExtensionOperationResult(
+                operation,
+                extensionId,
+                success,
+                success ? null : error);
+            if (success)
+            {
+                dispatch(() =>
+                {
+                    postJson(payload);
+                    PostExtensions();
+                });
+            }
+            else
+            {
+                dispatch(() => postJson(payload));
+            }
+        });
+    }
+
+    /// <summary>
+    /// 更新商店扩展：后台拉取索引、比较版本并替换扩展目录，成功后重载扩展并推送
+    /// <c>extension-operation-result</c> 与最新的 <c>extensions</c> 列表；失败只推送操作结果。
+    /// </summary>
+    public void UpdateExtension(string json)
+    {
+        const string operation = "update";
+        UpdateExtensionWebMessage? message;
+        try
+        {
+            message = JsonSerializer.Deserialize<UpdateExtensionWebMessage>(json, WebMessageJson.Options);
+        }
+        catch (JsonException exception)
+        {
+            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
+                operation,
+                "",
+                false,
+                $"无法解析扩展更新请求：{exception.Message}"));
+            return;
+        }
+
+        var extensionId = (message?.ExtensionId ?? "").Trim();
+        if (extensionId.Length == 0)
+        {
+            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
+                operation,
+                "",
+                false,
+                "缺少扩展标识（extensionId）。"));
+            return;
+        }
+
+        var store = extensionStore;
+        if (store is null)
+        {
+            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
+                operation,
+                extensionId,
+                false,
+                "扩展索引服务未初始化。"));
+            return;
+        }
+
+        // 下载、解压与替换可能耗时，投递到线程池执行，避免冻结 WebView/UI 线程；完成后统一切回 UI 线程回发。
+        Task.Run(async () =>
+        {
+            bool success;
+            string? error;
+            try
+            {
+                var result = await store.UpdateAsync(extensionId).ConfigureAwait(false);
+                success = result.Success;
+                error = result.Error;
+            }
+            catch (Exception exception)
+            {
+                success = false;
+                error = $"更新扩展失败：{exception.Message}";
+                AppLogger.Error(
+                    "ExtensionCoordinator",
+                    "extension-update-failed",
+                    $"Updating extension '{extensionId}' failed unexpectedly.",
+                    exception);
+            }
+
+            if (success)
+            {
+                // 新版本落盘后重载目录，使其立即完成加载并出现在扩展列表。
+                var manager = ExtensionRuntime.Manager;
+                if (manager is not null)
+                {
+                    try
+                    {
+                        manager.Reload();
+                    }
+                    catch (Exception exception)
+                    {
+                        success = false;
+                        error = $"更新扩展后重载扩展列表失败：{exception.Message}";
+                        AppLogger.Error(
+                            "ExtensionCoordinator",
+                            "extension-update-reload-failed",
+                            $"Reloading extensions after updating '{extensionId}' failed.",
+                            exception);
+                    }
+                }
+            }
+
+            if (!success && string.IsNullOrWhiteSpace(error))
+            {
+                error = "更新扩展失败。";
+            }
+
+            if (success)
+            {
+                AppLogger.Information(
+                    "ExtensionCoordinator",
+                    "extension-update-succeeded",
+                    $"Extension '{extensionId}' was updated from the settings page.");
+            }
+            else
+            {
+                AppLogger.Warning(
+                    "ExtensionCoordinator",
+                    "extension-update-failed",
+                    $"Updating extension '{extensionId}' failed: {error}");
             }
 
             var payload = WebViewExtensionsPayloadFactory.ExtensionOperationResult(

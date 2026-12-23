@@ -6,21 +6,30 @@ import {
   formatExtensionActionLabel,
   formatExtensionActionResultMessage,
   formatExtensionOperationResultMessage,
-  getBrowsableExtensions,
+  getExtensionDirectory,
+  getExtensionInstalledBadge,
+  getExtensionLibraryBadge,
+  getExtensionLibraryEntries,
+  getExtensionLibraryListBadge,
+  getExtensionLibraryListVersionLabel,
   getExtensionDisplayName,
   getExtensionKeywordsLabel,
+  getExtensionStatusBadge,
   getExtensionStatusLabel,
   getExtensionStatusTone,
   getExtensionUnavailableReason,
   getVisibleExtensionKeywords,
   isExtensionActionAvailable,
   isExtensionInstalled,
+  isExtensionUpdateAvailable,
+  isExtensionVersionNewer,
   normalizeExtensionCatalogEntry,
   normalizeExtensionCatalogPayload,
   normalizeExtensionKeywords,
   normalizeExtensionsPayload,
   normalizeExtensionSnapshot,
   normalizeExtensionStatus,
+  parseExtensionVersion,
   type ExtensionCatalogEntry,
   type ExtensionSnapshot
 } from './extensions'
@@ -39,6 +48,7 @@ function createExtension(overrides: Partial<ExtensionSnapshot> = {}): ExtensionS
     apiVersion: 1,
     minHostVersion: '1.18.0',
     error: null,
+    directory: '',
     actions: [
       { id: 'hide', displayName: '隐藏任务栏', description: '完全隐藏任务栏' },
       { id: 'show', displayName: '显示任务栏', description: null }
@@ -80,6 +90,7 @@ describe('extensions normalization', () => {
           apiVersion: '2',
           minHostVersion: ' 1.18.0 ',
           error: ' ',
+          directory: ' C:/Users/demo/WuGesture/extensions/ext.one ',
           actions: [
             { id: ' hide ', displayName: ' 隐藏 ', description: ' desc ' },
             { id: 'hide', displayName: '重复' },
@@ -106,7 +117,8 @@ describe('extensions normalization', () => {
       enabled: true,
       apiVersion: 2,
       minHostVersion: '1.18.0',
-      error: null
+      error: null,
+      directory: 'C:/Users/demo/WuGesture/extensions/ext.one'
     })
     expect(payload.extensions[0].actions).toEqual([{ id: 'hide', displayName: '隐藏', description: 'desc' }])
     expect(payload.extensions[1]).toMatchObject({
@@ -114,6 +126,7 @@ describe('extensions normalization', () => {
       name: 'ext.failed',
       status: 'loadFailed',
       enabled: false,
+      directory: '',
       actions: [],
       keywords: []
     })
@@ -159,7 +172,7 @@ describe('extensions normalization', () => {
   it('状态未知值按加载失败处理，并给出中文标签与色调', () => {
     expect(normalizeExtensionStatus('BOGUS')).toBe('loadFailed')
     expect(normalizeExtensionStatus('apiUnsupported')).toBe('apiUnsupported')
-    expect(getExtensionStatusLabel('loaded')).toBe('已加载')
+    expect(getExtensionStatusLabel('loaded')).toBe('已安装')
     expect(getExtensionStatusLabel('hostTooOld')).toBe('宿主版本过低')
     expect(getExtensionStatusLabel('unknown')).toBe('未知状态')
     expect(getExtensionStatusTone('loaded')).toBe('success')
@@ -171,6 +184,159 @@ describe('extensions normalization', () => {
     expect(getExtensionDisplayName(createExtension())).toBe('任务栏控制')
     expect(getExtensionDisplayName(createExtension({ name: '' }))).toBe('wugesture.taskbar-control')
     expect(getExtensionDisplayName(null)).toBe('')
+  })
+})
+
+describe('extension version helpers', () => {
+  it('parseExtensionVersion 支持 2–4 段数字、v 前缀与 + 构建元数据', () => {
+    expect(parseExtensionVersion('1.0')).toEqual([1, 0])
+    expect(parseExtensionVersion('1.2.3')).toEqual([1, 2, 3])
+    expect(parseExtensionVersion(' 1.2.3.4 ')).toEqual([1, 2, 3, 4])
+    expect(parseExtensionVersion('v1.2.3')).toEqual([1, 2, 3])
+    expect(parseExtensionVersion('V2.0')).toEqual([2, 0])
+    expect(parseExtensionVersion('1.2.3+build.5')).toEqual([1, 2, 3])
+    expect(parseExtensionVersion(' v1.2+build ')).toEqual([1, 2])
+  })
+
+  it('parseExtensionVersion 拒绝非法、段数不符与预发布版本', () => {
+    expect(parseExtensionVersion('')).toBeNull()
+    expect(parseExtensionVersion(null)).toBeNull()
+    expect(parseExtensionVersion('v')).toBeNull()
+    expect(parseExtensionVersion('1')).toBeNull()
+    expect(parseExtensionVersion('1.2.3.4.5')).toBeNull()
+    expect(parseExtensionVersion('1.2.x')).toBeNull()
+    expect(parseExtensionVersion('1..2')).toBeNull()
+    expect(parseExtensionVersion('1.2.3-beta.1')).toBeNull()
+    expect(parseExtensionVersion('1.2.3-beta.1+build')).toBeNull()
+    expect(parseExtensionVersion('1.2.3-')).toBeNull()
+    expect(parseExtensionVersion('1.2.3+')).toEqual([1, 2, 3])
+  })
+
+  it('isExtensionVersionNewer 逐段数值比较，缺失段按 0 处理，仅严格更大为 true', () => {
+    expect(isExtensionVersionNewer('1.1.0', '1.0.9')).toBe(true)
+    expect(isExtensionVersionNewer('1.1.10', '1.1.2')).toBe(true)
+    expect(isExtensionVersionNewer('1.10.0', '1.9.9')).toBe(true)
+    expect(isExtensionVersionNewer('2.0', '1.9.9')).toBe(true)
+    expect(isExtensionVersionNewer('1.2.0.1', '1.2')).toBe(true)
+    expect(isExtensionVersionNewer('v1.2.3', '1.2.2')).toBe(true)
+    expect(isExtensionVersionNewer('1.2.3+meta', '1.2.3')).toBe(false)
+
+    expect(isExtensionVersionNewer('1.2.0', '1.2')).toBe(false)
+    expect(isExtensionVersionNewer('1.2', '1.2.0')).toBe(false)
+    expect(isExtensionVersionNewer('1.0.0', '1.0.0')).toBe(false)
+    expect(isExtensionVersionNewer('1.0.9', '1.1.0')).toBe(false)
+    expect(isExtensionVersionNewer('1.1.2', '1.1.10')).toBe(false)
+  })
+
+  it('isExtensionVersionNewer 任意一侧非法或为预发布时返回 false', () => {
+    expect(isExtensionVersionNewer('', '1.0.0')).toBe(false)
+    expect(isExtensionVersionNewer('1.0.0', '')).toBe(false)
+    expect(isExtensionVersionNewer('1.2.3-beta.1', '1.2.2')).toBe(false)
+    expect(isExtensionVersionNewer('1.2.3', '1.2.2-beta.1')).toBe(false)
+    expect(isExtensionVersionNewer('1.2.x', '1.0.0')).toBe(false)
+    expect(isExtensionVersionNewer(null, '1.0.0')).toBe(false)
+  })
+
+  it('isExtensionUpdateAvailable 仅当索引版本严格大于已安装版本时为 true', () => {
+    const extension = createExtension({ version: '1.0.0' })
+
+    expect(isExtensionUpdateAvailable(extension, createCatalogEntry({ version: '1.1.0' }))).toBe(true)
+    expect(isExtensionUpdateAvailable(extension, createCatalogEntry({ version: '2.0.0+build' }))).toBe(true)
+    expect(isExtensionUpdateAvailable(extension, createCatalogEntry({ version: '1.0.0' }))).toBe(false)
+    expect(isExtensionUpdateAvailable(extension, createCatalogEntry({ version: '0.9.9' }))).toBe(false)
+    expect(isExtensionUpdateAvailable(extension, createCatalogEntry({ version: '1.1.0-beta.1' }))).toBe(false)
+    expect(isExtensionUpdateAvailable(extension, null)).toBe(false)
+    expect(isExtensionUpdateAvailable(null, createCatalogEntry({ version: '2.0.0' }))).toBe(false)
+  })
+})
+
+describe('extension directory and badges', () => {
+  it('扩展目录优先使用自身 directory，缺失时用扩展根目录与 id 拼接', () => {
+    expect(
+      getExtensionDirectory(
+        createExtension({ id: 'ext.a', directory: 'C:\\custom\\ext.a' }),
+        'C:\\Users\\demo\\extensions'
+      )
+    ).toBe('C:\\custom\\ext.a')
+    expect(getExtensionDirectory(createExtension({ id: 'ext.a' }), 'C:\\Users\\demo\\extensions')).toBe(
+      'C:\\Users\\demo\\extensions\\ext.a'
+    )
+    expect(getExtensionDirectory(createExtension({ id: 'ext.a' }), 'C:\\Users\\demo\\extensions\\')).toBe(
+      'C:\\Users\\demo\\extensions\\ext.a'
+    )
+    expect(getExtensionDirectory(createExtension({ id: 'ext.a' }), 'C:/Users/demo/extensions/')).toBe(
+      'C:/Users/demo/extensions/ext.a'
+    )
+    expect(getExtensionDirectory(createExtension({ id: 'ext.a' }), '')).toBe('')
+    expect(getExtensionDirectory(createExtension({ id: 'ext.a', directory: '  ' }), '')).toBe('')
+    expect(getExtensionDirectory(null, 'C:\\extensions')).toBe('')
+  })
+
+  it('状态徽标仅在 loaded 且可更新时显示「可更新」，其它状态保持原文案与色调', () => {
+    expect(getExtensionStatusBadge(createExtension({ status: 'loaded' }), false)).toEqual({
+      label: '已安装',
+      tone: 'success'
+    })
+    expect(getExtensionStatusBadge(createExtension({ status: 'loaded' }), true)).toEqual({
+      label: '可更新',
+      tone: 'update'
+    })
+    expect(getExtensionStatusBadge(createExtension({ status: 'disabled' }), true)).toEqual({
+      label: '已禁用',
+      tone: 'neutral'
+    })
+    expect(getExtensionStatusBadge(createExtension({ status: 'manifestInvalid' }), true)).toEqual({
+      label: '清单无效',
+      tone: 'error'
+    })
+    expect(getExtensionStatusBadge(null, true)).toEqual({ label: '未知状态', tone: 'error' })
+  })
+
+  it('扩展库徽标区分未安装、已安装与可更新，文案与色调来自同一 helper', () => {
+    const installed = [createExtension({ id: 'ext.installed', version: '1.0.0' })]
+    const installedEntry = createCatalogEntry({ id: 'EXT.INSTALLED', version: '1.0.0' })
+    const updateEntry = createCatalogEntry({ id: 'ext.installed', version: '2.0.0' })
+    const freshEntry = createCatalogEntry({ id: 'ext.fresh', version: '1.0.0' })
+
+    expect(getExtensionLibraryBadge(freshEntry, installed)).toBeNull()
+    expect(getExtensionLibraryBadge(installedEntry, installed)).toEqual({ label: '已安装', tone: 'installed' })
+    expect(getExtensionLibraryBadge(updateEntry, installed)).toEqual({ label: '可更新', tone: 'update' })
+    expect(getExtensionInstalledBadge(false)).toEqual({ label: '已安装', tone: 'installed' })
+    expect(getExtensionInstalledBadge(true)).toEqual({ label: '可更新', tone: 'update' })
+  })
+
+  it('扩展库列表徽标仅在已安装且不可更新时显示「已安装」，可更新与未安装均为 null', () => {
+    const installed = [createExtension({ id: 'ext.installed', version: '1.1.2' })]
+    const upToDateEntry = createCatalogEntry({ id: 'ext.installed', version: '1.1.2' })
+    const updateEntry = createCatalogEntry({ id: 'ext.installed', version: '1.1.3' })
+    const freshEntry = createCatalogEntry({ id: 'ext.fresh', version: '1.0.0' })
+
+    expect(getExtensionLibraryListBadge(freshEntry, installed)).toBeNull()
+    expect(getExtensionLibraryListBadge(upToDateEntry, installed)).toEqual({ label: '已安装', tone: 'installed' })
+    expect(getExtensionLibraryListBadge(updateEntry, installed)).toBeNull()
+    expect(getExtensionLibraryListBadge(null, installed)).toBeNull()
+    // 详情弹窗共用的 getExtensionLibraryBadge 保持原行为：可更新时仍返回「可更新」。
+    expect(getExtensionLibraryBadge(updateEntry, installed)).toEqual({ label: '可更新', tone: 'update' })
+    expect(getExtensionLibraryBadge(upToDateEntry, installed)).toEqual({ label: '已安装', tone: 'installed' })
+  })
+})
+
+describe('extension library list version labels', () => {
+  it('可更新时显示 v旧版本 -> v新版本，其余显示 v索引版本并回退未知版本', () => {
+    const installed = [createExtension({ id: 'ext.installed', version: '1.1.2' })]
+    const updateEntry = createCatalogEntry({ id: 'ext.installed', version: '1.1.3' })
+    const sameEntry = createCatalogEntry({ id: 'ext.installed', version: '1.1.2' })
+    const olderEntry = createCatalogEntry({ id: 'ext.installed', version: '1.0.0' })
+    const freshEntry = createCatalogEntry({ id: 'ext.fresh', version: '2.1.0' })
+    const unknownFresh = createCatalogEntry({ id: 'ext.unknown', version: '' })
+
+    expect(getExtensionLibraryListVersionLabel(updateEntry, installed)).toBe('v1.1.2 -> v1.1.3')
+    expect(getExtensionLibraryListVersionLabel(sameEntry, installed)).toBe('v1.1.2')
+    expect(getExtensionLibraryListVersionLabel(olderEntry, installed)).toBe('v1.0.0')
+    expect(getExtensionLibraryListVersionLabel(freshEntry, installed)).toBe('v2.1.0')
+    expect(getExtensionLibraryListVersionLabel(unknownFresh, installed)).toBe('未知版本')
+    expect(getExtensionLibraryListVersionLabel(null, installed)).toBe('未知版本')
+    expect(getExtensionLibraryListVersionLabel(updateEntry, [])).toBe('v1.1.3')
   })
 })
 
@@ -252,7 +418,7 @@ describe('extension action labels', () => {
 })
 
 describe('extension catalog normalization', () => {
-  it('归一化插件索引条目与错误信息，补齐默认值并丢弃空 id 与重复项', () => {
+  it('归一化扩展索引条目与错误信息，补齐默认值并丢弃空 id 与重复项', () => {
     const payload = normalizeExtensionCatalogPayload({
       type: 'extension-catalog',
       entries: [
@@ -322,7 +488,7 @@ describe('extension catalog normalization', () => {
 })
 
 describe('extension install state helpers', () => {
-  it('按 id 忽略大小写判断是否已安装，并返回未安装的可浏览条目', () => {
+  it('按 id 忽略大小写判断是否已安装，扩展库保留全部索引条目（含已安装项）并去重', () => {
     const installed = [createExtension({ id: 'ext.installed', name: '已安装扩展' })]
     const catalog = [
       createCatalogEntry({ id: 'EXT.INSTALLED', name: '索引中的已安装扩展' }),
@@ -335,8 +501,9 @@ describe('extension install state helpers', () => {
     expect(isExtensionInstalled(installed, ' ext.installed ')).toBe(true)
     expect(isExtensionInstalled(installed, 'ext.fresh')).toBe(false)
     expect(isExtensionInstalled([], 'ext.installed')).toBe(false)
-    expect(getBrowsableExtensions(catalog, installed).map(entry => entry.id)).toEqual(['ext.fresh'])
-    expect(getBrowsableExtensions(null, installed)).toEqual([])
+    expect(getExtensionLibraryEntries(catalog).map(entry => entry.id)).toEqual(['EXT.INSTALLED', 'ext.fresh'])
+    expect(getExtensionLibraryEntries(catalog)).toHaveLength(2)
+    expect(getExtensionLibraryEntries(null)).toEqual([])
   })
 
   it('列表关键词最多展示 3 个，并提供展示文案', () => {
@@ -392,6 +559,62 @@ describe('extension operation result messages', () => {
         installed
       )
     ).toBe('已卸载扩展「missing.ext」。')
+  })
+
+  it('更新成功使用已安装扩展名称（其次索引名称），失败拼接原因', () => {
+    expect(
+      formatExtensionOperationResultMessage(
+        { extensionId: 'wugesture.taskbar-control', operation: 'update', success: true, error: null },
+        installed,
+        catalog
+      )
+    ).toBe('已更新扩展「任务栏控制」。')
+
+    expect(
+      formatExtensionOperationResultMessage(
+        { extensionId: 'wugesture.volume-wheel', operation: 'update', success: true, error: null },
+        installed,
+        catalog
+      )
+    ).toBe('已更新扩展「滚轮音量」。')
+
+    expect(
+      formatExtensionOperationResultMessage(
+        { extensionId: 'missing.ext', operation: 'update', success: true, error: null },
+        installed,
+        catalog
+      )
+    ).toBe('已更新扩展「missing.ext」。')
+
+    expect(
+      formatExtensionOperationResultMessage(
+        { extensionId: 'wugesture.taskbar-control', operation: 'update', success: false, error: '下载失败' },
+        installed,
+        catalog
+      )
+    ).toBe('更新扩展失败：下载失败')
+
+    expect(
+      formatExtensionOperationResultMessage(
+        { extensionId: 'wugesture.taskbar-control', operation: 'update', success: false, error: '' },
+        installed,
+        catalog
+      )
+    ).toBe('更新扩展失败：未知错误')
+
+    expect(
+      formatExtensionOperationResultMessage(
+        {
+          extensionId: 'wugesture.taskbar-control',
+          operation: 'update',
+          success: false,
+          error: '未收到宿主响应。',
+          timedOut: true
+        },
+        installed,
+        catalog
+      )
+    ).toBe('更新扩展失败：未收到宿主响应。')
   })
 
   it('重载结果按 changed 给出成功/无变化/失败提示，不查扩展名', () => {

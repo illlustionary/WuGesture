@@ -42,6 +42,7 @@ export function useGestureExtensionsStore() {
     requestExtensionCatalog: editor.requestExtensionCatalog,
     installExtension: editor.installExtension,
     uninstallExtension: editor.uninstallExtension,
+    updateExtension: editor.updateExtension,
     clearExtensionOperationResult: editor.clearExtensionOperationResult
   })
 }

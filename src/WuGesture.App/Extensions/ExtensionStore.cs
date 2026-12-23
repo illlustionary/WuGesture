@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using WuGesture.App.Updater;
 
 namespace WuGesture.App.Extensions;
 
@@ -57,6 +58,7 @@ internal sealed class ExtensionStore
     private const string LogSource = "ExtensionStore";
     private const string TempRootFolderName = "WuGesture";
     private const string TempInstallFolderName = "extension-install";
+    private const string BackupFolderName = "extension-backups";
 
     private static readonly Regex IdPattern = new(@"\A[a-z0-9][a-z0-9.-]{1,63}\z", RegexOptions.CultureInvariant);
     private static readonly Regex Sha256Pattern = new(@"\A[0-9a-fA-F]{64}\z", RegexOptions.CultureInvariant);
@@ -182,46 +184,15 @@ internal sealed class ExtensionStore
                 return FailInstall(id, "扩展已安装，请先卸载后再安装。", null);
             }
 
-            tempRoot = Path.Combine(
-                Path.GetTempPath(),
-                TempRootFolderName,
-                TempInstallFolderName,
-                Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(tempRoot);
-            var packagePath = Path.Combine(tempRoot, PackageFileName);
-            var pluginDirectory = Path.Combine(tempRoot, entry.Id);
-
-            var downloadError = await DownloadPackageAsync(entry, packagePath, cancellationToken).ConfigureAwait(false);
-            if (downloadError is not null)
+            tempRoot = CreateTempRoot();
+            var staged = await StagePackageAsync(entry, tempRoot, cancellationToken).ConfigureAwait(false);
+            if (staged.Error is not null)
             {
-                return FailInstall(id, downloadError, null);
-            }
-
-            var checksumError = await VerifyChecksumAsync(entry, packagePath, cancellationToken).ConfigureAwait(false);
-            if (checksumError is not null)
-            {
-                return FailInstall(id, checksumError, null);
-            }
-
-            string? extractError;
-            using (var archive = ZipFile.OpenRead(packagePath))
-            {
-                extractError = ExtractPackage(archive, pluginDirectory, entry.Id, cancellationToken);
-            }
-
-            if (extractError is not null)
-            {
-                return FailInstall(id, extractError, null);
-            }
-
-            var manifestError = ValidateInstalledManifest(pluginDirectory, entry.Id, entry.Version);
-            if (manifestError is not null)
-            {
-                return FailInstall(id, manifestError, null);
+                return FailInstall(id, staged.Error, null);
             }
 
             Directory.CreateDirectory(extensionsDirectory);
-            MoveDirectory(pluginDirectory, targetDirectory);
+            MoveDirectory(staged.PluginDirectory!, targetDirectory);
             log(
                 AppLogLevel.Information,
                 "extension-install-succeeded",
@@ -246,10 +217,294 @@ internal sealed class ExtensionStore
         }
     }
 
+    /// <summary>
+    /// 按索引更新已安装扩展：拉取索引定位条目并确认目标目录已存在，读取已安装清单版本与索引版本比较，
+    /// 仅当索引版本严格更新时才复用安装流水线下载/校验/解压/校验清单。替换时先把旧目录移到扩展目录之外的
+    /// 备份位置，再把暂存的新目录移入；移入失败尽力恢复旧目录，成功后尽力删除备份（旧 dll 被占用时保留在
+    /// 扩展目录之外，不影响更新结果）。
+    /// </summary>
+    internal async Task<ExtensionStoreOperationResult> UpdateAsync(string extensionId, CancellationToken cancellationToken = default)
+    {
+        var id = (extensionId ?? "").Trim();
+        if (id.Length == 0)
+        {
+            return FailUpdate("", "缺少扩展标识（extensionId）。", null);
+        }
+
+        string? tempRoot = null;
+        try
+        {
+            var catalog = await FetchCatalogAsync(cancellationToken).ConfigureAwait(false);
+            if (catalog.Error is not null)
+            {
+                return FailUpdate(id, catalog.Error, null);
+            }
+
+            var entry = catalog.Entries.FirstOrDefault(candidate =>
+                string.Equals(candidate.Id, id, StringComparison.OrdinalIgnoreCase));
+            if (entry is null)
+            {
+                return FailUpdate(id, $"索引中未找到扩展：{id}", null);
+            }
+
+            id = entry.Id;
+            var targetDirectory = Path.Combine(extensionsDirectory, entry.Id);
+            if (!Directory.Exists(targetDirectory))
+            {
+                return FailUpdate(id, "扩展未安装，无法更新。", null);
+            }
+
+            var (installedVersionText, readError) = ReadInstalledVersion(targetDirectory);
+            if (readError is not null)
+            {
+                return FailUpdate(id, readError, null);
+            }
+
+            if (!AppVersionComparer.TryParseVersion(installedVersionText, out var installedVersion))
+            {
+                return FailUpdate(id, $"无法比较扩展版本：已安装版本 \"{installedVersionText}\" 格式无效。", null);
+            }
+
+            if (!AppVersionComparer.TryParseVersion(entry.Version, out var catalogVersion))
+            {
+                return FailUpdate(id, $"无法比较扩展版本：索引版本 \"{entry.Version}\" 格式无效。", null);
+            }
+
+            if (!AppVersionComparer.IsNewerVersion(installedVersion, catalogVersion))
+            {
+                return FailUpdate(id, "当前已是最新版本，无需更新。", null);
+            }
+
+            TryCleanupOldBackups(entry.Id);
+            tempRoot = CreateTempRoot();
+            var staged = await StagePackageAsync(entry, tempRoot, cancellationToken).ConfigureAwait(false);
+            if (staged.Error is not null)
+            {
+                return FailUpdate(id, staged.Error, null);
+            }
+
+            var backupDirectory = Path.Combine(GetBackupRoot(), $"{entry.Id}-{Guid.NewGuid():N}");
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(backupDirectory)!);
+                MoveDirectory(targetDirectory, backupDirectory);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                return FailUpdate(id, $"更新扩展失败：{exception.Message}", exception);
+            }
+
+            try
+            {
+                MoveDirectory(staged.PluginDirectory!, targetDirectory);
+            }
+            catch (Exception replaceException)
+            {
+                var rollbackError = TryRollbackReplacement(backupDirectory, targetDirectory, id);
+                var error = rollbackError is null
+                    ? $"更新扩展失败：{replaceException.Message}"
+                    : $"更新扩展失败：{replaceException.Message}（恢复原扩展目录失败：{rollbackError}）";
+                return FailUpdate(id, error, replaceException);
+            }
+
+            TryDeleteBackupDirectory(backupDirectory, id);
+            log(
+                AppLogLevel.Information,
+                "extension-update-succeeded",
+                $"Updated extension '{entry.Id}' from version '{installedVersionText}' to '{entry.Version}'.",
+                null);
+            return new ExtensionStoreOperationResult(true, null);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            return FailUpdate(id, $"更新扩展失败：{exception.Message}", exception);
+        }
+        finally
+        {
+            if (tempRoot is not null)
+            {
+                TryDeleteDirectory(tempRoot);
+            }
+        }
+    }
+
     private ExtensionStoreOperationResult FailInstall(string extensionId, string error, Exception? exception)
     {
         log(AppLogLevel.Warning, "extension-install-failed", $"Failed to install extension '{extensionId}': {error}", exception);
         return new ExtensionStoreOperationResult(false, error);
+    }
+
+    private ExtensionStoreOperationResult FailUpdate(string extensionId, string error, Exception? exception)
+    {
+        log(AppLogLevel.Warning, "extension-update-failed", $"Failed to update extension '{extensionId}': {error}", exception);
+        return new ExtensionStoreOperationResult(false, error);
+    }
+
+    private static string CreateTempRoot()
+    {
+        var tempRoot = Path.Combine(
+            Path.GetTempPath(),
+            TempRootFolderName,
+            TempInstallFolderName,
+            Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempRoot);
+        return tempRoot;
+    }
+
+    private async Task<StagedPackage> StagePackageAsync(
+        ExtensionCatalogEntry entry,
+        string tempRoot,
+        CancellationToken cancellationToken)
+    {
+        var packagePath = Path.Combine(tempRoot, PackageFileName);
+        var pluginDirectory = Path.Combine(tempRoot, entry.Id);
+
+        var downloadError = await DownloadPackageAsync(entry, packagePath, cancellationToken).ConfigureAwait(false);
+        if (downloadError is not null)
+        {
+            return new StagedPackage(null, downloadError);
+        }
+
+        var checksumError = await VerifyChecksumAsync(entry, packagePath, cancellationToken).ConfigureAwait(false);
+        if (checksumError is not null)
+        {
+            return new StagedPackage(null, checksumError);
+        }
+
+        string? extractError;
+        using (var archive = ZipFile.OpenRead(packagePath))
+        {
+            extractError = ExtractPackage(archive, pluginDirectory, entry.Id, cancellationToken);
+        }
+
+        if (extractError is not null)
+        {
+            return new StagedPackage(null, extractError);
+        }
+
+        var manifestError = ValidateInstalledManifest(pluginDirectory, entry.Id, entry.Version);
+        if (manifestError is not null)
+        {
+            return new StagedPackage(null, manifestError);
+        }
+
+        return new StagedPackage(pluginDirectory, null);
+    }
+
+    /// <summary>
+    /// 只读取已安装扩展清单里的 <c>version</c> 文本用于版本比较；不要求整份清单通过加载校验，
+    /// 避免宿主升级后旧清单的宿主/契约版本问题阻塞更新。
+    /// </summary>
+    private static (string? Version, string? Error) ReadInstalledVersion(string extensionDirectory)
+    {
+        var manifestPath = Path.Combine(extensionDirectory, ManifestFileName);
+        if (!File.Exists(manifestPath))
+        {
+            return (null, $"无法比较扩展版本：已安装扩展缺少清单文件 {ManifestFileName}。");
+        }
+
+        string manifestJson;
+        try
+        {
+            manifestJson = File.ReadAllText(manifestPath);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return (null, $"无法比较扩展版本：无法读取已安装扩展清单：{exception.Message}");
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(manifestJson);
+            var root = document.RootElement;
+            if (root.ValueKind == JsonValueKind.Object &&
+                root.TryGetProperty("version", out var versionElement) &&
+                versionElement.ValueKind == JsonValueKind.String)
+            {
+                return ((versionElement.GetString() ?? "").Trim(), null);
+            }
+
+            return (null, "无法比较扩展版本：已安装扩展清单缺少有效的版本号。");
+        }
+        catch (JsonException exception)
+        {
+            return (null, $"无法比较扩展版本：已安装扩展清单无效：{exception.Message}");
+        }
+    }
+
+    private string GetBackupRoot()
+    {
+        var fullExtensionsDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(extensionsDirectory));
+        var parentDirectory = Path.GetDirectoryName(fullExtensionsDirectory)
+            ?? throw new InvalidOperationException("无法解析扩展目录的父目录，无法创建扩展更新备份。");
+        return Path.Combine(parentDirectory, BackupFolderName);
+    }
+
+    private void TryCleanupOldBackups(string extensionId)
+    {
+        try
+        {
+            var backupRoot = GetBackupRoot();
+            if (!Directory.Exists(backupRoot))
+            {
+                return;
+            }
+
+            foreach (var directory in Directory.EnumerateDirectories(backupRoot, $"{extensionId}-*"))
+            {
+                TryDeleteBackupDirectory(directory, extensionId);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            log(
+                AppLogLevel.Warning,
+                "extension-update-backup-cleanup-failed",
+                $"Failed to clean up previous backups for extension '{extensionId}': {exception.Message}",
+                exception);
+        }
+    }
+
+    private void TryDeleteBackupDirectory(string backupDirectory, string extensionId)
+    {
+        try
+        {
+            if (Directory.Exists(backupDirectory))
+            {
+                Directory.Delete(backupDirectory, recursive: true);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // 旧 dll 可能仍被扩展加载上下文占用：保留在扩展目录之外，后续更新开始时再尽力清理。
+            log(
+                AppLogLevel.Warning,
+                "extension-update-backup-cleanup-failed",
+                $"Failed to delete backup directory '{backupDirectory}' for extension '{extensionId}': {exception.Message}",
+                exception);
+        }
+    }
+
+    private string? TryRollbackReplacement(string backupDirectory, string targetDirectory, string extensionId)
+    {
+        try
+        {
+            MoveDirectory(backupDirectory, targetDirectory);
+            return null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            log(
+                AppLogLevel.Warning,
+                "extension-update-rollback-failed",
+                $"Failed to restore extension '{extensionId}' from backup '{backupDirectory}' to '{targetDirectory}': {exception.Message}",
+                exception);
+            return exception.Message;
+        }
     }
 
     private ExtensionCatalogFetchResult FailCatalogFetch(string error, Exception? exception)
@@ -802,4 +1057,6 @@ internal sealed class ExtensionStore
     }
 
     private sealed record CatalogParseOutcome(IReadOnlyList<ExtensionCatalogEntry> Entries, string? Error);
+
+    private sealed record StagedPackage(string? PluginDirectory, string? Error);
 }

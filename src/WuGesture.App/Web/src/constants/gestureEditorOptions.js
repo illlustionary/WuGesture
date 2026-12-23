@@ -162,6 +162,7 @@ export const WEBVIEW_MESSAGE_TYPES = {
   getExtensionCatalog: 'get-extension-catalog',
   installExtension: 'install-extension',
   uninstallExtension: 'uninstall-extension',
+  updateExtension: 'update-extension',
   status: 'status',
   windowState: 'window-state',
   rules: 'rules',

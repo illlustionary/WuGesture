@@ -40,6 +40,7 @@ internal static class WebViewMessageTypes
     public const string GetExtensionCatalog = "get-extension-catalog";
     public const string InstallExtension = "install-extension";
     public const string UninstallExtension = "uninstall-extension";
+    public const string UpdateExtension = "update-extension";
 
     public const string GestureRecorded = "gesture-recorded";
     public const string GestureActionFailed = "gesture-action-failed";

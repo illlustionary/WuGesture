@@ -1252,11 +1252,12 @@ public sealed partial class MainForm : Form
             [WebViewMessageTypes.GetExtensions] = _ => extensionCoordinator.GetExtensions(),
             [WebViewMessageTypes.SetExtensionEnabled] = extensionCoordinator.SetExtensionEnabled,
             [WebViewMessageTypes.ReloadExtensions] = _ => extensionCoordinator.ReloadExtensions(),
-            [WebViewMessageTypes.OpenExtensionsFolder] = _ => extensionCoordinator.OpenExtensionsFolder(),
+            [WebViewMessageTypes.OpenExtensionsFolder] = extensionCoordinator.OpenExtensionsFolder,
             [WebViewMessageTypes.InvokeExtensionAction] = extensionCoordinator.InvokeExtensionAction,
             [WebViewMessageTypes.GetExtensionCatalog] = _ => extensionCoordinator.GetExtensionCatalog(),
             [WebViewMessageTypes.InstallExtension] = extensionCoordinator.InstallExtension,
-            [WebViewMessageTypes.UninstallExtension] = extensionCoordinator.UninstallExtension
+            [WebViewMessageTypes.UninstallExtension] = extensionCoordinator.UninstallExtension,
+            [WebViewMessageTypes.UpdateExtension] = extensionCoordinator.UpdateExtension
         };
     }
 

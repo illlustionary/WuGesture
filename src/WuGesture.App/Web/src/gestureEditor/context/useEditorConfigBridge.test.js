@@ -195,6 +195,7 @@ describe('useEditorConfigBridge extension messages', () => {
     expect(WEBVIEW_MESSAGE_TYPES.getExtensionCatalog).toBe('get-extension-catalog')
     expect(WEBVIEW_MESSAGE_TYPES.installExtension).toBe('install-extension')
     expect(WEBVIEW_MESSAGE_TYPES.uninstallExtension).toBe('uninstall-extension')
+    expect(WEBVIEW_MESSAGE_TYPES.updateExtension).toBe('update-extension')
     expect(WEBVIEW_MESSAGE_TYPES.extensionCatalog).toBe('extension-catalog')
     expect(WEBVIEW_MESSAGE_TYPES.extensionOperationResult).toBe('extension-operation-result')
   })

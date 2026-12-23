@@ -80,7 +80,7 @@ WuGesture/
 - `Application/ConfigurationCoordinator.cs` — 配置保存/重载/导入导出协调
 - `Application/ElevationLauncher.cs` — 提权与计划任务启动编排
 - `Application/ElevationState.cs` — 管理员令牌与用户 SID 检测
-- `Application/ExtensionCoordinator.cs` — 扩展页 WebView 消息处理、商店索引/安装/卸载协调与手动执行
+- `Application/ExtensionCoordinator.cs` — 扩展页 WebView 消息处理、商店索引/安装/更新/卸载协调与手动执行
 - `Application/MainForm.Chrome.cs` — 主窗自绘标题栏接线
 - `Application/MainForm.Windowing.cs` — 主窗状态持久化与托盘隐藏
 - `Application/MainForm.cs` — 主窗、托盘/WebView 装配与启动显示
@@ -134,7 +134,7 @@ WuGesture/
 - `Extensions/ExtensionManifest.cs` — extension.json 解析与校验（含 keywords 规范化）
 - `Extensions/ExtensionRuntime.cs` — 静态入口，供动作执行器调用
 - `Extensions/ExtensionState.cs` — 状态枚举、快照模型与日志委托
-- `Extensions/ExtensionStore.cs` — 插件索引拉取与插件包下载/校验/安装服务
+- `Extensions/ExtensionStore.cs` — 插件索引拉取与插件包下载/校验/安装/更新服务
 ### GestureEngine/（62）
 - `GestureEngine/ActionDispatcher.cs` — 滚轮/松键动作派发队列
 - `GestureEngine/ActionExecutor.cs` — 快捷键/窗口/程序/扩展动作执行
@@ -223,7 +223,8 @@ WuGesture/
 - `Overlay/UnmatchedGestureHintSession.cs` — 单会话彩蛋短语状态
 - `Overlay/UnmatchedHintAudio.cs` — 彩蛋语音抽象与映射
 - `Overlay/UnmatchedHintFeedback.cs` — 未匹配提示状态编排
-### Updater/（3 .cs + 1 .ps1）
+### Updater/（4 .cs + 1 .ps1）
+- `Updater/AppVersionComparer.cs` — 宿主与扩展更新共用的版本号解析/比较规则
 - `Updater/UpdateModels.cs` — 更新检查/进度/失败模型
 - `Updater/UpdateService.cs` — Release 查询与更新下载
 - `Updater/UpdateSources.cs` — 更新源定义与归一化
@@ -248,7 +249,7 @@ WuGesture/
 - `Extensions/`（7 个）：扩展清单解析、加载状态、执行/禁用、卸载清理与插件商店索引/安装
 - `GestureEngine/`（26 个）：识别、匹配、动作、边缘与亮度等
 - `Overlay/`（11 个）：渲染、定位、OSD 与彩蛋语音等
-- `Updater/`（1 个）：更新服务
+- `Updater/`（2 个）：更新服务与共享版本比较
 - `GlobalUsings.cs`、`TemporaryDirectory.cs`、`TestData.cs` — 测试全局 using 与共享辅助
 - `WuGesture.App.Tests.csproj` — xUnit 测试工程
 ## 测试假插件 tests/WuGesture.TestExtensions

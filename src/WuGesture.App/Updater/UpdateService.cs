@@ -326,47 +326,12 @@ internal sealed class UpdateService
 
     internal static bool TryParseVersion(string? tagName, out Version version)
     {
-        version = new Version(0, 0);
-        if (string.IsNullOrWhiteSpace(tagName))
-        {
-            return false;
-        }
-
-        var text = tagName.Trim();
-        if (text.StartsWith('v') || text.StartsWith('V'))
-        {
-            text = text[1..];
-        }
-
-        var metadataIndex = text.IndexOf('+');
-        if (metadataIndex >= 0)
-        {
-            text = text[..metadataIndex];
-        }
-
-        // Prerelease tags (v1.4.0-beta.1) are not offered as updates.
-        if (text.Contains('-'))
-        {
-            return false;
-        }
-
-        return Version.TryParse(text, out version!);
+        return AppVersionComparer.TryParseVersion(tagName, out version);
     }
 
     internal static bool IsNewerVersion(Version current, Version latest)
     {
-        // Assembly versions always carry a revision (1.3.10.0) while release tags may stop at the build
-        // number (v1.3.10), so compare with explicit zeros instead of treating "missing" as lower.
-        return NormalizeVersion(latest) > NormalizeVersion(current);
-    }
-
-    private static Version NormalizeVersion(Version version)
-    {
-        return new Version(
-            version.Major,
-            version.Minor,
-            Math.Max(version.Build, 0),
-            Math.Max(version.Revision, 0));
+        return AppVersionComparer.IsNewerVersion(current, latest);
     }
 
     internal static bool IsSafeArchivePath(string entryName)

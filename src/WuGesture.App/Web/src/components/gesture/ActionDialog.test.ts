@@ -35,6 +35,7 @@ const extension: ExtensionSnapshot = {
   apiVersion: 1,
   minHostVersion: '1.18.0',
   error: null,
+  directory: '',
   actions: [{ id: 'hide', displayName: '隐藏任务栏', description: '完全隐藏任务栏' }]
 }
 

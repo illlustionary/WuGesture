@@ -31,6 +31,7 @@ public sealed class ExtensionCoordinatorTests : IDisposable
         }
         finally
         {
+            AppPaths.ResetForTests();
             ExtensionRuntime.Manager = managerToRestore;
         }
     }
@@ -69,6 +70,9 @@ public sealed class ExtensionCoordinatorTests : IDisposable
         Assert.Equal(env.ExtensionsDirectory, root.GetProperty("extensionsDirectory").GetString());
         var extension = root.GetProperty("extensions").EnumerateArray().Single();
         Assert.Equal(ExtensionTestEnvironment.DefaultExtensionId, extension.GetProperty("id").GetString());
+        Assert.Equal(
+            Path.Combine(env.ExtensionsDirectory, ExtensionTestEnvironment.DefaultExtensionId),
+            extension.GetProperty("directory").GetString());
         Assert.Equal("测试扩展", extension.GetProperty("name").GetString());
         Assert.Equal("loaded", extension.GetProperty("status").GetString());
         Assert.True(extension.GetProperty("enabled").GetBoolean());
@@ -412,17 +416,117 @@ public sealed class ExtensionCoordinatorTests : IDisposable
     }
 
     [Fact]
-    public void OpenExtensionsFolder_UsesExtensionsDirectory()
+    public void OpenExtensionsFolder_WithoutExtensionId_UsesExtensionsDirectory()
     {
         var calls = new List<(string Directory, string Label)>();
         var recorder = new Recorder();
         var coordinator = CreateCoordinator(recorder, openDirectory: (directory, label) => calls.Add((directory, label)));
 
-        coordinator.OpenExtensionsFolder();
+        coordinator.OpenExtensionsFolder("""{"type":"open-extensions-folder"}""");
 
         var call = Assert.Single(calls);
         Assert.Equal(AppPaths.ExtensionsDirectory, call.Directory);
         Assert.Equal("extensions-directory", call.Label);
+        Assert.Empty(recorder.Posted);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("{}")]
+    [InlineData("""{"type":"open-extensions-folder","extensionId":""}""")]
+    [InlineData("""{"type":"open-extensions-folder","extensionId":"   "}""")]
+    [InlineData("""{"type":"open-extensions-folder","extensionId":null}""")]
+    [InlineData("""{"type":"open-extensions-folder","extensionId":123}""")]
+    [InlineData("{not json")]
+    public void OpenExtensionsFolder_BlankOrInvalidExtensionId_FallsBackToExtensionsDirectory(string json)
+    {
+        env.WriteDefaultPlugin();
+        using var manager = env.CreateManager();
+        manager.Load();
+        ExtensionRuntime.Manager = manager;
+        var calls = new List<(string Directory, string Label)>();
+        var recorder = new Recorder();
+        var coordinator = CreateCoordinator(recorder, openDirectory: (directory, label) => calls.Add((directory, label)));
+
+        coordinator.OpenExtensionsFolder(json);
+
+        var call = Assert.Single(calls);
+        Assert.Equal(AppPaths.ExtensionsDirectory, call.Directory);
+        Assert.Equal("extensions-directory", call.Label);
+        Assert.Empty(recorder.Posted);
+    }
+
+    [Fact]
+    public void OpenExtensionsFolder_KnownExtensionWithExistingDirectory_OpensExtensionDirectory()
+    {
+        using var temp = new TemporaryDirectory("WuGesture.ExtensionOpenFolderTests");
+        ConfigureAppPaths(temp);
+        var extensionDirectory = Path.Combine(
+            AppPaths.ExtensionsDirectory,
+            ExtensionTestEnvironment.DefaultExtensionId);
+        Directory.CreateDirectory(extensionDirectory);
+        env.WriteDefaultPlugin();
+        using var manager = env.CreateManager();
+        manager.Load();
+        ExtensionRuntime.Manager = manager;
+        var calls = new List<(string Directory, string Label)>();
+        var recorder = new Recorder();
+        var coordinator = CreateCoordinator(recorder, openDirectory: (directory, label) => calls.Add((directory, label)));
+
+        coordinator.OpenExtensionsFolder(
+            """{"type":"open-extensions-folder","extensionId":" TEST.EXTENSION "}""");
+
+        var call = Assert.Single(calls);
+        Assert.Equal(extensionDirectory, call.Directory);
+        Assert.Equal("extension-directory", call.Label);
+        Assert.Empty(recorder.Posted);
+    }
+
+    [Fact]
+    public void OpenExtensionsFolder_UnknownExtensionId_FallsBackToExtensionsDirectory()
+    {
+        using var temp = new TemporaryDirectory("WuGesture.ExtensionOpenFolderTests");
+        ConfigureAppPaths(temp);
+        env.WriteDefaultPlugin();
+        using var manager = env.CreateManager();
+        manager.Load();
+        ExtensionRuntime.Manager = manager;
+        var calls = new List<(string Directory, string Label)>();
+        var recorder = new Recorder();
+        var coordinator = CreateCoordinator(recorder, openDirectory: (directory, label) => calls.Add((directory, label)));
+
+        coordinator.OpenExtensionsFolder(
+            """{"type":"open-extensions-folder","extensionId":"missing.extension"}""");
+
+        var call = Assert.Single(calls);
+        Assert.Equal(AppPaths.ExtensionsDirectory, call.Directory);
+        Assert.Equal("extensions-directory", call.Label);
+        Assert.False(Directory.Exists(Path.Combine(AppPaths.ExtensionsDirectory, "missing.extension")));
+        Assert.Empty(recorder.Posted);
+    }
+
+    [Fact]
+    public void OpenExtensionsFolder_KnownExtensionMissingDirectory_FallsBackWithoutCreatingDirectory()
+    {
+        using var temp = new TemporaryDirectory("WuGesture.ExtensionOpenFolderTests");
+        ConfigureAppPaths(temp);
+        env.WriteDefaultPlugin();
+        using var manager = env.CreateManager();
+        manager.Load();
+        ExtensionRuntime.Manager = manager;
+        var calls = new List<(string Directory, string Label)>();
+        var recorder = new Recorder();
+        var coordinator = CreateCoordinator(recorder, openDirectory: (directory, label) => calls.Add((directory, label)));
+
+        coordinator.OpenExtensionsFolder(
+            """{"type":"open-extensions-folder","extensionId":"test.extension"}""");
+
+        var call = Assert.Single(calls);
+        Assert.Equal(AppPaths.ExtensionsDirectory, call.Directory);
+        Assert.Equal("extensions-directory", call.Label);
+        Assert.False(Directory.Exists(Path.Combine(
+            AppPaths.ExtensionsDirectory,
+            ExtensionTestEnvironment.DefaultExtensionId)));
         Assert.Empty(recorder.Posted);
     }
 
@@ -737,6 +841,135 @@ public sealed class ExtensionCoordinatorTests : IDisposable
         Assert.Empty(recorder.ConfigResults);
     }
 
+    [Fact]
+    public void UpdateExtension_WithoutStore_PostsNotInitializedResult()
+    {
+        var recorder = new Recorder();
+        var coordinator = CreateCoordinator(recorder);
+
+        coordinator.UpdateExtension("""{"type":"update-extension","extensionId":"test.extension"}""");
+
+        using var document = JsonDocument.Parse(Assert.Single(recorder.Posted));
+        var root = document.RootElement;
+        Assert.Equal(WebViewMessageTypes.ExtensionOperationResult, root.GetProperty("type").GetString());
+        Assert.Equal("update", root.GetProperty("operation").GetString());
+        Assert.Equal("test.extension", root.GetProperty("extensionId").GetString());
+        Assert.False(root.GetProperty("success").GetBoolean());
+        Assert.Equal("扩展索引服务未初始化。", root.GetProperty("error").GetString());
+    }
+
+    [Theory]
+    [InlineData("""{"type":"update-extension","extensionId":""}""", "extensionId")]
+    [InlineData("""{"type":"update-extension","extensionId":"   "}""", "extensionId")]
+    [InlineData("{not json", "无法解析")]
+    public void UpdateExtension_InvalidPayload_PostsFailureResultWithoutRequest(string json, string expectedFragment)
+    {
+        var handler = new StubHttpMessageHandler(_ => throw new InvalidOperationException("载荷无效时不应发起请求"));
+        var recorder = new Recorder();
+        var coordinator = CreateCoordinator(recorder, extensionStore: CreateStore(handler));
+
+        coordinator.UpdateExtension(json);
+
+        using var document = JsonDocument.Parse(Assert.Single(recorder.Posted));
+        var root = document.RootElement;
+        Assert.Equal(WebViewMessageTypes.ExtensionOperationResult, root.GetProperty("type").GetString());
+        Assert.Equal("update", root.GetProperty("operation").GetString());
+        Assert.False(root.GetProperty("success").GetBoolean());
+        Assert.Contains(expectedFragment, root.GetProperty("error").GetString());
+        Assert.False(root.TryGetProperty("changed", out _));
+        Assert.Empty(handler.Requests);
+        Assert.Empty(recorder.ConfigResults);
+    }
+
+    [Fact]
+    public void UpdateExtension_CatalogFailure_PostsFailureResultOnly()
+    {
+        var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError));
+        var recorder = new Recorder();
+        var coordinator = CreateCoordinator(recorder, extensionStore: CreateStore(handler));
+
+        coordinator.UpdateExtension("""{"type":"update-extension","extensionId":"test.extension"}""");
+
+        recorder.WaitForPostedCount(1);
+        using var document = JsonDocument.Parse(Assert.Single(recorder.Posted));
+        var root = document.RootElement;
+        Assert.Equal(WebViewMessageTypes.ExtensionOperationResult, root.GetProperty("type").GetString());
+        Assert.Equal("update", root.GetProperty("operation").GetString());
+        Assert.Equal("test.extension", root.GetProperty("extensionId").GetString());
+        Assert.False(root.GetProperty("success").GetBoolean());
+        Assert.Equal("无法获取插件索引（HTTP 500）。", root.GetProperty("error").GetString());
+        Assert.False(root.TryGetProperty("changed", out _));
+        Assert.Empty(recorder.ConfigResults);
+    }
+
+    [Fact]
+    public void UpdateExtension_Success_UpdatesReloadsAndPostsResultAndExtensions()
+    {
+        // 旧版本缺少入口程序集，不会锁住程序集文件；更新后 Reload 必须重新读取并加载新版本的 dll。
+        env.WriteDefaultPlugin(copyAssembly: false);
+        using var manager = env.CreateManager();
+        manager.Load();
+        Assert.NotEqual(ExtensionStatus.Loaded, Assert.Single(manager.GetSnapshots()).Status);
+        ExtensionRuntime.Manager = manager;
+
+        var manifestJson = ExtensionTestEnvironment.BuildManifest(
+            id: ExtensionTestEnvironment.DefaultExtensionId,
+            name: "测试扩展",
+            version: "2.0.0",
+            minHostVersion: "1.18.0");
+        var dllBytes = File.ReadAllBytes(
+            Path.Combine(AppContext.BaseDirectory, ExtensionTestEnvironment.PluginAssemblyFileName));
+        var zip = BuildZip(
+            ($"{ExtensionTestEnvironment.DefaultExtensionId}/extension.json", Encoding.UTF8.GetBytes(manifestJson)),
+            ($"{ExtensionTestEnvironment.DefaultExtensionId}/{ExtensionTestEnvironment.PluginAssemblyFileName}", dllBytes));
+        var sha256 = Convert.ToHexString(SHA256.HashData(zip)).ToLowerInvariant();
+        var catalogJson = BuildCatalogJson(
+            ExtensionTestEnvironment.DefaultExtensionId,
+            sha256,
+            zip.Length,
+            version: "2.0.0");
+        var handler = CreateStoreHandler(
+            catalogJson,
+            () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(zip) });
+        var recorder = new Recorder();
+        var coordinator = CreateCoordinator(recorder, extensionStore: CreateStore(handler));
+
+        coordinator.UpdateExtension("""{"type":"update-extension","extensionId":"TEST.EXTENSION"}""");
+
+        recorder.WaitForPostedCount(2);
+        using (var resultDocument = JsonDocument.Parse(recorder.Posted[0]))
+        {
+            var root = resultDocument.RootElement;
+            Assert.Equal(WebViewMessageTypes.ExtensionOperationResult, root.GetProperty("type").GetString());
+            Assert.Equal("update", root.GetProperty("operation").GetString());
+            Assert.Equal("TEST.EXTENSION", root.GetProperty("extensionId").GetString());
+            Assert.True(root.GetProperty("success").GetBoolean());
+            Assert.Equal(JsonValueKind.Null, root.GetProperty("error").ValueKind);
+            Assert.False(root.TryGetProperty("changed", out _));
+        }
+
+        using (var extensionsDocument = JsonDocument.Parse(recorder.Posted[1]))
+        {
+            var root = extensionsDocument.RootElement;
+            Assert.Equal(WebViewMessageTypes.Extensions, root.GetProperty("type").GetString());
+            var extension = root.GetProperty("extensions").EnumerateArray().Single();
+            Assert.Equal(ExtensionTestEnvironment.DefaultExtensionId, extension.GetProperty("id").GetString());
+            Assert.Equal("2.0.0", extension.GetProperty("version").GetString());
+            Assert.Equal("loaded", extension.GetProperty("status").GetString());
+            Assert.Equal(
+                Path.Combine(env.ExtensionsDirectory, ExtensionTestEnvironment.DefaultExtensionId),
+                extension.GetProperty("directory").GetString());
+        }
+
+        var snapshot = Assert.Single(manager.GetSnapshots());
+        Assert.Equal("2.0.0", snapshot.Version);
+        Assert.Equal(ExtensionStatus.Loaded, snapshot.Status);
+        Assert.Equal(
+            [Path.Combine(env.ExtensionsDirectory, ExtensionTestEnvironment.DefaultExtensionId)],
+            Directory.GetDirectories(env.ExtensionsDirectory));
+        Assert.Empty(recorder.ConfigResults);
+    }
+
     [Theory]
     [InlineData("""{"type":"uninstall-extension","extensionId":"test.extension"}""", "卸载扩展需要二次确认。")]
     [InlineData("""{"type":"uninstall-extension","extensionId":"test.extension","confirmed":false}""", "卸载扩展需要二次确认。")]
@@ -863,6 +1096,15 @@ public sealed class ExtensionCoordinatorTests : IDisposable
             extensionStore);
     }
 
+    private static void ConfigureAppPaths(TemporaryDirectory temp)
+    {
+        var localRoot = Path.Combine(temp.Path, "Local", "WuGesture");
+        var roamingRoot = Path.Combine(temp.Path, "Roaming", "WuGesture");
+        var programDirectory = Path.Combine(temp.Path, "Program");
+        Directory.CreateDirectory(programDirectory);
+        AppPaths.ConfigureForTests(localRoot, roamingRoot, programDirectory);
+    }
+
     private const string StoreCatalogAssetUrl =
         "https://github.com/illlustionary/WuGesture-Extensions/releases/download/catalog/catalog.json";
     private const string StoreDownloadUrl =
@@ -876,13 +1118,18 @@ public sealed class ExtensionCoordinatorTests : IDisposable
             handler);
     }
 
-    private static string BuildCatalogJson(string id, string sha256, long size, object? keywords = null)
+    private static string BuildCatalogJson(
+        string id,
+        string sha256,
+        long size,
+        object? keywords = null,
+        string version = "1.0.0")
     {
         var plugin = new Dictionary<string, object?>
         {
             ["id"] = id,
             ["name"] = "测试扩展",
-            ["version"] = "1.0.0",
+            ["version"] = version,
             ["author"] = "tester",
             ["description"] = "测试用扩展",
             ["license"] = "MIT",

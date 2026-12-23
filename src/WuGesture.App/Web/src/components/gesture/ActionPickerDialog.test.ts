@@ -18,6 +18,7 @@ function createExtension(overrides: Partial<ExtensionSnapshot> = {}): ExtensionS
     apiVersion: 1,
     minHostVersion: '1.18.0',
     error: null,
+    directory: '',
     actions: [
       { id: 'hide', displayName: '隐藏任务栏', description: '完全隐藏任务栏' },
       { id: 'show', displayName: '显示任务栏', description: null }

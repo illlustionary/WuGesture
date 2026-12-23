@@ -11,7 +11,7 @@ export const EXTENSION_STATUSES = [
 
 export type ExtensionStatus = (typeof EXTENSION_STATUSES)[number]
 
-export type ExtensionStatusTone = 'success' | 'neutral' | 'error'
+export type ExtensionStatusTone = 'success' | 'neutral' | 'error' | 'update'
 
 export const EXTENSION_ACTION_TIMEOUT_MS = 15000
 export const EXTENSION_TOGGLE_TIMEOUT_MS = 10000
@@ -24,7 +24,7 @@ export const EXTENSION_KEYWORDS_LIMIT = 8
 export const EXTENSION_LIST_KEYWORDS_LIMIT = 3
 
 export const EXTENSION_STATUS_LABELS: Readonly<Record<ExtensionStatus, string>> = Object.freeze({
-  loaded: '已加载',
+  loaded: '已安装',
   disabled: '已禁用',
   manifestInvalid: '清单无效',
   apiUnsupported: '接口版本不兼容',
@@ -53,6 +53,8 @@ export interface ExtensionSnapshot {
   apiVersion: number
   minHostVersion: string
   error: string | null
+  /** 该扩展自己的目录；旧版宿主缺失时为空串，由展示层回退到扩展根目录 + id 拼接。 */
+  directory: string
   actions: ExtensionActionSummary[]
 }
 
@@ -75,8 +77,8 @@ export interface ExtensionCatalogPayload {
   error: string | null
 }
 
-/** 安装/卸载操作；重载没有目标扩展，单独作为结果类型处理。 */
-export type ExtensionOperation = 'install' | 'uninstall'
+/** 安装/卸载/更新操作；重载没有目标扩展，单独作为结果类型处理。 */
+export type ExtensionOperation = 'install' | 'uninstall' | 'update'
 
 export type ExtensionOperationResultKind = ExtensionOperation | 'reload'
 
@@ -238,6 +240,7 @@ export function normalizeExtensionSnapshot(value: unknown): ExtensionSnapshot | 
     apiVersion: Number.isFinite(apiVersion) ? apiVersion : 0,
     minHostVersion: readText(record.minHostVersion),
     error: readOptionalText(record.error),
+    directory: readText(record.directory),
     actions
   }
 }
@@ -354,25 +357,200 @@ export function isExtensionInstalled(
   return findExtension(extensions, extensionId) !== null
 }
 
-/** 可浏览列表：过滤掉已安装（按 id 忽略大小写）的索引条目，并对重复 id 去重。 */
-export function getBrowsableExtensions(
-  catalog: readonly ExtensionCatalogEntry[] | null | undefined,
-  installed: readonly ExtensionSnapshot[] | null | undefined
-): ExtensionCatalogEntry[] {
-  const installedIds = new Set<string>()
-  for (const extension of installed ?? []) {
-    const id = readText(extension?.id).toLowerCase()
-    if (id) {
-      installedIds.add(id)
+/**
+ * 版本解析规则与宿主一致：trim；可选前导 v/V；去掉 `+` 之后的构建元数据；
+ * 含 `-` 的预发布版本不解析；必须是 `.` 分隔的 2–4 段纯数字。非法返回 null。
+ */
+export function parseExtensionVersion(value: unknown): number[] | null {
+  let text = readText(value)
+  if (!text) {
+    return null
+  }
+
+  if (text.startsWith('v') || text.startsWith('V')) {
+    text = text.slice(1)
+  }
+
+  const metadataIndex = text.indexOf('+')
+  if (metadataIndex >= 0) {
+    text = text.slice(0, metadataIndex)
+  }
+
+  // 预发布版本（如 1.4.0-beta.1）不作为可更新版本。
+  if (!text || text.includes('-')) {
+    return null
+  }
+
+  const segments = text.split('.')
+  if (segments.length < 2 || segments.length > 4) {
+    return null
+  }
+
+  const parts: number[] = []
+  for (const segment of segments) {
+    if (!/^\d+$/.test(segment)) {
+      return null
+    }
+
+    parts.push(Number(segment))
+  }
+
+  return parts
+}
+
+/** 仅当候选版本严格大于当前版本时返回 true；缺失段按 0 处理，任意一侧无法解析或为预发布时返回 false。 */
+export function isExtensionVersionNewer(candidate: unknown, current: unknown): boolean {
+  const candidateParts = parseExtensionVersion(candidate)
+  const currentParts = parseExtensionVersion(current)
+  if (!candidateParts || !currentParts) {
+    return false
+  }
+
+  const length = Math.max(candidateParts.length, currentParts.length)
+  for (let index = 0; index < length; index += 1) {
+    const left = candidateParts[index] ?? 0
+    const right = currentParts[index] ?? 0
+    if (left !== right) {
+      return left > right
     }
   }
 
+  return false
+}
+
+/** 扩展库条目版本严格高于已安装扩展版本时才视为可更新。 */
+export function isExtensionUpdateAvailable(
+  extension: ExtensionSnapshot | null | undefined,
+  entry: ExtensionCatalogEntry | null | undefined
+): boolean {
+  if (!extension || !entry) {
+    return false
+  }
+
+  return isExtensionVersionNewer(entry.version, extension.version)
+}
+
+/**
+ * 扩展自己的目录：优先使用扩展快照里的 `directory`，旧版宿主缺失时回退为
+ * `extensionsDirectory` 与扩展 id 的 Windows 风格拼接（基目录末尾已有 `\` 或 `/` 时不重复分隔符）。
+ */
+export function getExtensionDirectory(
+  extension: Pick<ExtensionSnapshot, 'id' | 'directory'> | null | undefined,
+  extensionsDirectory?: unknown
+): string {
+  const ownDirectory = readText(extension?.directory)
+  if (ownDirectory) {
+    return ownDirectory
+  }
+
+  const base = readText(extensionsDirectory)
+  const id = readText(extension?.id)
+  if (!base || !id) {
+    return ''
+  }
+
+  const separator = /[\\/]$/.test(base) ? '' : '\\'
+  return `${base}${separator}${id}`
+}
+
+export type ExtensionBadgeTone = 'installed' | 'update'
+
+export interface ExtensionBadgeView {
+  label: string
+  tone: ExtensionBadgeTone
+}
+
+const EXTENSION_INSTALLED_BADGE: Readonly<ExtensionBadgeView> = Object.freeze({
+  label: '已安装',
+  tone: 'installed'
+})
+
+const EXTENSION_UPDATE_BADGE: Readonly<ExtensionBadgeView> = Object.freeze({
+  label: '可更新',
+  tone: 'update'
+})
+
+/** 扩展库已安装徽标：可更新时显示「可更新」，否则显示「已安装」。 */
+export function getExtensionInstalledBadge(updateAvailable: boolean): ExtensionBadgeView {
+  return updateAvailable ? EXTENSION_UPDATE_BADGE : EXTENSION_INSTALLED_BADGE
+}
+
+/** 扩展库条目徽标：未安装返回 null；已安装时按版本给出「已安装」/「可更新」及色调。 */
+export function getExtensionLibraryBadge(
+  entry: ExtensionCatalogEntry | null | undefined,
+  installed: readonly ExtensionSnapshot[] | null | undefined
+): ExtensionBadgeView | null {
+  const extension = findExtension(installed, entry?.id)
+  if (!extension) {
+    return null
+  }
+
+  return getExtensionInstalledBadge(isExtensionUpdateAvailable(extension, entry))
+}
+
+/**
+ * 扩展库列表行内徽标：仅已安装且不可更新时显示「已安装」；
+ * 未安装返回 null（显示安装按钮），已安装且可更新返回 null（由右侧「更新」按钮表达）。
+ */
+export function getExtensionLibraryListBadge(
+  entry: ExtensionCatalogEntry | null | undefined,
+  installed: readonly ExtensionSnapshot[] | null | undefined
+): ExtensionBadgeView | null {
+  const badge = getExtensionLibraryBadge(entry, installed)
+  return badge?.tone === 'update' ? null : badge
+}
+
+function formatExtensionVersionLabel(version: unknown): string {
+  const text = readText(version)
+  return text ? `v${text}` : '未知版本'
+}
+
+/**
+ * 扩展库列表行内版本：已安装且可更新时显示 `v旧版本 -> v新版本`；
+ * 未安装或不可更新时保持 `v索引版本`（版本缺失回退「未知版本」）。
+ */
+export function getExtensionLibraryListVersionLabel(
+  entry: ExtensionCatalogEntry | null | undefined,
+  installed: readonly ExtensionSnapshot[] | null | undefined
+): string {
+  const extension = findExtension(installed, entry?.id)
+  if (extension && isExtensionUpdateAvailable(extension, entry)) {
+    return `${formatExtensionVersionLabel(extension.version)} -> ${formatExtensionVersionLabel(entry?.version)}`
+  }
+
+  return formatExtensionVersionLabel(entry?.version)
+}
+
+export interface ExtensionStatusBadgeView {
+  label: string
+  tone: ExtensionStatusTone
+}
+
+/** 已安装扩展的状态徽标：仅 loaded 且可更新时显示「可更新」；禁用/失败等保持原状态与色调。 */
+export function getExtensionStatusBadge(
+  extension: ExtensionSnapshot | null | undefined,
+  updateAvailable: boolean
+): ExtensionStatusBadgeView {
+  if (extension?.status === 'loaded' && updateAvailable) {
+    return { label: EXTENSION_UPDATE_BADGE.label, tone: 'update' }
+  }
+
+  return {
+    label: getExtensionStatusLabel(extension?.status),
+    tone: getExtensionStatusTone(extension?.status)
+  }
+}
+
+/** 扩展库条目：保留索引中的全部条目（含已安装项），仅对空 id 与重复 id 去重。 */
+export function getExtensionLibraryEntries(
+  catalog: readonly ExtensionCatalogEntry[] | null | undefined
+): ExtensionCatalogEntry[] {
   const seen = new Set<string>()
   const result: ExtensionCatalogEntry[] = []
   for (const entry of catalog ?? []) {
     const id = readText(entry?.id)
     const key = id.toLowerCase()
-    if (!id || installedIds.has(key) || seen.has(key)) {
+    if (!id || seen.has(key)) {
       continue
     }
 
@@ -509,14 +687,28 @@ export function formatExtensionOperationResultMessage(
   const name = extension
     ? getExtensionDisplayName(extension)
     : readText(catalogEntry?.name) || readText(catalogEntry?.id) || fallbackId
-  const isInstall = result.operation === 'install'
-
   if (result.success) {
-    return isInstall ? `已安装扩展「${name}」。` : `已卸载扩展「${name}」。`
+    if (result.operation === 'install') {
+      return `已安装扩展「${name}」。`
+    }
+
+    if (result.operation === 'update') {
+      return `已更新扩展「${name}」。`
+    }
+
+    return `已卸载扩展「${name}」。`
   }
 
   const reason = readText(result.error) || '未知错误'
-  return isInstall ? `安装扩展失败：${reason}` : `卸载扩展失败：${reason}`
+  if (result.operation === 'install') {
+    return `安装扩展失败：${reason}`
+  }
+
+  if (result.operation === 'update') {
+    return `更新扩展失败：${reason}`
+  }
+
+  return `卸载扩展失败：${reason}`
 }
 
 export function buildExtensionActionGroups(

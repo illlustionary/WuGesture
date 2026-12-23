@@ -127,3 +127,17 @@ internal sealed class UninstallExtensionWebMessage
 
     public bool Confirmed { get; set; }
 }
+
+internal sealed class UpdateExtensionWebMessage
+{
+    public string Type { get; set; } = "";
+
+    public string ExtensionId { get; set; } = "";
+}
+
+internal sealed class OpenExtensionsFolderWebMessage
+{
+    public string Type { get; set; } = "";
+
+    public string ExtensionId { get; set; } = "";
+}

@@ -55,6 +55,7 @@ const {
   handleExtensionCatalogMessage,
   installExtension,
   uninstallExtension,
+  updateExtension,
   handleExtensionOperationResult,
   clearExtensionOperationResult
 } = useGestureExtensions({
@@ -430,6 +431,7 @@ export function useGestureEditorContext() {
     requestExtensionCatalog,
     installExtension,
     uninstallExtension,
+    updateExtension,
     clearExtensionOperationResult,
 
     // 更新

@@ -52,6 +52,7 @@
     "update-available",
     "update-completed",
     "update-error",
+    "update-extension",
     "update-failed",
     "update-none",
     "update-progress",

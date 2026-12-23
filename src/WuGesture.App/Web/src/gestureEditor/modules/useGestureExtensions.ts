@@ -11,6 +11,7 @@ import {
   formatExtensionOperationResultMessage,
   getExtensionUnavailableReason,
   isExtensionInstalled,
+  isExtensionUpdateAvailable,
   normalizeExtensionCatalogPayload,
   normalizeExtensionsPayload,
   type ExtensionActionResult,
@@ -168,8 +169,14 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
     webView.post({ type: WEBVIEW_MESSAGE_TYPES.reloadExtensions })
   }
 
-  function openExtensionsFolder() {
+  function openExtensionsFolder(extensionId?: string) {
     if (!webView.isAvailable()) {
+      return
+    }
+
+    const id = String(extensionId ?? '').trim()
+    if (id) {
+      webView.postSilent({ type: WEBVIEW_MESSAGE_TYPES.openExtensionsFolder, extensionId: id })
       return
     }
 
@@ -464,6 +471,60 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
     })
   }
 
+  function updateExtension(extensionId: string) {
+    const id = String(extensionId ?? '').trim()
+    if (!id || state.pendingExtensionOperation) {
+      return
+    }
+
+    if (!webView.isAvailable()) {
+      publishOperationResult({
+        extensionId: id,
+        operation: 'update',
+        success: false,
+        error: '浏览器预览中无法更新扩展，请在 WuGesture 桌面应用中操作。'
+      })
+      return
+    }
+
+    const extension = findExtension(state.extensions, id)
+    if (!extension) {
+      publishOperationResult({
+        extensionId: id,
+        operation: 'update',
+        success: false,
+        error: '未找到该扩展，可能已被卸载。'
+      })
+      return
+    }
+
+    const catalogEntry = findCatalogEntry(state.extensionCatalog, id)
+    if (!catalogEntry) {
+      publishOperationResult({
+        extensionId: id,
+        operation: 'update',
+        success: false,
+        error: '插件索引中未找到该扩展，请刷新索引后重试。'
+      })
+      return
+    }
+
+    if (!isExtensionUpdateAvailable(extension, catalogEntry)) {
+      publishOperationResult({
+        extensionId: id,
+        operation: 'update',
+        success: false,
+        error: '当前已是最新版本，无需更新。'
+      })
+      return
+    }
+
+    startExtensionOperation('update', id, {
+      type: WEBVIEW_MESSAGE_TYPES.updateExtension,
+      extensionId: id
+    })
+  }
+
   function handleExtensionOperationResult(message: unknown) {
     const record = asRecord(message)
     const rawOperation = String(record.operation ?? '')
@@ -474,7 +535,7 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
       return
     }
 
-    if (rawOperation !== 'install' && rawOperation !== 'uninstall') {
+    if (rawOperation !== 'install' && rawOperation !== 'uninstall' && rawOperation !== 'update') {
       return
     }
 
@@ -549,6 +610,7 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
     handleExtensionCatalogMessage,
     installExtension,
     uninstallExtension,
+    updateExtension,
     handleExtensionOperationResult,
     clearExtensionOperationResult
   }

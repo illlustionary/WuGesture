@@ -73,6 +73,9 @@ public sealed class WebViewExtensionsPayloadFactoryTests
 
         var first = items[0];
         Assert.Equal("wugesture.taskbar-control", first.GetProperty("id").GetString());
+        Assert.Equal(
+            Path.Combine(ExtensionsDirectory, "wugesture.taskbar-control"),
+            first.GetProperty("directory").GetString());
         Assert.Equal("任务栏控制", first.GetProperty("name").GetString());
         Assert.Equal("1.0.0", first.GetProperty("version").GetString());
         Assert.Equal("illlustionary", first.GetProperty("author").GetString());
@@ -99,6 +102,9 @@ public sealed class WebViewExtensionsPayloadFactoryTests
 
         var second = items[1];
         Assert.Equal("broken.extension", second.GetProperty("id").GetString());
+        Assert.Equal(
+            Path.Combine(ExtensionsDirectory, "broken.extension"),
+            second.GetProperty("directory").GetString());
         Assert.Equal("manifestInvalid", second.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, second.GetProperty("description").ValueKind);
         Assert.Equal("缺少清单文件：extension.json", second.GetProperty("error").GetString());
@@ -375,6 +381,25 @@ public sealed class WebViewExtensionsPayloadFactoryTests
             WebViewExtensionsPayloadFactory.ExtensionOperationResult("install", "test.extension", true, null));
 
         var root = document.RootElement;
+        Assert.False(root.TryGetProperty("changed", out _));
+    }
+
+    [Fact]
+    public void ExtensionOperationResult_Update_HasOperationFieldsWithoutChanged()
+    {
+        using var document = JsonDocument.Parse(
+            WebViewExtensionsPayloadFactory.ExtensionOperationResult(
+                "update",
+                "test.extension",
+                false,
+                "当前已是最新版本，无需更新。"));
+
+        var root = document.RootElement;
+        Assert.Equal(WebViewMessageTypes.ExtensionOperationResult, root.GetProperty("type").GetString());
+        Assert.Equal("update", root.GetProperty("operation").GetString());
+        Assert.Equal("test.extension", root.GetProperty("extensionId").GetString());
+        Assert.False(root.GetProperty("success").GetBoolean());
+        Assert.Equal("当前已是最新版本，无需更新。", root.GetProperty("error").GetString());
         Assert.False(root.TryGetProperty("changed", out _));
     }
 }

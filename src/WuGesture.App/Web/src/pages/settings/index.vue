@@ -246,13 +246,14 @@ function confirmPortableSwitch() {
           :pending-reload="extensionsStore.pendingReload"
           :operation-result="extensionsStore.operationResult"
           @reload="extensionsStore.reloadExtensions()"
-          @open-folder="extensionsStore.openExtensionsFolder()"
+          @open-folder="extensionId => extensionsStore.openExtensionsFolder(extensionId)"
           @toggle="(extensionId, enabled) => extensionsStore.setExtensionEnabled(extensionId, enabled)"
           @invoke="(extensionId, actionId) => extensionsStore.invokeExtensionAction(extensionId, actionId)"
           @dismiss-result="extensionsStore.clearExtensionActionResult()"
           @request-catalog="extensionsStore.requestExtensionCatalog()"
           @install="extensionId => extensionsStore.installExtension(extensionId)"
           @uninstall="extensionId => extensionsStore.uninstallExtension(extensionId)"
+          @update="extensionId => extensionsStore.updateExtension(extensionId)"
           @dismiss-operation-result="extensionsStore.clearExtensionOperationResult()"
         />
       </section>

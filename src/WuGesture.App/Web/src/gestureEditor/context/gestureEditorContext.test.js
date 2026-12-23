@@ -114,6 +114,7 @@ const FACADE_KEYS = [
   'requestExtensionCatalog',
   'installExtension',
   'uninstallExtension',
+  'updateExtension',
   'clearExtensionOperationResult',
   // 更新
   'checkForUpdate',
@@ -174,6 +175,7 @@ describe('gestureEditorContext', () => {
       'requestExtensionCatalog',
       'installExtension',
       'uninstallExtension',
+      'updateExtension',
       'clearExtensionOperationResult'
     ]) {
       expect(typeof editor[key]).toBe('function')

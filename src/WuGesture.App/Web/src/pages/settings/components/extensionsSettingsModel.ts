@@ -8,7 +8,7 @@ import {
 } from '@/utils/extensions'
 import type { PendingExtensionOperation } from '@/gestureEditor/modules/useGestureExtensions'
 
-/** 扩展设置页列表页的两个视图：已安装 / 可浏览（插件索引中尚未安装的条目）。 */
+/** 扩展设置页列表页的两个视图：已安装 / 扩展库（索引中的全部条目，含已安装项）。 */
 export type ExtensionSettingsTab = 'installed' | 'browse'
 
 export type ExtensionSettingsDetail =
@@ -29,7 +29,7 @@ export function sameExtensionId(a: unknown, b: unknown): boolean {
 }
 
 /**
- * 详情页解析：已安装列表优先于插件索引（索引里可能有同 id 的条目，此时以已安装数据为准）；
+ * 详情页解析：已安装列表优先于扩展索引（索引里可能有同 id 的条目，此时以已安装数据为准）；
  * 两者都匹配不到返回 null，页面回落到列表。
  */
 export function resolveExtensionSettingsDetail(
@@ -64,7 +64,7 @@ export interface ExtensionOperationButtonState {
   label: string
 }
 
-/** 安装按钮状态：任意安装/卸载进行中时全部禁用，仅当前条目安装中显示「安装中…」。 */
+/** 安装按钮状态：任意安装/卸载/更新进行中时全部禁用，仅当前条目安装中显示「安装中…」。 */
 export function getInstallButtonState(
   pending: PendingExtensionOperation | null | undefined,
   extensionId: unknown
@@ -77,7 +77,7 @@ export function getInstallButtonState(
   }
 }
 
-/** 卸载按钮状态：任意安装/卸载进行中时全部禁用，仅当前条目卸载中显示「卸载中…」。 */
+/** 卸载按钮状态：任意安装/卸载/更新进行中时全部禁用，仅当前条目卸载中显示「卸载中…」。 */
 export function getUninstallButtonState(
   pending: PendingExtensionOperation | null | undefined,
   extensionId: unknown
@@ -90,12 +90,98 @@ export function getUninstallButtonState(
   }
 }
 
+/** 更新按钮状态：任意操作进行中时全部禁用，仅当前条目更新中显示「更新中…」。 */
+export function getUpdateButtonState(
+  pending: PendingExtensionOperation | null | undefined,
+  extensionId: unknown
+): ExtensionOperationButtonState {
+  const isPending = isExtensionOperationPending(pending, extensionId, 'update')
+  return {
+    pending: isPending,
+    disabled: Boolean(pending),
+    label: isPending ? '更新中…' : '更新'
+  }
+}
+
 /** 卸载确认弹窗仅对已安装扩展显示，且确认 id 需与当前扩展匹配（忽略大小写）。 */
 export function shouldShowUninstallConfirm(
   confirmId: unknown,
   extension: ExtensionSnapshot | null | undefined
 ): boolean {
   return Boolean(extension && sameExtensionId(confirmId, extension.id))
+}
+
+export interface ExtensionRowActionEvent {
+  stopPropagation: () => void
+}
+
+export interface ExtensionRowKeydownEvent {
+  key?: unknown
+  target?: unknown
+  currentTarget?: unknown
+  preventDefault: () => void
+}
+
+export interface ExtensionRowActionsOptions {
+  openDetail: (extensionId: string) => void
+  requestInstall: (entry: ExtensionCatalogEntry) => void
+  requestUpdate: (extensionId: string) => void
+}
+
+export interface ExtensionRowActions {
+  rowClick: (extensionId: string) => void
+  /** 仅当焦点在行容器自身且按下 Enter/Space 时激活详情，行内按钮上的按键不误触发行点击。 */
+  rowKeydown: (event: ExtensionRowKeydownEvent, extensionId: string) => boolean
+  installClick: (event: ExtensionRowActionEvent, entry: ExtensionCatalogEntry) => void
+  updateClick: (event: ExtensionRowActionEvent, extensionId: string) => void
+}
+
+/**
+ * 扩展列表整行与行内操作交互：整行点击/键盘激活打开详情；行内按钮先阻止冒泡，
+ * 再只执行自身动作（安装或更新），避免重复触发整行点击。
+ */
+export function createExtensionRowActions(options: ExtensionRowActionsOptions): ExtensionRowActions {
+  function open(extensionId: unknown) {
+    const target = String(extensionId ?? '').trim()
+    if (!target) {
+      return
+    }
+
+    options.openDetail(target)
+  }
+
+  return {
+    rowClick(extensionId) {
+      open(extensionId)
+    },
+    rowKeydown(event, extensionId) {
+      if (!event || event.target !== event.currentTarget) {
+        return false
+      }
+
+      const key = String(event.key ?? '')
+      if (key !== 'Enter' && key !== ' ' && key !== 'Spacebar') {
+        return false
+      }
+
+      event.preventDefault()
+      open(extensionId)
+      return true
+    },
+    installClick(event, entry) {
+      event.stopPropagation()
+      options.requestInstall(entry)
+    },
+    updateClick(event, extensionId) {
+      event.stopPropagation()
+      const target = String(extensionId ?? '').trim()
+      if (!target) {
+        return
+      }
+
+      options.requestUpdate(target)
+    }
+  }
 }
 
 export interface ExtensionsToolbarActionOptions {
