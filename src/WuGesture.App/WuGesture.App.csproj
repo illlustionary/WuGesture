@@ -14,7 +14,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>WuGesture</AssemblyName>
-    <Version>1.18.0</Version>
+    <Version>1.19.0</Version>
     <Title>WuGesture</Title>
     <Product>WuGesture</Product>
     <ApplicationIcon>Resources\wu.ico</ApplicationIcon>
