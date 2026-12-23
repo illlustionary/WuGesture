@@ -19,6 +19,7 @@ internal sealed class ExtensionCoordinator
     private readonly Action<string, string> openDirectory;
     private readonly Action<Action> dispatch;
     private readonly Func<Point> getCursorPosition;
+    private readonly ExtensionStore? extensionStore;
 
     public ExtensionCoordinator(
         Func<LoadedGestureConfig?> getConfig,
@@ -27,7 +28,8 @@ internal sealed class ExtensionCoordinator
         Action saveCurrent,
         Action<string, string> openDirectory,
         Action<Action> dispatch,
-        Func<Point>? getCursorPosition = null)
+        Func<Point>? getCursorPosition = null,
+        ExtensionStore? extensionStore = null)
     {
         this.getConfig = getConfig;
         this.postJson = postJson;
@@ -36,6 +38,7 @@ internal sealed class ExtensionCoordinator
         this.openDirectory = openDirectory;
         this.dispatch = dispatch;
         this.getCursorPosition = getCursorPosition ?? (() => Cursor.Position);
+        this.extensionStore = extensionStore;
     }
 
     public void GetExtensions()
@@ -234,6 +237,289 @@ internal sealed class ExtensionCoordinator
 
             var payload = WebViewExtensionsPayloadFactory.ExtensionActionResult(extensionId, actionId, success, error);
             dispatch(() => postJson(payload));
+        });
+    }
+
+    /// <summary>
+    /// 拉取插件商店索引并推送给 WebView。网络请求在后台线程执行，完成后统一切回 UI 线程回发。
+    /// </summary>
+    public void GetExtensionCatalog()
+    {
+        var store = extensionStore;
+        if (store is null)
+        {
+            postJson(WebViewExtensionsPayloadFactory.ExtensionCatalog(
+                Array.Empty<ExtensionCatalogEntry>(),
+                "扩展索引服务未初始化。"));
+            return;
+        }
+
+        Task.Run(async () =>
+        {
+            string payload;
+            try
+            {
+                var result = await store.FetchCatalogAsync().ConfigureAwait(false);
+                if (result.Error is null)
+                {
+                    AppLogger.Information(
+                        "ExtensionCoordinator",
+                        "extension-catalog-fetched",
+                        $"Fetched the extension catalog with {result.Entries.Count} entry/entries from the settings page.");
+                }
+
+                payload = WebViewExtensionsPayloadFactory.ExtensionCatalog(result.Entries, result.Error);
+            }
+            catch (Exception exception)
+            {
+                AppLogger.Error(
+                    "ExtensionCoordinator",
+                    "extension-catalog-fetch-failed",
+                    "Fetching the extension catalog failed unexpectedly.",
+                    exception);
+                payload = WebViewExtensionsPayloadFactory.ExtensionCatalog(
+                    Array.Empty<ExtensionCatalogEntry>(),
+                    $"获取插件索引失败：{exception.Message}");
+            }
+
+            dispatch(() => postJson(payload));
+        });
+    }
+
+    /// <summary>
+    /// 安装商店扩展：后台拉取索引、下载校验并解压到扩展目录，成功后重载扩展并推送
+    /// <c>extension-operation-result</c> 与最新的 <c>extensions</c> 列表；失败只推送操作结果。
+    /// </summary>
+    public void InstallExtension(string json)
+    {
+        const string operation = "install";
+        InstallExtensionWebMessage? message;
+        try
+        {
+            message = JsonSerializer.Deserialize<InstallExtensionWebMessage>(json, WebMessageJson.Options);
+        }
+        catch (JsonException exception)
+        {
+            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
+                operation,
+                "",
+                false,
+                $"无法解析扩展安装请求：{exception.Message}"));
+            return;
+        }
+
+        var extensionId = (message?.ExtensionId ?? "").Trim();
+        if (extensionId.Length == 0)
+        {
+            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
+                operation,
+                "",
+                false,
+                "缺少扩展标识（extensionId）。"));
+            return;
+        }
+
+        var store = extensionStore;
+        if (store is null)
+        {
+            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
+                operation,
+                extensionId,
+                false,
+                "扩展索引服务未初始化。"));
+            return;
+        }
+
+        // 下载与解压可能耗时，投递到线程池执行，避免冻结 WebView/UI 线程；完成后统一切回 UI 线程回发。
+        Task.Run(async () =>
+        {
+            bool success;
+            string? error;
+            try
+            {
+                var result = await store.InstallAsync(extensionId).ConfigureAwait(false);
+                success = result.Success;
+                error = result.Error;
+            }
+            catch (Exception exception)
+            {
+                success = false;
+                error = $"安装扩展失败：{exception.Message}";
+                AppLogger.Error(
+                    "ExtensionCoordinator",
+                    "extension-install-failed",
+                    $"Installing extension '{extensionId}' failed unexpectedly.",
+                    exception);
+            }
+
+            if (success)
+            {
+                // 新扩展落盘后重载目录，使其立即出现在扩展列表并完成加载。
+                var manager = ExtensionRuntime.Manager;
+                if (manager is not null)
+                {
+                    try
+                    {
+                        manager.Reload();
+                    }
+                    catch (Exception exception)
+                    {
+                        success = false;
+                        error = $"安装扩展后重载扩展列表失败：{exception.Message}";
+                        AppLogger.Error(
+                            "ExtensionCoordinator",
+                            "extension-install-reload-failed",
+                            $"Reloading extensions after installing '{extensionId}' failed.",
+                            exception);
+                    }
+                }
+            }
+
+            if (!success && string.IsNullOrWhiteSpace(error))
+            {
+                error = "安装扩展失败。";
+            }
+
+            if (success)
+            {
+                AppLogger.Information(
+                    "ExtensionCoordinator",
+                    "extension-install-succeeded",
+                    $"Extension '{extensionId}' was installed from the settings page.");
+            }
+            else
+            {
+                AppLogger.Warning(
+                    "ExtensionCoordinator",
+                    "extension-install-failed",
+                    $"Installing extension '{extensionId}' failed: {error}");
+            }
+
+            var payload = WebViewExtensionsPayloadFactory.ExtensionOperationResult(
+                operation,
+                extensionId,
+                success,
+                success ? null : error);
+            if (success)
+            {
+                dispatch(() =>
+                {
+                    postJson(payload);
+                    PostExtensions();
+                });
+            }
+            else
+            {
+                dispatch(() => postJson(payload));
+            }
+        });
+    }
+
+    /// <summary>
+    /// 卸载扩展：必须由前端显式携带 <c>confirmed: true</c> 二次确认；无论成功失败都推送
+    /// <c>extension-operation-result</c> 与最新的 <c>extensions</c> 列表。
+    /// </summary>
+    public void UninstallExtension(string json)
+    {
+        const string operation = "uninstall";
+        UninstallExtensionWebMessage? message;
+        try
+        {
+            message = JsonSerializer.Deserialize<UninstallExtensionWebMessage>(json, WebMessageJson.Options);
+        }
+        catch (JsonException exception)
+        {
+            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
+                operation,
+                "",
+                false,
+                $"无法解析扩展卸载请求：{exception.Message}"));
+            return;
+        }
+
+        var extensionId = (message?.ExtensionId ?? "").Trim();
+        if (extensionId.Length == 0)
+        {
+            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
+                operation,
+                "",
+                false,
+                "缺少扩展标识（extensionId）。"));
+            return;
+        }
+
+        if (message?.Confirmed != true)
+        {
+            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
+                operation,
+                extensionId,
+                false,
+                "卸载扩展需要二次确认。"));
+            return;
+        }
+
+        var manager = ExtensionRuntime.Manager;
+        if (manager is null)
+        {
+            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
+                operation,
+                extensionId,
+                false,
+                "扩展系统未初始化。"));
+            return;
+        }
+
+        // 卸载会释放加载上下文并删除目录，投递到线程池执行，避免阻塞 UI 线程；完成后统一切回 UI 线程回发。
+        Task.Run(() =>
+        {
+            bool success;
+            string? error;
+            try
+            {
+                success = manager.Uninstall(extensionId, out var uninstallError);
+                error = uninstallError;
+            }
+            catch (Exception exception)
+            {
+                success = false;
+                error = $"卸载扩展失败：{exception.Message}";
+                AppLogger.Error(
+                    "ExtensionCoordinator",
+                    "extension-uninstall-failed",
+                    $"Uninstalling extension '{extensionId}' failed unexpectedly.",
+                    exception);
+            }
+
+            if (!success && string.IsNullOrWhiteSpace(error))
+            {
+                error = "卸载扩展失败。";
+            }
+
+            if (success)
+            {
+                AppLogger.Information(
+                    "ExtensionCoordinator",
+                    "extension-uninstall-succeeded",
+                    $"Extension '{extensionId}' was uninstalled from the settings page.");
+            }
+            else
+            {
+                AppLogger.Warning(
+                    "ExtensionCoordinator",
+                    "extension-uninstall-failed",
+                    $"Uninstalling extension '{extensionId}' failed: {error}");
+            }
+
+            var payload = WebViewExtensionsPayloadFactory.ExtensionOperationResult(
+                operation,
+                extensionId,
+                success,
+                success ? null : error);
+            dispatch(() =>
+            {
+                postJson(payload);
+                PostExtensions();
+            });
         });
     }
 

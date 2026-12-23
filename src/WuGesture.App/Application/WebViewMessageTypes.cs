@@ -37,6 +37,9 @@ internal static class WebViewMessageTypes
     public const string ReloadExtensions = "reload-extensions";
     public const string OpenExtensionsFolder = "open-extensions-folder";
     public const string InvokeExtensionAction = "invoke-extension-action";
+    public const string GetExtensionCatalog = "get-extension-catalog";
+    public const string InstallExtension = "install-extension";
+    public const string UninstallExtension = "uninstall-extension";
 
     public const string GestureRecorded = "gesture-recorded";
     public const string GestureActionFailed = "gesture-action-failed";
@@ -47,6 +50,8 @@ internal static class WebViewMessageTypes
     public const string Rules = "rules";
     public const string Extensions = "extensions";
     public const string ExtensionActionResult = "extension-action-result";
+    public const string ExtensionCatalog = "extension-catalog";
+    public const string ExtensionOperationResult = "extension-operation-result";
     public const string ApplicationSelected = "application-selected";
     public const string ConfigResult = "config-result";
     public const string WebDavResult = "webdav-result";

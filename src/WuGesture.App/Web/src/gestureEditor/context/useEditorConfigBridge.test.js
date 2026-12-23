@@ -14,7 +14,9 @@ function createBridge({ initialized = { value: true } } = {}) {
     requestExtensions: vi.fn(),
     handleExtensionsMessage: vi.fn(),
     handleExtensionActionResult: vi.fn(),
-    handleExtensionConfigResult: vi.fn()
+    handleExtensionConfigResult: vi.fn(),
+    handleExtensionCatalogMessage: vi.fn(),
+    handleExtensionOperationResult: vi.fn()
   }
   const state = {
     rules: [],
@@ -161,8 +163,39 @@ describe('useEditorConfigBridge extension messages', () => {
     expect(callbacks.handleConfigResult).toHaveBeenCalledWith(message)
   })
 
+  it('extension-catalog 与 extension-operation-result 交给扩展回调处理', () => {
+    const { bridge, callbacks } = createBridge()
+    const catalogMessage = {
+      type: WEBVIEW_MESSAGE_TYPES.extensionCatalog,
+      entries: [],
+      error: null
+    }
+    const operationMessage = {
+      type: WEBVIEW_MESSAGE_TYPES.extensionOperationResult,
+      operation: 'install',
+      extensionId: 'ext',
+      success: true,
+      error: null
+    }
+
+    bridge.handleMessage(catalogMessage)
+    expect(callbacks.handleExtensionCatalogMessage).toHaveBeenCalledWith(catalogMessage)
+    expect(callbacks.handleExtensionsMessage).not.toHaveBeenCalled()
+    expect(callbacks.handleConfigResult).not.toHaveBeenCalled()
+
+    bridge.handleMessage(operationMessage)
+    expect(callbacks.handleExtensionOperationResult).toHaveBeenCalledWith(operationMessage)
+    expect(callbacks.handleExtensionActionResult).not.toHaveBeenCalled()
+    expect(callbacks.handleConfigResult).not.toHaveBeenCalled()
+  })
+
   it('消息枚举中的入站/出站类型与宿主契约一致', () => {
     expect(WEBVIEW_MESSAGE_TYPES.diagnoseBrightness).toBe('diagnose-brightness')
     expect(WEBVIEW_MESSAGE_TYPES.brightnessDiagnostic).toBe('brightness-diagnostic')
+    expect(WEBVIEW_MESSAGE_TYPES.getExtensionCatalog).toBe('get-extension-catalog')
+    expect(WEBVIEW_MESSAGE_TYPES.installExtension).toBe('install-extension')
+    expect(WEBVIEW_MESSAGE_TYPES.uninstallExtension).toBe('uninstall-extension')
+    expect(WEBVIEW_MESSAGE_TYPES.extensionCatalog).toBe('extension-catalog')
+    expect(WEBVIEW_MESSAGE_TYPES.extensionOperationResult).toBe('extension-operation-result')
   })
 })

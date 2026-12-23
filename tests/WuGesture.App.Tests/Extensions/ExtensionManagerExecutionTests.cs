@@ -1,4 +1,5 @@
 using System.Runtime.Loader;
+using System.Text.Json.Nodes;
 using WuGesture.App;
 using WuGesture.App.Extensions;
 using WuGesture.Extensibility;
@@ -217,6 +218,25 @@ public sealed class ExtensionManagerExecutionTests : IDisposable
         {
             ExtensionRuntime.Manager = previous;
         }
+    }
+
+    [Fact]
+    public void SetEnabled_DisableAndReenable_PreservesKeywords()
+    {
+        var json = ExtensionTestEnvironment.MutateManifest(node =>
+            node["keywords"] = new JsonArray("手势", "任务栏"));
+        env.WritePlugin(ExtensionTestEnvironment.DefaultExtensionId, json);
+        using var manager = env.CreateManager();
+        manager.Load();
+        var id = ExtensionTestEnvironment.DefaultExtensionId;
+
+        Assert.True(manager.SetEnabled(id, enabled: false));
+        Assert.Equal(["手势", "任务栏"], Assert.Single(manager.GetSnapshots()).Keywords);
+
+        Assert.True(manager.SetEnabled(id, enabled: true));
+        var snapshot = Assert.Single(manager.GetSnapshots());
+        Assert.Equal(ExtensionStatus.Loaded, snapshot.Status);
+        Assert.Equal(["手势", "任务栏"], snapshot.Keywords);
     }
 
     [Fact]

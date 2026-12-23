@@ -4,8 +4,9 @@ using WuGesture.App.Extensions;
 namespace WuGesture.App;
 
 /// <summary>
-/// 扩展相关出站消息（<c>extensions</c> 列表与 <c>extension-action-result</c>）的负载构造。
-/// 字段名用 camelCase 与前端契约一致，无值的 <c>description</c>/<c>error</c> 统一输出 <c>null</c>，
+/// 扩展相关出站消息（<c>extensions</c> 列表、<c>extension-action-result</c>、<c>extension-catalog</c> 与
+/// <c>extension-operation-result</c>）的负载构造。字段名用 camelCase 与前端契约一致，无值的
+/// <c>description</c>/<c>homepage</c>/<c>error</c> 统一输出 <c>null</c>，
 /// 状态使用 <see cref="ExtensionStatusNames"/> 的稳定小写驼峰字符串。
 /// </summary>
 internal static class WebViewExtensionsPayloadFactory
@@ -28,6 +29,7 @@ internal static class WebViewExtensionsPayloadFactory
                 apiVersion = extension.ApiVersion,
                 minHostVersion = extension.MinHostVersion,
                 error = NullWhenBlank(extension.Error),
+                keywords = extension.Keywords ?? Array.Empty<string>(),
                 actions = extension.Actions.Select(action => new
                 {
                     id = action.Id,
@@ -46,6 +48,45 @@ internal static class WebViewExtensionsPayloadFactory
             type = WebViewMessageTypes.ExtensionActionResult,
             extensionId,
             actionId,
+            success,
+            error = NullWhenBlank(error)
+        });
+    }
+
+    /// <summary>
+    /// 插件商店索引负载。不下发 <c>downloadUrl</c>/<c>sha256</c>：下载与校验只由宿主完成，
+    /// 前端只需要展示与发起安装所需的字段。
+    /// </summary>
+    public static string ExtensionCatalog(IReadOnlyList<ExtensionCatalogEntry> entries, string? error)
+    {
+        return JsonSerializer.Serialize(new
+        {
+            type = WebViewMessageTypes.ExtensionCatalog,
+            entries = entries.Select(entry => new
+            {
+                id = entry.Id,
+                name = entry.Name,
+                version = entry.Version,
+                author = entry.Author,
+                description = NullWhenBlank(entry.Description),
+                license = entry.License,
+                homepage = NullWhenBlank(entry.Homepage),
+                keywords = entry.Keywords ?? Array.Empty<string>(),
+                minHostVersion = entry.MinHostVersion,
+                apiVersion = entry.ApiVersion,
+                size = entry.Size
+            }).ToArray(),
+            error = NullWhenBlank(error)
+        });
+    }
+
+    public static string ExtensionOperationResult(string operation, string extensionId, bool success, string? error)
+    {
+        return JsonSerializer.Serialize(new
+        {
+            type = WebViewMessageTypes.ExtensionOperationResult,
+            operation,
+            extensionId,
             success,
             error = NullWhenBlank(error)
         });

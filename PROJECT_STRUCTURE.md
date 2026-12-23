@@ -80,7 +80,7 @@ WuGesture/
 - `Application/ConfigurationCoordinator.cs` — 配置保存/重载/导入导出协调
 - `Application/ElevationLauncher.cs` — 提权与计划任务启动编排
 - `Application/ElevationState.cs` — 管理员令牌与用户 SID 检测
-- `Application/ExtensionCoordinator.cs` — 扩展页 WebView 消息处理与手动执行协调
+- `Application/ExtensionCoordinator.cs` — 扩展页 WebView 消息处理、商店索引/安装/卸载协调与手动执行
 - `Application/MainForm.Chrome.cs` — 主窗自绘标题栏接线
 - `Application/MainForm.Windowing.cs` — 主窗状态持久化与托盘隐藏
 - `Application/MainForm.cs` — 主窗、托盘/WebView 装配与启动显示
@@ -100,7 +100,7 @@ WuGesture/
 - `Application/TrayVisibilityPolicy.cs` — 托盘隐藏与外部显示请求策略
 - `Application/UpdateCoordinator.cs` — 更新检查（含每日自动检查与后台通知）/下载/重启协调
 - `Application/WebMessageRouter.cs` — WebView 入站消息路由
-- `Application/WebViewExtensionsPayloadFactory.cs` — extensions 与扩展动作结果负载构造
+- `Application/WebViewExtensionsPayloadFactory.cs` — extensions、扩展索引、操作结果与动作结果负载构造
 - `Application/WebViewHost.cs` — WebView2 生命周期与导航宿主
 - `Application/WebViewHostContract.cs` — 虚拟主机与 profile 路径契约
 - `Application/WebViewMessageDtos.cs` — WebView 入站消息 DTO
@@ -128,12 +128,13 @@ WuGesture/
 - `Configuration/SettingsFileStore.cs` — 单文件设置读写共享层
 - `Configuration/WebDavConfigSyncService.cs` — WebDAV 配置备份与恢复
 - `Configuration/WebDavProtocolContract.cs` — WebDAV 协议常量
-### Extensions/（5）
+### Extensions/（6）
 - `Extensions/ExtensionLoader.cs` — 单插件可回收加载上下文、动作发现与释放
-- `Extensions/ExtensionManager.cs` — 扩展目录扫描、状态/启用切换与动作派发
-- `Extensions/ExtensionManifest.cs` — extension.json 解析与校验
+- `Extensions/ExtensionManager.cs` — 扩展目录扫描、状态/启用切换、动作派发与卸载清理
+- `Extensions/ExtensionManifest.cs` — extension.json 解析与校验（含 keywords 规范化）
 - `Extensions/ExtensionRuntime.cs` — 静态入口，供动作执行器调用
 - `Extensions/ExtensionState.cs` — 状态枚举、快照模型与日志委托
+- `Extensions/ExtensionStore.cs` — 插件索引拉取与插件包下载/校验/安装服务
 ### GestureEngine/（62）
 - `GestureEngine/ActionDispatcher.cs` — 滚轮/松键动作派发队列
 - `GestureEngine/ActionExecutor.cs` — 快捷键/窗口/程序/扩展动作执行
@@ -244,7 +245,7 @@ WuGesture/
 - `Application/`（22 个）：主窗策略、便携/更新、WebView 消息等
 - `Configuration/`（8 个）：配置存储、规范化、映射与默认配置等
 - `Contracts/`（1 个）：UI 契约一致性
-- `Extensions/`（5 个）：扩展清单解析、加载状态、执行/禁用与扩展目录路径
+- `Extensions/`（7 个）：扩展清单解析、加载状态、执行/禁用、卸载清理与插件商店索引/安装
 - `GestureEngine/`（26 个）：识别、匹配、动作、边缘与亮度等
 - `Overlay/`（11 个）：渲染、定位、OSD 与彩蛋语音等
 - `Updater/`（1 个）：更新服务

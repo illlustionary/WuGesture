@@ -15,6 +15,12 @@ export type ExtensionStatusTone = 'success' | 'neutral' | 'error'
 
 export const EXTENSION_ACTION_TIMEOUT_MS = 15000
 export const EXTENSION_TOGGLE_TIMEOUT_MS = 10000
+export const EXTENSION_CATALOG_TIMEOUT_MS = 15000
+export const EXTENSION_OPERATION_TIMEOUT_MS = 60000
+/** 与宿主清单规则一致：keywords 去重后最多保留 8 个。 */
+export const EXTENSION_KEYWORDS_LIMIT = 8
+/** 列表页每项最多展示的关键词标签数量。 */
+export const EXTENSION_LIST_KEYWORDS_LIMIT = 3
 
 export const EXTENSION_STATUS_LABELS: Readonly<Record<ExtensionStatus, string>> = Object.freeze({
   loaded: '已加载',
@@ -40,12 +46,46 @@ export interface ExtensionSnapshot {
   author: string
   description: string | null
   license: string
+  keywords: string[]
   status: ExtensionStatus
   enabled: boolean
   apiVersion: number
   minHostVersion: string
   error: string | null
   actions: ExtensionActionSummary[]
+}
+
+export interface ExtensionCatalogEntry {
+  id: string
+  name: string
+  version: string
+  author: string
+  description: string | null
+  license: string
+  homepage: string | null
+  keywords: string[]
+  minHostVersion: string
+  apiVersion: number
+  size: number
+}
+
+export interface ExtensionCatalogPayload {
+  entries: ExtensionCatalogEntry[]
+  error: string | null
+}
+
+export type ExtensionOperation = 'install' | 'uninstall'
+
+export interface ExtensionOperationResult {
+  extensionId: string
+  operation: ExtensionOperation
+  success: boolean
+  error: string | null
+  timedOut?: boolean
+}
+
+export interface ExtensionOperationResultView extends ExtensionOperationResult {
+  message: string
 }
 
 export interface ExtensionActionResult {
@@ -100,6 +140,40 @@ function readOptionalText(value: unknown): string | null {
   return text ? text : null
 }
 
+export function normalizeExtensionKeywords(value: unknown, limit = EXTENSION_KEYWORDS_LIMIT): string[] {
+  const rawItems: unknown[] = Array.isArray(value) ? value : value === null || value === undefined ? [] : [value]
+  const max = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : EXTENSION_KEYWORDS_LIMIT
+  if (max === 0) {
+    return []
+  }
+
+  const seen = new Set<string>()
+  const keywords: string[] = []
+  for (const rawItem of rawItems) {
+    if (typeof rawItem !== 'string' && typeof rawItem !== 'number') {
+      continue
+    }
+
+    const keyword = String(rawItem).trim()
+    if (!keyword) {
+      continue
+    }
+
+    const key = keyword.toLowerCase()
+    if (seen.has(key)) {
+      continue
+    }
+
+    seen.add(key)
+    keywords.push(keyword)
+    if (keywords.length >= max) {
+      break
+    }
+  }
+
+  return keywords
+}
+
 export function normalizeExtensionStatus(value: unknown): ExtensionStatus {
   const normalized = readText(value).toLowerCase()
   return EXTENSION_STATUSES.find(status => status.toLowerCase() === normalized) ?? 'loadFailed'
@@ -152,12 +226,64 @@ export function normalizeExtensionSnapshot(value: unknown): ExtensionSnapshot | 
     author: readText(record.author),
     description: readOptionalText(record.description),
     license: readText(record.license),
+    keywords: normalizeExtensionKeywords(record.keywords),
     status: normalizeExtensionStatus(record.status),
     enabled: record.enabled === true,
     apiVersion: Number.isFinite(apiVersion) ? apiVersion : 0,
     minHostVersion: readText(record.minHostVersion),
     error: readOptionalText(record.error),
     actions
+  }
+}
+
+export function normalizeExtensionCatalogEntry(value: unknown): ExtensionCatalogEntry | null {
+  const record = asRecord(value)
+  const id = readText(record.id)
+  if (!id) {
+    return null
+  }
+
+  const apiVersion = Number(record.apiVersion)
+  const size = Number(record.size)
+
+  return {
+    id,
+    name: readText(record.name) || id,
+    version: readText(record.version),
+    author: readText(record.author),
+    description: readOptionalText(record.description),
+    license: readText(record.license),
+    homepage: readOptionalText(record.homepage),
+    keywords: normalizeExtensionKeywords(record.keywords),
+    minHostVersion: readText(record.minHostVersion),
+    apiVersion: Number.isFinite(apiVersion) ? apiVersion : 0,
+    size: Number.isFinite(size) && size > 0 ? size : 0
+  }
+}
+
+export function normalizeExtensionCatalogPayload(message: unknown): ExtensionCatalogPayload {
+  const record = asRecord(message)
+  const seen = new Set<string>()
+  const entries: ExtensionCatalogEntry[] = []
+  const rawEntries = Array.isArray(record.entries) ? record.entries : []
+  for (const rawEntry of rawEntries) {
+    const entry = normalizeExtensionCatalogEntry(rawEntry)
+    if (!entry) {
+      continue
+    }
+
+    const key = entry.id.toLowerCase()
+    if (seen.has(key)) {
+      continue
+    }
+
+    seen.add(key)
+    entries.push(entry)
+  }
+
+  return {
+    entries,
+    error: readOptionalText(record.error)
   }
 }
 
@@ -200,6 +326,71 @@ export function findExtension(
 
   const list: readonly ExtensionSnapshot[] = extensions ?? []
   return list.find(extension => readText(extension?.id).toLowerCase() === target) ?? null
+}
+
+export function findCatalogEntry(
+  catalog: readonly ExtensionCatalogEntry[] | null | undefined,
+  extensionId: unknown
+): ExtensionCatalogEntry | null {
+  const target = readText(extensionId).toLowerCase()
+  if (!target) {
+    return null
+  }
+
+  const list: readonly ExtensionCatalogEntry[] = catalog ?? []
+  return list.find(entry => readText(entry?.id).toLowerCase() === target) ?? null
+}
+
+export function isExtensionInstalled(
+  extensions: readonly ExtensionSnapshot[] | null | undefined,
+  extensionId: unknown
+): boolean {
+  return findExtension(extensions, extensionId) !== null
+}
+
+/** 可浏览列表：过滤掉已安装（按 id 忽略大小写）的索引条目，并对重复 id 去重。 */
+export function getBrowsableExtensions(
+  catalog: readonly ExtensionCatalogEntry[] | null | undefined,
+  installed: readonly ExtensionSnapshot[] | null | undefined
+): ExtensionCatalogEntry[] {
+  const installedIds = new Set<string>()
+  for (const extension of installed ?? []) {
+    const id = readText(extension?.id).toLowerCase()
+    if (id) {
+      installedIds.add(id)
+    }
+  }
+
+  const seen = new Set<string>()
+  const result: ExtensionCatalogEntry[] = []
+  for (const entry of catalog ?? []) {
+    const id = readText(entry?.id)
+    const key = id.toLowerCase()
+    if (!id || installedIds.has(key) || seen.has(key)) {
+      continue
+    }
+
+    seen.add(key)
+    result.push(entry)
+  }
+
+  return result
+}
+
+export function getVisibleExtensionKeywords(
+  keywords: readonly string[] | null | undefined,
+  limit = EXTENSION_LIST_KEYWORDS_LIMIT
+): string[] {
+  const list = Array.isArray(keywords) ? keywords : []
+  const max = Number.isFinite(limit) && limit >= 0 ? Math.floor(limit) : EXTENSION_LIST_KEYWORDS_LIMIT
+  return normalizeExtensionKeywords(list, max)
+}
+
+export function getExtensionKeywordsLabel(
+  keywords: readonly string[] | null | undefined,
+  limit = EXTENSION_LIST_KEYWORDS_LIMIT
+): string {
+  return getVisibleExtensionKeywords(keywords, limit).join(' / ')
 }
 
 export function getExtensionDisplayName(extension: ExtensionSnapshot | null | undefined): string {
@@ -291,6 +482,27 @@ export function formatExtensionActionResultMessage(
 
   const reason = readText(result.error) || '未知错误'
   return `扩展动作「${actionLabel}」执行失败：${reason}`
+}
+
+export function formatExtensionOperationResultMessage(
+  result: ExtensionOperationResult,
+  extensions?: readonly ExtensionSnapshot[] | null,
+  catalog?: readonly ExtensionCatalogEntry[] | null
+): string {
+  const fallbackId = readText(result.extensionId) || '扩展'
+  const extension = findExtension(extensions, fallbackId)
+  const catalogEntry = extension ? null : findCatalogEntry(catalog, fallbackId)
+  const name = extension
+    ? getExtensionDisplayName(extension)
+    : readText(catalogEntry?.name) || readText(catalogEntry?.id) || fallbackId
+  const isInstall = result.operation === 'install'
+
+  if (result.success) {
+    return isInstall ? `已安装扩展「${name}」。` : `已卸载扩展「${name}」。`
+  }
+
+  const reason = readText(result.error) || '未知错误'
+  return isInstall ? `安装扩展失败：${reason}` : `卸载扩展失败：${reason}`
 }
 
 export function buildExtensionActionGroups(

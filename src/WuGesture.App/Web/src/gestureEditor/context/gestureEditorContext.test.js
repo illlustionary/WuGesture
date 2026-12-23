@@ -111,6 +111,10 @@ const FACADE_KEYS = [
   'setExtensionEnabled',
   'invokeExtensionAction',
   'clearExtensionActionResult',
+  'requestExtensionCatalog',
+  'installExtension',
+  'uninstallExtension',
+  'clearExtensionOperationResult',
   // 更新
   'checkForUpdate',
   'startUpdate',
@@ -166,7 +170,11 @@ describe('gestureEditorContext', () => {
       'saveAction',
       'removeAction',
       'openAddRule',
-      'removeRule'
+      'removeRule',
+      'requestExtensionCatalog',
+      'installExtension',
+      'uninstallExtension',
+      'clearExtensionOperationResult'
     ]) {
       expect(typeof editor[key]).toBe('function')
     }

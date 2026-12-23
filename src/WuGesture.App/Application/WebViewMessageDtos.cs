@@ -111,3 +111,19 @@ internal sealed class InvokeExtensionActionWebMessage
 
     public string ActionId { get; set; } = "";
 }
+
+internal sealed class InstallExtensionWebMessage
+{
+    public string Type { get; set; } = "";
+
+    public string ExtensionId { get; set; } = "";
+}
+
+internal sealed class UninstallExtensionWebMessage
+{
+    public string Type { get; set; } = "";
+
+    public string ExtensionId { get; set; } = "";
+
+    public bool Confirmed { get; set; }
+}

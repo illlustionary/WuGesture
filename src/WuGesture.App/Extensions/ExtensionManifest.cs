@@ -21,7 +21,13 @@ internal sealed record ExtensionManifest(
     string Homepage)
 {
     private const int SupportedSchemaVersion = 1;
+    private const int MaxKeywordCount = 8;
     private static readonly char[] InvalidFileNameChars = Path.GetInvalidFileNameChars();
+
+    /// <summary>
+    /// 清单的可选搜索关键词（规范化后的只读列表）。不进入位置参数，保证现有构造调用与字段顺序稳定。
+    /// </summary>
+    public IReadOnlyList<string> Keywords { get; init; } = Array.Empty<string>();
 
     /// <summary>
     /// 解析并校验清单。成功时返回 <see cref="ExtensionStatus.Loaded"/> 与解析后的模型；失败时返回
@@ -88,7 +94,8 @@ internal sealed record ExtensionManifest(
             if (!TryReadOptionalString(root, "author", out var author, out error) ||
                 !TryReadOptionalString(root, "description", out var description, out error) ||
                 !TryReadOptionalString(root, "license", out var license, out error) ||
-                !TryReadOptionalString(root, "homepage", out var homepage, out error))
+                !TryReadOptionalString(root, "homepage", out var homepage, out error) ||
+                !TryReadOptionalKeywords(root, "keywords", out var keywords, out error))
             {
                 return ExtensionManifestParseResult.Invalid(error);
             }
@@ -140,7 +147,10 @@ internal sealed record ExtensionManifest(
                 apiVersion,
                 minHostVersionText,
                 license,
-                homepage);
+                homepage)
+            {
+                Keywords = keywords
+            };
 
             if (apiVersion > ExtensionApi.Version)
             {
@@ -163,6 +173,32 @@ internal sealed record ExtensionManifest(
 
             return new ExtensionManifestParseResult(ExtensionStatus.Loaded, manifest, entryAssemblyPath, null);
         }
+    }
+
+    /// <summary>
+    /// 规范化关键词：逐项去除首尾空白、丢弃空字符串、按忽略大小写去重（保留首次出现的顺序与原文），最多保留 8 个。
+    /// </summary>
+    internal static IReadOnlyList<string> NormalizeKeywords(IEnumerable<string> values)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var normalized = new List<string>();
+        foreach (var value in values)
+        {
+            if (normalized.Count >= MaxKeywordCount)
+            {
+                break;
+            }
+
+            var trimmed = (value ?? "").Trim();
+            if (trimmed.Length == 0 || !seen.Add(trimmed))
+            {
+                continue;
+            }
+
+            normalized.Add(trimmed);
+        }
+
+        return normalized.Count == 0 ? Array.Empty<string>() : Array.AsReadOnly(normalized.ToArray());
     }
 
     private static bool IsValidId(string id)
@@ -319,6 +355,41 @@ internal sealed record ExtensionManifest(
         }
 
         value = (element.GetString() ?? "").Trim();
+        return true;
+    }
+
+    private static bool TryReadOptionalKeywords(
+        JsonElement root,
+        string propertyName,
+        out IReadOnlyList<string> keywords,
+        out string error)
+    {
+        keywords = Array.Empty<string>();
+        error = "";
+        if (!TryGetProperty(root, propertyName, out var element) || element.ValueKind == JsonValueKind.Null)
+        {
+            return true;
+        }
+
+        if (element.ValueKind != JsonValueKind.Array)
+        {
+            error = $"清单字段 {propertyName} 必须是字符串数组。";
+            return false;
+        }
+
+        var values = new List<string>();
+        foreach (var item in element.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.String)
+            {
+                error = $"清单字段 {propertyName} 的所有元素必须是字符串。";
+                return false;
+            }
+
+            values.Add(item.GetString() ?? "");
+        }
+
+        keywords = NormalizeKeywords(values);
         return true;
     }
 

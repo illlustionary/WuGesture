@@ -71,7 +71,16 @@ const editorState = reactive({
   // 扩展启用开关请求：等待宿主推送新列表或 config-result 期间记录目标状态，用于禁用开关并显示处理中。
   pendingExtensionToggle: null,
   // 最近一次扩展动作执行结果（含展示文案），供扩展页页内提示与 toast 共用。
-  extensionActionResult: null
+  extensionActionResult: null,
+  // 插件索引（可浏览列表）：extensionCatalogLoaded 区分“尚未请求/收到索引”和“索引为空”。
+  extensionCatalog: [],
+  extensionCatalogLoaded: false,
+  extensionCatalogLoading: false,
+  extensionCatalogError: null,
+  // 安装/卸载请求：等待 extension-operation-result 期间记录，用于禁用按钮并显示处理中。
+  pendingExtensionOperation: null,
+  // 最近一次安装/卸载结果（含展示文案），供扩展页页内提示与 toast 共用。
+  extensionOperationResult: null
 })
 
 const activeScope = ref(SCOPE_KINDS.global)

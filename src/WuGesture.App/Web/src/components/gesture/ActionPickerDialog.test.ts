@@ -12,6 +12,7 @@ function createExtension(overrides: Partial<ExtensionSnapshot> = {}): ExtensionS
     author: 'tester',
     description: null,
     license: 'MIT',
+    keywords: [],
     status: 'loaded',
     enabled: true,
     apiVersion: 1,

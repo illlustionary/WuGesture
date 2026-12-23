@@ -32,7 +32,9 @@ export function useEditorConfigBridge({
   requestExtensions,
   handleExtensionsMessage,
   handleExtensionActionResult,
-  handleExtensionConfigResult
+  handleExtensionConfigResult,
+  handleExtensionCatalogMessage,
+  handleExtensionOperationResult
 }) {
   function initialize() {
     if (initialized.value) {
@@ -105,6 +107,16 @@ export function useEditorConfigBridge({
 
     if (message.type === WEBVIEW_MESSAGE_TYPES.extensionActionResult) {
       handleExtensionActionResult?.(message)
+      return
+    }
+
+    if (message.type === WEBVIEW_MESSAGE_TYPES.extensionCatalog) {
+      handleExtensionCatalogMessage?.(message)
+      return
+    }
+
+    if (message.type === WEBVIEW_MESSAGE_TYPES.extensionOperationResult) {
+      handleExtensionOperationResult?.(message)
       return
     }
 

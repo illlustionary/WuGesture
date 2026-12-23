@@ -40,6 +40,7 @@ watch(
   section => {
     if (section === 'extensions') {
       extensionsStore.requestExtensions()
+      extensionsStore.requestExtensionCatalog()
     }
   },
   { immediate: true }
@@ -237,11 +238,21 @@ function confirmPortableSwitch() {
           :pending-action="extensionsStore.pendingAction"
           :pending-toggle="extensionsStore.pendingToggle"
           :action-result="extensionsStore.actionResult"
+          :catalog="extensionsStore.extensionCatalog"
+          :catalog-loaded="extensionsStore.extensionCatalogLoaded"
+          :catalog-loading="extensionsStore.extensionCatalogLoading"
+          :catalog-error="extensionsStore.extensionCatalogError"
+          :pending-operation="extensionsStore.pendingOperation"
+          :operation-result="extensionsStore.operationResult"
           @reload="extensionsStore.reloadExtensions()"
           @open-folder="extensionsStore.openExtensionsFolder()"
           @toggle="(extensionId, enabled) => extensionsStore.setExtensionEnabled(extensionId, enabled)"
           @invoke="(extensionId, actionId) => extensionsStore.invokeExtensionAction(extensionId, actionId)"
           @dismiss-result="extensionsStore.clearExtensionActionResult()"
+          @request-catalog="extensionsStore.requestExtensionCatalog()"
+          @install="extensionId => extensionsStore.installExtension(extensionId)"
+          @uninstall="extensionId => extensionsStore.uninstallExtension(extensionId)"
+          @dismiss-operation-result="extensionsStore.clearExtensionOperationResult()"
         />
       </section>
     </template>

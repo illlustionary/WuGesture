@@ -33,6 +33,7 @@ public sealed partial class MainForm : Form
     private readonly ElevationLauncher elevationLauncher;
     private readonly WebMessageRouter webMessageRouter;
     private readonly ConfigurationCoordinator configurationCoordinator;
+    private readonly ExtensionStore extensionStore;
     private readonly ExtensionCoordinator extensionCoordinator;
     private readonly ApplicationPickerCoordinator applicationPickerCoordinator;
     private readonly UpdateCoordinator updateCoordinator;
@@ -98,13 +99,15 @@ public sealed partial class MainForm : Form
             PostWebDavResult,
             () => this,
             BeginInvokeSafe);
+        extensionStore = new ExtensionStore(AppPaths.ExtensionsDirectory, AppIdentity.GetVersion());
         extensionCoordinator = new ExtensionCoordinator(
             () => loadedConfig,
             TryPostWebMessage,
             PostConfigResult,
             configurationCoordinator.SaveCurrent,
             OpenDirectoryInExplorer,
-            BeginInvokeSafe);
+            BeginInvokeSafe,
+            extensionStore: extensionStore);
         applicationPickerCoordinator = new ApplicationPickerCoordinator(
             () => loadedConfig,
             TryPostWebMessage,
@@ -1250,7 +1253,10 @@ public sealed partial class MainForm : Form
             [WebViewMessageTypes.SetExtensionEnabled] = extensionCoordinator.SetExtensionEnabled,
             [WebViewMessageTypes.ReloadExtensions] = _ => extensionCoordinator.ReloadExtensions(),
             [WebViewMessageTypes.OpenExtensionsFolder] = _ => extensionCoordinator.OpenExtensionsFolder(),
-            [WebViewMessageTypes.InvokeExtensionAction] = extensionCoordinator.InvokeExtensionAction
+            [WebViewMessageTypes.InvokeExtensionAction] = extensionCoordinator.InvokeExtensionAction,
+            [WebViewMessageTypes.GetExtensionCatalog] = _ => extensionCoordinator.GetExtensionCatalog(),
+            [WebViewMessageTypes.InstallExtension] = extensionCoordinator.InstallExtension,
+            [WebViewMessageTypes.UninstallExtension] = extensionCoordinator.UninstallExtension
         };
     }
 

@@ -59,7 +59,13 @@ internal sealed record ExtensionSnapshot(
     int ApiVersion,
     string MinHostVersion,
     string? Error,
-    IReadOnlyList<ExtensionActionSnapshot> Actions);
+    IReadOnlyList<ExtensionActionSnapshot> Actions)
+{
+    /// <summary>
+    /// 清单中声明的搜索关键词（已规范化）；禁用或卸载后仍保留在只读快照中供搜索与展示。
+    /// </summary>
+    public IReadOnlyList<string> Keywords { get; init; } = Array.Empty<string>();
+}
 
 /// <summary>
 /// 某次加载后扩展目录的完整快照：目录位置与按 id 排序的扩展列表，保证前端展示确定性。

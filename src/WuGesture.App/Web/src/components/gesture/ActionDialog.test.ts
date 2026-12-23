@@ -29,6 +29,7 @@ const extension: ExtensionSnapshot = {
   author: 'tester',
   description: null,
   license: 'MIT',
+  keywords: [],
   status: 'loaded',
   enabled: true,
   apiVersion: 1,

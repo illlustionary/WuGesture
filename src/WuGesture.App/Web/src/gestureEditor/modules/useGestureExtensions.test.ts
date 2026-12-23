@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WEBVIEW_MESSAGE_TYPES } from '@/constants/gestureEditorOptions'
-import { useGestureExtensions, type ExtensionsModuleState } from './useGestureExtensions'
-import type { ExtensionSnapshot } from '@/utils/extensions'
+import { BROWSER_PREVIEW_CATALOG_ERROR, useGestureExtensions, type ExtensionsModuleState } from './useGestureExtensions'
+import type { ExtensionCatalogEntry, ExtensionSnapshot } from '@/utils/extensions'
 
 function createExtension(overrides: Partial<ExtensionSnapshot> = {}): ExtensionSnapshot {
   return {
@@ -11,6 +11,7 @@ function createExtension(overrides: Partial<ExtensionSnapshot> = {}): ExtensionS
     author: 'tester',
     description: null,
     license: 'MIT',
+    keywords: ['taskbar'],
     status: 'loaded',
     enabled: true,
     apiVersion: 1,
@@ -21,15 +22,46 @@ function createExtension(overrides: Partial<ExtensionSnapshot> = {}): ExtensionS
   }
 }
 
-function createHarness({ available = true }: { available?: boolean } = {}) {
-  const state: ExtensionsModuleState = {
+function createCatalogEntry(overrides: Partial<ExtensionCatalogEntry> = {}): ExtensionCatalogEntry {
+  return {
+    id: 'wugesture.volume-wheel',
+    name: '滚轮音量',
+    version: '2.1.0',
+    author: 'catalog-author',
+    description: '通过滚轮调节系统音量',
+    license: 'Apache-2.0',
+    homepage: 'https://example.com/volume-wheel',
+    keywords: ['volume', 'wheel'],
+    minHostVersion: '1.18.0',
+    apiVersion: 1,
+    size: 20480,
+    ...overrides
+  }
+}
+
+function createState(overrides: Partial<ExtensionsModuleState> = {}): ExtensionsModuleState {
+  return {
     extensions: [createExtension()],
     extensionsDirectory: 'C:/extensions',
     extensionsLoaded: true,
     pendingExtensionAction: null,
     pendingExtensionToggle: null,
-    extensionActionResult: null
+    extensionActionResult: null,
+    extensionCatalog: [],
+    extensionCatalogLoaded: false,
+    extensionCatalogLoading: false,
+    extensionCatalogError: null,
+    pendingExtensionOperation: null,
+    extensionOperationResult: null,
+    ...overrides
   }
+}
+
+function createHarness({
+  available = true,
+  state: stateOverrides = {}
+}: { available?: boolean; state?: Partial<ExtensionsModuleState> } = {}) {
+  const state = createState(stateOverrides)
   const post = vi.fn()
   const postSilent = vi.fn()
   const setMessage = vi.fn()
@@ -96,13 +128,13 @@ describe('useGestureExtensions 消息与开关', () => {
 
     extensions.handleExtensionsMessage({
       type: WEBVIEW_MESSAGE_TYPES.extensions,
-      extensions: [{ ...createExtension(), enabled: false, status: 'disabled' }],
+      extensions: [{ ...createExtension(), enabled: false, status: 'disabled', keywords: ['taskbar'] }],
       extensionsDirectory: 'D:/ext'
     })
 
     expect(state.pendingExtensionToggle).toBeNull()
     expect(state.extensions).toHaveLength(1)
-    expect(state.extensions[0]).toMatchObject({ enabled: false, status: 'disabled' })
+    expect(state.extensions[0]).toMatchObject({ enabled: false, status: 'disabled', keywords: ['taskbar'] })
     expect(state.extensionsDirectory).toBe('D:/ext')
   })
 
@@ -235,14 +267,11 @@ describe('useGestureExtensions 动作执行', () => {
   })
 
   it('禁用或加载失败的扩展不会发送执行消息，直接给出失败提示', () => {
-    const state: ExtensionsModuleState = {
+    const state = createState({
       extensions: [createExtension({ enabled: false, status: 'disabled' })],
       extensionsDirectory: '',
-      extensionsLoaded: true,
-      pendingExtensionAction: null,
-      pendingExtensionToggle: null,
-      extensionActionResult: null
-    }
+      extensionsLoaded: true
+    })
     const post = vi.fn()
     const setMessage = vi.fn()
     const extensions = useGestureExtensions({
@@ -276,5 +305,360 @@ describe('useGestureExtensions 动作执行', () => {
     expect(state.extensionActionResult).not.toBeNull()
     extensions.clearExtensionActionResult()
     expect(state.extensionActionResult).toBeNull()
+  })
+})
+
+describe('useGestureExtensions 插件索引', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('请求插件索引发送 get-extension-catalog 并进入加载态，收到响应后写入索引与错误', () => {
+    const { state, postSilent, extensions } = createHarness()
+
+    extensions.requestExtensionCatalog()
+
+    expect(postSilent).toHaveBeenCalledWith({ type: WEBVIEW_MESSAGE_TYPES.getExtensionCatalog })
+    expect(state.extensionCatalogLoading).toBe(true)
+    expect(state.extensionCatalogError).toBeNull()
+    expect(state.extensionCatalogLoaded).toBe(false)
+
+    extensions.handleExtensionCatalogMessage({
+      type: WEBVIEW_MESSAGE_TYPES.extensionCatalog,
+      entries: [createCatalogEntry(), { id: 'dup', name: '重复' }, { id: '' }],
+      error: null
+    })
+
+    expect(state.extensionCatalogLoaded).toBe(true)
+    expect(state.extensionCatalogLoading).toBe(false)
+    expect(state.extensionCatalogError).toBeNull()
+    expect(state.extensionCatalog).toHaveLength(2)
+    expect(state.extensionCatalog[0]).toMatchObject({
+      id: 'wugesture.volume-wheel',
+      name: '滚轮音量',
+      version: '2.1.0',
+      keywords: ['volume', 'wheel']
+    })
+  })
+
+  it('索引响应携带 error 时写入错误并保留已解析条目', () => {
+    const { state, extensions } = createHarness()
+
+    extensions.requestExtensionCatalog()
+    extensions.handleExtensionCatalogMessage({
+      type: WEBVIEW_MESSAGE_TYPES.extensionCatalog,
+      entries: [createCatalogEntry()],
+      error: '  部分条目解析失败  '
+    })
+
+    expect(state.extensionCatalog).toHaveLength(1)
+    expect(state.extensionCatalogError).toBe('部分条目解析失败')
+    expect(state.extensionCatalogLoaded).toBe(true)
+    expect(state.extensionCatalogLoading).toBe(false)
+  })
+
+  it('浏览器预览不发送请求，标记已加载并给出浏览器预览错误文案', () => {
+    const { state, postSilent, extensions } = createHarness({ available: false })
+
+    extensions.requestExtensionCatalog()
+
+    expect(postSilent).not.toHaveBeenCalled()
+    expect(state.extensionCatalog).toEqual([])
+    expect(state.extensionCatalogLoaded).toBe(true)
+    expect(state.extensionCatalogLoading).toBe(false)
+    expect(state.extensionCatalogError).toBe(BROWSER_PREVIEW_CATALOG_ERROR)
+    expect(state.extensionCatalogError).toContain('浏览器预览')
+  })
+
+  it('15 秒未收到索引响应时结束加载态并提示超时', () => {
+    const { state, extensions } = createHarness()
+
+    extensions.requestExtensionCatalog()
+    vi.advanceTimersByTime(14999)
+    expect(state.extensionCatalogLoading).toBe(true)
+    expect(state.extensionCatalogLoaded).toBe(false)
+
+    vi.advanceTimersByTime(1)
+    expect(state.extensionCatalogLoading).toBe(false)
+    expect(state.extensionCatalogLoaded).toBe(true)
+    expect(state.extensionCatalogError).toContain('超时')
+  })
+
+  it('响应先到达后，原请求的超时定时器不会再覆盖索引状态', () => {
+    const { state, extensions } = createHarness()
+
+    extensions.requestExtensionCatalog()
+    extensions.handleExtensionCatalogMessage({
+      type: WEBVIEW_MESSAGE_TYPES.extensionCatalog,
+      entries: [createCatalogEntry()],
+      error: null
+    })
+    vi.advanceTimersByTime(60000)
+
+    expect(state.extensionCatalogError).toBeNull()
+    expect(state.extensionCatalog).toHaveLength(1)
+    expect(state.extensionCatalogLoaded).toBe(true)
+  })
+})
+
+describe('useGestureExtensions 安装与卸载', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('安装发送 install-extension 并记录等待态；忽略空 id 与进行中的重复触发', () => {
+    const { state, post, extensions } = createHarness({
+      state: { extensionCatalog: [createCatalogEntry(), createCatalogEntry({ id: 'ext.other', name: '其他插件' })] }
+    })
+
+    extensions.installExtension('  ')
+    expect(post).not.toHaveBeenCalled()
+
+    extensions.installExtension('wugesture.volume-wheel')
+    expect(post).toHaveBeenCalledWith({
+      type: WEBVIEW_MESSAGE_TYPES.installExtension,
+      extensionId: 'wugesture.volume-wheel'
+    })
+    expect(state.pendingExtensionOperation).toEqual({
+      extensionId: 'wugesture.volume-wheel',
+      operation: 'install'
+    })
+    expect(state.extensionOperationResult).toBeNull()
+
+    extensions.installExtension('ext.other')
+    expect(post).toHaveBeenCalledTimes(1)
+  })
+
+  it('卸载发送带 confirmed: true 的 uninstall-extension 并记录等待态', () => {
+    const { state, post, extensions } = createHarness()
+
+    extensions.uninstallExtension('wugesture.taskbar-control')
+
+    expect(post).toHaveBeenCalledWith({
+      type: WEBVIEW_MESSAGE_TYPES.uninstallExtension,
+      extensionId: 'wugesture.taskbar-control',
+      confirmed: true
+    })
+    expect(state.pendingExtensionOperation).toEqual({
+      extensionId: 'wugesture.taskbar-control',
+      operation: 'uninstall'
+    })
+  })
+
+  it('浏览器预览或不在索引中的安装请求直接给出失败结果，不发送消息', () => {
+    const preview = createHarness({ available: false })
+    preview.extensions.installExtension('wugesture.volume-wheel')
+    expect(preview.post).not.toHaveBeenCalled()
+    expect(preview.state.pendingExtensionOperation).toBeNull()
+    expect(preview.state.extensionOperationResult).toMatchObject({
+      operation: 'install',
+      extensionId: 'wugesture.volume-wheel',
+      success: false,
+      message: expect.stringContaining('浏览器预览')
+    })
+    expect(preview.setMessage).toHaveBeenCalledWith(expect.stringContaining('浏览器预览'), 'error')
+
+    const desktop = createHarness()
+    desktop.extensions.installExtension('missing.ext')
+    expect(desktop.post).not.toHaveBeenCalled()
+    expect(desktop.state.pendingExtensionOperation).toBeNull()
+    expect(desktop.state.extensionOperationResult).toMatchObject({
+      operation: 'install',
+      success: false,
+      message: expect.stringContaining('安装扩展失败')
+    })
+  })
+
+  it('已安装扩展再次安装直接失败；未安装扩展卸载直接失败', () => {
+    const { state, post, extensions } = createHarness({
+      state: { extensionCatalog: [createCatalogEntry({ id: 'wugesture.taskbar-control', name: '任务栏控制' })] }
+    })
+
+    extensions.installExtension('wugesture.taskbar-control')
+    expect(post).not.toHaveBeenCalled()
+    expect(state.pendingExtensionOperation).toBeNull()
+    expect(state.extensionOperationResult).toMatchObject({
+      operation: 'install',
+      success: false,
+      error: '该扩展已安装。'
+    })
+
+    extensions.uninstallExtension('missing.ext')
+    expect(post).not.toHaveBeenCalled()
+    expect(state.pendingExtensionOperation).toBeNull()
+    expect(state.extensionOperationResult).toMatchObject({
+      operation: 'uninstall',
+      success: false
+    })
+    expect(state.extensionOperationResult?.message).toContain('卸载扩展失败')
+  })
+
+  it('卸载在浏览器预览中直接失败并提示', () => {
+    const { state, post, setMessage, extensions } = createHarness({ available: false })
+
+    extensions.uninstallExtension('wugesture.taskbar-control')
+
+    expect(post).not.toHaveBeenCalled()
+    expect(state.pendingExtensionOperation).toBeNull()
+    expect(state.extensionOperationResult).toMatchObject({ operation: 'uninstall', success: false })
+    expect(setMessage).toHaveBeenCalledWith(expect.stringContaining('浏览器预览'), 'error')
+  })
+
+  it('安装成功结果按 extensionId + operation 匹配，使用索引名称写入结果并提示', () => {
+    const { state, setMessage, extensions } = createHarness({
+      state: { extensionCatalog: [createCatalogEntry()] }
+    })
+
+    extensions.installExtension('wugesture.volume-wheel')
+
+    // 不匹配的 operation 或 extensionId 不会清除等待态
+    extensions.handleExtensionOperationResult({
+      type: WEBVIEW_MESSAGE_TYPES.extensionOperationResult,
+      operation: 'uninstall',
+      extensionId: 'wugesture.volume-wheel',
+      success: true,
+      error: null
+    })
+    extensions.handleExtensionOperationResult({
+      type: WEBVIEW_MESSAGE_TYPES.extensionOperationResult,
+      operation: 'install',
+      extensionId: 'ext.other',
+      success: true,
+      error: null
+    })
+    expect(state.pendingExtensionOperation).not.toBeNull()
+    expect(state.extensionOperationResult).toBeNull()
+
+    extensions.handleExtensionOperationResult({
+      type: WEBVIEW_MESSAGE_TYPES.extensionOperationResult,
+      operation: 'install',
+      extensionId: 'WUGESTURE.VOLUME-WHEEL',
+      success: true,
+      error: null
+    })
+
+    expect(state.pendingExtensionOperation).toBeNull()
+    expect(state.extensionOperationResult).toMatchObject({
+      extensionId: 'wugesture.volume-wheel',
+      operation: 'install',
+      success: true,
+      error: null,
+      message: '已安装扩展「滚轮音量」。'
+    })
+    expect(setMessage).toHaveBeenCalledWith('已安装扩展「滚轮音量」。', 'success')
+  })
+
+  it('卸载成功与失败结果写入对应文案并提示', () => {
+    const { state, setMessage, extensions } = createHarness()
+
+    extensions.uninstallExtension('wugesture.taskbar-control')
+    extensions.handleExtensionOperationResult({
+      type: WEBVIEW_MESSAGE_TYPES.extensionOperationResult,
+      operation: 'uninstall',
+      extensionId: 'wugesture.taskbar-control',
+      success: true,
+      error: null
+    })
+    expect(state.pendingExtensionOperation).toBeNull()
+    expect(state.extensionOperationResult).toMatchObject({
+      success: true,
+      message: '已卸载扩展「任务栏控制」。'
+    })
+    expect(setMessage).toHaveBeenCalledWith('已卸载扩展「任务栏控制」。', 'success')
+
+    extensions.uninstallExtension('wugesture.taskbar-control')
+    extensions.handleExtensionOperationResult({
+      type: WEBVIEW_MESSAGE_TYPES.extensionOperationResult,
+      operation: 'uninstall',
+      extensionId: 'wugesture.taskbar-control',
+      success: false,
+      error: '目录被占用'
+    })
+    expect(state.pendingExtensionOperation).toBeNull()
+    expect(state.extensionOperationResult).toMatchObject({
+      success: false,
+      error: '目录被占用',
+      message: '卸载扩展失败：目录被占用'
+    })
+    expect(setMessage).toHaveBeenCalledWith('卸载扩展失败：目录被占用', 'error')
+  })
+
+  it('60 秒未收到操作结果时清除等待态并提示未收到宿主响应', () => {
+    const { state, setMessage, extensions } = createHarness({
+      state: { extensionCatalog: [createCatalogEntry()] }
+    })
+
+    extensions.installExtension('wugesture.volume-wheel')
+    vi.advanceTimersByTime(59999)
+    expect(state.pendingExtensionOperation).not.toBeNull()
+
+    vi.advanceTimersByTime(1)
+    expect(state.pendingExtensionOperation).toBeNull()
+    expect(state.extensionOperationResult).toMatchObject({
+      operation: 'install',
+      extensionId: 'wugesture.volume-wheel',
+      success: false,
+      timedOut: true,
+      error: '未收到宿主响应。'
+    })
+    expect(state.extensionOperationResult?.message).toBe('安装扩展失败：未收到宿主响应。')
+    expect(setMessage).toHaveBeenCalledWith('安装扩展失败：未收到宿主响应。', 'error')
+  })
+
+  it('收到 extensions 列表不强行清除挂起的安装/卸载操作', () => {
+    const { state, extensions } = createHarness({
+      state: { extensionCatalog: [createCatalogEntry()] }
+    })
+
+    extensions.installExtension('wugesture.volume-wheel')
+    extensions.handleExtensionsMessage({
+      type: WEBVIEW_MESSAGE_TYPES.extensions,
+      extensions: [createExtension(), createExtension({ id: 'wugesture.volume-wheel', name: '滚轮音量' })],
+      extensionsDirectory: 'C:/extensions'
+    })
+
+    expect(state.extensions).toHaveLength(2)
+    expect(state.pendingExtensionOperation).toEqual({
+      extensionId: 'wugesture.volume-wheel',
+      operation: 'install'
+    })
+
+    extensions.handleExtensionOperationResult({
+      type: WEBVIEW_MESSAGE_TYPES.extensionOperationResult,
+      operation: 'install',
+      extensionId: 'wugesture.volume-wheel',
+      success: true,
+      error: null
+    })
+    expect(state.pendingExtensionOperation).toBeNull()
+    expect(state.extensionOperationResult?.message).toBe('已安装扩展「滚轮音量」。')
+  })
+
+  it('clearExtensionOperationResult 只清空结果提示', () => {
+    const { state, extensions } = createHarness({
+      state: { extensionCatalog: [createCatalogEntry()] }
+    })
+
+    extensions.installExtension('wugesture.volume-wheel')
+    extensions.handleExtensionOperationResult({
+      type: WEBVIEW_MESSAGE_TYPES.extensionOperationResult,
+      operation: 'install',
+      extensionId: 'wugesture.volume-wheel',
+      success: true,
+      error: null
+    })
+    expect(state.extensionOperationResult).not.toBeNull()
+
+    extensions.clearExtensionOperationResult()
+    expect(state.extensionOperationResult).toBeNull()
+    expect(state.extensions).toHaveLength(1)
   })
 })

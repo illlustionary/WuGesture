@@ -50,7 +50,13 @@ const {
   handleExtensionsMessage,
   handleExtensionActionResult,
   handleExtensionConfigResult,
-  clearExtensionActionResult
+  clearExtensionActionResult,
+  requestExtensionCatalog,
+  handleExtensionCatalogMessage,
+  installExtension,
+  uninstallExtension,
+  handleExtensionOperationResult,
+  clearExtensionOperationResult
 } = useGestureExtensions({
   state,
   webView,
@@ -288,7 +294,9 @@ const { initialize, notifyUiReady, toggleUserPaused } = useEditorConfigBridge({
   requestExtensions,
   handleExtensionsMessage,
   handleExtensionActionResult,
-  handleExtensionConfigResult
+  handleExtensionConfigResult,
+  handleExtensionCatalogMessage,
+  handleExtensionOperationResult
 })
 
 export function useGestureEditorContext() {
@@ -419,6 +427,10 @@ export function useGestureEditorContext() {
     setExtensionEnabled,
     invokeExtensionAction,
     clearExtensionActionResult,
+    requestExtensionCatalog,
+    installExtension,
+    uninstallExtension,
+    clearExtensionOperationResult,
 
     // 更新
     checkForUpdate,
