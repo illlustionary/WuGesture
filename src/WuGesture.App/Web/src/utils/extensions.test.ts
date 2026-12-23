@@ -394,6 +394,41 @@ describe('extension operation result messages', () => {
     ).toBe('已卸载扩展「missing.ext」。')
   })
 
+  it('重载结果按 changed 给出成功/无变化/失败提示，不查扩展名', () => {
+    expect(
+      formatExtensionOperationResultMessage({
+        extensionId: '',
+        operation: 'reload',
+        success: true,
+        error: null,
+        changed: true
+      })
+    ).toBe('扩展已重载。')
+    expect(
+      formatExtensionOperationResultMessage({ extensionId: '', operation: 'reload', success: true, error: null })
+    ).toBe('扩展已重载。')
+    expect(
+      formatExtensionOperationResultMessage({
+        extensionId: '',
+        operation: 'reload',
+        success: true,
+        error: null,
+        changed: false
+      })
+    ).toBe('扩展没有变化。')
+    expect(
+      formatExtensionOperationResultMessage({
+        extensionId: '',
+        operation: 'reload',
+        success: false,
+        error: '扩展目录不可读'
+      })
+    ).toBe('扩展目录不可读')
+    expect(
+      formatExtensionOperationResultMessage({ extensionId: '', operation: 'reload', success: false, error: '' })
+    ).toBe('重载扩展失败。')
+  })
+
   it('失败与超时结果拼接中文失败原因，空错误回退未知错误', () => {
     expect(
       formatExtensionOperationResultMessage(

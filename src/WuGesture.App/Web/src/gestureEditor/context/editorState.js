@@ -80,7 +80,9 @@ const editorState = reactive({
   // 安装/卸载请求：等待 extension-operation-result 期间记录，用于禁用按钮并显示处理中。
   pendingExtensionOperation: null,
   // 最近一次安装/卸载结果（含展示文案），供扩展页页内提示与 toast 共用。
-  extensionOperationResult: null
+  extensionOperationResult: null,
+  // 重载扩展请求进行中：等待 extension-operation-result（operation === 'reload'）。
+  pendingExtensionReload: false
 })
 
 const activeScope = ref(SCOPE_KINDS.global)

@@ -1,4 +1,11 @@
-import { findCatalogEntry, findExtension, type ExtensionCatalogEntry, type ExtensionSnapshot } from '@/utils/extensions'
+import { computed, ref, type ComputedRef } from 'vue'
+import {
+  findCatalogEntry,
+  findExtension,
+  getExtensionDisplayName,
+  type ExtensionCatalogEntry,
+  type ExtensionSnapshot
+} from '@/utils/extensions'
 import type { PendingExtensionOperation } from '@/gestureEditor/modules/useGestureExtensions'
 
 /** 扩展设置页列表页的两个视图：已安装 / 可浏览（插件索引中尚未安装的条目）。 */
@@ -83,10 +90,109 @@ export function getUninstallButtonState(
   }
 }
 
-/** 卸载确认区仅对已安装扩展显示，且确认 id 需与当前扩展匹配（忽略大小写）。 */
+/** 卸载确认弹窗仅对已安装扩展显示，且确认 id 需与当前扩展匹配（忽略大小写）。 */
 export function shouldShowUninstallConfirm(
   confirmId: unknown,
   extension: ExtensionSnapshot | null | undefined
 ): boolean {
   return Boolean(extension && sameExtensionId(confirmId, extension.id))
+}
+
+export interface ExtensionsToolbarActionOptions {
+  hasDirectory: () => boolean
+  isReloading: () => boolean
+  emitReload: () => void
+  emitOpenFolder: () => void
+}
+
+export interface ExtensionsToolbarActions {
+  reload: () => void
+  openFolder: () => void
+}
+
+/** 扩展页工具区动作：点击目录路径打开扩展目录，重载进行中忽略重复触发。 */
+export function createExtensionsToolbarActions(options: ExtensionsToolbarActionOptions): ExtensionsToolbarActions {
+  function reload() {
+    if (options.isReloading()) {
+      return
+    }
+
+    options.emitReload()
+  }
+
+  function openFolder() {
+    if (!options.hasDirectory()) {
+      return
+    }
+
+    options.emitOpenFolder()
+  }
+
+  return { reload, openFolder }
+}
+
+export interface ExtensionUninstallConfirmOptions {
+  initialConfirmId?: string | null
+  getExtension: () => ExtensionSnapshot | null
+  /** 任意安装/卸载操作进行中时禁止再次发起卸载。 */
+  isPendingOperation: () => boolean
+  /** 当前扩展卸载进行中时，取消/关闭确认弹窗不生效（与原停用取消按钮一致）。 */
+  isPendingUninstall: () => boolean
+  emitUninstall: (extensionId: string) => void
+}
+
+export interface ExtensionUninstallConfirmController {
+  open: ComputedRef<boolean>
+  message: ComputedRef<string>
+  request: (extension: ExtensionSnapshot | null) => void
+  cancel: () => void
+  confirm: () => void
+  reset: () => void
+}
+
+/** 卸载确认弹窗的状态机：打开、取消只关闭弹窗不触发卸载，确认后仅在无挂起操作时发出卸载请求。 */
+export function createExtensionUninstallConfirm(
+  options: ExtensionUninstallConfirmOptions
+): ExtensionUninstallConfirmController {
+  const confirmId = ref<string | null>(String(options.initialConfirmId ?? '').trim() || null)
+  const open = computed(() => shouldShowUninstallConfirm(confirmId.value, options.getExtension()))
+  const message = computed(() => {
+    const extension = options.getExtension()
+    if (!extension) {
+      return ''
+    }
+
+    return `卸载扩展「${getExtensionDisplayName(extension)}」将删除该插件的目录（标识：${extension.id}），且无法恢复。`
+  })
+
+  function request(extension: ExtensionSnapshot | null) {
+    if (!extension || options.isPendingOperation()) {
+      return
+    }
+
+    confirmId.value = extension.id
+  }
+
+  function cancel() {
+    if (options.isPendingUninstall()) {
+      return
+    }
+
+    confirmId.value = null
+  }
+
+  function confirm() {
+    const extension = options.getExtension()
+    if (!extension || !open.value || options.isPendingOperation() || options.isPendingUninstall()) {
+      return
+    }
+
+    options.emitUninstall(extension.id)
+  }
+
+  function reset() {
+    confirmId.value = null
+  }
+
+  return { open, message, request, cancel, confirm, reset }
 }

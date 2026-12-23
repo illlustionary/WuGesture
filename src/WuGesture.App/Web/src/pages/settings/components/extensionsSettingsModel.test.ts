@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ExtensionCatalogEntry, ExtensionSnapshot } from '@/utils/extensions'
 import {
+  createExtensionsToolbarActions,
+  createExtensionUninstallConfirm,
   getInstallButtonState,
   getUninstallButtonState,
   isExtensionOperationPending,
@@ -120,5 +122,128 @@ describe('扩展设置页视图模型', () => {
     expect(shouldShowUninstallConfirm('other.ext', extension)).toBe(false)
     expect(shouldShowUninstallConfirm(null, extension)).toBe(false)
     expect(shouldShowUninstallConfirm('wugesture.taskbar-control', null)).toBe(false)
+  })
+})
+
+describe('扩展页工具区动作', () => {
+  it('点击目录路径触发 open-folder；无目录时不触发', () => {
+    const emitOpenFolder = vi.fn()
+    let hasDirectory = true
+    const actions = createExtensionsToolbarActions({
+      hasDirectory: () => hasDirectory,
+      isReloading: () => false,
+      emitReload: vi.fn(),
+      emitOpenFolder
+    })
+
+    actions.openFolder()
+    expect(emitOpenFolder).toHaveBeenCalledTimes(1)
+
+    hasDirectory = false
+    actions.openFolder()
+    expect(emitOpenFolder).toHaveBeenCalledTimes(1)
+  })
+
+  it('点击重载触发 reload；重载进行中忽略重复触发', () => {
+    const emitReload = vi.fn()
+    let isReloading = false
+    const actions = createExtensionsToolbarActions({
+      hasDirectory: () => true,
+      isReloading: () => isReloading,
+      emitReload,
+      emitOpenFolder: vi.fn()
+    })
+
+    actions.reload()
+    expect(emitReload).toHaveBeenCalledTimes(1)
+
+    isReloading = true
+    actions.reload()
+    expect(emitReload).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('卸载确认弹窗控制器', () => {
+  function createConfirmHarness(
+    options: { initialConfirmId?: string; pendingOperation?: boolean; pendingUninstall?: boolean } = {}
+  ) {
+    const extension = createExtension()
+    const emitUninstall = vi.fn()
+    let pendingOperation = Boolean(options.pendingOperation)
+    let pendingUninstall = Boolean(options.pendingUninstall)
+    const confirm = createExtensionUninstallConfirm({
+      initialConfirmId: options.initialConfirmId ?? null,
+      getExtension: () => extension,
+      isPendingOperation: () => pendingOperation,
+      isPendingUninstall: () => pendingUninstall,
+      emitUninstall
+    })
+    return {
+      extension,
+      emitUninstall,
+      confirm,
+      setPendingOperation: (value: boolean) => {
+        pendingOperation = value
+      },
+      setPendingUninstall: (value: boolean) => {
+        pendingUninstall = value
+      }
+    }
+  }
+
+  it('打开弹窗显示删除目录且不可恢复的提示', () => {
+    const { confirm } = createConfirmHarness({ initialConfirmId: 'WUGESTURE.TASKBAR-CONTROL' })
+
+    expect(confirm.open.value).toBe(true)
+    expect(confirm.message.value).toBe(
+      '卸载扩展「任务栏控制」将删除该插件的目录（标识：wugesture.taskbar-control），且无法恢复。'
+    )
+  })
+
+  it('确认触发 uninstall 并携带扩展 id；取消/关闭只关闭弹窗不触发 uninstall', () => {
+    const { extension, emitUninstall, confirm } = createConfirmHarness()
+
+    expect(confirm.open.value).toBe(false)
+    confirm.request(extension)
+    expect(confirm.open.value).toBe(true)
+
+    confirm.confirm()
+    expect(emitUninstall).toHaveBeenCalledTimes(1)
+    expect(emitUninstall).toHaveBeenCalledWith('wugesture.taskbar-control')
+
+    confirm.cancel()
+    expect(confirm.open.value).toBe(false)
+    expect(emitUninstall).toHaveBeenCalledTimes(1)
+    confirm.confirm()
+    expect(emitUninstall).toHaveBeenCalledTimes(1)
+  })
+
+  it('已有操作进行中时不能打开或确认卸载；当前卸载进行中时不能取消', () => {
+    const { extension, emitUninstall, confirm, setPendingOperation, setPendingUninstall } = createConfirmHarness()
+
+    setPendingOperation(true)
+    confirm.request(extension)
+    expect(confirm.open.value).toBe(false)
+    confirm.confirm()
+    expect(emitUninstall).not.toHaveBeenCalled()
+
+    setPendingOperation(false)
+    confirm.request(extension)
+    expect(confirm.open.value).toBe(true)
+
+    setPendingUninstall(true)
+    confirm.cancel()
+    expect(confirm.open.value).toBe(true)
+    confirm.confirm()
+    expect(emitUninstall).not.toHaveBeenCalled()
+  })
+
+  it('reset 清空确认状态', () => {
+    const { extension, confirm } = createConfirmHarness()
+    confirm.request(extension)
+    expect(confirm.open.value).toBe(true)
+
+    confirm.reset()
+    expect(confirm.open.value).toBe(false)
   })
 })

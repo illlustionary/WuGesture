@@ -348,5 +348,33 @@ public sealed class WebViewExtensionsPayloadFactoryTests
         Assert.Equal("test.extension", root.GetProperty("extensionId").GetString());
         Assert.False(root.GetProperty("success").GetBoolean());
         Assert.Equal("卸载扩展需要二次确认。", root.GetProperty("error").GetString());
+        Assert.False(root.TryGetProperty("changed", out _));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ExtensionOperationResult_Reload_SerializesChangedFlag(bool changed)
+    {
+        using var document = JsonDocument.Parse(
+            WebViewExtensionsPayloadFactory.ExtensionOperationResult("reload", "", true, null, changed));
+
+        var root = document.RootElement;
+        Assert.Equal(WebViewMessageTypes.ExtensionOperationResult, root.GetProperty("type").GetString());
+        Assert.Equal("reload", root.GetProperty("operation").GetString());
+        Assert.Equal("", root.GetProperty("extensionId").GetString());
+        Assert.True(root.GetProperty("success").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("error").ValueKind);
+        Assert.Equal(changed, root.GetProperty("changed").GetBoolean());
+    }
+
+    [Fact]
+    public void ExtensionOperationResult_WithoutChanged_OmitsChangedField()
+    {
+        using var document = JsonDocument.Parse(
+            WebViewExtensionsPayloadFactory.ExtensionOperationResult("install", "test.extension", true, null));
+
+        var root = document.RootElement;
+        Assert.False(root.TryGetProperty("changed", out _));
     }
 }

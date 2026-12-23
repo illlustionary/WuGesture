@@ -126,26 +126,55 @@ internal sealed class ExtensionCoordinator
         PostExtensions();
     }
 
+    /// <summary>
+    /// 重载扩展目录：无论成功失败都推送 <c>extension-operation-result</c>（<c>operation="reload"</c>、
+    /// <c>extensionId=""</c>、带 <c>changed</c>），随后推送最新的 <c>extensions</c> 列表。
+    /// 管理器未初始化时视为无变化成功（<c>changed=false</c>）。
+    /// </summary>
     public void ReloadExtensions()
     {
+        const string operation = "reload";
         var manager = ExtensionRuntime.Manager;
-        if (manager is not null)
+        if (manager is null)
         {
-            try
-            {
-                manager.Reload();
-            }
-            catch (Exception exception)
-            {
-                AppLogger.Error(
-                    "ExtensionCoordinator",
-                    "extension-reload-failed",
-                    "Reloading the extensions directory failed.",
-                    exception);
-                postConfigResult(false, $"重载扩展失败：{exception.Message}", "extension-reload");
-            }
+            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
+                operation,
+                "",
+                true,
+                null,
+                changed: false));
+            PostExtensions();
+            return;
         }
 
+        bool changed;
+        try
+        {
+            changed = manager.Reload();
+        }
+        catch (Exception exception)
+        {
+            AppLogger.Error(
+                "ExtensionCoordinator",
+                "extension-reload-failed",
+                "Reloading the extensions directory failed.",
+                exception);
+            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
+                operation,
+                "",
+                false,
+                $"重载扩展失败：{exception.Message}",
+                changed: false));
+            PostExtensions();
+            return;
+        }
+
+        postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
+            operation,
+            "",
+            true,
+            null,
+            changed));
         PostExtensions();
     }
 

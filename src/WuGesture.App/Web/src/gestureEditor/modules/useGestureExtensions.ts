@@ -3,6 +3,7 @@ import {
   EXTENSION_ACTION_TIMEOUT_MS,
   EXTENSION_CATALOG_TIMEOUT_MS,
   EXTENSION_OPERATION_TIMEOUT_MS,
+  EXTENSION_RELOAD_TIMEOUT_MS,
   EXTENSION_TOGGLE_TIMEOUT_MS,
   findCatalogEntry,
   findExtension,
@@ -52,6 +53,8 @@ export interface ExtensionsModuleState {
   extensionCatalogError: string | null
   pendingExtensionOperation: PendingExtensionOperation | null
   extensionOperationResult: ExtensionOperationResultView | null
+  /** 重载扩展请求进行中（等待 extension-operation-result，operation === 'reload'）。 */
+  pendingExtensionReload: boolean
 }
 
 export interface ExtensionsWebViewBridge {
@@ -85,6 +88,7 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
   let catalogTimeout: ReturnType<typeof setTimeout> | null = null
   let catalogRequestSeq = 0
   let operationTimeout: ReturnType<typeof setTimeout> | null = null
+  let reloadTimeout: ReturnType<typeof setTimeout> | null = null
 
   function clearActionTimeout() {
     if (actionTimeout !== null) {
@@ -114,6 +118,13 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
     }
   }
 
+  function clearReloadTimeout() {
+    if (reloadTimeout !== null) {
+      clearTimeout(reloadTimeout)
+      reloadTimeout = null
+    }
+  }
+
   function requestExtensions() {
     if (!webView.isAvailable()) {
       state.extensions = []
@@ -130,6 +141,29 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
       setMessage('浏览器预览中无法重载扩展，请在 WuGesture 桌面应用中操作。', 'error')
       return
     }
+
+    if (state.pendingExtensionReload) {
+      return
+    }
+
+    state.extensionOperationResult = null
+    state.pendingExtensionReload = true
+    clearReloadTimeout()
+    reloadTimeout = setTimeout(() => {
+      if (!state.pendingExtensionReload) {
+        return
+      }
+
+      clearReloadTimeout()
+      state.pendingExtensionReload = false
+      publishOperationResult({
+        extensionId: '',
+        operation: 'reload',
+        success: false,
+        error: '重载扩展超时，请稍后重试。',
+        timedOut: true
+      })
+    }, EXTENSION_RELOAD_TIMEOUT_MS)
 
     webView.post({ type: WEBVIEW_MESSAGE_TYPES.reloadExtensions })
   }
@@ -435,6 +469,11 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
     const rawOperation = String(record.operation ?? '')
       .trim()
       .toLowerCase()
+    if (rawOperation === 'reload') {
+      handleExtensionReloadResult(record)
+      return
+    }
+
     if (rawOperation !== 'install' && rawOperation !== 'uninstall') {
       return
     }
@@ -457,6 +496,25 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
       operation,
       success: Boolean(record.success),
       error: readErrorMessage(record.error)
+    })
+  }
+
+  /**
+   * 重载结果不要求 extensionId 与挂起的安装/卸载操作：宿主完成重载后单独发送
+   * `{ operation: 'reload', extensionId: '', success, error, changed? }`。
+   * 即使 extensions 列表先到（或安装/卸载仍在进行），也按重载自身的结果提示。
+   */
+  function handleExtensionReloadResult(record: Record<string, unknown>) {
+    clearReloadTimeout()
+    state.pendingExtensionReload = false
+    const success = Boolean(record.success)
+    const changed = typeof record.changed === 'boolean' ? record.changed : undefined
+    publishOperationResult({
+      extensionId: '',
+      operation: 'reload',
+      success,
+      error: readErrorMessage(record.error),
+      changed: success ? changed : undefined
     })
   }
 

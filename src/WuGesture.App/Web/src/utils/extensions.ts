@@ -16,6 +16,7 @@ export type ExtensionStatusTone = 'success' | 'neutral' | 'error'
 export const EXTENSION_ACTION_TIMEOUT_MS = 15000
 export const EXTENSION_TOGGLE_TIMEOUT_MS = 10000
 export const EXTENSION_CATALOG_TIMEOUT_MS = 15000
+export const EXTENSION_RELOAD_TIMEOUT_MS = 15000
 export const EXTENSION_OPERATION_TIMEOUT_MS = 60000
 /** 与宿主清单规则一致：keywords 去重后最多保留 8 个。 */
 export const EXTENSION_KEYWORDS_LIMIT = 8
@@ -74,13 +75,18 @@ export interface ExtensionCatalogPayload {
   error: string | null
 }
 
+/** 安装/卸载操作；重载没有目标扩展，单独作为结果类型处理。 */
 export type ExtensionOperation = 'install' | 'uninstall'
+
+export type ExtensionOperationResultKind = ExtensionOperation | 'reload'
 
 export interface ExtensionOperationResult {
   extensionId: string
-  operation: ExtensionOperation
+  operation: ExtensionOperationResultKind
   success: boolean
   error: string | null
+  /** 仅重载结果使用：是否检测到扩展目录变化。 */
+  changed?: boolean
   timedOut?: boolean
 }
 
@@ -489,6 +495,14 @@ export function formatExtensionOperationResultMessage(
   extensions?: readonly ExtensionSnapshot[] | null,
   catalog?: readonly ExtensionCatalogEntry[] | null
 ): string {
+  if (result.operation === 'reload') {
+    if (result.success) {
+      return result.changed === false ? '扩展没有变化。' : '扩展已重载。'
+    }
+
+    return readText(result.error) || '重载扩展失败。'
+  }
+
   const fallbackId = readText(result.extensionId) || '扩展'
   const extension = findExtension(extensions, fallbackId)
   const catalogEntry = extension ? null : findCatalogEntry(catalog, fallbackId)

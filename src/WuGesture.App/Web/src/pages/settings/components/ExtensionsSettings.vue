@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import BaseDialog from '@/components/dialog/BaseDialog.vue'
+import ConfirmDialog from '@/components/dialog/ConfirmDialog.vue'
 import ToggleCheckbox from '@/components/form/ToggleCheckbox.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -21,11 +23,12 @@ import {
 } from '@/utils/extensions'
 import type { PendingExtensionOperation } from '@/gestureEditor/modules/useGestureExtensions'
 import {
+  createExtensionsToolbarActions,
+  createExtensionUninstallConfirm,
   getInstallButtonState,
   getUninstallButtonState,
   normalizeExtensionSettingsTab,
   resolveExtensionSettingsDetail,
-  shouldShowUninstallConfirm,
   type ExtensionSettingsTab
 } from './extensionsSettingsModel'
 
@@ -52,6 +55,7 @@ const props = withDefaults(
     catalogError?: string | null
     catalogLoading?: boolean
     pendingOperation?: PendingExtensionOperation | null
+    pendingReload?: boolean
     operationResult?: ExtensionOperationResultView | null
     /** 可选：初始打开的标签页（默认已安装），用于调试与测试渲染可浏览列表。 */
     initialTab?: ExtensionSettingsTab
@@ -72,6 +76,7 @@ const props = withDefaults(
     catalogError: null,
     catalogLoading: false,
     pendingOperation: null,
+    pendingReload: false,
     operationResult: null,
     initialTab: 'installed',
     initialSelectedId: null,
@@ -95,9 +100,9 @@ const emit = defineEmits<{
 const activeTab = ref<ExtensionSettingsTab>(normalizeExtensionSettingsTab(props.initialTab))
 const initialSelected = String(props.initialSelectedId ?? '').trim()
 const selectedId = ref<string | null>(initialSelected || null)
-const uninstallConfirmId = ref<string | null>(props.initialUninstallConfirm && initialSelected ? initialSelected : null)
 
 const installedExtensions = computed<ExtensionSnapshot[]>(() => props.extensions ?? [])
+const extensionsDirectory = computed(() => String(props.extensionsDirectory ?? '').trim())
 const catalogEntries = computed<ExtensionCatalogEntry[]>(() => props.catalog ?? [])
 const browsableExtensions = computed<ExtensionCatalogEntry[]>(() =>
   getBrowsableExtensions(catalogEntries.value, installedExtensions.value)
@@ -129,24 +134,39 @@ const showCatalogLoading = computed(
 )
 const showCatalogEmpty = computed(() => !showBrowseList.value && !showCatalogError.value && !showCatalogLoading.value)
 
-const uninstallConfirmOpen = computed(() => shouldShowUninstallConfirm(uninstallConfirmId.value, detailExtension.value))
 const uninstallButton = computed(() => getUninstallButtonState(props.pendingOperation, detailExtension.value?.id ?? ''))
+const uninstallConfirm = createExtensionUninstallConfirm({
+  initialConfirmId: props.initialUninstallConfirm && initialSelected ? initialSelected : null,
+  getExtension: () => detailExtension.value,
+  isPendingOperation: () => Boolean(props.pendingOperation),
+  isPendingUninstall: () => uninstallButton.value.pending,
+  emitUninstall: extensionId => emit('uninstall', extensionId)
+})
+const uninstallConfirmOpen = uninstallConfirm.open
+const uninstallConfirmMessage = uninstallConfirm.message
+const uninstallConfirmText = computed(() => (uninstallButton.value.pending ? '卸载中…' : '确认卸载'))
+const toolbarActions = createExtensionsToolbarActions({
+  hasDirectory: () => Boolean(extensionsDirectory.value),
+  isReloading: () => Boolean(props.pendingReload),
+  emitReload: () => emit('reload'),
+  emitOpenFolder: () => emit('open-folder')
+})
 
 // 选中项从列表消失（例如卸载成功）时自动回到列表；已安装项被卸载后即使索引里还有同 id 条目也回到列表。
 watch(detail, (current, previous) => {
   if (!current || (previous?.kind === 'installed' && current.kind === 'catalog')) {
     closeDetail()
   } else if (previous && current && previous.kind !== current.kind) {
-    uninstallConfirmId.value = null
+    uninstallConfirm.reset()
   }
 })
 
 watch(selectedId, () => {
-  uninstallConfirmId.value = null
+  uninstallConfirm.reset()
 })
 
 const emptyDescription = computed(() => {
-  const directory = String(props.extensionsDirectory ?? '').trim()
+  const directory = extensionsDirectory.value
   if (!directory) {
     return '浏览器预览中无法读取扩展目录，请在 WuGesture 桌面应用中管理扩展。'
   }
@@ -182,12 +202,12 @@ function openDetail(extensionId: string) {
   }
 
   selectedId.value = target
-  uninstallConfirmId.value = null
+  uninstallConfirm.reset()
 }
 
 function closeDetail() {
   selectedId.value = null
-  uninstallConfirmId.value = null
+  uninstallConfirm.reset()
 }
 
 function selectTab(tab: ExtensionSettingsTab) {
@@ -213,26 +233,6 @@ function requestInstall(entry: ExtensionCatalogEntry) {
   }
 
   emit('install', entry.id)
-}
-
-function requestUninstall(extension: ExtensionSnapshot) {
-  if (props.pendingOperation) {
-    return
-  }
-
-  uninstallConfirmId.value = extension.id
-}
-
-function cancelUninstall() {
-  uninstallConfirmId.value = null
-}
-
-function confirmUninstall(extension: ExtensionSnapshot) {
-  if (props.pendingOperation) {
-    return
-  }
-
-  emit('uninstall', extension.id)
 }
 
 function togglePending(extension: ExtensionSnapshot) {
@@ -299,29 +299,35 @@ function handleInvoke(extension: ExtensionSnapshot, actionId: string) {
       <div class="extensions-toolbar">
         <div class="extensions-toolbar__directory">
           <span class="extensions-toolbar__directory-label">扩展目录</span>
-          <code class="extensions-toolbar__path">{{ extensionsDirectory || '浏览器预览中不可用' }}</code>
+          <button
+            v-if="extensionsDirectory"
+            type="button"
+            class="extensions-toolbar__path extensions-path"
+            :title="extensionsDirectory"
+            data-extension-open-folder
+            @click="toolbarActions.openFolder"
+          >
+            {{ extensionsDirectory }}
+          </button>
+          <span
+            v-else
+            class="extensions-toolbar__path extensions-toolbar__path--missing"
+          >
+            浏览器预览中不可用
+          </span>
         </div>
         <div class="extensions-toolbar__actions">
           <AppButton
             variant="outlined"
             data-extension-reload
-            @click="emit('reload')"
+            :disabled="Boolean(props.pendingReload)"
+            :aria-busy="props.pendingReload ? 'true' : undefined"
+            @click="toolbarActions.reload"
           >
             <template #leading>
               <AppIcon name="refresh-cw" />
             </template>
-            重载
-          </AppButton>
-          <AppButton
-            variant="outlined"
-            data-extension-open-folder
-            :disabled="!props.extensionsDirectory"
-            @click="emit('open-folder')"
-          >
-            <template #leading>
-              <AppIcon name="folder" />
-            </template>
-            打开扩展目录
+            {{ props.pendingReload ? '重载中…' : '重载' }}
           </AppButton>
         </div>
       </div>
@@ -361,469 +367,457 @@ function handleInvoke(extension: ExtensionSnapshot, actionId: string) {
         </AppButton>
       </div>
 
-      <!-- 详情页 -->
-      <div
-        v-if="detail"
-        class="extension-detail"
-        :data-extension-detail-view="detail.kind"
+      <!-- 详情弹窗 -->
+      <BaseDialog
+        :open="Boolean(detail)"
+        title="扩展详情"
+        title-id="extension-detail-title"
+        :show-close="true"
+        :show-actions="false"
+        panel-class="extension-detail-dialog"
+        @close="closeDetail"
       >
-        <div class="extension-detail__bar">
-          <AppButton
-            variant="text"
-            size="sm"
-            data-extension-back
-            @click="closeDetail"
-          >
-            返回
-          </AppButton>
-        </div>
-
-        <!-- 已安装扩展详情 -->
-        <template v-if="detailExtension">
-          <header class="extension-detail__head">
-            <div class="extension-card__title">
-              <h4>{{ getExtensionDisplayName(detailExtension) }}</h4>
-              <span class="extension-card__version">{{ versionLabel(detailExtension) }}</span>
-              <span
-                class="extension-card__status"
-                :class="`extension-card__status--${statusTone(detailExtension.status)}`"
-                data-extension-status-badge
-                >{{ statusLabel(detailExtension.status) }}</span
-              >
-            </div>
-            <div class="extension-card__toggle">
-              <ToggleCheckbox
-                :model-value="displayEnabled(detailExtension)"
-                label="启用"
-                :note="togglePending(detailExtension) ? '正在切换…' : ''"
-                :disabled="Boolean(props.pendingToggle)"
-                @change="handleToggle(detailExtension, $event)"
-              />
-            </div>
-          </header>
-
-          <ul
-            v-if="detailExtension.keywords.length"
-            class="extension-keywords"
-            data-extension-keywords
-          >
-            <li
-              v-for="keyword in detailExtension.keywords"
-              :key="keyword"
-              class="extension-keyword"
-              data-extension-keyword
-            >
-              {{ keyword }}
-            </li>
-          </ul>
-
-          <p class="extension-card__meta">
-            <span>作者：{{ detailExtension.author || '未声明' }}</span>
-            <span>许可：{{ detailExtension.license || '未声明' }}</span>
-            <span>标识：{{ detailExtension.id }}</span>
-            <span
-              v-if="detailHomepage"
-              data-extension-homepage
-              >主页：{{ detailHomepage }}</span
-            >
-          </p>
-
-          <p
-            v-if="detailExtension.description"
-            class="extension-card__description"
-            data-extension-description
-          >
-            {{ detailExtension.description }}
-          </p>
-
-          <p
-            v-if="detailExtension.error"
-            class="extension-card__error"
-            role="alert"
-          >
-            {{ detailExtension.error }}
-          </p>
-
-          <p
-            v-if="!isAvailable(detailExtension)"
-            class="extension-card__reason"
-            data-extension-reason
-          >
-            {{ getExtensionUnavailableReason(detailExtension) }}
-          </p>
-
-          <section class="extension-card__actions">
-            <h5 class="extension-card__actions-title">动作</h5>
-            <p
-              v-if="detailExtension.actions.length === 0"
-              class="extension-card__actions-empty"
-            >
-              该扩展未提供动作。
-            </p>
-            <div
-              v-else
-              class="extension-action-list"
-            >
-              <div
-                v-for="action in detailExtension.actions"
-                :key="`${detailExtension.id}:${action.id}`"
-                class="extension-action"
-                :data-extension-action="action.id"
-              >
-                <div class="extension-action__copy">
-                  <strong>{{ action.displayName || action.id }}</strong>
-                  <span v-if="action.description">{{ action.description }}</span>
-                </div>
-                <AppButton
-                  variant="tonal"
-                  size="sm"
-                  data-extension-execute
-                  :disabled="executeDisabled(detailExtension, action.id)"
-                  :title="executeTitle(detailExtension, action)"
-                  @click="handleInvoke(detailExtension, action.id)"
+        <div
+          v-if="detail"
+          class="extension-detail"
+          :data-extension-detail-view="detail.kind"
+        >
+          <!-- 已安装扩展详情 -->
+          <template v-if="detailExtension">
+            <header class="extension-detail__head">
+              <div class="extension-card__title">
+                <h4>{{ getExtensionDisplayName(detailExtension) }}</h4>
+                <span class="extension-card__version">{{ versionLabel(detailExtension) }}</span>
+                <span
+                  class="extension-card__status"
+                  :class="`extension-card__status--${statusTone(detailExtension.status)}`"
+                  data-extension-status-badge
+                  >{{ statusLabel(detailExtension.status) }}</span
                 >
-                  {{ isActionPending(detailExtension.id, action.id) ? '执行中…' : '执行' }}
+              </div>
+              <div class="extension-card__toggle">
+                <ToggleCheckbox
+                  :model-value="displayEnabled(detailExtension)"
+                  label="启用"
+                  :note="togglePending(detailExtension) ? '正在切换…' : ''"
+                  :disabled="Boolean(props.pendingToggle)"
+                  @change="handleToggle(detailExtension, $event)"
+                />
+              </div>
+            </header>
+
+            <ul
+              v-if="detailExtension.keywords.length"
+              class="extension-keywords"
+              data-extension-keywords
+            >
+              <li
+                v-for="keyword in detailExtension.keywords"
+                :key="keyword"
+                class="extension-keyword"
+                data-extension-keyword
+              >
+                {{ keyword }}
+              </li>
+            </ul>
+
+            <p class="extension-card__meta">
+              <span>作者：{{ detailExtension.author || '未声明' }}</span>
+              <span>许可：{{ detailExtension.license || '未声明' }}</span>
+              <span>标识：{{ detailExtension.id }}</span>
+              <span
+                v-if="detailHomepage"
+                data-extension-homepage
+                >主页：{{ detailHomepage }}</span
+              >
+            </p>
+
+            <p
+              v-if="detailExtension.description"
+              class="extension-card__description"
+              data-extension-description
+            >
+              {{ detailExtension.description }}
+            </p>
+
+            <p
+              v-if="detailExtension.error"
+              class="extension-card__error"
+              role="alert"
+            >
+              {{ detailExtension.error }}
+            </p>
+
+            <p
+              v-if="!isAvailable(detailExtension)"
+              class="extension-card__reason"
+              data-extension-reason
+            >
+              {{ getExtensionUnavailableReason(detailExtension) }}
+            </p>
+
+            <section class="extension-card__actions">
+              <h5 class="extension-card__actions-title">动作</h5>
+              <p
+                v-if="detailExtension.actions.length === 0"
+                class="extension-card__actions-empty"
+              >
+                该扩展未提供动作。
+              </p>
+              <div
+                v-else
+                class="extension-action-list"
+              >
+                <div
+                  v-for="action in detailExtension.actions"
+                  :key="`${detailExtension.id}:${action.id}`"
+                  class="extension-action"
+                  :data-extension-action="action.id"
+                >
+                  <div class="extension-action__copy">
+                    <strong>{{ action.displayName || action.id }}</strong>
+                    <span v-if="action.description">{{ action.description }}</span>
+                  </div>
+                  <AppButton
+                    variant="tonal"
+                    size="sm"
+                    class="extension-action__button"
+                    data-extension-execute
+                    :disabled="executeDisabled(detailExtension, action.id)"
+                    :title="executeTitle(detailExtension, action)"
+                    @click="handleInvoke(detailExtension, action.id)"
+                  >
+                    {{ isActionPending(detailExtension.id, action.id) ? '执行中…' : '执行' }}
+                  </AppButton>
+                </div>
+              </div>
+            </section>
+
+            <footer class="extension-detail__footer">
+              <div class="extension-detail__directory">
+                <span class="extension-detail__directory-label">扩展目录</span>
+                <button
+                  v-if="extensionsDirectory"
+                  type="button"
+                  class="extensions-path extension-detail__path"
+                  :title="extensionsDirectory"
+                  data-extension-detail-open-folder
+                  data-extension-open-folder
+                  @click="toolbarActions.openFolder"
+                >
+                  {{ extensionsDirectory }}
+                </button>
+                <span
+                  v-else
+                  class="extension-detail__path extension-detail__path--missing"
+                >
+                  浏览器预览中不可用
+                </span>
+              </div>
+              <div class="extension-detail__footer-actions">
+                <AppButton
+                  variant="danger"
+                  data-extension-uninstall
+                  :disabled="uninstallButton.disabled"
+                  @click="uninstallConfirm.request(detailExtension)"
+                >
+                  {{ uninstallButton.label }}
+                </AppButton>
+              </div>
+            </footer>
+          </template>
+
+          <!-- 可浏览条目详情（尚未安装） -->
+          <template v-else-if="detailCatalogEntry">
+            <header class="extension-detail__head">
+              <div class="extension-card__title">
+                <h4>{{ detailCatalogEntry.name || detailCatalogEntry.id }}</h4>
+                <span class="extension-card__version">{{ versionLabel(detailCatalogEntry) }}</span>
+              </div>
+            </header>
+
+            <ul
+              v-if="detailCatalogEntry.keywords.length"
+              class="extension-keywords"
+              data-extension-keywords
+            >
+              <li
+                v-for="keyword in detailCatalogEntry.keywords"
+                :key="keyword"
+                class="extension-keyword"
+                data-extension-keyword
+              >
+                {{ keyword }}
+              </li>
+            </ul>
+
+            <p class="extension-card__meta">
+              <span>作者：{{ detailCatalogEntry.author || '未声明' }}</span>
+              <span>许可：{{ detailCatalogEntry.license || '未声明' }}</span>
+              <span>标识：{{ detailCatalogEntry.id }}</span>
+              <span
+                v-if="detailHomepage"
+                data-extension-homepage
+                >主页：{{ detailHomepage }}</span
+              >
+            </p>
+
+            <p
+              v-if="detailCatalogEntry.description"
+              class="extension-card__description"
+              data-extension-description
+            >
+              {{ detailCatalogEntry.description }}
+            </p>
+
+            <footer class="extension-detail__footer extension-detail__footer--end">
+              <AppButton
+                variant="filled"
+                data-extension-install
+                :disabled="installDisabled(detailCatalogEntry.id)"
+                @click="requestInstall(detailCatalogEntry)"
+              >
+                <template #leading>
+                  <AppIcon name="download" />
+                </template>
+                {{ installLabel(detailCatalogEntry.id) }}
+              </AppButton>
+            </footer>
+          </template>
+        </div>
+      </BaseDialog>
+
+      <!-- 列表页 -->
+      <div
+        class="extensions-tabs"
+        role="tablist"
+        aria-label="扩展视图"
+      >
+        <button
+          type="button"
+          role="tab"
+          class="extensions-tab"
+          :class="{ 'is-active': activeTab === 'installed' }"
+          :aria-selected="activeTab === 'installed'"
+          data-extension-tab="installed"
+          @click="selectTab('installed')"
+        >
+          已安装 ({{ installedCount }})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="extensions-tab"
+          :class="{ 'is-active': activeTab === 'browse' }"
+          :aria-selected="activeTab === 'browse'"
+          data-extension-tab="browse"
+          @click="selectTab('browse')"
+        >
+          可浏览 ({{ browsableCount }})
+        </button>
+      </div>
+
+      <!-- 已安装列表 -->
+      <template v-if="activeTab === 'installed'">
+        <EmptyState
+          v-if="installedExtensions.length === 0"
+          variant="compact"
+          class="extensions-empty"
+          :title="props.extensionsLoaded ? '尚未安装扩展' : '正在读取扩展…'"
+          :description="props.extensionsLoaded ? emptyDescription : ''"
+        />
+
+        <div
+          v-else
+          class="extensions-list"
+          data-extension-list="installed"
+        >
+          <article
+            v-for="extension in installedExtensions"
+            :key="extension.id"
+            class="extension-card"
+            :class="{ 'is-unavailable': !isAvailable(extension) }"
+            :data-extension-id="extension.id"
+            :data-extension-status="extension.status"
+          >
+            <div class="extension-card__row">
+              <div class="extension-card__main">
+                <div class="extension-card__title">
+                  <h4>{{ getExtensionDisplayName(extension) }}</h4>
+                  <span class="extension-card__version">{{ versionLabel(extension) }}</span>
+                  <span
+                    class="extension-card__status"
+                    :class="`extension-card__status--${statusTone(extension.status)}`"
+                    data-extension-status-badge
+                    >{{ statusLabel(extension.status) }}</span
+                  >
+                </div>
+                <ul
+                  v-if="extension.keywords.length"
+                  class="extension-keywords"
+                >
+                  <li
+                    v-for="keyword in listKeywords(extension.keywords)"
+                    :key="keyword"
+                    class="extension-keyword"
+                    data-extension-keyword
+                  >
+                    {{ keyword }}
+                  </li>
+                </ul>
+              </div>
+              <div class="extension-card__controls">
+                <AppButton
+                  variant="outlined"
+                  size="sm"
+                  data-extension-detail
+                  @click="openDetail(extension.id)"
+                >
+                  详情
                 </AppButton>
               </div>
             </div>
-          </section>
+          </article>
+        </div>
+      </template>
 
-          <footer class="extension-detail__footer">
-            <AppButton
-              variant="outlined"
-              data-extension-detail-open-folder
-              :disabled="!props.extensionsDirectory"
-              @click="emit('open-folder')"
-            >
-              <template #leading>
-                <AppIcon name="folder" />
-              </template>
-              打开扩展目录
-            </AppButton>
-            <AppButton
-              variant="danger"
-              data-extension-uninstall
-              :disabled="uninstallButton.disabled"
-              @click="requestUninstall(detailExtension)"
-            >
-              {{ uninstallButton.label }}
-            </AppButton>
-          </footer>
-
-          <div
-            v-if="uninstallConfirmOpen"
-            class="extension-uninstall-confirm"
-            role="alertdialog"
-            aria-label="确认卸载扩展"
-            data-extension-uninstall-confirm
-          >
-            <p class="extension-uninstall-confirm__text">
-              卸载扩展「{{ getExtensionDisplayName(detailExtension) }}」将删除该插件的目录（标识：{{
-                detailExtension.id
-              }}），且无法恢复。
-            </p>
-            <div class="extension-uninstall-confirm__actions">
-              <AppButton
-                variant="tonal"
-                size="sm"
-                data-extension-uninstall-cancel
-                :disabled="uninstallButton.pending"
-                @click="cancelUninstall"
-              >
-                取消
-              </AppButton>
-              <AppButton
-                variant="danger"
-                size="sm"
-                data-extension-uninstall-confirm-button
-                :disabled="uninstallButton.disabled"
-                @click="confirmUninstall(detailExtension)"
-              >
-                {{ uninstallButton.pending ? '卸载中…' : '确认卸载' }}
-              </AppButton>
-            </div>
-          </div>
-        </template>
-
-        <!-- 可浏览条目详情（尚未安装） -->
-        <template v-else-if="detailCatalogEntry">
-          <header class="extension-detail__head">
-            <div class="extension-card__title">
-              <h4>{{ detailCatalogEntry.name || detailCatalogEntry.id }}</h4>
-              <span class="extension-card__version">{{ versionLabel(detailCatalogEntry) }}</span>
-            </div>
-          </header>
-
-          <ul
-            v-if="detailCatalogEntry.keywords.length"
-            class="extension-keywords"
-            data-extension-keywords
-          >
-            <li
-              v-for="keyword in detailCatalogEntry.keywords"
-              :key="keyword"
-              class="extension-keyword"
-              data-extension-keyword
-            >
-              {{ keyword }}
-            </li>
-          </ul>
-
-          <p class="extension-card__meta">
-            <span>作者：{{ detailCatalogEntry.author || '未声明' }}</span>
-            <span>许可：{{ detailCatalogEntry.license || '未声明' }}</span>
-            <span>标识：{{ detailCatalogEntry.id }}</span>
-            <span
-              v-if="detailHomepage"
-              data-extension-homepage
-              >主页：{{ detailHomepage }}</span
-            >
+      <!-- 可浏览列表 -->
+      <div
+        v-else
+        class="extensions-browse"
+      >
+        <div class="extensions-browse__head">
+          <p class="extensions-browse__hint">
+            {{ props.catalogLoading ? '正在刷新插件索引…' : '从插件索引安装新扩展；安装前请确认来源可信。' }}
           </p>
-
-          <p
-            v-if="detailCatalogEntry.description"
-            class="extension-card__description"
-            data-extension-description
+          <AppButton
+            variant="outlined"
+            size="sm"
+            data-extension-catalog-refresh
+            :disabled="Boolean(props.catalogLoading)"
+            @click="requestCatalog"
           >
-            {{ detailCatalogEntry.description }}
-          </p>
-
-          <footer class="extension-detail__footer">
-            <AppButton
-              variant="filled"
-              data-extension-install
-              :disabled="installDisabled(detailCatalogEntry.id)"
-              @click="requestInstall(detailCatalogEntry)"
-            >
-              <template #leading>
-                <AppIcon name="download" />
-              </template>
-              {{ installLabel(detailCatalogEntry.id) }}
-            </AppButton>
-          </footer>
-        </template>
-      </div>
-
-      <!-- 列表页 -->
-      <template v-else>
-        <div
-          class="extensions-tabs"
-          role="tablist"
-          aria-label="扩展视图"
-        >
-          <button
-            type="button"
-            role="tab"
-            class="extensions-tab"
-            :class="{ 'is-active': activeTab === 'installed' }"
-            :aria-selected="activeTab === 'installed'"
-            data-extension-tab="installed"
-            @click="selectTab('installed')"
-          >
-            已安装 ({{ installedCount }})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="extensions-tab"
-            :class="{ 'is-active': activeTab === 'browse' }"
-            :aria-selected="activeTab === 'browse'"
-            data-extension-tab="browse"
-            @click="selectTab('browse')"
-          >
-            可浏览 ({{ browsableCount }})
-          </button>
+            <template #leading>
+              <AppIcon name="refresh-cw" />
+            </template>
+            刷新索引
+          </AppButton>
         </div>
 
-        <!-- 已安装列表 -->
-        <template v-if="activeTab === 'installed'">
-          <EmptyState
-            v-if="installedExtensions.length === 0"
-            variant="compact"
-            class="extensions-empty"
-            :title="props.extensionsLoaded ? '尚未安装扩展' : '正在读取扩展…'"
-            :description="props.extensionsLoaded ? emptyDescription : ''"
-          />
-
-          <div
-            v-else
-            class="extensions-list"
-            data-extension-list="installed"
-          >
-            <article
-              v-for="extension in installedExtensions"
-              :key="extension.id"
-              class="extension-card"
-              :class="{ 'is-unavailable': !isAvailable(extension) }"
-              :data-extension-id="extension.id"
-              :data-extension-status="extension.status"
-            >
-              <div class="extension-card__row">
-                <div class="extension-card__main">
-                  <div class="extension-card__title">
-                    <h4>{{ getExtensionDisplayName(extension) }}</h4>
-                    <span class="extension-card__version">{{ versionLabel(extension) }}</span>
-                    <span
-                      class="extension-card__status"
-                      :class="`extension-card__status--${statusTone(extension.status)}`"
-                      data-extension-status-badge
-                      >{{ statusLabel(extension.status) }}</span
-                    >
-                  </div>
-                  <ul
-                    v-if="extension.keywords.length"
-                    class="extension-keywords"
-                  >
-                    <li
-                      v-for="keyword in listKeywords(extension.keywords)"
-                      :key="keyword"
-                      class="extension-keyword"
-                      data-extension-keyword
-                    >
-                      {{ keyword }}
-                    </li>
-                  </ul>
-                </div>
-                <div class="extension-card__controls">
-                  <AppButton
-                    variant="outlined"
-                    size="sm"
-                    data-extension-detail
-                    @click="openDetail(extension.id)"
-                  >
-                    详情
-                  </AppButton>
-                </div>
-              </div>
-            </article>
-          </div>
-        </template>
-
-        <!-- 可浏览列表 -->
-        <div
-          v-else
-          class="extensions-browse"
+        <p
+          v-if="props.catalogError && showBrowseList"
+          class="extensions-browse__error"
+          role="alert"
+          data-extension-catalog-error
         >
-          <div class="extensions-browse__head">
-            <p class="extensions-browse__hint">
-              {{ props.catalogLoading ? '正在刷新插件索引…' : '从插件索引安装新扩展；安装前请确认来源可信。' }}
-            </p>
+          {{ props.catalogError }}
+        </p>
+
+        <div
+          v-if="showBrowseList"
+          class="extensions-list"
+          data-extension-list="browse"
+        >
+          <article
+            v-for="entry in browsableExtensions"
+            :key="entry.id"
+            class="extension-card extension-card--catalog"
+            :data-extension-id="entry.id"
+            data-extension-catalog-entry
+          >
+            <div class="extension-card__row">
+              <div class="extension-card__main">
+                <div class="extension-card__title">
+                  <h4>{{ entry.name || entry.id }}</h4>
+                  <span class="extension-card__version">{{ versionLabel(entry) }}</span>
+                </div>
+                <ul
+                  v-if="entry.keywords.length"
+                  class="extension-keywords"
+                >
+                  <li
+                    v-for="keyword in listKeywords(entry.keywords)"
+                    :key="keyword"
+                    class="extension-keyword"
+                    data-extension-keyword
+                  >
+                    {{ keyword }}
+                  </li>
+                </ul>
+              </div>
+              <div class="extension-card__controls">
+                <AppButton
+                  variant="outlined"
+                  size="sm"
+                  data-extension-detail
+                  @click="openDetail(entry.id)"
+                >
+                  详情
+                </AppButton>
+                <AppButton
+                  variant="filled"
+                  size="sm"
+                  data-extension-install
+                  :disabled="installDisabled(entry.id)"
+                  @click="requestInstall(entry)"
+                >
+                  <template #leading>
+                    <AppIcon name="download" />
+                  </template>
+                  {{ installLabel(entry.id) }}
+                </AppButton>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <EmptyState
+          v-else-if="showCatalogError"
+          variant="compact"
+          class="extensions-empty"
+          title="无法获取插件索引"
+          :description="String(props.catalogError ?? '')"
+        >
+          <template #action>
             <AppButton
               variant="outlined"
               size="sm"
-              data-extension-catalog-refresh
-              :disabled="Boolean(props.catalogLoading)"
+              data-extension-catalog-retry
               @click="requestCatalog"
             >
-              <template #leading>
-                <AppIcon name="refresh-cw" />
-              </template>
               刷新索引
             </AppButton>
-          </div>
+          </template>
+        </EmptyState>
 
-          <p
-            v-if="props.catalogError && showBrowseList"
-            class="extensions-browse__error"
-            role="alert"
-            data-extension-catalog-error
-          >
-            {{ props.catalogError }}
-          </p>
+        <EmptyState
+          v-else-if="showCatalogLoading"
+          variant="compact"
+          class="extensions-empty"
+          title="正在获取插件索引…"
+        />
 
-          <div
-            v-if="showBrowseList"
-            class="extensions-list"
-            data-extension-list="browse"
-          >
-            <article
-              v-for="entry in browsableExtensions"
-              :key="entry.id"
-              class="extension-card extension-card--catalog"
-              :data-extension-id="entry.id"
-              data-extension-catalog-entry
-            >
-              <div class="extension-card__row">
-                <div class="extension-card__main">
-                  <div class="extension-card__title">
-                    <h4>{{ entry.name || entry.id }}</h4>
-                    <span class="extension-card__version">{{ versionLabel(entry) }}</span>
-                  </div>
-                  <ul
-                    v-if="entry.keywords.length"
-                    class="extension-keywords"
-                  >
-                    <li
-                      v-for="keyword in listKeywords(entry.keywords)"
-                      :key="keyword"
-                      class="extension-keyword"
-                      data-extension-keyword
-                    >
-                      {{ keyword }}
-                    </li>
-                  </ul>
-                </div>
-                <div class="extension-card__controls">
-                  <AppButton
-                    variant="outlined"
-                    size="sm"
-                    data-extension-detail
-                    @click="openDetail(entry.id)"
-                  >
-                    详情
-                  </AppButton>
-                  <AppButton
-                    variant="filled"
-                    size="sm"
-                    data-extension-install
-                    :disabled="installDisabled(entry.id)"
-                    @click="requestInstall(entry)"
-                  >
-                    <template #leading>
-                      <AppIcon name="download" />
-                    </template>
-                    {{ installLabel(entry.id) }}
-                  </AppButton>
-                </div>
-              </div>
-            </article>
-          </div>
-
-          <EmptyState
-            v-else-if="showCatalogError"
-            variant="compact"
-            class="extensions-empty"
-            title="无法获取插件索引"
-            :description="String(props.catalogError ?? '')"
-          >
-            <template #action>
-              <AppButton
-                variant="outlined"
-                size="sm"
-                data-extension-catalog-retry
-                @click="requestCatalog"
-              >
-                刷新索引
-              </AppButton>
-            </template>
-          </EmptyState>
-
-          <EmptyState
-            v-else-if="showCatalogLoading"
-            variant="compact"
-            class="extensions-empty"
-            title="正在获取插件索引…"
-          />
-
-          <EmptyState
-            v-else-if="showCatalogEmpty"
-            variant="compact"
-            class="extensions-empty"
-            title="暂无可浏览的插件"
-          />
-        </div>
-      </template>
+        <EmptyState
+          v-else-if="showCatalogEmpty"
+          variant="compact"
+          class="extensions-empty"
+          title="暂无可浏览的插件"
+        />
+      </div>
     </SettingsSectionCard>
+
+    <ConfirmDialog
+      :open="uninstallConfirmOpen"
+      title="卸载扩展"
+      :message="uninstallConfirmMessage"
+      :confirm-text="uninstallConfirmText"
+      cancel-text="取消"
+      tone="danger"
+      :confirm-disabled="uninstallButton.disabled"
+      data-extension-uninstall-confirm
+      @close="uninstallConfirm.cancel"
+      @confirm="uninstallConfirm.confirm"
+    />
   </div>
 </template>
 
@@ -868,12 +862,50 @@ function handleInvoke(extension: ExtensionSnapshot, actionId: string) {
   line-height: var(--md-sys-typescale-label-medium-line-height);
 }
 
+.extensions-path {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--wg-row-link-color, var(--md-sys-color-primary));
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:where(button) {
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: var(--wg-focus-ring-width) solid var(--wg-focus-ring-color);
+      outline-offset: var(--wg-focus-ring-offset);
+    }
+  }
+}
+
 .extensions-toolbar__path {
+  overflow: visible;
   overflow-wrap: anywhere;
   color: var(--md-sys-color-on-surface);
   font-family: 'Cascadia Mono', Consolas, monospace;
   font-size: var(--md-sys-typescale-body-small-size);
   line-height: var(--md-sys-typescale-body-small-line-height);
+  text-overflow: clip;
+  white-space: normal;
+
+  &.extensions-path {
+    color: var(--wg-row-link-color, var(--md-sys-color-primary));
+  }
+}
+
+.extensions-toolbar__path--missing {
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .extensions-toolbar__actions {
@@ -1133,6 +1165,7 @@ function handleInvoke(extension: ExtensionSnapshot, actionId: string) {
 
 .extension-action__copy {
   display: grid;
+  flex: 1 1 auto;
   min-width: 0;
   gap: 2px;
 
@@ -1148,6 +1181,11 @@ function handleInvoke(extension: ExtensionSnapshot, actionId: string) {
     font-size: var(--md-sys-typescale-body-small-size);
     line-height: var(--md-sys-typescale-body-small-line-height);
   }
+}
+
+.extension-action__button {
+  flex: 0 0 auto;
+  min-width: var(--wg-button-min-width-sm);
 }
 
 .extensions-browse {
@@ -1180,18 +1218,14 @@ function handleInvoke(extension: ExtensionSnapshot, actionId: string) {
   line-height: var(--md-sys-typescale-body-small-line-height);
 }
 
-.extension-detail {
-  display: grid;
-  gap: var(--md-sys-spacing-sm);
-  padding: var(--md-sys-spacing-lg);
-  border-radius: var(--md-sys-shape-corner-medium);
-  background: var(--md-sys-color-surface-container);
+:deep(.extension-detail-dialog) {
+  width: min(680px, calc(100vw - 36px));
 }
 
-.extension-detail__bar {
-  display: flex;
-  align-items: center;
-  margin: calc(var(--md-sys-spacing-sm) * -1) 0 0 calc(var(--md-sys-spacing-sm) * -1);
+.extension-detail {
+  display: grid;
+  min-width: 0;
+  gap: var(--md-sys-spacing-sm);
 }
 
 .extension-detail__head {
@@ -1205,32 +1239,50 @@ function handleInvoke(extension: ExtensionSnapshot, actionId: string) {
 .extension-detail__footer {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--md-sys-spacing-sm);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md-sys-spacing-md);
   padding-top: var(--md-sys-spacing-md);
   border-top: 1px solid var(--md-sys-color-outline-variant);
 }
 
-.extension-uninstall-confirm {
-  display: grid;
-  gap: var(--md-sys-spacing-sm);
-  padding: var(--md-sys-spacing-md);
-  border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-error-container);
-  color: var(--md-sys-color-on-error-container);
-}
-
-.extension-uninstall-confirm__text {
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-size: var(--md-sys-typescale-body-medium-size);
-  line-height: var(--md-sys-typescale-body-medium-line-height);
-}
-
-.extension-uninstall-confirm__actions {
-  display: flex;
-  flex-wrap: wrap;
+.extension-detail__footer--end {
   justify-content: flex-end;
+}
+
+.extension-detail__directory {
+  display: grid;
+  flex: 1 1 240px;
+  min-width: 0;
+  gap: 2px;
+}
+
+.extension-detail__directory-label {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line-height);
+}
+
+.extension-detail__path {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  color: var(--wg-row-link-color, var(--md-sys-color-primary));
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line-height);
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.extension-detail__path--missing {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.extension-detail__footer-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--md-sys-spacing-sm);
 }
 
@@ -1248,9 +1300,17 @@ function handleInvoke(extension: ExtensionSnapshot, actionId: string) {
     align-items: stretch;
   }
 
+  .extension-action__button {
+    align-self: flex-end;
+  }
+
   .extension-detail__footer,
-  .extension-uninstall-confirm__actions {
+  .extension-detail__footer--end {
     justify-content: stretch;
+  }
+
+  .extension-detail__footer-actions {
+    justify-content: flex-end;
   }
 }
 </style>

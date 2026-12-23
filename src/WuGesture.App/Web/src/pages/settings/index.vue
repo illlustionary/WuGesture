@@ -243,6 +243,7 @@ function confirmPortableSwitch() {
           :catalog-loading="extensionsStore.extensionCatalogLoading"
           :catalog-error="extensionsStore.extensionCatalogError"
           :pending-operation="extensionsStore.pendingOperation"
+          :pending-reload="extensionsStore.pendingReload"
           :operation-result="extensionsStore.operationResult"
           @reload="extensionsStore.reloadExtensions()"
           @open-folder="extensionsStore.openExtensionsFolder()"

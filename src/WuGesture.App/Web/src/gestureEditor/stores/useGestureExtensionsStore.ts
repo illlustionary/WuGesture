@@ -32,6 +32,7 @@ export function useGestureExtensionsStore() {
     extensionCatalogError: computed<string | null>(() => editor.state.extensionCatalogError ?? null),
     pendingOperation: computed<PendingExtensionOperation | null>(() => editor.state.pendingExtensionOperation ?? null),
     operationResult: computed<ExtensionOperationResultView | null>(() => editor.state.extensionOperationResult ?? null),
+    pendingReload: computed<boolean>(() => Boolean(editor.state.pendingExtensionReload)),
     requestExtensions: editor.requestExtensions,
     reloadExtensions: editor.reloadExtensions,
     openExtensionsFolder: editor.openExtensionsFolder,
