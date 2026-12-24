@@ -40,7 +40,7 @@ const TOAST_ICON_NAMES: Record<AppToastTone, string> = {
         >
           <AppIcon
             :name="TOAST_ICON_NAMES[toast.tone]"
-            :size="16"
+            :size="20"
           />
         </span>
         <span class="app-toast__message">{{ toast.message }}</span>
@@ -85,7 +85,7 @@ const TOAST_ICON_NAMES: Record<AppToastTone, string> = {
 .app-toast {
   display: flex;
   align-items: center;
-  gap: var(--wg-toast-gap);
+  gap: var(--wg-toast-content-gap);
   width: fit-content;
   max-width: 100%;
   min-height: 48px;
@@ -107,22 +107,18 @@ const TOAST_ICON_NAMES: Record<AppToastTone, string> = {
   place-items: center;
   width: var(--wg-toast-icon-size);
   height: var(--wg-toast-icon-size);
-  border-radius: var(--md-sys-shape-corner-full);
 }
 
 .app-toast--success .app-toast__icon {
-  background: var(--md-sys-color-success-container);
-  color: var(--md-sys-color-on-success-container);
+  color: var(--md-sys-color-success);
 }
 
 .app-toast--error .app-toast__icon {
-  background: var(--md-sys-color-error-container);
-  color: var(--md-sys-color-on-error-container);
+  color: var(--md-sys-color-error);
 }
 
 .app-toast--info .app-toast__icon {
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
+  color: var(--md-sys-color-primary);
 }
 
 .app-toast__message {

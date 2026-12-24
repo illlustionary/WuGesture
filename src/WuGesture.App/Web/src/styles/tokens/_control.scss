@@ -126,18 +126,19 @@
   --wg-tooltip-radius: var(--md-sys-shape-corner-extra-small);
   --wg-tooltip-padding: 5px 8px;
 
-  /* 轻提示（Toast）：顶部居中悬浮卡片，状态用 container 色徽标表达 */
+  /* 轻提示（Toast）：顶部居中悬浮卡片，表面/圆角随界面风格覆写；状态只用小号语义图标点睛 */
   --wg-toast-offset-top: var(--md-sys-spacing-lg);
   --wg-toast-max-width: 520px;
   --wg-toast-gap: var(--md-sys-spacing-sm);
+  --wg-toast-content-gap: var(--md-sys-spacing-md);
   --wg-toast-radius: var(--md-sys-shape-corner-large);
   --wg-toast-surface: var(--md-sys-color-surface-container-high);
-  --wg-toast-border-width: 1px;
-  --wg-toast-border-color: var(--md-sys-color-outline-variant);
+  --wg-toast-border-width: 0px;
+  --wg-toast-border-color: transparent;
   --wg-toast-shadow: var(--md-sys-elevation-level3);
   --wg-toast-padding-block: var(--md-sys-spacing-sm);
-  --wg-toast-padding-inline: var(--md-sys-spacing-sm);
-  --wg-toast-icon-size: 28px;
+  --wg-toast-padding-inline: var(--md-sys-spacing-md);
+  --wg-toast-icon-size: 20px;
   --wg-toast-close-size: 28px;
 
   /* 全局细滚动条 */

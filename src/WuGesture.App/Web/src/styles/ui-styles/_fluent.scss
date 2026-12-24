@@ -180,6 +180,13 @@
   --wg-tooltip-radius: 4px;
   --wg-tooltip-padding: 4px 8px;
 
+  /* 轻提示（Toast）：与 Fluent 卡片/字段同系，白底 + 发丝描边 + 8px 小圆角 + 轻阴影 */
+  --wg-toast-radius: 8px;
+  --wg-toast-surface: var(--md-sys-color-surface-container-lowest);
+  --wg-toast-border-width: 1px;
+  --wg-toast-border-color: var(--wg-fluent-hairline);
+  --wg-toast-shadow: var(--md-sys-elevation-level2);
+
   /* 边缘操作卡片：8px 圆角、容器色块（嵌套在白色区块卡内仍可辨）、无描边 */
   --wg-edge-card-radius: 8px;
   --wg-edge-card-surface: var(--md-sys-color-surface-container);

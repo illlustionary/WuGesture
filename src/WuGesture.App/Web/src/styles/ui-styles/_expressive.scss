@@ -133,6 +133,12 @@
   --wg-tooltip-radius: var(--md-sys-shape-corner-medium);
   --wg-tooltip-padding: 6px 12px;
 
+  /* 轻提示（Toast）：跟随 Expressive 大圆角卡片，无描边、容器高表面 + level3 阴影 */
+  --wg-toast-radius: var(--wg-expressive-radius-card);
+  --wg-toast-surface: var(--md-sys-color-surface-container-high);
+  --wg-toast-border-width: 0px;
+  --wg-toast-border-color: transparent;
+
   /* 侧栏：surface-container 层次、隐藏分隔线（保留 1px 宽度给搜索框聚焦描边）、激活项 primary-container 胶囊 */
   --wg-sidebar-surface: var(--md-sys-color-surface-container);
   --wg-sidebar-border-color: transparent;

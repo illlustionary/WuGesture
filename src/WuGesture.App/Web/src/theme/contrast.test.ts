@@ -105,6 +105,8 @@ const PAIR_GROUPS: readonly PairGroup[] = [
     pairs: [
       { fg: 'outline', bg: 'surface' },
       { fg: 'primary', bg: 'surface-container' },
+      { fg: 'primary', bg: 'surface-container-high' },
+      { fg: 'error', bg: 'surface-container-high' },
       { fg: 'on-surface-variant', bg: 'surface-container-high' }
     ]
   },
@@ -307,17 +309,18 @@ const EXTENDED_ROLE_PAIRS = [
   { fg: 'on-warning-container', bg: 'warning-container' }
 ] as const
 
-/** 扩展角色叠在生成色上的实际用法：关于页状态文字、轻提示状态徽标。 */
+/** 扩展角色叠在生成色上的实际用法：关于页状态文字、轻提示状态图标。 */
 const EXTENDED_USAGE_PAIRS = [
   { fg: 'success', bg: 'surface-container', min: 4.5 },
-  { fg: 'warning', bg: 'surface-container', min: 4.5 }
+  { fg: 'warning', bg: 'surface-container', min: 4.5 },
+  { fg: 'success', bg: 'surface-container-high', min: 3 }
 ] as const
 
 function extendedColors(preset: ThemePreset, mode: ThemeModeName): Record<string, string> {
   return { ...schemeFor(preset, mode), ...EXTENDED_SCHEMES[mode] }
 }
 
-describe('扩展语义色对比度（success / warning / 轻提示徽标）', () => {
+describe('扩展语义色对比度（success / warning / 轻提示图标）', () => {
   for (const preset of THEME_PRESETS) {
     for (const { mode, label } of MODES) {
       for (const pair of EXTENDED_ROLE_PAIRS) {
