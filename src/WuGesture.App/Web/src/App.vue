@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter, RouterView } from 'vue-router'
 import AppSidebar from '@/components/sidebar/AppSidebar.vue'
 import AppGlobalDialogs from '@/components/app/AppGlobalDialogs.vue'
+import AppToastHost from '@/components/app/AppToastHost.vue'
 import OverlayAppearanceEditor from '@/components/overlay/OverlayAppearanceEditor.vue'
 import { useAppearanceTheme } from '@/composables/useAppearanceTheme'
 import { useExistingProgramPicker } from '@/composables/useExistingProgramPicker'
@@ -203,6 +204,8 @@ watch(
       :initial-target="editor.state.overlayAppearanceEditorTarget"
       @close="editor.closeOverlayAppearanceEditor()"
     />
+
+    <AppToastHost />
   </div>
 </template>
 

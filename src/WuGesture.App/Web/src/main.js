@@ -1,11 +1,9 @@
 import { createApp } from 'vue'
-import Toast from 'vue-toastification'
 import App from './App.vue'
 import router from './router'
 import { applyCachedScheme } from './theme/applyScheme'
 import { applyCachedUiStyle } from './theme/applyUiStyle'
 import { applyCachedIconVariant } from './theme/iconVariant'
-import 'vue-toastification/dist/index.css'
 import 'virtual:uno.css'
 import './styles.scss'
 
@@ -14,15 +12,4 @@ applyCachedScheme()
 applyCachedUiStyle()
 applyCachedIconVariant()
 
-createApp(App)
-  .use(router)
-  .use(Toast, {
-    position: 'top-center',
-    timeout: 2400,
-    closeOnClick: true,
-    pauseOnFocusLoss: false,
-    pauseOnHover: true,
-    draggable: true,
-    hideProgressBar: true
-  })
-  .mount('#app')
+createApp(App).use(router).mount('#app')

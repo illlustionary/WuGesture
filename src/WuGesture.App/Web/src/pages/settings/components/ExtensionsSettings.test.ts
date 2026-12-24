@@ -1024,6 +1024,40 @@ describe('ExtensionsSettings 动作执行状态与提示', () => {
     expect(failureHtml).toContain('role="alert"')
     expect(failureHtml).toContain('安装扩展失败：下载失败')
   })
+
+  it('重载结果不渲染页内横幅，只由全局提示弹窗展示', async () => {
+    const successHtml = await renderComponent({
+      extensions: [createExtension()],
+      extensionsLoaded: true,
+      operationResult: {
+        extensionId: '',
+        operation: 'reload',
+        success: true,
+        error: null,
+        changed: true,
+        message: '扩展已重载。'
+      }
+    })
+
+    expect(successHtml).not.toContain('data-extension-operation-result')
+    expect(successHtml).not.toContain('扩展已重载。')
+
+    const failureHtml = await renderComponent({
+      extensions: [createExtension()],
+      extensionsLoaded: true,
+      operationResult: {
+        extensionId: '',
+        operation: 'reload',
+        success: false,
+        error: '重载扩展失败：目录不可读',
+        changed: false,
+        message: '重载扩展失败：目录不可读'
+      }
+    })
+
+    expect(failureHtml).not.toContain('data-extension-operation-result')
+    expect(failureHtml).not.toContain('重载扩展失败：目录不可读')
+  })
 })
 
 describe('ExtensionsSettings 交互事件与可更新徽标样式', () => {

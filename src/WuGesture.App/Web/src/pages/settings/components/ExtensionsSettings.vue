@@ -117,6 +117,11 @@ const catalogEntries = computed<ExtensionCatalogEntry[]>(() => props.catalog ?? 
 const libraryEntries = computed<ExtensionCatalogEntry[]>(() => getExtensionLibraryEntries(catalogEntries.value))
 const installedCount = computed(() => installedExtensions.value.length)
 const libraryCount = computed(() => libraryEntries.value.length)
+// 重载结果只在全局提示弹窗中展示，不再渲染扩展页内的结果横幅；其它操作保留页内提示。
+const visibleOperationResult = computed<ExtensionOperationResultView | null>(() => {
+  const result = props.operationResult
+  return result && result.operation !== 'reload' ? result : null
+})
 
 const detail = computed(() =>
   resolveExtensionSettingsDetail(selectedId.value, installedExtensions.value, catalogEntries.value)
@@ -414,13 +419,13 @@ function handleInvoke(extension: ExtensionSnapshot, actionId: string) {
       </div>
 
       <div
-        v-if="props.operationResult"
+        v-if="visibleOperationResult"
         class="extensions-result"
-        :class="props.operationResult.success ? 'extensions-result--success' : 'extensions-result--error'"
-        :role="props.operationResult.success ? 'status' : 'alert'"
-        :data-extension-operation-result="props.operationResult.success ? 'success' : 'error'"
+        :class="visibleOperationResult.success ? 'extensions-result--success' : 'extensions-result--error'"
+        :role="visibleOperationResult.success ? 'status' : 'alert'"
+        :data-extension-operation-result="visibleOperationResult.success ? 'success' : 'error'"
       >
-        <span class="extensions-result__text">{{ props.operationResult.message }}</span>
+        <span class="extensions-result__text">{{ visibleOperationResult.message }}</span>
         <AppButton
           variant="text"
           size="sm"
