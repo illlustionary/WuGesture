@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSSRApp, defineComponent, h, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import extensionsSettingsSource from 'virtual:raw-source?path=./src/pages/settings/components/ExtensionsSettings.vue&raw'
+import extensionsSettingsRootSource from 'virtual:raw-source?path=./src/pages/settings/components/ExtensionsSettings.vue&raw'
+import extensionDetailDialogSource from 'virtual:raw-source?path=./src/pages/settings/components/extensions/ExtensionDetailDialog.vue&raw'
+import installedExtensionsListSource from 'virtual:raw-source?path=./src/pages/settings/components/extensions/InstalledExtensionsList.vue&raw'
+import extensionLibraryListSource from 'virtual:raw-source?path=./src/pages/settings/components/extensions/ExtensionLibraryList.vue&raw'
+import extensionCardStylesSource from 'virtual:raw-source?path=./src/pages/settings/components/extensions/_extensionCards.scss&raw'
 import ExtensionsSettings from './ExtensionsSettings.vue'
 import type {
   ExtensionActionResultView,
@@ -11,6 +15,14 @@ import type {
 } from '@/utils/extensions'
 import type { PendingExtensionOperation } from '@/gestureEditor/modules/useGestureExtensions'
 import type { ExtensionSettingsTab } from './extensionsSettingsModel'
+
+const extensionsSettingsSource = [
+  extensionsSettingsRootSource,
+  extensionDetailDialogSource,
+  installedExtensionsListSource,
+  extensionLibraryListSource,
+  extensionCardStylesSource
+].join('\n')
 
 interface ExtensionsSettingsFixtureProps {
   extensions?: ExtensionSnapshot[]

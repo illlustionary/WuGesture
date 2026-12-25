@@ -172,6 +172,7 @@ public sealed partial class MainForm : Form
             // was still queued when the window closed would be lost.
             configurationCoordinator.Dispose();
             updateCoordinator.Dispose();
+            extensionStore.Dispose();
             LevelOsdOverlay.Reset();
             gestureFeedbackCoordinator?.Dispose();
             DisposeMouseTrailForm();

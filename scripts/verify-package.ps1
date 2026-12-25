@@ -2,12 +2,15 @@
     [Parameter(Mandatory = $true)]
     [string]$ArchivePath,
     [Parameter(Mandatory = $true)]
-    [ValidatePattern("^v?\d+(\.\d+){1,3}(-[0-9A-Za-z.-]+)?$")]
+    [ValidateNotNullOrEmpty()]
     [string]$Version
 )
 
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "common.ps1")
+if (-not (Test-WuGestureReleaseTag -Tag $Version -AllowOptionalVPrefix)) {
+    throw "Invalid version '$Version'. Expected format: vX.Y, vX.Y.Z or vX.Y.Z.B (optional v prefix)."
+}
 
 $archive = Get-Item -LiteralPath $ArchivePath
 $expectedVersion = ConvertTo-WuGestureVersion -Version $Version -WithoutPrerelease

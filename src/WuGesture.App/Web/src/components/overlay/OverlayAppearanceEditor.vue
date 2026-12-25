@@ -9,6 +9,7 @@ import ToggleCheckbox from '@/components/form/ToggleCheckbox.vue'
 import GestureHintPreview from '@/components/overlay/GestureHintPreview.vue'
 import LevelOsdPreview from '@/components/overlay/LevelOsdPreview.vue'
 import SettingsField from '@/pages/settings/components/SettingsField.vue'
+import { useModalFocusTrap } from '@/composables/useModalFocusTrap'
 import { useOverlayAppearanceEditor } from '@/composables/useOverlayAppearanceEditor'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
 import { DEFAULT_UI_SETTINGS } from '@/constants/gestureEditorUiDefaults'
@@ -23,16 +24,6 @@ import {
   setOverlayOsdAutoWidth
 } from '@/utils/overlayAppearanceEditor'
 import { computeOverlayPreviewScale } from '@/utils/overlayPreview'
-
-const FOCUSABLE_SELECTOR = [
-  'a[href]',
-  'button:not([disabled])',
-  'input:not([disabled]):not([type="hidden"])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  '[contenteditable="true"]',
-  '[tabindex]:not([tabindex="-1"])'
-].join(',')
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -64,9 +55,19 @@ const rootRef = ref(null)
 const viewportRef = ref(null)
 const contentRef = ref(null)
 const previewScale = ref(1)
-let restoreTarget = null
-let keydownAttached = false
 let previewObserver = null
+const focusTrap = useModalFocusTrap({
+  container: rootRef,
+  isOpen: () => props.open,
+  initialFocus: 'first',
+  suspendTabTrap: () => resetConfirmOpen.value,
+  onEscape: event => {
+    if (consumeOverlayEditorEscape(event, { confirmOpen: resetConfirmOpen.value })) {
+      requestCancel()
+    }
+  },
+  afterOpen: () => refreshPreviewObserver()
+})
 
 const activeTargetLabel = computed(
   () => OVERLAY_EDITOR_TARGET_OPTIONS.find(option => option.value === activeTarget.value)?.label ?? '音量提示'
@@ -98,27 +99,6 @@ const previewNote = computed(() => {
   }
   return '当前使用自定义颜色，可在右侧「颜色」中调整。'
 })
-
-function listFocusable(container) {
-  return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(element => {
-    return element.getAttribute('aria-hidden') !== 'true' && element.getClientRects().length > 0
-  })
-}
-
-function focusEditorContent() {
-  const container = rootRef.value
-  if (!container || !props.open) {
-    return
-  }
-
-  const active = document.activeElement
-  if (active instanceof HTMLElement && container.contains(active)) {
-    return
-  }
-
-  const [first] = listFocusable(container)
-  ;(first ?? container).focus()
-}
 
 function updatePreviewScale() {
   const viewport = viewportRef.value
@@ -163,116 +143,6 @@ function disconnectPreviewObserver() {
   }
 }
 
-function handleDocumentKeydown(event) {
-  if (!props.open) {
-    return
-  }
-
-  if (event.key === 'Tab') {
-    // 恢复默认确认弹窗自身有焦点陷阱，打开时交给它处理 Tab。
-    if (resetConfirmOpen.value) {
-      return
-    }
-
-    const container = rootRef.value
-    if (!container) {
-      return
-    }
-
-    const focusable = listFocusable(container)
-    if (!focusable.length) {
-      event.preventDefault()
-      container.focus()
-      return
-    }
-
-    const first = focusable[0]
-    const last = focusable[focusable.length - 1]
-    const active = document.activeElement
-
-    if (!(active instanceof HTMLElement) || !container.contains(active)) {
-      event.preventDefault()
-      ;(event.shiftKey ? last : first).focus()
-      return
-    }
-
-    if (event.shiftKey) {
-      if (active === first || active === container) {
-        event.preventDefault()
-        last.focus()
-      }
-      return
-    }
-
-    if (active === last) {
-      event.preventDefault()
-      first.focus()
-    }
-    return
-  }
-
-  if (event.key === 'Escape') {
-    if (consumeOverlayEditorEscape(event, { confirmOpen: resetConfirmOpen.value })) {
-      requestCancel()
-    }
-  }
-}
-
-function attachKeydown() {
-  if (keydownAttached || typeof document === 'undefined') {
-    return
-  }
-
-  keydownAttached = true
-  document.addEventListener('keydown', handleDocumentKeydown, true)
-}
-
-function detachKeydown() {
-  if (!keydownAttached || typeof document === 'undefined') {
-    return
-  }
-
-  keydownAttached = false
-  document.removeEventListener('keydown', handleDocumentKeydown, true)
-}
-
-function rememberFocus() {
-  const active = document.activeElement
-  restoreTarget = active instanceof HTMLElement ? active : null
-  attachKeydown()
-  nextTick(() => {
-    focusEditorContent()
-    refreshPreviewObserver()
-  })
-}
-
-function releaseFocus() {
-  detachKeydown()
-  disconnectPreviewObserver()
-
-  const target = restoreTarget
-  restoreTarget = null
-
-  nextTick(() => {
-    if (!target || !target.isConnected || target === document.body) {
-      return
-    }
-
-    const active = document.activeElement
-    const focusIsFree =
-      !active ||
-      active === document.body ||
-      active === document.documentElement ||
-      (active instanceof HTMLElement && Boolean(rootRef.value?.contains(active)))
-
-    if (!focusIsFree) {
-      return
-    }
-
-    target.focus()
-  })
-}
-
 function requestCancel() {
   closeEditorDraft()
   emit('close')
@@ -296,14 +166,14 @@ watch(
     if (isOpen) {
       openEditorDraft(props.initialTarget)
       if (typeof document !== 'undefined') {
-        rememberFocus()
+        focusTrap.activate()
       }
       return
     }
 
     closeEditorDraft()
     if (typeof document !== 'undefined') {
-      releaseFocus()
+      focusTrap.deactivate()
     }
   },
   { immediate: true }
@@ -317,9 +187,7 @@ watch([activeTarget, activeOsdPreviewStyle, gestureHintPreviewStyle], () => {
 
 onBeforeUnmount(() => {
   flushEditorSave()
-  detachKeydown()
   disconnectPreviewObserver()
-  restoreTarget = null
 })
 </script>
 

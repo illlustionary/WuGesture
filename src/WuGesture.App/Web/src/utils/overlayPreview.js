@@ -7,6 +7,8 @@ import { resolveAppearance } from '@/theme/applyScheme'
 import { normalizeThemeMode } from '@/theme/scheme'
 import { DEFAULT_UI_SETTINGS } from '@/constants/gestureEditorUiDefaults'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
+import { clampNumber } from '@/utils/clamp'
+export { clampNumber } from '@/utils/clamp'
 import {
   computeLevelOsdPreviewMetrics,
   getGestureHintPreset,
@@ -230,10 +232,6 @@ export function computeOverlayPreviewScale({
   const heightRatio = vh > 0 && ch > 0 ? vh / ch : PREVIEW_MAX_SCALE
   const scale = Math.min(PREVIEW_MAX_SCALE, widthRatio, heightRatio)
   return Math.round(Math.max(PREVIEW_MIN_SCALE, scale) * 1000) / 1000
-}
-
-export function clampNumber(min, max, value) {
-  return Math.max(min, Math.min(max, Number(value) || 0))
 }
 
 export function hexToRgba(hex, alpha = 1) {

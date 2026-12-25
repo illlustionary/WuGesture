@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-    [ValidatePattern("^v\d+(\.\d+){1,3}(-[0-9A-Za-z.-]+)?$")]
+    [ValidateNotNullOrEmpty()]
     [string]$Version,
     [string]$NotesPath = "",
     [switch]$SkipPush
@@ -10,6 +10,9 @@ param(
 # 执行前须按 AGENTS.md 第 7 条在本地跑完与 test.yml 相同的门禁，并经用户审查确认说明内容。
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "common.ps1")
+if (-not (Test-WuGestureReleaseTag -Tag $Version)) {
+    throw "Invalid release tag '$Version'. Expected format: vX.Y, vX.Y.Z or vX.Y.Z.B (optional prerelease suffix)."
+}
 
 $rootDir = Get-WuGestureRepoRoot
 
@@ -18,10 +21,8 @@ Set-WuGestureUtf8OutputEncoding
 
 if ([string]::IsNullOrWhiteSpace($NotesPath)) {
     $NotesPath = Join-Path $rootDir "release-notes\$Version.md"
-} elseif (-not [System.IO.Path]::IsPathRooted($NotesPath)) {
-    $NotesPath = Join-Path (Get-Location).Path $NotesPath
 }
-$notesFullPath = [System.IO.Path]::GetFullPath($NotesPath)
+$notesFullPath = Resolve-WuGestureInputPath -Path $NotesPath
 $relativeNotesPath = ([System.IO.Path]::GetRelativePath($rootDir, $notesFullPath)).Replace("\", "/")
 
 if (-not (Test-Path -LiteralPath $notesFullPath -PathType Leaf)) {

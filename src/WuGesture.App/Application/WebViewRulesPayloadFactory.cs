@@ -22,45 +22,8 @@ internal static class WebViewRulesPayloadFactory
             uiSettings = CreateUiSettingsPayload(
                 loadedConfig.Config.UiSettings,
                 systemAccent ?? WindowsAccentColor.Read()),
-            actions = loadedConfig.Config.Actions.Select(action => new
-            {
-                id = action.Id,
-                name = action.Name,
-                type = string.IsNullOrWhiteSpace(action.Type) ? GestureConfigContract.ActionTypes.Hotkey : action.Type,
-                keys = action.Keys,
-                operation = action.Operation,
-                amount = action.Amount,
-                path = action.Path,
-                arguments = action.Arguments,
-                extensionId = action.ExtensionId,
-                extensionActionId = action.ExtensionActionId,
-                programName = Path.GetFileNameWithoutExtension(action.Path),
-                programIcon = ProgramIcon(action.Path),
-                programMissing = !string.IsNullOrWhiteSpace(action.Path) && !ProgramPathExists(action.Path)
-            }).ToArray(),
-            rules = loadedConfig.Config.Rules.Select(rule => new
-            {
-                scope = rule.Scope,
-                mouseButton = string.IsNullOrWhiteSpace(rule.MouseButton) ? GestureConfigContract.MouseButtons.Right : rule.MouseButton,
-                modifierButtons = rule.ModifierButtons,
-                pattern = rule.Pattern,
-                trajectory = rule.Trajectory ?? [],
-                wheelModifier = rule.WheelModifier,
-                executeOnWheel = rule.ExecuteOnWheel,
-                actionId = rule.ActionId,
-                actionName = rule.ActionName,
-                actionType = string.IsNullOrWhiteSpace(rule.Action.Type) ? GestureConfigContract.ActionTypes.Hotkey : rule.Action.Type,
-                keys = rule.Action.Keys,
-                operation = rule.Action.Operation,
-                amount = rule.Action.Amount,
-                path = rule.Action.Path,
-                arguments = rule.Action.Arguments,
-                extensionId = rule.Action.ExtensionId,
-                extensionActionId = rule.Action.ExtensionActionId,
-                programName = Path.GetFileNameWithoutExtension(rule.Action.Path),
-                programIcon = ProgramIcon(rule.Action.Path),
-                programMissing = !string.IsNullOrWhiteSpace(rule.Action.Path) && !ProgramPathExists(rule.Action.Path)
-            }).ToArray(),
+            actions = loadedConfig.Config.Actions.Select(CreateActionDefinitionPayload).ToArray(),
+            rules = loadedConfig.Config.Rules.Select(CreateRulePayload).ToArray(),
             edgeActions = loadedConfig.Config.EdgeActions.Select(action => new
             {
                 enabled = action.Enabled,
@@ -72,20 +35,7 @@ internal static class WebViewRulesPayloadFactory
                 actionId = action.ActionId,
                 actionName = action.ActionName,
                 hintEnabled = action.HintEnabled,
-                action = new
-                {
-                    type = string.IsNullOrWhiteSpace(action.Action.Type) ? GestureConfigContract.ActionTypes.Hotkey : action.Action.Type,
-                    keys = action.Action.Keys,
-                    operation = action.Action.Operation,
-                    amount = action.Action.Amount,
-                    path = action.Action.Path,
-                    arguments = action.Action.Arguments,
-                    extensionId = action.Action.ExtensionId,
-                    extensionActionId = action.Action.ExtensionActionId,
-                    programName = Path.GetFileNameWithoutExtension(action.Action.Path),
-                    programIcon = ProgramIcon(action.Action.Path),
-                    programMissing = !string.IsNullOrWhiteSpace(action.Action.Path) && !ProgramPathExists(action.Action.Path)
-                }
+                action = CreateActionPayload(action.Action)
             }).ToArray(),
             applications = loadedConfig.Config.Applications.Select(application => new
             {
@@ -97,6 +47,62 @@ internal static class WebViewRulesPayloadFactory
             }).ToArray(),
             categories = loadedConfig.Config.Categories
         });
+    }
+
+    private static Dictionary<string, object?> CreateActionDefinitionPayload(GestureActionDefinition action)
+    {
+        var payload = new Dictionary<string, object?>
+        {
+            ["id"] = action.Id,
+            ["name"] = action.Name
+        };
+        AddActionPayloadFields(payload, action, typePropertyName: "type");
+        return payload;
+    }
+
+    private static Dictionary<string, object?> CreateRulePayload(GestureRuleConfig rule)
+    {
+        var payload = new Dictionary<string, object?>
+        {
+            ["scope"] = rule.Scope,
+            ["mouseButton"] = string.IsNullOrWhiteSpace(rule.MouseButton) ? GestureConfigContract.MouseButtons.Right : rule.MouseButton,
+            ["modifierButtons"] = rule.ModifierButtons,
+            ["pattern"] = rule.Pattern,
+            ["trajectory"] = rule.Trajectory ?? [],
+            ["wheelModifier"] = rule.WheelModifier,
+            ["executeOnWheel"] = rule.ExecuteOnWheel,
+            ["actionId"] = rule.ActionId,
+            ["actionName"] = rule.ActionName
+        };
+        AddActionPayloadFields(payload, rule.Action, typePropertyName: "actionType");
+        return payload;
+    }
+
+    private static Dictionary<string, object?> CreateActionPayload(GestureActionConfig action)
+    {
+        var payload = new Dictionary<string, object?>();
+        AddActionPayloadFields(payload, action, typePropertyName: "type");
+        return payload;
+    }
+
+    private static void AddActionPayloadFields(
+        IDictionary<string, object?> payload,
+        GestureActionConfig action,
+        string typePropertyName)
+    {
+        payload[typePropertyName] = string.IsNullOrWhiteSpace(action.Type)
+            ? GestureConfigContract.ActionTypes.Hotkey
+            : action.Type;
+        payload["keys"] = action.Keys;
+        payload["operation"] = action.Operation;
+        payload["amount"] = action.Amount;
+        payload["path"] = action.Path;
+        payload["arguments"] = action.Arguments;
+        payload["extensionId"] = action.ExtensionId;
+        payload["extensionActionId"] = action.ExtensionActionId;
+        payload["programName"] = Path.GetFileNameWithoutExtension(action.Path);
+        payload["programIcon"] = ProgramIcon(action.Path);
+        payload["programMissing"] = !string.IsNullOrWhiteSpace(action.Path) && !ProgramPathExists(action.Path);
     }
 
     /// <summary>

@@ -32,6 +32,37 @@ function Reset-WuGestureDirectory {
     }
 }
 
+# 发行标签格式（vX.Y、vX.Y.Z、vX.Y.Z.B，可带预发布后缀）；各发行脚本共用同一规则。
+function Test-WuGestureReleaseTag {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Tag,
+        [switch]$AllowOptionalVPrefix
+    )
+
+    $pattern = if ($AllowOptionalVPrefix) {
+        '^v?\d+(\.\d+){1,3}(-[0-9A-Za-z.-]+)?$'
+    } else {
+        '^v\d+(\.\d+){1,3}(-[0-9A-Za-z.-]+)?$'
+    }
+    return $Tag -cmatch $pattern
+}
+
+# 把用户传入的路径（可为相对当前目录的相对路径）解析为绝对路径。
+function Resolve-WuGestureInputPath {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Path,
+        [string]$BaseDirectory = (Get-Location).Path
+    )
+
+    if ([System.IO.Path]::IsPathRooted($Path)) {
+        return [System.IO.Path]::GetFullPath($Path)
+    }
+
+    return [System.IO.Path]::GetFullPath((Join-Path $BaseDirectory $Path))
+}
+
 # 规范化发行版本号：去掉可选的 v 前缀；
 # 传入 -WithoutPrerelease 时同时去掉 -beta 之类的预发布后缀。
 function ConvertTo-WuGestureVersion {

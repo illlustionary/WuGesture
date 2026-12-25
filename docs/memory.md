@@ -304,4 +304,4 @@ $owned | Select-Object ProcessId, ParentProcessId, CommandLine | Format-Table -A
 
 - [`architecture.md`](./architecture.md) — 现行架构与关键行为（WebView2 释放策略、覆盖层 DIB 延迟分配与空闲释放等）。
 - [`releasing.md`](./releasing.md) — 本地发布与维护流程。
-- 延伸阅读：[`design/低占用重构方案.md`](./design/低占用重构方案.md) — 记录了一份面向低占用的重构方案，仅作延伸阅读。
+- 延伸阅读：[`design/待办项.md`](./design/待办项.md) — 未排期的低占用重构路线摘要。

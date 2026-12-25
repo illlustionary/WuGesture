@@ -353,127 +353,20 @@ internal sealed class ExtensionCoordinator
     /// </summary>
     public void InstallExtension(string json)
     {
-        const string operation = "install";
-        InstallExtensionWebMessage? message;
-        try
-        {
-            message = JsonSerializer.Deserialize<InstallExtensionWebMessage>(json, WebMessageJson.Options);
-        }
-        catch (JsonException exception)
-        {
-            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
-                operation,
-                "",
-                false,
-                $"无法解析扩展安装请求：{exception.Message}"));
-            return;
-        }
-
-        var extensionId = (message?.ExtensionId ?? "").Trim();
-        if (extensionId.Length == 0)
-        {
-            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
-                operation,
-                "",
-                false,
-                "缺少扩展标识（extensionId）。"));
-            return;
-        }
-
-        var store = extensionStore;
-        if (store is null)
-        {
-            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
-                operation,
-                extensionId,
-                false,
-                "扩展索引服务未初始化。"));
-            return;
-        }
-
-        // 下载与解压可能耗时，投递到线程池执行，避免冻结 WebView/UI 线程；完成后统一切回 UI 线程回发。
-        Task.Run(async () =>
-        {
-            bool success;
-            string? error;
-            try
-            {
-                var result = await store.InstallAsync(extensionId).ConfigureAwait(false);
-                success = result.Success;
-                error = result.Error;
-            }
-            catch (Exception exception)
-            {
-                success = false;
-                error = $"安装扩展失败：{exception.Message}";
-                AppLogger.Error(
-                    "ExtensionCoordinator",
-                    "extension-install-failed",
-                    $"Installing extension '{extensionId}' failed unexpectedly.",
-                    exception);
-            }
-
-            if (success)
-            {
-                // 新扩展落盘后重载目录，使其立即出现在扩展列表并完成加载。
-                var manager = ExtensionRuntime.Manager;
-                if (manager is not null)
-                {
-                    try
-                    {
-                        manager.Reload();
-                    }
-                    catch (Exception exception)
-                    {
-                        success = false;
-                        error = $"安装扩展后重载扩展列表失败：{exception.Message}";
-                        AppLogger.Error(
-                            "ExtensionCoordinator",
-                            "extension-install-reload-failed",
-                            $"Reloading extensions after installing '{extensionId}' failed.",
-                            exception);
-                    }
-                }
-            }
-
-            if (!success && string.IsNullOrWhiteSpace(error))
-            {
-                error = "安装扩展失败。";
-            }
-
-            if (success)
-            {
-                AppLogger.Information(
-                    "ExtensionCoordinator",
-                    "extension-install-succeeded",
-                    $"Extension '{extensionId}' was installed from the settings page.");
-            }
-            else
-            {
-                AppLogger.Warning(
-                    "ExtensionCoordinator",
-                    "extension-install-failed",
-                    $"Installing extension '{extensionId}' failed: {error}");
-            }
-
-            var payload = WebViewExtensionsPayloadFactory.ExtensionOperationResult(
-                operation,
-                extensionId,
-                success,
-                success ? null : error);
-            if (success)
-            {
-                dispatch(() =>
-                {
-                    postJson(payload);
-                    PostExtensions();
-                });
-            }
-            else
-            {
-                dispatch(() => postJson(payload));
-            }
-        });
+        RunExtensionOperation<InstallExtensionWebMessage>(
+            json,
+            new ExtensionOperationProfile(
+                Operation: "install",
+                ActionName: "安装",
+                EnglishGerund: "Installing",
+                EnglishPast: "installed",
+                ReloadOnSuccess: true,
+                PostExtensionsAlways: false),
+            selectExtensionId: message => message?.ExtensionId,
+            validateMessage: null,
+            prepareExecution: _ => extensionStore is { } store
+                ? new ExtensionOperationExecution(null, id => store.InstallAsync(id))
+                : new ExtensionOperationExecution("扩展索引服务未初始化。", null));
     }
 
     /// <summary>
@@ -482,69 +375,137 @@ internal sealed class ExtensionCoordinator
     /// </summary>
     public void UpdateExtension(string json)
     {
-        const string operation = "update";
-        UpdateExtensionWebMessage? message;
+        RunExtensionOperation<UpdateExtensionWebMessage>(
+            json,
+            new ExtensionOperationProfile(
+                Operation: "update",
+                ActionName: "更新",
+                EnglishGerund: "Updating",
+                EnglishPast: "updated",
+                ReloadOnSuccess: true,
+                PostExtensionsAlways: false),
+            selectExtensionId: message => message?.ExtensionId,
+            validateMessage: null,
+            prepareExecution: _ => extensionStore is { } store
+                ? new ExtensionOperationExecution(null, id => store.UpdateAsync(id))
+                : new ExtensionOperationExecution("扩展索引服务未初始化。", null));
+    }
+
+    /// <summary>
+    /// 卸载扩展：必须由前端显式携带 <c>confirmed: true</c> 二次确认；无论成功失败都推送
+    /// <c>extension-operation-result</c> 与最新的 <c>extensions</c> 列表。
+    /// </summary>
+    public void UninstallExtension(string json)
+    {
+        RunExtensionOperation<UninstallExtensionWebMessage>(
+            json,
+            new ExtensionOperationProfile(
+                Operation: "uninstall",
+                ActionName: "卸载",
+                EnglishGerund: "Uninstalling",
+                EnglishPast: "uninstalled",
+                ReloadOnSuccess: false,
+                PostExtensionsAlways: true),
+            selectExtensionId: message => message?.ExtensionId,
+            validateMessage: message => message?.Confirmed == true ? null : "卸载扩展需要二次确认。",
+            prepareExecution: _ => ExtensionRuntime.Manager is { } manager
+                ? new ExtensionOperationExecution(
+                    null,
+                    id =>
+                    {
+                        var success = manager.Uninstall(id, out var uninstallError);
+                        return Task.FromResult(new ExtensionStoreOperationResult(success, uninstallError));
+                    })
+                : new ExtensionOperationExecution("扩展系统未初始化。", null));
+    }
+
+    /// <summary>
+    /// 安装/更新/卸载共用的后台操作管线：解析并校验请求、检查前置条件、在线程池执行具体操作，
+    /// 成功后按配置重载扩展，最后统一记录日志并切回 UI 线程回发操作结果（及成功后的扩展列表）。
+    /// </summary>
+    private void RunExtensionOperation<TMessage>(
+        string json,
+        ExtensionOperationProfile profile,
+        Func<TMessage?, string?> selectExtensionId,
+        Func<TMessage?, string?>? validateMessage,
+        Func<string, ExtensionOperationExecution> prepareExecution)
+        where TMessage : class
+    {
+        TMessage? message;
         try
         {
-            message = JsonSerializer.Deserialize<UpdateExtensionWebMessage>(json, WebMessageJson.Options);
+            message = JsonSerializer.Deserialize<TMessage>(json, WebMessageJson.Options);
         }
         catch (JsonException exception)
         {
             postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
-                operation,
+                profile.Operation,
                 "",
                 false,
-                $"无法解析扩展更新请求：{exception.Message}"));
+                $"无法解析扩展{profile.ActionName}请求：{exception.Message}"));
             return;
         }
 
-        var extensionId = (message?.ExtensionId ?? "").Trim();
+        var extensionId = (selectExtensionId(message) ?? "").Trim();
         if (extensionId.Length == 0)
         {
             postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
-                operation,
+                profile.Operation,
                 "",
                 false,
                 "缺少扩展标识（extensionId）。"));
             return;
         }
 
-        var store = extensionStore;
-        if (store is null)
+        if (validateMessage?.Invoke(message) is { } validationError)
         {
             postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
-                operation,
+                profile.Operation,
                 extensionId,
                 false,
-                "扩展索引服务未初始化。"));
+                validationError));
             return;
         }
 
-        // 下载、解压与替换可能耗时，投递到线程池执行，避免冻结 WebView/UI 线程；完成后统一切回 UI 线程回发。
+        var execution = prepareExecution(extensionId);
+        if (execution.Error is not null)
+        {
+            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
+                profile.Operation,
+                extensionId,
+                false,
+                execution.Error));
+            return;
+        }
+
+        var executeAsync = execution.Execute
+            ?? throw new InvalidOperationException("扩展操作缺少执行委托。");
+
+        // 下载、解压、替换或卸载可能耗时，投递到线程池执行，避免冻结 WebView/UI 线程；完成后统一切回 UI 线程回发。
         Task.Run(async () =>
         {
             bool success;
             string? error;
             try
             {
-                var result = await store.UpdateAsync(extensionId).ConfigureAwait(false);
+                var result = await executeAsync(extensionId).ConfigureAwait(false);
                 success = result.Success;
                 error = result.Error;
             }
             catch (Exception exception)
             {
                 success = false;
-                error = $"更新扩展失败：{exception.Message}";
+                error = $"{profile.ActionName}扩展失败：{exception.Message}";
                 AppLogger.Error(
                     "ExtensionCoordinator",
-                    "extension-update-failed",
-                    $"Updating extension '{extensionId}' failed unexpectedly.",
+                    $"extension-{profile.Operation}-failed",
+                    $"{profile.EnglishGerund} extension '{extensionId}' failed unexpectedly.",
                     exception);
             }
 
-            if (success)
+            if (success && profile.ReloadOnSuccess)
             {
-                // 新版本落盘后重载目录，使其立即完成加载并出现在扩展列表。
+                // 新扩展/新版本落盘后重载目录，使其立即出现在扩展列表并完成加载。
                 var manager = ExtensionRuntime.Manager;
                 if (manager is not null)
                 {
@@ -555,11 +516,11 @@ internal sealed class ExtensionCoordinator
                     catch (Exception exception)
                     {
                         success = false;
-                        error = $"更新扩展后重载扩展列表失败：{exception.Message}";
+                        error = $"{profile.ActionName}扩展后重载扩展列表失败：{exception.Message}";
                         AppLogger.Error(
                             "ExtensionCoordinator",
-                            "extension-update-reload-failed",
-                            $"Reloading extensions after updating '{extensionId}' failed.",
+                            $"extension-{profile.Operation}-reload-failed",
+                            $"Reloading extensions after {profile.EnglishGerund.ToLowerInvariant()} '{extensionId}' failed.",
                             exception);
                     }
                 }
@@ -567,30 +528,30 @@ internal sealed class ExtensionCoordinator
 
             if (!success && string.IsNullOrWhiteSpace(error))
             {
-                error = "更新扩展失败。";
+                error = $"{profile.ActionName}扩展失败。";
             }
 
             if (success)
             {
                 AppLogger.Information(
                     "ExtensionCoordinator",
-                    "extension-update-succeeded",
-                    $"Extension '{extensionId}' was updated from the settings page.");
+                    $"extension-{profile.Operation}-succeeded",
+                    $"Extension '{extensionId}' was {profile.EnglishPast} from the settings page.");
             }
             else
             {
                 AppLogger.Warning(
                     "ExtensionCoordinator",
-                    "extension-update-failed",
-                    $"Updating extension '{extensionId}' failed: {error}");
+                    $"extension-{profile.Operation}-failed",
+                    $"{profile.EnglishGerund} extension '{extensionId}' failed: {error}");
             }
 
             var payload = WebViewExtensionsPayloadFactory.ExtensionOperationResult(
-                operation,
+                profile.Operation,
                 extensionId,
                 success,
                 success ? null : error);
-            if (success)
+            if (success || profile.PostExtensionsAlways)
             {
                 dispatch(() =>
                 {
@@ -602,114 +563,6 @@ internal sealed class ExtensionCoordinator
             {
                 dispatch(() => postJson(payload));
             }
-        });
-    }
-
-    /// <summary>
-    /// 卸载扩展：必须由前端显式携带 <c>confirmed: true</c> 二次确认；无论成功失败都推送
-    /// <c>extension-operation-result</c> 与最新的 <c>extensions</c> 列表。
-    /// </summary>
-    public void UninstallExtension(string json)
-    {
-        const string operation = "uninstall";
-        UninstallExtensionWebMessage? message;
-        try
-        {
-            message = JsonSerializer.Deserialize<UninstallExtensionWebMessage>(json, WebMessageJson.Options);
-        }
-        catch (JsonException exception)
-        {
-            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
-                operation,
-                "",
-                false,
-                $"无法解析扩展卸载请求：{exception.Message}"));
-            return;
-        }
-
-        var extensionId = (message?.ExtensionId ?? "").Trim();
-        if (extensionId.Length == 0)
-        {
-            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
-                operation,
-                "",
-                false,
-                "缺少扩展标识（extensionId）。"));
-            return;
-        }
-
-        if (message?.Confirmed != true)
-        {
-            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
-                operation,
-                extensionId,
-                false,
-                "卸载扩展需要二次确认。"));
-            return;
-        }
-
-        var manager = ExtensionRuntime.Manager;
-        if (manager is null)
-        {
-            postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
-                operation,
-                extensionId,
-                false,
-                "扩展系统未初始化。"));
-            return;
-        }
-
-        // 卸载会释放加载上下文并删除目录，投递到线程池执行，避免阻塞 UI 线程；完成后统一切回 UI 线程回发。
-        Task.Run(() =>
-        {
-            bool success;
-            string? error;
-            try
-            {
-                success = manager.Uninstall(extensionId, out var uninstallError);
-                error = uninstallError;
-            }
-            catch (Exception exception)
-            {
-                success = false;
-                error = $"卸载扩展失败：{exception.Message}";
-                AppLogger.Error(
-                    "ExtensionCoordinator",
-                    "extension-uninstall-failed",
-                    $"Uninstalling extension '{extensionId}' failed unexpectedly.",
-                    exception);
-            }
-
-            if (!success && string.IsNullOrWhiteSpace(error))
-            {
-                error = "卸载扩展失败。";
-            }
-
-            if (success)
-            {
-                AppLogger.Information(
-                    "ExtensionCoordinator",
-                    "extension-uninstall-succeeded",
-                    $"Extension '{extensionId}' was uninstalled from the settings page.");
-            }
-            else
-            {
-                AppLogger.Warning(
-                    "ExtensionCoordinator",
-                    "extension-uninstall-failed",
-                    $"Uninstalling extension '{extensionId}' failed: {error}");
-            }
-
-            var payload = WebViewExtensionsPayloadFactory.ExtensionOperationResult(
-                operation,
-                extensionId,
-                success,
-                success ? null : error);
-            dispatch(() =>
-            {
-                postJson(payload);
-                PostExtensions();
-            });
         });
     }
 
@@ -750,4 +603,16 @@ internal sealed class ExtensionCoordinator
     {
         postConfigResult(false, message, "extension-toggle");
     }
+
+    private sealed record ExtensionOperationProfile(
+        string Operation,
+        string ActionName,
+        string EnglishGerund,
+        string EnglishPast,
+        bool ReloadOnSuccess,
+        bool PostExtensionsAlways);
+
+    private sealed record ExtensionOperationExecution(
+        string? Error,
+        Func<string, Task<ExtensionStoreOperationResult>>? Execute);
 }

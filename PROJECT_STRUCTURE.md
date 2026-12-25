@@ -31,12 +31,10 @@ WuGesture/
 - `docs/architecture.md` — 架构与行为说明
 - `docs/releasing.md` — 本地发布与维护流程
 - `docs/memory.md` — 当前程序内存占用现状（后台常驻与配置窗口，含测量方法）
-- `docs/design/待办项.md` — 未完成或搁置的想法
-- `docs/design/低占用重构方案.md` — 低占用重写路线记录（未排期）
-- `docs/design/低占用重构分阶段计划.md` — 低占用重构分阶段迁移执行计划
+- `docs/design/待办项.md` — 未完成或搁置的想法（含低占用重构路线摘要与结构与测试债务）
 - `docs/images/` — README 截图与演示 GIF
 ## scripts
-- `scripts/common.ps1` — 脚本共享辅助函数
+- `scripts/common.ps1` — 脚本共享辅助函数（进程停止、版本标签校验与路径解析、原生命令执行）
 - `scripts/build-site.ps1` — 组装 GitHub Pages 预览站点输出到 `artifacts\site`
 - `scripts/check-coverage.ps1` — 校验覆盖率阈值
 - `scripts/draft-release-notes.ps1` — 由提交生成附注标签更新说明草稿
@@ -80,7 +78,7 @@ WuGesture/
 - `Application/ConfigurationCoordinator.cs` — 配置保存/重载/导入导出协调
 - `Application/ElevationLauncher.cs` — 提权与计划任务启动编排
 - `Application/ElevationState.cs` — 管理员令牌与用户 SID 检测
-- `Application/ExtensionCoordinator.cs` — 扩展页 WebView 消息处理、商店索引/安装/更新/卸载协调与手动执行
+- `Application/ExtensionCoordinator.cs` — 扩展页 WebView 消息处理、商店索引/安装/更新/卸载统一操作管线与手动执行
 - `Application/MainForm.Chrome.cs` — 主窗自绘标题栏接线
 - `Application/MainForm.Windowing.cs` — 主窗状态持久化与托盘隐藏
 - `Application/MainForm.cs` — 主窗、托盘/WebView 装配与启动显示
@@ -128,13 +126,16 @@ WuGesture/
 - `Configuration/SettingsFileStore.cs` — 单文件设置读写共享层
 - `Configuration/WebDavConfigSyncService.cs` — WebDAV 配置备份与恢复
 - `Configuration/WebDavProtocolContract.cs` — WebDAV 协议常量
-### Extensions/（6）
+### Extensions/（9）
+- `Extensions/ExtensionCatalogClient.cs` — 插件索引拉取、Release 资产筛选与索引解析
+- `Extensions/ExtensionDirectoryTransaction.cs` — 扩展目录暂存移入、更新备份/回滚与清理
 - `Extensions/ExtensionLoader.cs` — 单插件可回收加载上下文、动作发现与释放
 - `Extensions/ExtensionManager.cs` — 扩展目录扫描、状态/启用切换、动作派发与卸载清理
 - `Extensions/ExtensionManifest.cs` — extension.json 解析与校验（含 keywords 规范化）
+- `Extensions/ExtensionPackageStager.cs` — 插件包下载、SHA256 校验、安全解压与清单核验
 - `Extensions/ExtensionRuntime.cs` — 静态入口，供动作执行器调用
 - `Extensions/ExtensionState.cs` — 状态枚举、快照模型与日志委托
-- `Extensions/ExtensionStore.cs` — 插件索引拉取与插件包下载/校验/安装/更新服务
+- `Extensions/ExtensionStore.cs` — 插件商店门面（协调索引拉取、包暂存与目录事务，持有 HttpClient 生命周期）
 ### GestureEngine/（62）
 - `GestureEngine/ActionDispatcher.cs` — 滚轮/松键动作派发队列
 - `GestureEngine/ActionExecutor.cs` — 快捷键/窗口/程序/扩展动作执行
@@ -258,7 +259,6 @@ WuGesture/
 - `FaultyExtensions.cs` — 构造/GetActions 异常、空动作与混合动作假扩展
 - `TestMarker.cs` — 跨加载上下文追加标记文件的辅助
 ## 维护规则
-- 本文件与 `src/WuGesture.App/Web/PROJECT_STRUCTURE.md` 只写“路径 → 模块/文件职责”索引，不写功能长文、配置细节、计划、测试明细或变更日志。
-- 文档落点：架构与行为 `docs/architecture.md`；构建发行 `docs/releasing.md`；内存占用现状 `docs/memory.md`；README 素材 `docs/images/`；未完成/搁置待办 `docs/design/待办项.md`（对应素材仅在未完成时放 `docs/design/assets/`）。
-- 过程性文档（审查清单、整改计划、阶段计划、走查产物）完成即删除并由 git 记录历史，不建 `docs/archive/`。
-- 目录或文件布局、启动流程、配置、构建发布、WebView 消息、核心模块职责变化时同步本索引；增删文档时同步清理仓库内失效引用。
+- 仅记录“路径 → 模块/文件职责”索引；架构与行为见 `docs/architecture.md`，发行与脚本流程见 `docs/releasing.md`。
+- 增删文件、调整目录布局、启动流程、配置、构建发布、WebView 消息或核心模块职责时同步更新本索引与 `Web/PROJECT_STRUCTURE.md`。
+- 文档落点、过程性文档清理与前后端索引边界见 `AGENTS.md`「文档放置与维护」。

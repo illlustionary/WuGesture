@@ -78,53 +78,57 @@ function readErrorMessage(value: unknown): string | null {
   return typeof value === 'string' && value.trim() ? value.trim() : null
 }
 
+interface TimeoutController {
+  clear: () => void
+  start: (callback: () => void, delay: number) => void
+}
+
+/** 单个挂起定时器：重新启动前先清除旧定时器，触发时自动释放句柄。 */
+function createTimeoutController(): TimeoutController {
+  let handle: ReturnType<typeof setTimeout> | null = null
+
+  return {
+    clear() {
+      if (handle !== null) {
+        clearTimeout(handle)
+        handle = null
+      }
+    },
+    start(callback, delay) {
+      if (handle !== null) {
+        clearTimeout(handle)
+      }
+
+      handle = setTimeout(() => {
+        handle = null
+        callback()
+      }, delay)
+    }
+  }
+}
+
+function matchesPendingOperation(
+  pending: PendingExtensionOperation | null,
+  operation: ExtensionOperation,
+  extensionId: string
+): boolean {
+  return Boolean(
+    pending && pending.operation === operation && pending.extensionId.toLowerCase() === extensionId.toLowerCase()
+  )
+}
+
 /**
  * 扩展消息与动作封装：维护扩展列表/目录、启用开关的等待态、手动执行动作的等待态与 15 秒超时兜底；
  * 同时承接插件索引（catalog）请求与安装/卸载操作（60 秒超时兜底）。
  * 状态写入共享的 editorState，扩展页、动作选择器与动作库通过 store 读取同一份数据。
  */
 export function useGestureExtensions({ state, webView, setMessage }: GestureExtensionsOptions) {
-  let actionTimeout: ReturnType<typeof setTimeout> | null = null
-  let toggleTimeout: ReturnType<typeof setTimeout> | null = null
-  let catalogTimeout: ReturnType<typeof setTimeout> | null = null
+  const actionTimeout = createTimeoutController()
+  const toggleTimeout = createTimeoutController()
+  const catalogTimeout = createTimeoutController()
+  const operationTimeout = createTimeoutController()
+  const reloadTimeout = createTimeoutController()
   let catalogRequestSeq = 0
-  let operationTimeout: ReturnType<typeof setTimeout> | null = null
-  let reloadTimeout: ReturnType<typeof setTimeout> | null = null
-
-  function clearActionTimeout() {
-    if (actionTimeout !== null) {
-      clearTimeout(actionTimeout)
-      actionTimeout = null
-    }
-  }
-
-  function clearToggleTimeout() {
-    if (toggleTimeout !== null) {
-      clearTimeout(toggleTimeout)
-      toggleTimeout = null
-    }
-  }
-
-  function clearCatalogTimeout() {
-    if (catalogTimeout !== null) {
-      clearTimeout(catalogTimeout)
-      catalogTimeout = null
-    }
-  }
-
-  function clearOperationTimeout() {
-    if (operationTimeout !== null) {
-      clearTimeout(operationTimeout)
-      operationTimeout = null
-    }
-  }
-
-  function clearReloadTimeout() {
-    if (reloadTimeout !== null) {
-      clearTimeout(reloadTimeout)
-      reloadTimeout = null
-    }
-  }
 
   function requestExtensions() {
     if (!webView.isAvailable()) {
@@ -149,13 +153,12 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
 
     state.extensionOperationResult = null
     state.pendingExtensionReload = true
-    clearReloadTimeout()
-    reloadTimeout = setTimeout(() => {
+    reloadTimeout.start(() => {
       if (!state.pendingExtensionReload) {
         return
       }
 
-      clearReloadTimeout()
+      reloadTimeout.clear()
       state.pendingExtensionReload = false
       publishOperationResult({
         extensionId: '',
@@ -186,7 +189,7 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
   function requestExtensionCatalog() {
     if (!webView.isAvailable()) {
       catalogRequestSeq += 1
-      clearCatalogTimeout()
+      catalogTimeout.clear()
       state.extensionCatalog = []
       state.extensionCatalogLoaded = true
       state.extensionCatalogLoading = false
@@ -195,15 +198,14 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
     }
 
     const requestId = ++catalogRequestSeq
-    clearCatalogTimeout()
     state.extensionCatalogError = null
     state.extensionCatalogLoading = true
-    catalogTimeout = setTimeout(() => {
+    catalogTimeout.start(() => {
       if (requestId !== catalogRequestSeq) {
         return
       }
 
-      clearCatalogTimeout()
+      catalogTimeout.clear()
       state.extensionCatalogLoading = false
       state.extensionCatalogLoaded = true
       state.extensionCatalogError = '获取插件索引超时，请稍后重试。'
@@ -215,7 +217,7 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
   function handleExtensionCatalogMessage(message: unknown) {
     const payload = normalizeExtensionCatalogPayload(message)
     catalogRequestSeq += 1
-    clearCatalogTimeout()
+    catalogTimeout.clear()
     state.extensionCatalog = payload.entries
     state.extensionCatalogError = payload.error
     state.extensionCatalogLoaded = true
@@ -223,7 +225,7 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
   }
 
   function clearPendingToggle() {
-    clearToggleTimeout()
+    toggleTimeout.clear()
     state.pendingExtensionToggle = null
   }
 
@@ -244,8 +246,7 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
 
     const targetEnabled = Boolean(enabled)
     state.pendingExtensionToggle = { extensionId: id, enabled: targetEnabled }
-    clearToggleTimeout()
-    toggleTimeout = setTimeout(() => {
+    toggleTimeout.start(() => {
       const pending = state.pendingExtensionToggle
       if (!pending || pending.extensionId !== id || pending.enabled !== targetEnabled) {
         return
@@ -287,7 +288,7 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
       return
     }
 
-    clearActionTimeout()
+    actionTimeout.clear()
     state.pendingExtensionAction = null
     const error = readErrorMessage(record.error)
     publishActionResult({
@@ -332,14 +333,13 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
       actionId: actId,
       startedAt: Date.now()
     }
-    clearActionTimeout()
-    actionTimeout = setTimeout(() => {
+    actionTimeout.start(() => {
       const pending = state.pendingExtensionAction
       if (!pending || pending.extensionId !== extId || pending.actionId !== actId) {
         return
       }
 
-      clearActionTimeout()
+      actionTimeout.clear()
       state.pendingExtensionAction = null
       publishActionResult({
         extensionId: extId,
@@ -370,18 +370,12 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
   ) {
     state.extensionOperationResult = null
     state.pendingExtensionOperation = { extensionId, operation }
-    clearOperationTimeout()
-    operationTimeout = setTimeout(() => {
-      const pending = state.pendingExtensionOperation
-      if (
-        !pending ||
-        pending.operation !== operation ||
-        pending.extensionId.toLowerCase() !== extensionId.toLowerCase()
-      ) {
+    operationTimeout.start(() => {
+      if (!matchesPendingOperation(state.pendingExtensionOperation, operation, extensionId)) {
         return
       }
 
-      clearOperationTimeout()
+      operationTimeout.clear()
       state.pendingExtensionOperation = null
       publishOperationResult({
         extensionId,
@@ -546,11 +540,11 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
       return
     }
 
-    if (pending.operation !== operation || pending.extensionId.toLowerCase() !== extensionId.toLowerCase()) {
+    if (!matchesPendingOperation(pending, operation, extensionId)) {
       return
     }
 
-    clearOperationTimeout()
+    operationTimeout.clear()
     state.pendingExtensionOperation = null
     publishOperationResult({
       extensionId: pending.extensionId,
@@ -566,7 +560,7 @@ export function useGestureExtensions({ state, webView, setMessage }: GestureExte
    * 即使 extensions 列表先到（或安装/卸载仍在进行），也按重载自身的结果提示。
    */
   function handleExtensionReloadResult(record: Record<string, unknown>) {
-    clearReloadTimeout()
+    reloadTimeout.clear()
     state.pendingExtensionReload = false
     const success = Boolean(record.success)
     const changed = typeof record.changed === 'boolean' ? record.changed : undefined

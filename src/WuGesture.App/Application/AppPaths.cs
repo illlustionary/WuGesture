@@ -98,11 +98,6 @@ internal static class AppPaths
         return Combine(LocalAppDataRoot, parts);
     }
 
-    public static string GetRoamingAppDataPath(params string[] parts)
-    {
-        return Combine(RoamingAppDataRoot, parts);
-    }
-
     public static string GetLocalAppDataDirectory(params string[] parts)
     {
         var path = GetLocalAppDataPath(parts);

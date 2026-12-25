@@ -5,7 +5,7 @@ using WuGesture.App;
 
 namespace WuGesture.App.Configuration;
 
-public sealed class WebDavConfigSyncService
+internal sealed class WebDavConfigSyncService
 {
     public async Task UploadAsync(string configPath, WebDavUiSettings settings, CancellationToken cancellationToken = default)
     {

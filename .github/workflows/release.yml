@@ -63,9 +63,9 @@ jobs:
           $env:GIT_TERMINAL_PROMPT = '0'
           git remote add gitee $remote
           try {
-            # 镜像仓库只做单向同步，历史被重写后仍需强制推送。
-            git push --force gitee "${env:GITHUB_SHA}:refs/heads/main"
-            git push --force gitee "refs/tags/${env:GITHUB_REF_NAME}:refs/tags/${env:GITHUB_REF_NAME}"
+            # 与 scripts/sync-gitee.ps1 一致使用普通 push：Gitee 与 GitHub 分叉时报错而不覆盖历史。
+            git push gitee "${env:GITHUB_SHA}:refs/heads/main"
+            git push gitee "refs/tags/${env:GITHUB_REF_NAME}:refs/tags/${env:GITHUB_REF_NAME}"
           } finally {
             git remote remove gitee
           }

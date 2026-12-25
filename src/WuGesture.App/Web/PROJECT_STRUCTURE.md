@@ -95,6 +95,7 @@ src/
 - `useSidebarOverlay.js`、`useSidebarScopeActions.js`：侧栏收起 / 分类程序操作。
 - `useAppToast.ts`：全局轻提示队列（时限、悬停暂停、堆叠上限）。
 - `useStartupFocusGuard.ts`：启动首次自动聚焦抑制（用户交互前 blur 文档首个可聚焦元素）与 `FOCUSABLE_SELECTOR`。
+- `useModalFocusTrap.ts`：共享模态焦点陷阱（嵌套弹窗焦点栈、Tab 循环、初始聚焦、捕获 Esc、关闭恢复焦点），供 `BaseDialog` 与 `OverlayAppearanceEditor` 复用。
 - `useGestureEditorEventListeners.js`、`useUiReadyNotification.js`：编辑器事件监听 / `ui-ready` 上报。
 ### constants
 - `gestureEditorOptions.js`：选项、枚举、消息类型与动作类型常量。
@@ -108,11 +109,11 @@ src/
 - `context/useEditorConfigBridge.js`：宿主消息桥接。
 - `context/useEditorApplicationFlow.js`、`context/useEditorExclusions.js`：应用选择与排除项流程。
 - `events/gestureEditorEventBus.js`：应用内事件总线。
-- `stores/`：窄 store——`useGestureEditorLifecycleStore`、`useGestureEditorOverlayStore`、`useGestureEdgeActionsStore`、`useGestureExclusionsStore`、`useGestureQuickSearchStore`、`useGestureExtensionsStore`。
+- `stores/`：窄 store——`useGestureEditorOverlayStore`、`useGestureEdgeActionsStore`、`useGestureExclusionsStore`、`useGestureQuickSearchStore`、`useGestureExtensionsStore`。
 - `modules/`（规则与数据）：`useGestureScopes`、`useGestureApplications`、`useCategoryApplications`、`useGestureRuleEditor`、`useGestureActionLibrary`。
 - `modules/`（配置与宿主）：`useGestureConfigPersistence`、`useGesturePortableMode`、`useGestureUpdater`、`useGestureEditorWebViewBridge`、`useGestureExtensions`。
 - `modules/`（导航与通知）：`useGestureEditorNavigation`、`useGestureEditorNotifications`、`useGestureEditorApplicationPicker`。
-- `gestureEditor/modules/useGestureExtensions.ts`：扩展列表/索引/启用/执行/安装卸载消息封装与超时兜底。
+- `gestureEditor/modules/useGestureExtensions.ts`：扩展列表/索引/启用/执行/安装更新卸载消息封装、共享超时控制器与操作结果流程。
 ### utils
 - `utils/normalizers/`：按域拆分的归一化纯函数（外观、侧栏、轨迹、提示、OSD、行为、WebDAV、更新、浮层、排除项、动作、边缘操作、作用域、UI 设置等，`index.js` 汇总；`gestureEditorNormalizers.js` 为旧路径转发层）。
 - `utils/overlayAppearance.js`：浮层造型预设与尺寸/圆角换算。
@@ -123,7 +124,9 @@ src/
 - `utils/gestureEditorFormatters.js`、`gestureEditorRuntimeMessages.js`：展示文案与失败消息去重。
 - `utils/gestureEditorCollections.js`、`gestureEditorRuleIdentity.js`：侧栏条目聚合 / 规则身份键。
 - `utils/gestureActionLibrary.js`：动作定义创建、复制与校验工具。
-- `utils/extensions.ts`：扩展/索引/操作状态归一化、关键词截断、可用性与结果文案、动作分组与执行结果文案。
+- `utils/extensions.ts`：兼容汇总入口，再导出 `utils/extensions/index.ts`。
+- `utils/extensions/`：扩展域按职责拆分——`constants.ts`（状态/超时/文案常量）、`types.ts`、`primitives.ts`、`normalize.ts`（列表/索引归一化）、`version.ts`（版本解析与可更新判断）、`status.ts`（状态与可用性）、`badges.ts`（徽标与列表派生）、`formatters.ts`（路径/关键词/结果文案）、`actionGroups.ts`（动作分组）、`index.ts`（汇总）。
+- `utils/clamp.ts`：共享 `clampNumber`，`overlayAppearance.js` 与 `overlayPreview.js` 复用（后者保留兼容导出）。
 - `utils/gestureDirectionSegments.ts`：手势方向与滚轮片段角度。
 - `utils/gestureTrajectory.ts`：轨迹归一化、SVG 路径/样式、匀速时长与方向示意生成。
 - `utils/hotkeyFormatter.ts`：快捷键键名格式化与拆分。
@@ -137,19 +140,11 @@ src/
 - `pages/edge/index.vue`：边缘操作页；`components/` 为屏幕示意图、开关设置与动作卡片/弹窗；`composables/useEdgeActionDraft.js` 草稿逻辑；`edgeScreenHotspots.ts` 热区数据。
 - `pages/exclusions/index.vue`、`exclusionToggles.js`：排除项页与开关补丁。
 - `pages/settings/index.vue`：设置子页（应用行为页含手势灵敏度卡片）；`components/` 为各设置卡片（轨迹线、手势提示、OSD、灵敏度、应用行为、侧栏、扩展、备份&恢复、WebDAV、便携模式、更新、亮度检测）；`composables/useUiSettingsDraft.js` 草稿与防抖保存。
+- `pages/settings/components/ExtensionsSettings.vue`：扩展设置页编排与状态组合（工具栏、页签、结果提示、详情/卸载确认）；子组件位于 `extensions/`：`InstalledExtensionsList.vue`、`ExtensionLibraryList.vue`、`ExtensionDetailDialog.vue`、`_extensionCards.scss`。
 - `pages/settings/components/extensionsSettingsModel.ts`：扩展设置页签/详情解析与安装卸载按钮状态纯逻辑（测试 `extensionsSettingsModel.test.ts`）。
 - `pages/settings/theme/`：主题&外观页（`index.vue`、`components/PalettePresetGrid.vue`、`components/ThemePreview.vue`）。
 - `pages/about/index.vue`、`components/AboutUpdatePanel.vue`：关于&更新页。
 - `pages/dev/md3/index.vue`：仅开发环境的 MD3 令牌预览页。
 
-## 测试、构建与编码约定
-- 单元测试使用 Vitest，与被测模块同目录，命名 `*.test.js` / `*.test.ts`；复用 `vite.config.js` 路径别名，共 63 个测试文件。
-- 常用命令见 `package.json`：`pnpm test`、`pnpm typecheck`、`pnpm format:check`、`pnpm build`。
-- 前端构建由桌面工程驱动（`.csproj` 自动调用 `vite build`），完整命令与输出见根目录 `PROJECT_STRUCTURE.md`。
-- 编码约定：新模块/新组件使用 TypeScript，不主动迁移存量 `.js`（除非重写该模块）。
-
-## 何时更新本文件
-- 增删 Web 根目录文件或配置（`package.json`、`vite.config.js`、`tsconfig*.json`、`uno.config.js`）。
-- 调整 `src/` 目录结构或新增顶层模块；新增、移动或重命名页面、路由、复用组件。
-- 修改 WebView 消息相关的 constants、context 或 bridge 文件。
-- 调整测试文件组织或测试框架；修改设计令牌、界面风格或主题模块。
+## 测试
+- 单元测试使用 Vitest，`*.test.js` / `*.test.ts` 与被测模块同目录；命令与约定见 `package.json` 与根目录 `AGENTS.md`。

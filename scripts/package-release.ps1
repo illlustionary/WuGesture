@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-    [ValidatePattern("^v\d+(\.\d+){1,3}(-[0-9A-Za-z.-]+)?$")]
+    [ValidateNotNullOrEmpty()]
     [string]$Version,
     [string]$OutputPath = "",
     [switch]$SkipGiteeSync
@@ -8,6 +8,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "common.ps1")
+if (-not (Test-WuGestureReleaseTag -Tag $Version)) {
+    throw "Invalid release tag '$Version'. Expected format: vX.Y, vX.Y.Z or vX.Y.Z.B (optional prerelease suffix)."
+}
 
 $scriptDir = $PSScriptRoot
 $rootDir = Get-WuGestureRepoRoot

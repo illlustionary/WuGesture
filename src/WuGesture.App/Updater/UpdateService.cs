@@ -77,7 +77,7 @@ internal sealed class UpdateService
                     continue;
                 }
 
-                if (bestVersion is null || releaseVersion > bestVersion)
+                if (bestVersion is null || IsNewerVersion(bestVersion, releaseVersion))
                 {
                     bestRelease = release;
                     bestVersion = releaseVersion;

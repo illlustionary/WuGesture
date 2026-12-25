@@ -7,6 +7,7 @@
  */
 
 import { OVERLAY_APPEARANCE_THEME_VALUES } from '@/constants/gestureEditorOptions'
+import { clampNumber } from '@/utils/clamp'
 
 export { OVERLAY_APPEARANCE_THEME_VALUES }
 
@@ -123,10 +124,6 @@ const LEVEL_OSD_PREVIEW_MAX_HEIGHT = 190
 const LEVEL_OSD_UNIT_MIN_RATIO = 0.55
 const LEVEL_OSD_UNIT_MAX_RATIO = 1.6
 const LEVEL_OSD_FONT_FAMILY = '"Segoe UI", "Microsoft YaHei", sans-serif'
-
-function clampNumber(min, max, value) {
-  return Math.max(min, Math.min(max, value))
-}
 
 function roundPx(value) {
   return Math.round(value * 100) / 100

@@ -11,10 +11,8 @@ $rootDir = Get-WuGestureRepoRoot
 # 默认输出到仓库根目录的 artifacts\site；显式传入 -OutputDirectory 时按当前目录解析为绝对路径。
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
     $outputPath = Join-Path $rootDir "artifacts\site"
-} elseif ([System.IO.Path]::IsPathRooted($OutputDirectory)) {
-    $outputPath = [System.IO.Path]::GetFullPath($OutputDirectory)
 } else {
-    $outputPath = [System.IO.Path]::GetFullPath((Join-Path (Get-Location).Path $OutputDirectory))
+    $outputPath = Resolve-WuGestureInputPath -Path $OutputDirectory
 }
 
 $siteDirectory = Join-Path $rootDir "site"

@@ -8,11 +8,11 @@
           <IncludeTestAssembly>false</IncludeTestAssembly>
           <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute,ExcludeFromCodeCoverageAttribute</ExcludeByAttribute>
           <!--
-            覆盖率只统计可单元测试的核心逻辑。WinForms 窗体、WebView2 宿主、覆盖层渲染、
+            覆盖率只统计可单元测试的核心逻辑。WinForms 窗体、WebView2 宿主、覆盖层绘制表面、
             低级 hook 和系统硬件/Shell 原生封装没有稳定可注入的边界，保留在分母里只会
-            放大噪音；纯策略、解析器和模型仍然保留在统计中。
+            放大噪音；纯策略、解析器、渲染器和模型仍然保留在统计中。
           -->
-          <ExcludeByFile>**/obj/**/*.cs,**/Application/MainForm*.cs,**/Application/Program.cs,**/Application/WebViewHost.cs,**/Application/BootSplashForm.cs,**/Application/BootSplashLogo.cs,**/Application/ApplicationTargetPickerForm.cs,**/Application/ApplicationPickerCoordinator.cs,**/Application/TitleBarController.cs,**/Application/TrayMenuController.cs,**/Application/TrayMenuRenderer.cs,**/Application/WindowAppearance.cs,**/Application/SystemTheme.cs,**/Application/WindowsAccentColor.cs,**/Application/ApplicationIconDataUrl.cs,**/Overlay/MouseTrailForm.cs,**/Overlay/LayeredOverlaySurface.cs,**/Overlay/FadeOverlaySurface.cs,**/Overlay/LevelOsdOverlay.cs,**/Overlay/LevelOsdRenderer.cs,**/Overlay/MouseTrailRenderer.cs,**/Overlay/GestureHintRenderer.cs,**/Overlay/GestureFeedbackCoordinator.cs,**/GestureEngine/MouseHook.cs,**/GestureEngine/KeyboardShortcutRecorder.cs,**/GestureEngine/MouseInput.cs,**/GestureEngine/AudioController.cs,**/GestureEngine/BrightnessController.cs,**/GestureEngine/BrightnessAdjustmentQueue.cs,**/GestureEngine/GestureStartDiagnostics.cs,**/GestureEngine/ForegroundWindowFullscreenDetector.cs</ExcludeByFile>
+          <ExcludeByFile>**/obj/**/*.cs,**/Application/MainForm*.cs,**/Application/Program.cs,**/Application/WebViewHost.cs,**/Application/BootSplashForm.cs,**/Application/BootSplashLogo.cs,**/Application/ApplicationTargetPickerForm.cs,**/Application/ApplicationPickerCoordinator.cs,**/Application/TitleBarController.cs,**/Application/TrayMenuController.cs,**/Application/TrayMenuRenderer.cs,**/Application/WindowAppearance.cs,**/Application/SystemTheme.cs,**/Application/WindowsAccentColor.cs,**/Application/ApplicationIconDataUrl.cs,**/Overlay/MouseTrailForm.cs,**/Overlay/LayeredOverlaySurface.cs,**/Overlay/FadeOverlaySurface.cs,**/Overlay/MouseTrailRenderer.cs,**/GestureEngine/MouseHook.cs,**/GestureEngine/KeyboardShortcutRecorder.cs,**/GestureEngine/MouseInput.cs,**/GestureEngine/AudioController.cs,**/GestureEngine/BrightnessController.cs,**/GestureEngine/BrightnessAdjustmentQueue.cs,**/GestureEngine/GestureStartDiagnostics.cs,**/GestureEngine/ForegroundWindowFullscreenDetector.cs</ExcludeByFile>
         </Configuration>
       </DataCollector>
     </DataCollectors>

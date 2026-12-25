@@ -68,7 +68,7 @@ dotnet test WuGesture.slnx --no-build --collect:"XPlat Code Coverage" --settings
 
 开发与门禁命令默认使用 PowerShell 7（`pwsh`），不要再用 Windows PowerShell 5.1（`powershell.exe`）：5.1 会按 GBK 解析 UTF-8 脚本，含中文路径时容易乱码并静默跑错目录。例外是应用运行时的更新器（updater），它仍固定调用系统自带的 `powershell.exe` 5.1，以兼容未安装 PowerShell 7 的用户，不要改成 `pwsh`。pnpm 命令则始终用 `cmd /c "..."` 调用。
 
-覆盖率统计使用仓库根目录的 `coverlet.runsettings`，显式排除 WinForms 窗体、WebView2 宿主、覆盖层渲染、低级 hook 和系统硬件/Shell 原生封装等 UI/原生壳层，避免这些难以单测的代码稀释真实分母。覆盖率下限由 `scripts\check-coverage.ps1` 的默认值（行 42%、分支 41%）与 `.github/workflows/test.yml` 的显式参数（同样是 42% / 41%）共同确定；脚本只比较最新一批报告（10 分钟窗口）并要求同批次每份报告都达标，补测试后应同步上调，避免门禁随代码增长而失效。标签指向的提交如果编译失败或测试不通过，GitHub 和 Gitee 都不会产生新的发行版；此时需要修复代码后删除并重建标签（本仓库的 GitHub 远程为 `origin`，其他远程名按你的配置替换）：
+覆盖率统计使用仓库根目录的 `coverlet.runsettings`，显式排除 WinForms 窗体、WebView2 宿主、覆盖层绘制表面与窗口壳层、低级 hook 和系统硬件/Shell 原生封装等 UI/原生壳层，渲染器与调度器等可测试逻辑保留在统计中，避免这些难以单测的代码稀释真实分母。覆盖率下限由 `scripts\check-coverage.ps1` 的默认值（行 42%、分支 41%）单点确定，`test.yml` 直接调用脚本、不重复传参；脚本只比较最新一批报告（10 分钟窗口）并要求同批次每份报告都达标，补测试后应同步上调，避免门禁随代码增长而失效。标签指向的提交如果编译失败或测试不通过，GitHub 和 Gitee 都不会产生新的发行版；此时需要修复代码后删除并重建标签（本仓库的 GitHub 远程为 `origin`，其他远程名按你的配置替换）：
 
 ```pwsh
 git tag -d vX.Y.Z
@@ -87,6 +87,11 @@ git push origin :refs/tags/vX.Y.Z
 4. 启动成功且旧版本退出后删除备份；任一替换步骤失败会回滚到备份。
 
 安装目录不可写时会先弹出 UAC 请求管理员权限；用户取消则更新中止。替换过程写入 `%LocalAppData%\WuGesture\logs\update-*.log`，应用日志保留 7 天的同类文件可供排查。因为更新是按完整发行包替换，发布 ZIP 必须保持 `WuGesture\` 根目录和完整的 `Web\` 目录。
+
+## 其他维护脚本
+
+- `scripts\generate-app-icon.ps1`：由 `src\WuGesture.App\Resources\wu.svg` 调用本机 Microsoft Edge 无头模式栅格化生成多尺寸 `wu.ico`（16–64px DIB 帧、128/256px PNG 帧）；只在需要更新应用图标时手动运行（`pwsh -NoProfile -File .\scripts\generate-app-icon.ps1`），生成的 `wu.ico` 提交进仓库，不参与构建。
+- `scripts\upload-gitee-release.ps1`：`release.yml` 同步 Gitee 时调用的上传辅助脚本，通过 Gitee API 创建 Release 并上传发行 ZIP 与更新说明；由工作流传入仓库、令牌、版本与附件路径，本地一般不需要单独运行。
 
 ## 预览站点
 

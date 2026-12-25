@@ -266,8 +266,8 @@ internal sealed class ConfigurationCoordinator : IDisposable
                 return;
             }
 
-            var saved = configStore.SaveAndLoad(ReadConfig(json));
-            var taskFailure = ApplyConfig(saved);
+            // Validate the editor payload before opening the dialog so invalid JSON fails fast.
+            var config = ReadConfig(json);
 
             using var dialog = new SaveFileDialog
             {
@@ -283,6 +283,10 @@ internal sealed class ConfigurationCoordinator : IDisposable
             {
                 return;
             }
+
+            // 先确认导出路径再保存/应用：取消导出不得改写并应用当前配置。
+            var saved = configStore.SaveAndLoad(config);
+            var taskFailure = ApplyConfig(saved);
 
             File.WriteAllText(dialog.FileName, BuildExportDocument(File.ReadAllText(saved.FilePath)));
             postRules();
@@ -506,13 +510,7 @@ internal sealed class ConfigurationCoordinator : IDisposable
             }
 
             // The settings file also stores the window state; exports only carry configuration.
-            foreach (var key in root
-                .Select(pair => pair.Key)
-                .Where(key => string.Equals(key, "windowState", StringComparison.OrdinalIgnoreCase))
-                .ToArray())
-            {
-                root.Remove(key);
-            }
+            SettingsFileStore.RemoveWindowState(root);
 
             return root.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
         }

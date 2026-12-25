@@ -41,7 +41,7 @@ jobs:
 
       - name: Check coverage floor
         shell: pwsh
-        run: ./scripts/check-coverage.ps1 -MinimumLineRate 42 -MinimumBranchRate 41
+        run: ./scripts/check-coverage.ps1
 
       - name: Upload test results
         if: always()

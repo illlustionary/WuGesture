@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-    [ValidatePattern("^v\d+(\.\d+){1,3}(-[0-9A-Za-z.-]+)?$")]
+    [ValidateNotNullOrEmpty()]
     [string]$NextVersion,
     [string]$OutputPath = "",
     [switch]$SkipFetch
@@ -8,19 +8,19 @@ param(
 
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "common.ps1")
+if (-not (Test-WuGestureReleaseTag -Tag $NextVersion)) {
+    throw "Invalid release tag '$NextVersion'. Expected format: vX.Y, vX.Y.Z or vX.Y.Z.B (optional prerelease suffix)."
+}
 
 $rootDir = Get-WuGestureRepoRoot
-$tagPattern = "^v\d+(\.\d+){1,3}(-[0-9A-Za-z.-]+)?$"
 
 # 提交标题多为中文，统一按 UTF-8 解码 git 输出，避免写入草稿时乱码。
 Set-WuGestureUtf8OutputEncoding
 
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
     $OutputPath = Join-Path $rootDir "release-notes\$NextVersion.md"
-} elseif (-not [System.IO.Path]::IsPathRooted($OutputPath)) {
-    $OutputPath = Join-Path (Get-Location).Path $OutputPath
 }
-$OutputPath = [System.IO.Path]::GetFullPath($OutputPath)
+$OutputPath = Resolve-WuGestureInputPath -Path $OutputPath
 $relativeNotesPath = ([System.IO.Path]::GetRelativePath($rootDir, $OutputPath)).Replace("\", "/")
 
 # 解析版本号：去掉 v 前缀与预发布后缀，数字段补齐到 4 位，便于逐段比较。
@@ -96,11 +96,11 @@ try {
     }
 
     $allTags = @(Invoke-NativeCommand -Command git -Arguments @("tag", "--list", "v*", "--sort=-v:refname") -ErrorMessage "Unable to list Git tags.")
-    $releaseTags = @($allTags | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ -match $tagPattern })
+    $releaseTags = @($allTags | ForEach-Object { ([string]$_).Trim() } | Where-Object { Test-WuGestureReleaseTag -Tag $_ })
 
     $previousTag = $null
     if ($releaseTags.Count -eq 0) {
-        Write-Warning "No release tag matching $tagPattern was found; the draft will be generated from the entire HEAD history."
+        Write-Warning "No release tag matching v* was found; the draft will be generated from the entire HEAD history."
     } else {
         $previousTag = $releaseTags[0]
         if ((Compare-WuGestureVersion -Left $NextVersion -Right $previousTag) -le 0) {

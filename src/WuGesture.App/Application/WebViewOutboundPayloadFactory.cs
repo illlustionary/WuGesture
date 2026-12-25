@@ -266,6 +266,6 @@ internal static class WebViewOutboundPayloadFactory
 
     private static string Serialize<T>(T payload)
     {
-        return JsonSerializer.Serialize(payload);
+        return JsonSerializer.Serialize(payload, WebMessageJson.Options);
     }
 }

@@ -116,13 +116,7 @@ internal static class SettingsFileStore
                 root = new JsonObject();
             }
 
-            foreach (var key in root
-                .Select(pair => pair.Key)
-                .Where(key => string.Equals(key, ConfigStorageContract.WindowStatePropertyName, StringComparison.OrdinalIgnoreCase))
-                .ToArray())
-            {
-                root.Remove(key);
-            }
+            RemoveWindowState(root);
 
             if (windowState is not null)
             {
@@ -130,6 +124,20 @@ internal static class SettingsFileStore
             }
 
             WriteAtomically(settingsPath, root.ToJsonString(WriteOptions));
+        }
+    }
+
+    /// <summary>
+    /// Removes every top-level <c>windowState</c> property regardless of casing.
+    /// </summary>
+    public static void RemoveWindowState(JsonObject root)
+    {
+        foreach (var key in root
+            .Select(pair => pair.Key)
+            .Where(key => string.Equals(key, ConfigStorageContract.WindowStatePropertyName, StringComparison.OrdinalIgnoreCase))
+            .ToArray())
+        {
+            root.Remove(key);
         }
     }
 
