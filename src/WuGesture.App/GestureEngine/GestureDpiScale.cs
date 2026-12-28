@@ -1,5 +1,4 @@
 using System.Drawing;
-using System.Runtime.InteropServices;
 
 namespace WuGesture.App.GestureEngine;
 
@@ -12,8 +11,6 @@ internal static class GestureDpiScale
     public const double MinimumScale = 0.5;
     public const double MaximumScale = 4.0;
     private const double BaseDpi = 96.0;
-    private const uint MonitorDefaultToNearest = 2;
-    private const int MdtEffectiveDpi = 0;
 
     public static double FromDpi(int dpi)
     {
@@ -40,15 +37,15 @@ internal static class GestureDpiScale
     {
         try
         {
-            var monitor = MonitorFromPoint(
-                new NativePoint { X = location.X, Y = location.Y },
-                MonitorDefaultToNearest);
+            var monitor = NativeMethods.MonitorFromPoint(
+                new NativeMethods.Point { X = location.X, Y = location.Y },
+                NativeMethods.MonitorDefaultToNearest);
             if (monitor == IntPtr.Zero)
             {
                 return 1.0;
             }
 
-            if (GetDpiForMonitor(monitor, MdtEffectiveDpi, out var dpiX, out _) != 0)
+            if (NativeMethods.GetDpiForMonitor(monitor, NativeMethods.MdtEffectiveDpi, out var dpiX, out _) != 0)
             {
                 return 1.0;
             }
@@ -60,17 +57,4 @@ internal static class GestureDpiScale
             return 1.0;
         }
     }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct NativePoint
-    {
-        public int X;
-        public int Y;
-    }
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr MonitorFromPoint(NativePoint point, uint flags);
-
-    [DllImport("shcore.dll")]
-    private static extern int GetDpiForMonitor(IntPtr monitor, int dpiType, out uint dpiX, out uint dpiY);
 }

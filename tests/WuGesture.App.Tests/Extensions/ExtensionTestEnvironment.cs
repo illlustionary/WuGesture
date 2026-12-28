@@ -18,8 +18,8 @@ internal sealed class ExtensionTestEnvironment : IDisposable
 {
     public const string MarkerEnvironmentVariableName = "WUGESTURE_TEST_EXTENSION_MARKER";
     public const string DefaultExtensionId = "test.extension";
-    public const string DefaultEntryType = "WuGesture.TestExtensions.TestExtension";
-    public const string PluginAssemblyFileName = "WuGesture.TestExtensions.dll";
+    public const string DefaultEntryType = "WuGesture.ExtensionTestFixtures.TestExtension";
+    public const string PluginAssemblyFileName = "WuGesture.ExtensionTestFixtures.dll";
 
     private static readonly JsonSerializerOptions ManifestJsonOptions = new() { WriteIndented = true };
     private readonly TemporaryDirectory temp = new("WuGesture.ExtensionsTests");

@@ -1,6 +1,6 @@
 namespace WuGesture.App.GestureEngine;
 
-public sealed class ApplicationExclusionMatcher
+internal sealed class ApplicationExclusionMatcher
 {
     private IReadOnlyList<ExcludedApplicationConfig> applications;
     private bool hasPathRules;

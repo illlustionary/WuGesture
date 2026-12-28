@@ -1,6 +1,6 @@
 namespace WuGesture.App.GestureEngine;
 
-public enum GestureMouseButton
+internal enum GestureMouseButton
 {
     Right,
     Middle
@@ -11,7 +11,7 @@ public enum GestureMouseButton
 /// compared as a set, so the order in which the user presses modifiers does not matter.
 /// </summary>
 [Flags]
-public enum GestureModifierButtons
+internal enum GestureModifierButtons
 {
     None = 0,
     Left = 1,
@@ -19,7 +19,7 @@ public enum GestureModifierButtons
     Middle = 4
 }
 
-public static class GestureModifierButtonsExtensions
+internal static class GestureModifierButtonsExtensions
 {
     /// <summary>
     /// Serializes modifiers in the fixed left/right/middle order used by the configuration

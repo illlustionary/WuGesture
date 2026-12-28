@@ -52,6 +52,7 @@ const FACADE_KEYS = [
   'isRecordingHotkey',
   'getGestureMnemonic',
   'getActionLabel',
+  'getDefaultActionName',
   'getEdgeActionLabel',
   // 应用选择流程
   'openApplicationPicker',

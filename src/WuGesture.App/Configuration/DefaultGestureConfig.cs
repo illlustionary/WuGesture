@@ -1,6 +1,6 @@
 namespace WuGesture.App.Configuration;
 
-public static class DefaultGestureConfig
+internal static class DefaultGestureConfig
 {
     public static GestureConfig Create()
     {
@@ -22,8 +22,8 @@ public static class DefaultGestureConfig
             MouseTrail = new MouseTrailUiSettings
             {
                 Enabled = true,
-                InactiveColor = "#BDBDBD",
-                ActiveColor = "#87CEEB",
+                InactiveColor = MouseTrailUiSettings.DefaultInactiveColor,
+                ActiveColor = MouseTrailUiSettings.DefaultActiveColor,
                 InactiveThickness = 3,
                 ActiveThickness = 3,
                 InactiveOpacity = 74,
@@ -44,8 +44,8 @@ public static class DefaultGestureConfig
             LevelOsd = new LevelOsdUiSettings
             {
                 Enabled = true,
-                Volume = new LevelOsdCardUiSettings { DisplayDurationMs = 300, AccentColor = "#64C8FF", AutoWidth = true, HeightPercent = 100, CornerRadiusFollowPreset = true, CornerRadius = 20 },
-                Brightness = new LevelOsdCardUiSettings { DisplayDurationMs = 300, AccentColor = "#FFC828", AutoWidth = true, HeightPercent = 100, CornerRadiusFollowPreset = true, CornerRadius = 20 }
+                Volume = new LevelOsdCardUiSettings { DisplayDurationMs = 300, AccentColor = LevelOsdCardUiSettings.DefaultVolumeAccentColor, AutoWidth = true, HeightPercent = 100, CornerRadiusFollowPreset = true, CornerRadius = 20 },
+                Brightness = new LevelOsdCardUiSettings { DisplayDurationMs = 300, AccentColor = LevelOsdCardUiSettings.DefaultBrightnessAccentColor, AutoWidth = true, HeightPercent = 100, CornerRadiusFollowPreset = true, CornerRadius = 20 }
             },
             GestureSensitivity = new GestureSensitivityUiSettings
             {

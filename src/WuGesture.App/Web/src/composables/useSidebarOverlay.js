@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
-import { clampInteger } from '@/utils/gestureEditorNormalizers'
+import { clampInteger } from '@/utils/normalizers'
 
 export function useSidebarOverlay(editor) {
   const isCollapsed = ref(Boolean(editor.state.uiSettings.sidebar?.collapsed))

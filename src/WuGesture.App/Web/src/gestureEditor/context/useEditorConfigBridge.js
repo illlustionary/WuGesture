@@ -8,7 +8,7 @@ import {
   normalizeActions,
   normalizeEdgeActions,
   normalizeUiSettings
-} from '@/utils/gestureEditorNormalizers'
+} from '@/utils/normalizers'
 import { formatActionFailureMessage } from '@/utils/gestureEditorRuntimeMessages'
 import { toViewApplication } from '@/utils/gestureEditorViewModels'
 

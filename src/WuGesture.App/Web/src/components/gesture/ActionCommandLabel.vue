@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import HotkeyHint from './HotkeyHint.vue'
 import { ACTION_TYPES } from '@/constants/gestureEditorOptions'
 import { getActionLabel } from '@/utils/gestureEditorFormatters'
-import { normalizeActionType } from '@/utils/gestureEditorNormalizers'
+import { normalizeActionType } from '@/utils/normalizers'
 
 const props = withDefaults(
   defineProps<{

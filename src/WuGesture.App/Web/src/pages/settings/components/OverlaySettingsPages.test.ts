@@ -7,7 +7,7 @@ import GestureSensitivitySettings from './GestureSensitivitySettings.vue'
 import MouseTrailSettings from './MouseTrailSettings.vue'
 import OverlayOffsetControls from './OverlayOffsetControls.vue'
 import SidebarSettings from './SidebarSettings.vue'
-import { createDefaultUiSettings } from '@/utils/gestureEditorNormalizers'
+import { createDefaultUiSettings } from '@/utils/normalizers'
 import {
   buildGestureHintPreviewStyle,
   buildLevelOsdPreviewStyle,

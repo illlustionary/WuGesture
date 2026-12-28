@@ -4,7 +4,7 @@ import { renderToString } from 'vue/server-renderer'
 import editorSource from 'virtual:raw-source?path=./src/components/overlay/OverlayAppearanceEditor.vue&raw'
 import OverlayAppearanceEditor from './OverlayAppearanceEditor.vue'
 import { editorState } from '@/gestureEditor/context/editorState'
-import { createDefaultUiSettings } from '@/utils/gestureEditorNormalizers'
+import { createDefaultUiSettings } from '@/utils/normalizers'
 
 function resetEditorState() {
   editorState.uiSettings = createDefaultUiSettings()

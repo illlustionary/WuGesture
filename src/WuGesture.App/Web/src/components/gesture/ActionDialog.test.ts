@@ -7,10 +7,12 @@ const holder = vi.hoisted(() => ({
   extensions: [] as ExtensionSnapshot[]
 }))
 
-vi.mock('@/gestureEditor/stores/useGestureExtensionsStore', () => ({
-  useGestureExtensionsStore: () => ({
-    get extensions() {
-      return holder.extensions
+vi.mock('@/gestureEditor/context/gestureEditorContext', () => ({
+  useGestureEditorContext: () => ({
+    state: {
+      get extensions() {
+        return holder.extensions
+      }
     }
   })
 }))

@@ -2,7 +2,7 @@ using System.Drawing;
 
 namespace WuGesture.App.GestureEngine;
 
-public sealed class MouseHookEventArgs : EventArgs
+internal sealed class MouseHookEventArgs : EventArgs
 {
     public MouseHookEventArgs(Point location)
     {
@@ -14,7 +14,7 @@ public sealed class MouseHookEventArgs : EventArgs
     public bool Handled { get; set; }
 }
 
-public sealed class MouseWheelHookEventArgs : EventArgs
+internal sealed class MouseWheelHookEventArgs : EventArgs
 {
     public MouseWheelHookEventArgs(Point location, int delta)
     {

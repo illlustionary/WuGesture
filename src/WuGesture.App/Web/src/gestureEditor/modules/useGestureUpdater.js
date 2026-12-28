@@ -1,5 +1,5 @@
 import { WEBVIEW_MESSAGE_TYPES } from '@/constants/gestureEditorOptions'
-import { GESTURE_EDITOR_EVENTS, emitGestureEditorEvent } from '@/gestureEditor/events/gestureEditorEventBus'
+import { navigateGestureEditor } from '@/gestureEditor/context/editorHost'
 
 export function useGestureUpdater({ state, setMessage, webView }) {
   let manualCheck = false
@@ -84,7 +84,7 @@ export function useGestureUpdater({ state, setMessage, webView }) {
       state.updateError = ''
       state.updateDialogOpen = true
       if (message.openAbout) {
-        emitGestureEditorEvent(GESTURE_EDITOR_EVENTS.navigate, { route: '/about', replace: true })
+        navigateGestureEditor('/about', { replace: true })
       }
       manualCheck = false
       return
@@ -154,7 +154,7 @@ export function useGestureUpdater({ state, setMessage, webView }) {
       state.updateDialogOpen = false
       manualCheck = false
       setMessage(message.message ?? '更新完成。', 'success')
-      emitGestureEditorEvent(GESTURE_EDITOR_EVENTS.navigate, { route: '/about', replace: true })
+      navigateGestureEditor('/about', { replace: true })
     }
   }
 

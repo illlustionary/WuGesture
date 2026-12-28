@@ -11,7 +11,7 @@ internal enum WmiProbeOutcome
     Writable
 }
 
-/// <summary>亮度诊断结果的线协议取值，与前端 <c>utils/brightnessDiagnostics.js</c> 约定一致。</summary>
+/// <summary>亮度诊断结果的线协议取值，与前端 <c>utils/brightnessDiagnostics.ts</c> 约定一致。</summary>
 internal static class BrightnessDiagnosticValues
 {
     public const string ChannelWmi = "wmi";

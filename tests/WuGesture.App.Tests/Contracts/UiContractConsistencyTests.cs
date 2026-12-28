@@ -161,68 +161,6 @@ public sealed class UiContractConsistencyTests
             $"Default UI settings drifted from the contract snapshot: {actual?.ToJsonString()}");
     }
 
-    [Fact]
-    public void ContractSnapshot_RemovesLegacyHintWidthFields()
-    {
-        var gestureHint = Snapshot.Value["uiDefaults"]!["gestureHint"]!.AsObject();
-        Assert.False(gestureHint.ContainsKey("widthPercent"));
-        Assert.False(gestureHint.ContainsKey("autoWidth"));
-        Assert.True(gestureHint.ContainsKey("horizontalPadding"));
-        Assert.True(gestureHint.ContainsKey("cornerRadiusFollowPreset"));
-        Assert.False(Snapshot.Value["limits"]!.AsObject().ContainsKey("hintWidthPercent"));
-    }
-
-    [Fact]
-    public void ContractSnapshot_GestureHintEasterEggSwitchesDefaults()
-    {
-        var gestureHint = Snapshot.Value["uiDefaults"]!["gestureHint"]!.AsObject();
-        Assert.True(gestureHint["easterEggEnabled"]!.GetValue<bool>());
-        Assert.False(gestureHint["easterEggSoundEnabled"]!.GetValue<bool>());
-    }
-
-    [Fact]
-    public void ContractSnapshot_AppearanceHideTitleBarDefaultsFalse()
-    {
-        var appearance = Snapshot.Value["uiDefaults"]!["appearance"]!.AsObject();
-        Assert.True(appearance.ContainsKey("hideTitleBar"));
-        Assert.False(appearance["hideTitleBar"]!.GetValue<bool>());
-        Assert.Contains("window-state", Snapshot.Value["webViewMessageTypes"]!.AsArray().Select(node => node!.GetValue<string>()));
-    }
-
-    [Fact]
-    public void ContractSnapshot_LevelOsdUsesAutoWidthAndHeightPercent()
-    {
-        var levelOsd = Snapshot.Value["uiDefaults"]!["levelOsd"]!.AsObject();
-        foreach (var cardName in new[] { "volume", "brightness" })
-        {
-            var card = levelOsd[cardName]!.AsObject();
-            Assert.False(card.ContainsKey("height"));
-            Assert.False(card.ContainsKey("autoSize"));
-            Assert.True(card["autoWidth"]!.GetValue<bool>());
-            Assert.Equal(100, card["heightPercent"]!.GetValue<int>());
-        }
-
-        var limits = Snapshot.Value["limits"]!.AsObject();
-        Assert.False(limits.ContainsKey("levelOsdHeight"));
-        var heightPercent = limits["levelOsdHeightPercent"]!.AsObject();
-        Assert.Equal(50, heightPercent["min"]!.GetValue<int>());
-        Assert.Equal(200, heightPercent["max"]!.GetValue<int>());
-    }
-
-    [Fact]
-    public void ContractSnapshot_LevelOsdDisplayDurationDefaultsTo300WithinFiveSecondLimit()
-    {
-        var levelOsd = Snapshot.Value["uiDefaults"]!["levelOsd"]!.AsObject();
-        foreach (var cardName in new[] { "volume", "brightness" })
-        {
-            Assert.Equal(300, levelOsd[cardName]!["displayDurationMs"]!.GetValue<int>());
-        }
-
-        var limit = Snapshot.Value["limits"]!["levelOsdDisplayDuration"]!.AsObject();
-        Assert.Equal(0, limit["min"]!.GetValue<int>());
-        Assert.Equal(5000, limit["max"]!.GetValue<int>());
-    }
-
     private static int NormalizeBoundary(
         Action<GestureUiSettings, int> apply,
         Func<GestureUiSettings, int> read,

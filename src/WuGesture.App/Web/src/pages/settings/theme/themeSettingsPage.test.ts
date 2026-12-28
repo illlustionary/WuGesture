@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSSRApp, h, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { createDefaultUiSettings } from '@/utils/gestureEditorNormalizers'
+import { createDefaultUiSettings } from '@/utils/normalizers'
 
 const holder = vi.hoisted(() => ({
   uiSettings: null as null | ReturnType<typeof createDefaultUiSettings>

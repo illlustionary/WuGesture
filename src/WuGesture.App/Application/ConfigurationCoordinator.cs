@@ -426,6 +426,40 @@ internal sealed class ConfigurationCoordinator : IDisposable
     }
 
     /// <summary>
+    /// 定时自动备份：仅在启用且地址有效时上传当前本地配置文件，不弹出 UI 结果消息。
+    /// </summary>
+    public void TryAutoBackupToWebDav()
+    {
+        _ = RunAsync();
+
+        async Task RunAsync()
+        {
+            try
+            {
+                var config = getConfig()?.Config;
+                var settings = config?.UiSettings.WebDav;
+                if (settings is null || !settings.AutoBackupEnabled || string.IsNullOrWhiteSpace(settings.Address))
+                {
+                    return;
+                }
+
+                if (!writeScheduler.Flush(PendingWriteTimeout))
+                {
+                    AppLogger.Warning("ConfigurationCoordinator", "webdav-auto-backup-skipped", "Skipped auto WebDAV backup because a config write is still pending.");
+                    return;
+                }
+
+                await webDavConfigSyncService.UploadAsync(configStore.ConfigPath, settings);
+                AppLogger.Information("ConfigurationCoordinator", "webdav-auto-backup-succeeded", "Automatically backed up config to WebDAV.");
+            }
+            catch (Exception exception)
+            {
+                AppLogger.Warning("ConfigurationCoordinator", "webdav-auto-backup-failed", $"Automatic WebDAV backup failed: {exception.Message}", exception);
+            }
+        }
+    }
+
+    /// <summary>
     /// Rebuilds the whole configuration from a rules message. The editor always sends every section, so a
     /// missing section means "empty" instead of "keep the previous value".
     /// </summary>

@@ -12,9 +12,8 @@ import IconActionButton from '@/components/ui/IconActionButton.vue'
 import RulesSection from '@/components/rules/RulesSection.vue'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
 import { useGestureEditorNavigation } from '@/gestureEditor/modules/useGestureEditorNavigation'
-import { useGestureExtensionsStore } from '@/gestureEditor/stores/useGestureExtensionsStore'
 import { ACTION_TYPES, EDGE_TRIGGER_TYPES, SCOPE_KINDS } from '@/constants/gestureEditorOptions'
-import { normalizeActionType, getEdgeActionKey } from '@/utils/gestureEditorNormalizers'
+import { normalizeActionType, getEdgeActionKey } from '@/utils/normalizers'
 import { getEdgeActionLabel } from '@/utils/gestureEditorFormatters'
 import { findExtension, getExtensionDisplayName } from '@/utils/extensions'
 import { isActionCommandEmpty, createActionDraft } from '@/utils/gestureActionLibrary'
@@ -23,7 +22,6 @@ import { matchesSearchQuery, normalizeSearchQuery } from '@/utils/listSearch'
 import ActionUsageDialog from './components/ActionUsageDialog.vue'
 
 const editor = useGestureEditorContext()
-const extensionsStore = useGestureExtensionsStore()
 const navigation = useGestureEditorNavigation()
 const router = useRouter()
 const dialogOpen = ref(false)
@@ -51,7 +49,7 @@ function isExtensionAction(action) {
 }
 
 function extensionSourceName(action) {
-  const extension = findExtension(extensionsStore.extensions, action?.extensionId)
+  const extension = findExtension(editor.state.extensions, action?.extensionId)
   return extension ? getExtensionDisplayName(extension) : String(action?.extensionId ?? '').trim() || '未知扩展'
 }
 // 卡片头不再重复「动作列表」：页面标题已是「动作库」，这里只给计数摘要。
@@ -104,14 +102,13 @@ function closeDialog() {
 }
 
 function commit() {
-  if (!String(draft.name ?? '').trim()) {
-    editor.setMessage('请填写动作名称。', 'error')
+  if (isActionCommandEmpty(draft)) {
+    editor.setMessage('请先设置要执行的动作命令。', 'error')
     return
   }
 
-  if (isActionCommandEmpty(draft)) {
-    editor.setMessage('请为动作设置快捷键或要打开的文件。', 'error')
-    return
+  if (!String(draft.name ?? '').trim()) {
+    draft.name = editor.getDefaultActionName(draft)
   }
 
   editor.saveAction(draft)

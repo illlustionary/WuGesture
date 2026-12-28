@@ -10,8 +10,8 @@ WuGesture/
 ├─ src/WuGesture.App/        # Application、Configuration、Extensions、GestureEngine、Overlay、Resources、Updater、Web、csproj
 ├─ src/WuGesture.Extensibility/ # 扩展契约 SDK（AGPL-3.0-only）
 ├─ tests/WuGesture.App.Tests/ # 按模块分目录的 xUnit 测试
-├─ tests/WuGesture.TestExtensions/ # 测试假插件工程
-├─ .vscode/  .workbuddy/      # 编辑器设置、会话记忆
+├─ tests/WuGesture.ExtensionTestFixtures/ # 测试假插件工程
+├─ .vscode/                  # 编辑器设置
 └─ 根文件                    # AGENTS.md、README.md、PROJECT_STRUCTURE.md、Directory.Build.*、其余根配置
 ```
 ## 根目录文件
@@ -31,7 +31,7 @@ WuGesture/
 - `docs/architecture.md` — 架构与行为说明
 - `docs/releasing.md` — 本地发布与维护流程
 - `docs/memory.md` — 当前程序内存占用现状（后台常驻与配置窗口，含测量方法）
-- `docs/design/待办项.md` — 未完成或搁置的想法（含低占用重构路线摘要与结构与测试债务）
+- `docs/design/待办项.md` — 未完成或搁置的想法（结构与测试债务）
 - `docs/images/` — README 截图与演示 GIF
 ## scripts
 - `scripts/common.ps1` — 脚本共享辅助函数（进程停止、版本标签校验与路径解析、原生命令执行）
@@ -79,14 +79,24 @@ WuGesture/
 - `Application/ElevationLauncher.cs` — 提权与计划任务启动编排
 - `Application/ElevationState.cs` — 管理员令牌与用户 SID 检测
 - `Application/ExtensionCoordinator.cs` — 扩展页 WebView 消息处理、商店索引/安装/更新/卸载统一操作管线与手动执行
+- `Application/MainForm.cs` — 主窗字段、构造装配、关闭/服务释放与 UI 线程辅助
+- `Application/MainForm.Boot.cs` — 启动动画、WebView2 就绪等待与主窗首次显示
 - `Application/MainForm.Chrome.cs` — 主窗自绘标题栏接线
+- `Application/MainForm.Configuration.cs` — 配置应用、UI/扩展设置同步、开机自启与应用行为
+- `Application/MainForm.Initialization.cs` — 后台初始化编排、服务启动与启动失败处理
+- `Application/MainForm.Overlays.cs` — 浮层窗体生命周期、覆盖层定位/预览、亮度诊断与恢复
+- `Application/MainForm.Tray.cs` — 托盘显隐/恢复、关闭行为、暂停状态与更新通知
+- `Application/MainForm.WebCommands.cs` — WebView 唤醒/目录/录制/暂停命令处理
+- `Application/MainForm.WebMessages.cs` — WebView 入站消息分派、状态/规则/结果回发与事件转发
 - `Application/MainForm.Windowing.cs` — 主窗状态持久化与托盘隐藏
-- `Application/MainForm.cs` — 主窗、托盘/WebView 装配与启动显示
 - `Application/NativeErrors.cs` — Win32 错误码常量
 - `Application/NativeMethods.cs` — 共用 Win32 P/Invoke 声明
 - `Application/PortableMode.cs` — 便携模式判定与迁移
 - `Application/PortableUpdateStash.cs` — 更新期间便携配置兜底恢复
-- `Application/Program.cs` — 入口、单实例与辅助启动参数
+- `Application/Program.cs` — 程序入口、启动参数与运行生命周期
+- `Application/Program.HelperModes.cs` — 计划任务辅助模式与参数解析
+- `Application/Program.SingleInstance.cs` — 既有实例唤醒/退出请求与监听
+- `Application/Program.Startup.cs` — 便携启动恢复日志、异常日志与 WebView2 Runtime 检查
 - `Application/ScheduledTaskLauncher.cs` — 高权限计划任务注册与触发
 - `Application/StartupHandoff.cs` — 计划任务启动标记传递
 - `Application/StartupWindowPolicy.cs` — 启动期窗口显示时机与首次最大化策略
@@ -130,28 +140,44 @@ WuGesture/
 - `Extensions/ExtensionCatalogClient.cs` — 插件索引拉取、Release 资产筛选与索引解析
 - `Extensions/ExtensionDirectoryTransaction.cs` — 扩展目录暂存移入、更新备份/回滚与清理
 - `Extensions/ExtensionLoader.cs` — 单插件可回收加载上下文、动作发现与释放
-- `Extensions/ExtensionManager.cs` — 扩展目录扫描、状态/启用切换、动作派发与卸载清理
+- `Extensions/ExtensionManager.cs` — 扩展目录入口、锁内状态访问、启停与卸载
+- `Extensions/ExtensionManager.Fingerprint.cs` — 目录文件指纹与快照深比较
+- `Extensions/ExtensionManager.Lifecycle.cs` — 加载器释放、目录删除重试与回收移动
+- `Extensions/ExtensionManager.Loading.cs` — 扩展目录扫描、清单校验与加载激活
+- `Extensions/ExtensionManager.Snapshots.cs` — 快照构造、目录名解析、日志适配与条目模型
 - `Extensions/ExtensionManifest.cs` — extension.json 解析与校验（含 keywords 规范化）
 - `Extensions/ExtensionPackageStager.cs` — 插件包下载、SHA256 校验、安全解压与清单核验
 - `Extensions/ExtensionRuntime.cs` — 静态入口，供动作执行器调用
 - `Extensions/ExtensionState.cs` — 状态枚举、快照模型与日志委托
 - `Extensions/ExtensionStore.cs` — 插件商店门面（协调索引拉取、包暂存与目录事务，持有 HttpClient 生命周期）
-### GestureEngine/（62）
+### GestureEngine/（63）
 - `GestureEngine/ActionDispatcher.cs` — 滚轮/松键动作派发队列
-- `GestureEngine/ActionExecutor.cs` — 快捷键/窗口/程序/扩展动作执行
+- `GestureEngine/ActionExecutor.cs` — 动作派发、扩展动作与光标坐标
+- `GestureEngine/ActionExecutor.Hotkey.cs` — 快捷键发送重试与目标窗口投递
+- `GestureEngine/ActionExecutor.Keyboard.cs` — 键盘布局/扫描码解析与输入事件构造
+- `GestureEngine/ActionExecutor.Native.cs` — SendInput/PostMessage 等 P/Invoke 与输入结构体
+- `GestureEngine/ActionExecutor.Program.cs` — 程序启动参数与 shell 引号
+- `GestureEngine/ActionExecutor.SystemActions.cs` — 音量与亮度系统动作
+- `GestureEngine/ActionExecutor.Window.cs` — 窗口控制与置顶切换
 - `GestureEngine/ApplicationExclusionMatcher.cs` — 排除项匹配与规则标志
 - `GestureEngine/AudioController.cs` — 系统音量与静音控制
 - `GestureEngine/BrightnessAdjustmentQueue.cs` — 亮度增量后台串行队列
 - `GestureEngine/BrightnessChannelPolicy.cs` — 亮度通道选择与判定
 - `GestureEngine/BrightnessController.cs` — 显示器亮度调节控制
 - `GestureEngine/BrightnessDiagnostics.cs` — 亮度检测模型与纯逻辑
+- `GestureEngine/BrightnessHardware.cs` — 亮度 DDC/WMI/显示器硬件访问
 - `GestureEngine/ConfiguredScopeContextProvider.cs` — 配置分类转作用域上下文
 - `GestureEngine/DesktopSurfaceWalker.cs` — 桌面外壳窗口链判定
 - `GestureEngine/DesktopWindowClassifier.cs` — 桌面/Shell 窗口识别
 - `GestureEngine/EdgeActionConfigNormalizer.cs` — 边缘动作运行时规范化
 - `GestureEngine/EdgeActionExecutor.cs` — 边缘动作共享执行核心
 - `GestureEngine/EdgeActionFormatting.cs` — 边缘动作名称格式化
-- `GestureEngine/EdgeActionService.cs` — 边缘操作后台轮询服务
+- `GestureEngine/EdgeActionService.cs` — 边缘操作服务生命周期、配置更新与 UI 投递
+- `GestureEngine/EdgeActionService.Contracts.cs` — 边缘动作事件参数、测试依赖接缝与执行结果
+- `GestureEngine/EdgeActionService.Detection.cs` — 边角/摩擦边命中判定与全屏/排除判断
+- `GestureEngine/EdgeActionService.Execution.cs` — 边缘动作筛选、执行与失败通知
+- `GestureEngine/EdgeActionService.Polling.cs` — 后台鼠标轮询、光标/按键读取与抑制窗口
+- `GestureEngine/EdgeActionService.Wheel.cs` — 边缘滚轮匹配、提示请求与串行动作队列
 - `GestureEngine/EdgeClickController.cs` — 边缘点击状态机
 - `GestureEngine/EdgeClickHintEventArgs.cs` — 边缘点击提示事件参数
 - `GestureEngine/EdgeClickHintPublisher.cs` — 边缘点击提示发布状态机
@@ -183,7 +209,10 @@ WuGesture/
 - `GestureEngine/GestureSessionFeedback.cs` — 会话反馈事件发布与节流
 - `GestureEngine/GestureSessionPolicy.cs` — 目标窗口与禁用策略
 - `GestureEngine/GestureStartDiagnostics.cs` — 手势启动分段诊断日志
-- `GestureEngine/GestureTrackingController.cs` — 手势跟踪状态机与编排
+- `GestureEngine/GestureTrackingController.cs` — 手势跟踪状态机、生命周期与采样
+- `GestureEngine/GestureTrackingController.Completion.cs` — 松键收尾、录制/滚轮/普通手势完成与动作派发
+- `GestureEngine/GestureTrackingController.Preview.cs` — 进度发布与方向/规则预览
+- `GestureEngine/GestureTrackingController.Wheel.cs` — 滚轮蓄积、滚轮修饰规则与连续动作执行
 - `GestureEngine/GestureTrajectory.cs` — 录制轨迹归一化到 SVG 画布的预览工具
 - `GestureEngine/GestureWheelDirection.cs` — 滚轮修饰方向枚举
 - `GestureEngine/HotkeyDeliveryPolicy.cs` — 快捷键投递降级策略
@@ -215,7 +244,7 @@ WuGesture/
 - `Overlay/OverlayColor.cs` — 覆盖层颜色与透明度换算
 - `Overlay/OverlayFadeController.cs` — 覆盖层显示/淡出计时模板
 - `Overlay/OverlayGeometry.cs` — 覆盖层圆角矩形路径
-- `Overlay/OverlayMetrics.cs` — 浮层尺寸圆角与方向符号
+- `Overlay/OverlayMetrics.cs` — 浮层预设尺寸、圆角、居中定位、字体创建与方向符号
 - `Overlay/OverlayPositioning.cs` — 拖拽定位模型与事件参数
 - `Overlay/OverlayPositioningInputHook.cs` — 定位期间临时输入钩子
 - `Overlay/OverlayThemePalette.cs` — 浮层造型与主题色板
@@ -234,7 +263,7 @@ WuGesture/
 - `Resources/wu.ico` — 应用图标
 - `Resources/wu.svg` — 应用图标矢量源
 - `Resources/Osd/volume-{mute,low,medium,high}.svg` — 音量四态 OSD 图标
-- `Resources/Sounds/{ngmhhy,nsgyzcsbs}.mp3` — 未匹配彩蛋语音
+- `Resources/Sounds/{ngmhhy,ciallo}.mp3` — 未匹配彩蛋语音
 - Web/：前端详细结构见 `src/WuGesture.App/Web/PROJECT_STRUCTURE.md`
 ## 扩展 SDK src/WuGesture.Extensibility
 - `WuGesture.Extensibility.csproj` — SDK 工程定义
@@ -244,19 +273,19 @@ WuGesture/
 - `ExtensionActionContext.cs` — 动作执行上下文
 - `README.md` — SDK 用法、许可边界与接口版本规则
 ## 测试 tests/WuGesture.App.Tests
-- `Application/`（22 个）：主窗策略、便携/更新、WebView 消息等
-- `Configuration/`（8 个）：配置存储、规范化、映射与默认配置等
+- `Application/`（44 个）：主窗策略、便携/更新、WebView 消息与扩展协调器（按场景分 partial）等
+- `Configuration/`（15 个）：配置存储、规范化（按场景 partial）、映射与默认配置等
 - `Contracts/`（1 个）：UI 契约一致性
-- `Extensions/`（7 个）：扩展清单解析、加载状态、执行/禁用、卸载清理与插件商店索引/安装
-- `GestureEngine/`（26 个）：识别、匹配、动作、边缘与亮度等
-- `Overlay/`（11 个）：渲染、定位、OSD 与彩蛋语音等
+- `Extensions/`（19 个）：扩展清单解析、加载器/运行时、加载状态、执行/禁用、卸载清理、插件商店索引/安装/更新（按场景 partial）与共享测试夹具
+- `GestureEngine/`（52 个）：识别、匹配、动作、音频、键盘、边缘与亮度等（按场景分 partial）
+- `Overlay/`（17 个）：渲染、定位、OSD 与彩蛋语音等（按场景分 partial）
 - `Updater/`（2 个）：更新服务与共享版本比较
 - `GlobalUsings.cs`、`TemporaryDirectory.cs`、`TestData.cs` — 测试全局 using 与共享辅助
 - `WuGesture.App.Tests.csproj` — xUnit 测试工程
-## 测试假插件 tests/WuGesture.TestExtensions
-- `WuGesture.TestExtensions.csproj` — 引用 SDK 的测试假插件工程
+## 测试假插件 tests/WuGesture.ExtensionTestFixtures
+- `WuGesture.ExtensionTestFixtures.csproj` — 引用 SDK 的测试假插件工程
 - `TestExtension.cs` — 正常扩展：echo/fail 动作与 Dispose 标记
-- `FaultyExtensions.cs` — 构造/GetActions 异常、空动作与混合动作假扩展
+- `FaultyExtensions.cs` — 构造/GetActions 异常、空动作、混合动作与释放假扩展
 - `TestMarker.cs` — 跨加载上下文追加标记文件的辅助
 ## 维护规则
 - 仅记录“路径 → 模块/文件职责”索引；架构与行为见 `docs/architecture.md`，发行与脚本流程见 `docs/releasing.md`。

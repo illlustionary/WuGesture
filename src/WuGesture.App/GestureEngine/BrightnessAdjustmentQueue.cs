@@ -56,7 +56,7 @@ internal static class BrightnessAdjustmentQueue
 
             try
             {
-                var result = BrightnessController.Adjust(anchor, delta);
+                var result = BrightnessController.Shared.Adjust(anchor, delta);
                 if (result.Applied)
                 {
                     LevelOsdOverlay.ShowBrightness(result.Level);

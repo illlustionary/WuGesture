@@ -4,7 +4,7 @@ using WuGesture.App.GestureEngine;
 
 namespace WuGesture.App;
 
-public sealed partial class MainForm
+internal sealed partial class MainForm
 {
     private const int SwHide = 0;
     private const int SwShow = 5;
@@ -115,7 +115,7 @@ public sealed partial class MainForm
     private void BringWindowToFrontWithAttachedInput()
     {
         var foregroundWindow = NativeMethods.GetForegroundWindow();
-        var currentThreadId = GetCurrentThreadId();
+        var currentThreadId = NativeMethods.GetCurrentThreadId();
         var foregroundThreadId = foregroundWindow == IntPtr.Zero
             ? 0
             : NativeMethods.GetWindowThreadProcessId(foregroundWindow, out _);
@@ -207,9 +207,6 @@ public sealed partial class MainForm
 
     [DllImport("user32.dll")]
     private static extern int GetDpiForSystem();
-
-    [DllImport("kernel32.dll")]
-    private static extern uint GetCurrentThreadId();
 
     [DllImport("user32.dll")]
     private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool attach);

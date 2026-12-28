@@ -99,7 +99,7 @@ describe('useGestureActionLibrary', () => {
     expect(state.actions).toHaveLength(3)
   })
 
-  it('两个名称都为空时按命令判断是否相同', () => {
+  it('两个名称都为空时按命令判断是否相同，并自动生成默认名称', () => {
     const { state, library } = createHarness()
     const first = hotkeyBinding({ actionName: '' })
     const second = hotkeyBinding({ actionName: '' })
@@ -109,7 +109,7 @@ describe('useGestureActionLibrary', () => {
 
     expect(firstId).toBe(secondId)
     expect(state.actions).toHaveLength(1)
-    expect(state.actions[0].name).toBe('')
+    expect(state.actions[0].name).toBe('快捷键：Alt + Left')
   })
 
   it('空快捷键不会创建动作库条目', () => {

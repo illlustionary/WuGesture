@@ -1,6 +1,6 @@
 namespace WuGesture.App.GestureEngine;
 
-public sealed class GestureMatcher
+internal sealed class GestureMatcher
 {
     private readonly List<GestureRule> rules;
 
@@ -15,42 +15,8 @@ public sealed class GestureMatcher
         GestureMouseButton button = GestureMouseButton.Right,
         GestureModifierButtons modifiers = GestureModifierButtons.None)
     {
-        context ??= GestureScopeContext.Empty;
-
-        GestureRule? bestMatch = null;
-        var bestPriority = int.MinValue;
-
-        foreach (var rule in rules)
-        {
-            if (rule.MouseButton != button || rule.ModifierButtons != modifiers)
-            {
-                continue;
-            }
-
-            // A rule with a wheel modifier is only reachable while that modifier is active.
-            if (rule.WheelModifier is not null)
-            {
-                continue;
-            }
-
-            if (!rule.Pattern.SequenceEqual(pattern))
-            {
-                continue;
-            }
-
-            if (!TryGetScopePriority(rule.Scope, context, out var priority))
-            {
-                continue;
-            }
-
-            if (priority > bestPriority)
-            {
-                bestPriority = priority;
-                bestMatch = rule;
-            }
-        }
-
-        return bestMatch;
+        // A plain gesture only matches rules without a wheel modifier.
+        return MatchCore(pattern, context, button, modifiers, wheelDirection: null);
     }
 
     /// <summary>
@@ -64,6 +30,16 @@ public sealed class GestureMatcher
         GestureMouseButton button = GestureMouseButton.Right,
         GestureModifierButtons modifiers = GestureModifierButtons.None)
     {
+        return MatchCore(pattern, context, button, modifiers, wheelDirection: direction);
+    }
+
+    private GestureRule? MatchCore(
+        IReadOnlyList<GestureDirection> pattern,
+        GestureScopeContext? context,
+        GestureMouseButton button,
+        GestureModifierButtons modifiers,
+        GestureWheelDirection? wheelDirection)
+    {
         context ??= GestureScopeContext.Empty;
 
         GestureRule? bestMatch = null;
@@ -73,7 +49,7 @@ public sealed class GestureMatcher
         {
             if (rule.MouseButton != button ||
                 rule.ModifierButtons != modifiers ||
-                rule.WheelModifier != direction ||
+                rule.WheelModifier != wheelDirection ||
                 !rule.Pattern.SequenceEqual(pattern))
             {
                 continue;

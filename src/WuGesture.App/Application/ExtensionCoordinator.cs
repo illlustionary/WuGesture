@@ -252,8 +252,7 @@ internal sealed class ExtensionCoordinator
         {
             TargetWindow = IntPtr.Zero,
             CursorX = cursor.X,
-            CursorY = cursor.Y,
-            ShowToast = null
+            CursorY = cursor.Y
         };
 
         // 插件动作可能较慢或阻塞，投递到线程池执行，避免冻结 WebView/UI 线程；完成后统一切回 UI 线程回发结果。

@@ -11,7 +11,7 @@
    dotnet build WuGesture.slnx -c Debug
    ```
 5. 日常开发与验证默认使用 Debug（`dotnet build WuGesture.slnx -c Debug` / `artifacts\debug\WuGesture`）。`Release` 仅用于发布前验证发行包（`scripts\package-release.ps1`）或排查仅在 Release 出现的问题。
-6. 任务完成后不要自动执行 `git commit`。改完代码、构建并验证通过后，只在回复里写好建议的提交信息（标题 + 说明），等用户明确要求提交时再提交。
+6. 任务完成后不要自动执行 `git commit`。改完代码、构建并验证通过后，只在回复里写好建议的提交信息（标题 + 说明），等用户明确要求提交时再提交。提交信息必须使用 Conventional Commits 前缀格式：`<type>(<scope>): <摘要>` 或 `<type>: <摘要>`（`<scope>` 可省略，常用 `feat`、`fix`、`refactor`、`docs`、`test`、`chore`、`perf` 等），冒号后用简短中文摘要说明改动。
 7. 创建或推送 `v*` 发行标签前，必须先在本地跑完与 `.github/workflows/test.yml` 相同的全部门禁（命令见 `docs/releasing.md`「发行门禁」：前端 format/typecheck/test + `dotnet build -warnaserror` + `dotnet format --verify-no-changes` + 带覆盖率的测试 + `scripts\check-coverage.ps1`），确认全绿后再打标签。pnpm 命令一律用 `cmd /c "..."` 调用（本机执行策略禁止 `pnpm.ps1`）。标签一旦推送就会触发发行流水线，门禁失败只能删除远程标签再重建，不能跳过，只跑 `dotnet build` 不足以发现问题。
 8. 执行命令默认使用 PowerShell 7（`pwsh`），不要再用 Windows PowerShell 5.1（`powershell.exe`）。5.1 会按 GBK 解析 UTF-8 脚本，含中文路径的脚本会乱码并静默跑错目录。例外：应用运行时的 `Updater` 仍固定调用系统自带的 `powershell.exe` 5.1，以兼容未安装 PowerShell 7 的用户，不要改成 `pwsh`。
 9. 用户说「发版」时按 `docs/releasing.md`「自动发行」执行：先用 `scripts/draft-release-notes.ps1 -NextVersion vX.Y.Z` 生成草稿，人工改写为面向用户的说明后，把最终正文完整展示给用户请其审查；未经用户明确确认不得创建或推送 `v*` 标签，不允许自行发行。版本号按改动范围选择：修复与小型体验改进只升 patch 位（如 `v1.15.0 → v1.15.1`），有面向用户的新功能或较大改动才升 minor 位（如 `v1.15.0 → v1.16.0`）。用户确认无误后，直接运行 `.\scripts\tag-release.ps1 -Version vX.Y.Z` 完成附注标签与推送，无需再次询问；执行前须按第 7 条跑完本地门禁。草稿保留在本地 `release-notes/`（被 `.gitignore` 忽略），不要删除、不要 `git add -f` 强制提交。

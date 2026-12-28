@@ -20,8 +20,9 @@ internal sealed class WebViewHost : IDisposable
     /// the host simply stays alive while hidden instead of failing the hide path. The private field name is
     /// guarded by <c>WebViewHostReflectionGuardTests</c> so a WebView2 SDK upgrade that renames it fails fast.
     /// </summary>
+    internal const string ControllerFieldName = "_coreWebView2Controller";
     private static readonly FieldInfo? ControllerField = typeof(WebView2).GetField(
-        "_coreWebView2Controller",
+        ControllerFieldName,
         BindingFlags.Instance | BindingFlags.NonPublic);
 
     private readonly Control owner;

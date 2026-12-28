@@ -251,6 +251,11 @@ internal static class GestureConfigNormalizer
         webDav.UserName = (webDav.UserName ?? "").Trim();
         webDav.Password ??= "";
         webDav.RemotePath = (webDav.RemotePath ?? "").Trim();
+        webDav.AutoBackupIntervalHours = NormalizeWebDavAutoBackupIntervalHours(webDav.AutoBackupIntervalHours);
+        if (string.IsNullOrWhiteSpace(webDav.Address))
+        {
+            webDav.AutoBackupEnabled = false;
+        }
 
         var update = settings.Update;
         update.Source = NormalizeUpdateSource(update.Source);
@@ -275,6 +280,15 @@ internal static class GestureConfigNormalizer
         }
 
         return result;
+    }
+
+    private static int NormalizeWebDavAutoBackupIntervalHours(int value)
+    {
+        return value switch
+        {
+            6 or 12 => value,
+            _ => 24
+        };
     }
 
     private static string NormalizeUpdateSource(string? value)
@@ -569,9 +583,12 @@ internal static class GestureConfigNormalizer
     {
         return Math.Min(max, Math.Max(min, value));
     }
-    private static LevelOsdCardUiSettings NormalizeLevelOsdCard(LevelOsdCardUiSettings? card, bool brightness)
+    internal static LevelOsdCardUiSettings NormalizeLevelOsdCard(LevelOsdCardUiSettings? card, bool brightness)
     {
-        card ??= new LevelOsdCardUiSettings { AccentColor = brightness ? "#FFC828" : "#64C8FF" };
+        var defaultAccentColor = brightness
+            ? LevelOsdCardUiSettings.DefaultBrightnessAccentColor
+            : LevelOsdCardUiSettings.DefaultVolumeAccentColor;
+        card ??= new LevelOsdCardUiSettings { AccentColor = defaultAccentColor };
         var followPreset = card.CornerRadiusFollowPreset;
         var cornerRadius = card.CornerRadius;
         if (followPreset is null)
@@ -602,11 +619,11 @@ internal static class GestureConfigNormalizer
         {
             DisplayDurationMs = ClampInteger(card.DisplayDurationMs, 0, 5000),
             FadeDurationMs = ClampInteger(card.FadeDurationMs, 0, 1000),
-            BackgroundColor = NormalizeColor(card.BackgroundColor, "#28282C"),
+            BackgroundColor = NormalizeColor(card.BackgroundColor, LevelOsdCardUiSettings.DefaultBackgroundColor),
             BackgroundOpacity = ClampInteger(card.BackgroundOpacity, 0, 100),
-            TextColor = NormalizeColor(card.TextColor, "#DCDCDC"),
-            TrackColor = NormalizeColor(card.TrackColor, "#464646"),
-            AccentColor = NormalizeColor(card.AccentColor, brightness ? "#FFC828" : "#64C8FF"),
+            TextColor = NormalizeColor(card.TextColor, LevelOsdCardUiSettings.DefaultTextColor),
+            TrackColor = NormalizeColor(card.TrackColor, LevelOsdCardUiSettings.DefaultTrackColor),
+            AccentColor = NormalizeColor(card.AccentColor, defaultAccentColor),
             Width = ClampInteger(card.Width, 120, 480),
             AutoWidth = autoWidth,
             HeightPercent = ClampInteger(card.HeightPercent, 50, 200),

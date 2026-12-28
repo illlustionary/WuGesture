@@ -4,7 +4,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import GestureRuleField from './rule-dialog/fields/GestureRuleField.vue'
 import ActionCreateDialog from './ActionCreateDialog.vue'
 import ActionPickerDialog, { type ExtensionActionSelection } from './ActionPickerDialog.vue'
-import { useGestureExtensionsStore } from '@/gestureEditor/stores/useGestureExtensionsStore'
+import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
 import { copyActionCommand } from '@/utils/gestureActionLibrary'
 import { getActionLabel } from '@/utils/gestureEditorFormatters'
 
@@ -39,7 +39,7 @@ const props = withDefaults(
 
 const pickerOpen = ref(false)
 const createOpen = ref(false)
-const extensionsStore = useGestureExtensionsStore()
+const editor = useGestureEditorContext()
 
 const selectedAction = computed(
   () => props.actions.find(action => action.id === String(props.draft.actionId ?? '')) ?? null
@@ -148,7 +148,7 @@ function selectExtensionAction(action: ExtensionActionSelection) {
     <ActionPickerDialog
       :open="pickerOpen"
       :actions="actions"
-      :extensions="extensionsStore.extensions"
+      :extensions="editor.state.extensions"
       :key-display-names="keyDisplayNames"
       :selected-id="String(draft.actionId ?? '')"
       @close="closePicker"

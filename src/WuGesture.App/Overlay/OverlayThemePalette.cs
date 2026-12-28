@@ -207,16 +207,22 @@ internal static class OverlayThemePalette
                 palette.OnSecondaryContainer);
         }
 
-        var surfaceBase = GestureColorParser.Parse(settings.BackgroundColor, Color.FromArgb(40, 40, 44));
-        var onSurface = GestureColorParser.Parse(settings.TextColor, Color.FromArgb(220, 220, 220));
+        var surfaceBase = GestureColorParser.Parse(
+            settings.BackgroundColor,
+            DefaultColor(LevelOsdCardUiSettings.DefaultBackgroundColor));
+        var onSurface = GestureColorParser.Parse(
+            settings.TextColor,
+            DefaultColor(LevelOsdCardUiSettings.DefaultTextColor));
         var accent = GestureColorParser.Parse(
             settings.AccentColor,
-            kind == LevelOsdKind.Volume ? Color.FromArgb(100, 200, 255) : Color.FromArgb(255, 200, 40));
+            DefaultColor(kind == LevelOsdKind.Volume
+                ? LevelOsdCardUiSettings.DefaultVolumeAccentColor
+                : LevelOsdCardUiSettings.DefaultBrightnessAccentColor));
         return new OverlayCardColors(
             OverlayColor.WithConfiguredOpacity(surfaceBase, settings.BackgroundOpacity),
             onSurface,
             OverlayColor.Mix(onSurface, surfaceBase, 0.28),
-            GestureColorParser.Parse(settings.TrackColor, Color.FromArgb(70, 70, 70)),
+            GestureColorParser.Parse(settings.TrackColor, DefaultColor(LevelOsdCardUiSettings.DefaultTrackColor)),
             accent,
             OverlayColor.Mix(surfaceBase, accent, 0.24),
             accent,
@@ -261,8 +267,12 @@ internal static class OverlayThemePalette
                 palette.OnSecondaryContainer);
         }
 
-        var surfaceBase = GestureColorParser.Parse(settings.BackgroundColor, Color.FromArgb(18, 24, 31));
-        var onSurface = GestureColorParser.Parse(settings.TextColor, Color.White);
+        var surfaceBase = GestureColorParser.Parse(
+            settings.BackgroundColor,
+            DefaultColor(GestureHintUiSettings.DefaultBackgroundColor));
+        var onSurface = GestureColorParser.Parse(
+            settings.TextColor,
+            DefaultColor(GestureHintUiSettings.DefaultTextColor));
         return new OverlayCardColors(
             OverlayColor.WithConfiguredOpacity(surfaceBase, settings.BackgroundOpacity),
             onSurface,
@@ -285,6 +295,11 @@ internal static class OverlayThemePalette
     private static Color ResolveFluentTrack(OverlayPaletteColors palette)
     {
         return OverlayColor.Mix(palette.SurfaceContainerHigh, palette.OnSurfaceVariant, 0.18d);
+    }
+
+    private static Color DefaultColor(string hex)
+    {
+        return GestureColorParser.Parse(hex, Color.Empty);
     }
 
     private static bool TryParse(string? value, out Color color)

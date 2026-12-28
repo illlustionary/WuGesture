@@ -7,7 +7,7 @@ import GestureRuleCommandFields from '@/components/gesture/rule-dialog/fields/Ge
 import GestureRuleField from '@/components/gesture/rule-dialog/fields/GestureRuleField.vue'
 import GestureRuleProgramFields from '@/components/gesture/rule-dialog/fields/GestureRuleProgramFields.vue'
 import { ACTION_TYPES } from '@/constants/gestureEditorOptions'
-import { useGestureExtensionsStore } from '@/gestureEditor/stores/useGestureExtensionsStore'
+import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
 import { useGestureEditorNavigation } from '@/gestureEditor/modules/useGestureEditorNavigation'
 import {
   findExtension,
@@ -15,7 +15,7 @@ import {
   getExtensionDisplayName,
   getExtensionUnavailableReason
 } from '@/utils/extensions'
-import { normalizeActionType } from '@/utils/gestureEditorNormalizers'
+import { normalizeActionType } from '@/utils/normalizers'
 
 const props = defineProps({
   open: { type: Boolean, required: true },
@@ -30,13 +30,13 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'save', 'record-hotkey', 'select-program', 'open-application-folder'])
 
-const extensionsStore = useGestureExtensionsStore()
+const editor = useGestureEditorContext()
 const navigation = useGestureEditorNavigation()
 
 const title = computed(() => (props.draft.id ? '编辑动作' : '新增动作'))
 const isExtensionAction = computed(() => normalizeActionType(props.draft.actionType) === ACTION_TYPES.extension)
 const extensionSource = computed(() =>
-  isExtensionAction.value ? findExtension(extensionsStore.extensions, props.draft.extensionId) : null
+  isExtensionAction.value ? findExtension(editor.state.extensions, props.draft.extensionId) : null
 )
 const extensionAction = computed(
   () =>
@@ -92,11 +92,14 @@ function openExtensionsSettings() {
     @confirm="emit('save')"
   >
     <div class="action-dialog__form">
-      <GestureRuleField label="名称">
+      <GestureRuleField
+        label="名称"
+        note="留空则根据命令自动生成，例如“亮度+2”、“快捷键：Alt + Up”。"
+      >
         <input
           v-model.trim="draft.name"
           class="scope-input"
-          placeholder="例如：任务视图"
+          placeholder="留空自动生成"
         />
         <span
           v-if="usageCount > 0"

@@ -25,7 +25,7 @@ internal static class WindowControlTargetPolicy
             hwnd => NativeMethods.GetAncestor(hwnd, NativeMethods.GetAncestorRoot),
             NativeMethods.IsWindowVisible,
             IsCloaked,
-            hwnd => GetWindow(hwnd, NativeMethods.GetWindowOwner),
+            hwnd => NativeMethods.GetWindow(hwnd, NativeMethods.GetWindowOwner),
             NativeMethods.GetWindowClassName,
             WindowProcessCache.GetProcessName,
             DesktopWindowClassifier.IsDesktopSurface);
@@ -80,9 +80,6 @@ internal static class WindowControlTargetPolicy
         return DwmGetWindowAttribute(window, DwmWindowAttributeCloaked, out var cloaked, sizeof(int)) == 0 &&
                cloaked != 0;
     }
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);

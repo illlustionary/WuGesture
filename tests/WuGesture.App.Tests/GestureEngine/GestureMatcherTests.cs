@@ -120,6 +120,16 @@ public sealed class GestureMatcherTests
         Assert.Null(matcher.Match([]));
     }
 
+    [Fact]
+    public void MatchWheel_IgnoresRulesWithoutWheelModifier()
+    {
+        var plain = CreateRule("global", "Plain");
+        var matcher = new GestureMatcher([plain]);
+
+        Assert.Null(matcher.MatchWheel(GestureWheelDirection.Up, RightPattern));
+        Assert.Same(plain, matcher.Match(RightPattern));
+    }
+
     private static GestureRule CreateWheelRule(
         string scope,
         string actionName,

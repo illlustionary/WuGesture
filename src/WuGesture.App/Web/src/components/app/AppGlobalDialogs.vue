@@ -11,7 +11,6 @@ import ProgramPickerDialog from '@/components/scope/ProgramPickerDialog.vue'
 import ScopeCreateDialog from '@/components/scope/ScopeCreateDialog.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
-import { useGestureEditorOverlayStore } from '@/gestureEditor/stores/useGestureEditorOverlayStore'
 
 const props = defineProps({
   quickSearch: { type: Object, required: true },
@@ -49,19 +48,17 @@ const emit = defineEmits([
   'update:app-rename-draft'
 ])
 
-// 两个 store 都只做状态读取和转发，重复调用不会产生独立实例，上下文状态本身是模块级单例。
 const editor = useGestureEditorContext()
-const overlay = useGestureEditorOverlayStore()
 
 const applicationPickerTitle = computed(() =>
-  overlay.applicationPickerTarget === 'exclusion'
+  editor.state.applicationPickerTarget === 'exclusion'
     ? '添加排除项'
-    : overlay.applicationPickerTarget === 'program'
+    : editor.state.applicationPickerTarget === 'program'
       ? '选择文件或程序'
       : '添加程序'
 )
 const pendingActionRemovalMessage = computed(() => {
-  const pending = overlay.pendingActionRemoval
+  const pending = editor.state.pendingActionRemoval
 
   if (!pending) {
     return ''
@@ -86,7 +83,7 @@ const appRenameDraftModel = computed({
 
 <template>
   <BaseDialog
-    :open="overlay.applicationPickerOpen"
+    :open="editor.state.applicationPickerOpen"
     :title="applicationPickerTitle"
     title-id="application-picker-title"
     :show-close="true"
@@ -98,7 +95,7 @@ const appRenameDraftModel = computed({
       <button
         type="button"
         class="picker-option"
-        @pointerdown.prevent="overlay.pickApplicationWindow()"
+        @pointerdown.prevent="editor.pickApplicationWindow()"
         @click.prevent
       >
         <AppIcon
@@ -115,7 +112,7 @@ const appRenameDraftModel = computed({
       <button
         type="button"
         class="picker-option"
-        @click="overlay.selectApplication()"
+        @click="editor.selectApplication()"
       >
         <AppIcon
           name="folder"
@@ -162,14 +159,14 @@ const appRenameDraftModel = computed({
   />
 
   <ConfirmDialog
-    :open="Boolean(overlay.pendingActionRemoval)"
+    :open="Boolean(editor.state.pendingActionRemoval)"
     title="从动作库删除动作？"
     :message="pendingActionRemovalMessage"
     confirm-text="删除动作"
     cancel-text="保留"
     tone="danger"
-    @close="overlay.dismissPendingActionRemoval"
-    @confirm="overlay.confirmPendingActionRemoval"
+    @close="editor.dismissPendingActionRemoval"
+    @confirm="editor.confirmPendingActionRemoval"
   />
 
   <WelcomeDialog
@@ -184,16 +181,16 @@ const appRenameDraftModel = computed({
   />
 
   <GestureRuleDialog
-    :open="overlay.gestureEditorOpen"
-    :draft="overlay.gestureDraft"
-    :message="overlay.gestureRecognitionMessage"
-    :is-recording-gesture="overlay.gestureRecordingActive"
+    :open="editor.state.gestureEditorOpen"
+    :draft="editor.state.gestureDraft"
+    :message="editor.state.gestureRecognitionMessage"
+    :is-recording-gesture="editor.state.gestureRecordingActive"
     :key-display-names="editor.keyDisplayNames"
     :actions="editor.state.actions"
-    :action-usage-count="editor.getActionUsageCount(overlay.gestureDraft.actionId)"
-    @close="overlay.closeGestureEditor"
-    @persist="overlay.persistGestureEditor"
-    @record="overlay.startGestureRecording"
+    :action-usage-count="editor.getActionUsageCount(editor.state.gestureDraft.actionId)"
+    @close="editor.closeGestureEditor"
+    @persist="editor.persistGestureEditor"
+    @record="editor.startGestureRecording"
   />
 
   <QuickSearchDialog

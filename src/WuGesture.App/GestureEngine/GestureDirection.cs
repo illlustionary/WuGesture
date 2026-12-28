@@ -1,6 +1,6 @@
 namespace WuGesture.App.GestureEngine;
 
-public enum GestureDirection
+internal enum GestureDirection
 {
     Up,
     UpRight,

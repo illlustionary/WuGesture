@@ -2,7 +2,7 @@ using System.Drawing;
 
 namespace WuGesture.App.GestureEngine;
 
-public sealed class GestureRecognizer
+internal sealed class GestureRecognizer
 {
     private readonly bool[] diagonalStrokes = new bool[GestureRuntimeDefaults.MaxGestureSteps];
     private GestureRecognizerSettings settings = GestureSensitivityProfiles.Standard;

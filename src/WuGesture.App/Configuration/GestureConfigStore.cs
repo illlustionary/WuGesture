@@ -5,7 +5,7 @@ using WuGesture.App;
 
 namespace WuGesture.App.Configuration;
 
-public sealed class GestureConfigStore
+internal sealed class GestureConfigStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

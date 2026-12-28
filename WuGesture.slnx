@@ -5,6 +5,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WuGesture.App.Tests/WuGesture.App.Tests.csproj" />
-    <Project Path="tests/WuGesture.TestExtensions/WuGesture.TestExtensions.csproj" />
+    <Project Path="tests/WuGesture.ExtensionTestFixtures/WuGesture.ExtensionTestFixtures.csproj" />
   </Folder>
 </Solution>

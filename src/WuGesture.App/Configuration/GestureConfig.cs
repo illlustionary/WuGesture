@@ -3,7 +3,7 @@ using WuGesture.App.GestureEngine;
 
 namespace WuGesture.App.Configuration;
 
-public sealed class GestureConfig
+internal sealed class GestureConfig
 {
     public int SchemaVersion { get; set; }
 
@@ -26,7 +26,7 @@ public sealed class GestureConfig
     public GestureUiSettings UiSettings { get; set; } = new();
 }
 
-public sealed class GestureApplicationConfig
+internal sealed class GestureApplicationConfig
 {
     public string Name { get; set; } = "";
 
@@ -38,7 +38,7 @@ public sealed class GestureApplicationConfig
 
 }
 
-public sealed class GestureRuleConfig
+internal sealed class GestureRuleConfig
 {
     public string Scope { get; set; } = GestureConfigContract.Scopes.Global;
 
@@ -83,7 +83,7 @@ public sealed class GestureRuleConfig
     public GestureActionConfig Action { get; set; } = new();
 }
 
-public class GestureActionConfig
+internal class GestureActionConfig
 {
     public string Type { get; set; } = GestureConfigContract.ActionTypes.Hotkey;
 
@@ -114,14 +114,14 @@ public class GestureActionConfig
 /// A reusable entry in the action library. The command fields are inherited from
 /// <see cref="GestureActionConfig"/> so the existing mapper/formatter helpers keep working.
 /// </summary>
-public sealed class GestureActionDefinition : GestureActionConfig
+internal sealed class GestureActionDefinition : GestureActionConfig
 {
     public string Id { get; set; } = "";
 
     public string Name { get; set; } = "";
 }
 
-public sealed class EdgeActionConfig
+internal sealed class EdgeActionConfig
 {
     public bool Enabled { get; set; } = true;
 
@@ -163,7 +163,7 @@ public sealed class EdgeActionConfig
     public GestureActionConfig Action { get; set; } = new();
 }
 
-public sealed record LoadedGestureConfig(
+internal sealed record LoadedGestureConfig(
     string FilePath,
     GestureConfig Config,
     IReadOnlyList<GestureRule> Rules)

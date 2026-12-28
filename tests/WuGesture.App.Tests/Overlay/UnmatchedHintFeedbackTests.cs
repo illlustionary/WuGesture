@@ -20,13 +20,13 @@ public sealed class UnmatchedHintFeedbackTests
         Assert.True(first.IsNewEasterEggPhrase);
         Assert.False(second.IsNewEasterEggPhrase);
         Assert.False(third.IsNewEasterEggPhrase);
-        Assert.Equal([UnmatchedHintAudioClip.IntentionalTrouble], player.PlayedClips);
+        Assert.Equal([UnmatchedHintAudioClip.WhatAreYouDoing], player.PlayedClips);
         Assert.Equal(0, player.StopCount);
         Assert.True(feedback.IsAudioActive);
     }
 
     [Fact]
-    public void SecondPhrase_MapsToItsOwnClip()
+    public void SecondPhrase_MapsToCialloClip()
     {
         var player = new FakeAudioPlayer();
         using var feedback = new UnmatchedHintFeedback(player, _ => 1);
@@ -34,7 +34,7 @@ public sealed class UnmatchedHintFeedbackTests
         var content = feedback.ResolveUnmatched(1, BuildPattern(21));
 
         Assert.Equal(UnmatchedGestureHint.EasterEggPhrases[1], content.Text);
-        Assert.Equal([UnmatchedHintAudioClip.WhatAreYouDoing], player.PlayedClips);
+        Assert.Equal([UnmatchedHintAudioClip.Ciallo], player.PlayedClips);
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class UnmatchedHintFeedbackTests
 
         Assert.True(nextSession.IsNewEasterEggPhrase);
         Assert.Equal(
-            [UnmatchedHintAudioClip.IntentionalTrouble, UnmatchedHintAudioClip.IntentionalTrouble],
+            [UnmatchedHintAudioClip.WhatAreYouDoing, UnmatchedHintAudioClip.WhatAreYouDoing],
             player.PlayedClips);
         Assert.Equal(1, player.StopCount);
     }
@@ -67,7 +67,7 @@ public sealed class UnmatchedHintFeedbackTests
         Assert.Equal(UnmatchedGestureHint.EasterEggPhrases[0], first.Text);
         Assert.Equal(UnmatchedGestureHint.EasterEggPhrases[1], second.Text);
         Assert.Equal(
-            [UnmatchedHintAudioClip.IntentionalTrouble, UnmatchedHintAudioClip.WhatAreYouDoing],
+            [UnmatchedHintAudioClip.WhatAreYouDoing, UnmatchedHintAudioClip.Ciallo],
             player.PlayedClips);
         Assert.Equal(1, player.StopCount);
     }
@@ -178,7 +178,7 @@ public sealed class UnmatchedHintFeedbackTests
         Assert.Equal(UnmatchedGestureHint.EasterEggPhrases[1], nextSession.Text);
         Assert.True(nextSession.IsNewEasterEggPhrase);
         Assert.Equal(2, randomCalls);
-        Assert.Equal([UnmatchedHintAudioClip.WhatAreYouDoing], player.PlayedClips);
+        Assert.Equal([UnmatchedHintAudioClip.Ciallo], player.PlayedClips);
         Assert.True(feedback.IsAudioActive);
     }
 
@@ -216,7 +216,7 @@ public sealed class UnmatchedHintFeedbackTests
         Assert.Equal(UnmatchedGestureHint.EasterEggPhrases[1], nextSession.Text);
         Assert.True(nextSession.IsNewEasterEggPhrase);
         Assert.Equal(
-            [UnmatchedHintAudioClip.IntentionalTrouble, UnmatchedHintAudioClip.WhatAreYouDoing],
+            [UnmatchedHintAudioClip.WhatAreYouDoing, UnmatchedHintAudioClip.Ciallo],
             player.PlayedClips);
         Assert.True(feedback.IsAudioActive);
     }

@@ -11,8 +11,6 @@ namespace WuGesture.App;
 /// </summary>
 internal sealed class LayeredOverlaySurface : IDisposable
 {
-    private const int UlwAlpha = 0x00000002;
-
     private readonly Size bufferSize;
     private readonly Rectangle screenBounds;
     private readonly IntPtr screenDc;
@@ -25,10 +23,10 @@ internal sealed class LayeredOverlaySurface : IDisposable
         this.bufferSize = bufferSize;
         this.screenBounds = screenBounds;
 
-        screenDc = GetDC(IntPtr.Zero);
-        memDc = CreateCompatibleDC(screenDc);
+        screenDc = NativeMethods.GetDC(IntPtr.Zero);
+        memDc = NativeMethods.CreateCompatibleDC(screenDc);
         dibSection = CreateDibSection(memDc, bufferSize);
-        oldBitmap = SelectObject(memDc, dibSection);
+        oldBitmap = NativeMethods.SelectObject(memDc, dibSection);
         Graphics = Graphics.FromHdc(memDc);
         Graphics.SmoothingMode = SmoothingMode.AntiAlias;
         Graphics.CompositingMode = CompositingMode.SourceOver;
@@ -54,18 +52,18 @@ internal sealed class LayeredOverlaySurface : IDisposable
         var dstPoint = new Point(screenBounds.Left, screenBounds.Top);
         var srcPoint = new Point(0, 0);
         var size = new Size(bufferSize.Width, bufferSize.Height);
-        var blend = new BlendFunction
+        var blend = new NativeMethods.BlendFunction
         {
-            BlendOp = 0,
+            BlendOp = NativeMethods.AcSrcOver,
             BlendFlags = 0,
             SourceConstantAlpha = 255,
-            AlphaFormat = 1
+            AlphaFormat = NativeMethods.AcSrcAlpha
         };
 
         if (fullWindow)
         {
             operation = "UpdateLayeredWindow";
-            var succeeded = UpdateLayeredWindow(
+            var succeeded = NativeMethods.UpdateLayeredWindow(
                 window,
                 screenDc,
                 ref dstPoint,
@@ -74,7 +72,7 @@ internal sealed class LayeredOverlaySurface : IDisposable
                 ref srcPoint,
                 0,
                 ref blend,
-                UlwAlpha);
+                NativeMethods.UlwAlpha);
             errorCode = succeeded ? 0 : Marshal.GetLastWin32Error();
             return succeeded;
         }
@@ -87,7 +85,7 @@ internal sealed class LayeredOverlaySurface : IDisposable
             DestinationDc = screenDc,
             SourceDc = memDc,
             ColorKey = 0,
-            Flags = UlwAlpha,
+            Flags = NativeMethods.UlwAlpha,
             Dirty = &dirty,
             DestinationPoint = &dstPoint,
             WindowSize = &size,
@@ -103,10 +101,10 @@ internal sealed class LayeredOverlaySurface : IDisposable
     public void Dispose()
     {
         Graphics.Dispose();
-        SelectObject(memDc, oldBitmap);
-        DeleteObject(dibSection);
-        DeleteDC(memDc);
-        _ = ReleaseDC(IntPtr.Zero, screenDc);
+        NativeMethods.SelectObject(memDc, oldBitmap);
+        NativeMethods.DeleteObject(dibSection);
+        NativeMethods.DeleteDC(memDc);
+        _ = NativeMethods.ReleaseDC(IntPtr.Zero, screenDc);
     }
 
     private static IntPtr CreateDibSection(IntPtr hdc, Size size)
@@ -130,15 +128,6 @@ internal sealed class LayeredOverlaySurface : IDisposable
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct BlendFunction
-    {
-        public byte BlendOp;
-        public byte BlendFlags;
-        public byte SourceConstantAlpha;
-        public byte AlphaFormat;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
     private readonly struct NativeRect(int left, int top, int right, int bottom)
     {
         public readonly int Left = left;
@@ -157,7 +146,7 @@ internal sealed class LayeredOverlaySurface : IDisposable
         public IntPtr SourceDc;
         public Point* SourcePoint;
         public int ColorKey;
-        public BlendFunction* Blend;
+        public NativeMethods.BlendFunction* Blend;
         public int Flags;
         public NativeRect* Dirty;
     }
@@ -185,24 +174,6 @@ internal sealed class LayeredOverlaySurface : IDisposable
         public uint ClrImportant;
     }
 
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern IntPtr GetDC(IntPtr hWnd);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern int ReleaseDC(IntPtr hWnd, IntPtr hDC);
-
-    [DllImport("gdi32.dll", SetLastError = true)]
-    private static extern IntPtr CreateCompatibleDC(IntPtr hDC);
-
-    [DllImport("gdi32.dll", SetLastError = true)]
-    private static extern bool DeleteDC(IntPtr hDC);
-
-    [DllImport("gdi32.dll", SetLastError = true)]
-    private static extern IntPtr SelectObject(IntPtr hDC, IntPtr hObject);
-
-    [DllImport("gdi32.dll", SetLastError = true)]
-    private static extern bool DeleteObject(IntPtr hObject);
-
     [DllImport("gdi32.dll", SetLastError = true)]
     private static extern IntPtr CreateDIBSection(
         IntPtr hdc,
@@ -211,18 +182,6 @@ internal sealed class LayeredOverlaySurface : IDisposable
         out IntPtr ppvBits,
         IntPtr hSection,
         uint offset);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool UpdateLayeredWindow(
-        IntPtr hwnd,
-        IntPtr hdcDst,
-        ref Point pptDst,
-        ref Size psize,
-        IntPtr hdcSrc,
-        ref Point pptSrc,
-        int crKey,
-        ref BlendFunction pblend,
-        int dwFlags);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool UpdateLayeredWindowIndirect(

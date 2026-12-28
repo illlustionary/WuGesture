@@ -44,14 +44,13 @@ function close() {
 }
 
 function save() {
-  if (!String(actionDraft.name ?? '').trim()) {
-    editor.setMessage('请填写动作名称。', 'error')
+  if (isActionCommandEmpty(actionDraft)) {
+    editor.setMessage('请先设置要执行的动作命令。', 'error')
     return
   }
 
-  if (isActionCommandEmpty(actionDraft)) {
-    editor.setMessage('请为动作设置快捷键或要打开的文件。', 'error')
-    return
+  if (!String(actionDraft.name ?? '').trim()) {
+    actionDraft.name = editor.getDefaultActionName(actionDraft)
   }
 
   const action = editor.saveAction(actionDraft)

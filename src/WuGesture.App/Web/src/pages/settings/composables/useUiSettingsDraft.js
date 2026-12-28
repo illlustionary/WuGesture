@@ -1,5 +1,5 @@
 import { computed, onBeforeUnmount, reactive, watch } from 'vue'
-import { applyOverlayPositionOffsets, cloneUiSettings } from '@/utils/gestureEditorNormalizers'
+import { applyOverlayPositionOffsets, cloneUiSettings } from '@/utils/normalizers'
 import {
   buildGestureHintPreviewStyle,
   buildLevelOsdPreviewStyle,

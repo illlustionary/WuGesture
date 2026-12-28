@@ -190,7 +190,7 @@ public sealed class LevelOsdSizingTests
         int configuredDuration,
         int effectiveDuration)
     {
-        var card = LevelOsdRenderer.NormalizeCard(
+        var card = GestureConfigNormalizer.NormalizeLevelOsdCard(
             new LevelOsdCardUiSettings { DisplayDurationMs = configuredDuration },
             brightness: false);
 
@@ -200,7 +200,7 @@ public sealed class LevelOsdSizingTests
     [Fact]
     public void NormalizeCard_DefaultsDisplayDurationToThreeHundred()
     {
-        var missingCard = LevelOsdRenderer.NormalizeCard(null, brightness: true);
+        var missingCard = GestureConfigNormalizer.NormalizeLevelOsdCard(null, brightness: true);
 
         Assert.Equal(300, new LevelOsdCardUiSettings().DisplayDurationMs);
         Assert.Equal(300, missingCard.DisplayDurationMs);

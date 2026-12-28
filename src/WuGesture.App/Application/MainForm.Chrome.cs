@@ -4,7 +4,7 @@ namespace WuGesture.App;
 /// 自绘标题栏的窗体侧接线：把绘制、命中测试和窗口消息转发给 <see cref="TitleBarController"/>，
 /// 只保留必须由 <see cref="Form"/> 自身处理的 <c>WM_NCCALCSIZE</c> 基类调用和托盘隐藏保护。
 /// </summary>
-public sealed partial class MainForm
+internal sealed partial class MainForm
 {
     private const int WmNcCalcSize = 0x0083;
     private const int WmShowWindow = 0x0018;

@@ -12,8 +12,8 @@ internal static class UnmatchedGestureHint
 
     private static readonly string[] EasterEggPhrasePool =
     [
-        "你是故意找碴是不是？",
-        "你干嘛~哈哈~哎哟~"
+        "你干嘛~哈哈~哎哟~",
+        "ciallo~(∠ ω< )⌒ ★"
     ];
 
     /// <summary>内部彩蛋短语池（只读，供测试与渲染层使用）。</summary>

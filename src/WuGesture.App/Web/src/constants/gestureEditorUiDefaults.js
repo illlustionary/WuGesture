@@ -141,7 +141,9 @@ export const DEFAULT_UI_SETTINGS = {
     address: '',
     userName: '',
     password: '',
-    remotePath: ''
+    remotePath: '',
+    autoBackupEnabled: false,
+    autoBackupIntervalHours: 24
   },
   update: {
     checkForUpdates: true,

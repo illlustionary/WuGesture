@@ -3,12 +3,8 @@ import { createSSRApp, h, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
 const store = vi.hoisted(() => ({
-  exclusionsWithIcons: [] as Array<{
-    application: Record<string, unknown>
-    icon: string
-    fallbackGlyph: string
-  }>,
-  hasExclusions: false,
+  applications: [] as Record<string, unknown>[],
+  excludedApplications: [] as Record<string, unknown>[],
   openExcludedApplicationPicker: vi.fn(),
   removeExcludedApplication: vi.fn(),
   updateExcludedApplication: vi.fn()
@@ -17,12 +13,20 @@ const store = vi.hoisted(() => ({
 vi.mock('vue-router', () => ({
   useRoute: () => ({ query: {} })
 }))
-vi.mock('@/gestureEditor/stores/useGestureExclusionsStore', () => ({
-  useGestureExclusionsStore: () => store
-}))
-vi.mock('@/gestureEditor/stores/useGestureQuickSearchStore', () => ({
-  getApplicationKey: (application: Record<string, unknown>, index = 0) =>
-    String(application.path || application.name || index)
+vi.mock('@/gestureEditor/context/gestureEditorContext', () => ({
+  useGestureEditorContext: () => ({
+    state: {
+      get applications() {
+        return store.applications
+      },
+      get uiSettings() {
+        return { appBehavior: { excludedApplications: store.excludedApplications } }
+      }
+    },
+    openExcludedApplicationPicker: store.openExcludedApplicationPicker,
+    removeExcludedApplication: store.removeExcludedApplication,
+    updateExcludedApplication: store.updateExcludedApplication
+  })
 }))
 
 import ExclusionsPage from './index.vue'
@@ -34,8 +38,8 @@ function renderPage(): Promise<string> {
 
 describe('排除项页面双开关', () => {
   it('空态文案与页面描述说明可按需禁用手势或边缘操作', async () => {
-    store.exclusionsWithIcons = []
-    store.hasExclusions = false
+    store.applications = []
+    store.excludedApplications = []
 
     const html = await renderPage()
 
@@ -45,31 +49,22 @@ describe('排除项页面双开关', () => {
   })
 
   it('每行渲染「禁用手势」与「禁用边缘操作」两个独立开关并反映各自状态', async () => {
-    store.exclusionsWithIcons = [
+    store.excludedApplications = [
       {
-        application: {
-          name: 'notepad',
-          displayName: '记事本',
-          path: 'C:\\Windows\\notepad.exe',
-          disableGestures: true,
-          disableEdgeActions: false
-        },
-        icon: '',
-        fallbackGlyph: '记'
+        name: 'notepad',
+        displayName: '记事本',
+        path: 'C:\\Windows\\notepad.exe',
+        disableGestures: true,
+        disableEdgeActions: false
       },
       {
-        application: {
-          name: 'code',
-          displayName: 'Code',
-          path: 'C:\\Tools\\code.exe',
-          disableGestures: false,
-          disableEdgeActions: true
-        },
-        icon: '',
-        fallbackGlyph: 'C'
+        name: 'code',
+        displayName: 'Code',
+        path: 'C:\\Tools\\code.exe',
+        disableGestures: false,
+        disableEdgeActions: true
       }
     ]
-    store.hasExclusions = true
 
     const html = await renderPage()
 

@@ -1,6 +1,6 @@
 namespace WuGesture.App.GestureEngine;
 
-public sealed class ConfiguredScopeContextProvider : IGestureScopeContextProvider
+internal sealed class ConfiguredScopeContextProvider : IGestureScopeContextProvider
 {
     private readonly IGestureScopeContextProvider innerProvider;
     private volatile Dictionary<string, IReadOnlyList<string>> appCategories;

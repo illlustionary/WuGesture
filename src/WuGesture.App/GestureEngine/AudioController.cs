@@ -2,159 +2,189 @@ using System.Runtime.InteropServices;
 
 namespace WuGesture.App.GestureEngine;
 
-internal static class AudioController
+/// <summary>
+/// 系统主音量控制。默认构造使用 Core Audio COM；测试通过 <see cref="AudioControllerDependencies"/> 注入端点与时钟。
+/// </summary>
+internal sealed class AudioController
 {
     private static readonly Guid ClsidMmDeviceEnumerator = new("BCDE0395-E52F-467C-8E3D-C4579291692E");
     private static readonly Guid IidIAudioEndpointVolume = new("5CDF2C82-841E-4546-9722-0CF74078229A");
-    private const int RetryDelayMilliseconds = 2000;
-    private static IMMDeviceEnumerator? enumerator;
-    private static long retryAfterTick;
+    private readonly AudioControllerDependencies dependencies;
+    private IMMDeviceEnumerator? enumerator;
+    private long retryAfterTick;
 
     private const int ERender = 0;
     private const int EMultimedia = 1;
     private const uint ClsctxAll = 0x17;
 
-    public static bool IsAvailable
+    public AudioController()
+        : this(new AudioControllerDependencies())
+    {
+    }
+
+    internal AudioController(AudioControllerDependencies dependencies)
+    {
+        ArgumentNullException.ThrowIfNull(dependencies);
+        this.dependencies = dependencies;
+    }
+
+    public bool IsAvailable
     {
         get
         {
-            if (!TryGetEndpoint(out var endpoint))
-            {
-                return false;
-            }
-
-            Marshal.ReleaseComObject(endpoint);
-            return true;
+            using var endpoint = TryGetEndpoint();
+            return endpoint is not null;
         }
     }
 
-    public static float GetMasterVolume()
+    public float GetMasterVolume()
     {
-        if (!TryGetEndpoint(out var endpoint))
+        using var endpoint = TryGetEndpoint();
+        if (endpoint is null)
         {
             return 0.5f;
         }
 
-        try
-        {
-            endpoint.GetMasterVolumeLevelScalar(out var value);
-            return Math.Max(0f, Math.Min(1f, value));
-        }
-        finally
-        {
-            Marshal.ReleaseComObject(endpoint);
-        }
+        return Math.Max(0f, Math.Min(1f, endpoint.GetMasterVolumeLevelScalar()));
     }
 
-    public static void SetMasterVolume(float level)
+    public void SetMasterVolume(float level)
     {
-        if (!TryGetEndpoint(out var endpoint))
+        using var endpoint = TryGetEndpoint();
+        if (endpoint is null)
         {
             return;
         }
 
-        try
-        {
-            endpoint.SetMasterVolumeLevelScalar(Math.Max(0f, Math.Min(1f, level)), IntPtr.Zero);
-        }
-        finally
-        {
-            Marshal.ReleaseComObject(endpoint);
-        }
+        endpoint.SetMasterVolumeLevelScalar(Math.Max(0f, Math.Min(1f, level)));
     }
 
-    public static bool IsMuted
+    public bool IsMuted
     {
         get
         {
-            if (!TryGetEndpoint(out var endpoint))
-            {
-                return false;
-            }
-
-            try
-            {
-                endpoint.GetMute(out var muted);
-                return muted != 0;
-            }
-            finally
-            {
-                Marshal.ReleaseComObject(endpoint);
-            }
+            using var endpoint = TryGetEndpoint();
+            return endpoint is not null && endpoint.GetMute();
         }
     }
 
-    public static void SetMute(bool mute)
+    public void SetMute(bool mute)
     {
-        if (!TryGetEndpoint(out var endpoint))
+        using var endpoint = TryGetEndpoint();
+        endpoint?.SetMute(mute);
+    }
+
+    private IAudioEndpoint? TryGetEndpoint()
+    {
+        if (CurrentTickCount() < Volatile.Read(ref retryAfterTick))
         {
-            return;
+            return null;
         }
 
         try
         {
-            endpoint.SetMute(mute ? 1 : 0, IntPtr.Zero);
-        }
-        finally
-        {
-            Marshal.ReleaseComObject(endpoint);
-        }
-    }
-
-    private static bool TryGetEndpoint(out IAudioEndpointVolume endpoint)
-    {
-        endpoint = null!;
-        if (Environment.TickCount64 < Volatile.Read(ref retryAfterTick))
-        {
-            return false;
-        }
-
-        try
-        {
-            if (enumerator is null)
-            {
-                var type = Type.GetTypeFromCLSID(ClsidMmDeviceEnumerator);
-                if (type is null)
-                {
-                    MarkUnavailable();
-                    return false;
-                }
-
-                enumerator = (IMMDeviceEnumerator)Activator.CreateInstance(type)!;
-            }
-
-            var hr = enumerator.GetDefaultAudioEndpoint(ERender, EMultimedia, out var device);
-            if (hr < 0 || device is null)
+            var endpoint = dependencies.CreateEndpoint is { } createEndpoint
+                ? createEndpoint()
+                : CreateComEndpoint();
+            if (endpoint is null)
             {
                 MarkUnavailable();
-                return false;
+                return null;
             }
 
-            var iid = IidIAudioEndpointVolume;
-            hr = device.Activate(ref iid, ClsctxAll, IntPtr.Zero, out var volume);
-            Marshal.ReleaseComObject(device);
-            if (hr < 0 || volume is null)
-            {
-                MarkUnavailable();
-                return false;
-            }
-
-            endpoint = (IAudioEndpointVolume)volume;
             Volatile.Write(ref retryAfterTick, 0);
-            return true;
+            return endpoint;
         }
         catch
         {
             // A missing default device (Bluetooth disconnect, audio service restart) is transient. Retry
             // later instead of disabling every volume action for the rest of the process lifetime.
             MarkUnavailable();
-            return false;
+            return null;
         }
     }
 
-    private static void MarkUnavailable()
+    private long CurrentTickCount()
     {
-        Volatile.Write(ref retryAfterTick, Environment.TickCount64 + RetryDelayMilliseconds);
+        return dependencies.TickCount64 is { } tickCount64
+            ? tickCount64()
+            : Environment.TickCount64;
+    }
+
+    private void MarkUnavailable()
+    {
+        Volatile.Write(ref retryAfterTick, CurrentTickCount() + dependencies.RetryDelayMilliseconds);
+    }
+
+    private IAudioEndpoint? CreateComEndpoint()
+    {
+        if (enumerator is null)
+        {
+            var type = Type.GetTypeFromCLSID(ClsidMmDeviceEnumerator);
+            if (type is null)
+            {
+                return null;
+            }
+
+            enumerator = (IMMDeviceEnumerator)Activator.CreateInstance(type)!;
+        }
+
+        var hr = enumerator.GetDefaultAudioEndpoint(ERender, EMultimedia, out var device);
+        if (hr < 0 || device is null)
+        {
+            return null;
+        }
+
+        var iid = IidIAudioEndpointVolume;
+        hr = device.Activate(ref iid, ClsctxAll, IntPtr.Zero, out var volume);
+        Marshal.ReleaseComObject(device);
+        if (hr < 0 || volume is null)
+        {
+            return null;
+        }
+
+        return new ComAudioEndpoint((IAudioEndpointVolume)volume);
+    }
+
+    private sealed class ComAudioEndpoint : IAudioEndpoint
+    {
+        private readonly IAudioEndpointVolume volume;
+        private int disposed;
+
+        public ComAudioEndpoint(IAudioEndpointVolume volume)
+        {
+            this.volume = volume;
+        }
+
+        public float GetMasterVolumeLevelScalar()
+        {
+            volume.GetMasterVolumeLevelScalar(out var value);
+            return value;
+        }
+
+        public void SetMasterVolumeLevelScalar(float level)
+        {
+            volume.SetMasterVolumeLevelScalar(level, IntPtr.Zero);
+        }
+
+        public bool GetMute()
+        {
+            volume.GetMute(out var muted);
+            return muted != 0;
+        }
+
+        public void SetMute(bool mute)
+        {
+            volume.SetMute(mute ? 1 : 0, IntPtr.Zero);
+        }
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref disposed, 1) == 0)
+            {
+                Marshal.ReleaseComObject(volume);
+            }
+        }
     }
 
     [ComImport]
@@ -221,4 +251,29 @@ internal static class AudioController
         [PreserveSig] int GetVolumeRange(out float min, out float max, out float increment);
         [PreserveSig] int GetVolumeRangeChannel(uint channel, out float min, out float max, out float increment);
     }
+}
+
+/// <summary>音频主音量端点的可替换实现；未通过依赖注入时使用 Core Audio COM 端点。</summary>
+internal interface IAudioEndpoint : IDisposable
+{
+    float GetMasterVolumeLevelScalar();
+
+    void SetMasterVolumeLevelScalar(float level);
+
+    bool GetMute();
+
+    void SetMute(bool mute);
+}
+
+/// <summary>AudioController 的可替换系统依赖；未设置时保持现有 Core Audio 行为。</summary>
+internal sealed class AudioControllerDependencies
+{
+    /// <summary>端点不可用后的重试间隔，默认 2000ms。</summary>
+    public int RetryDelayMilliseconds { get; init; } = 2000;
+
+    /// <summary>替代 <see cref="Environment.TickCount64"/> 的单调毫秒时钟。</summary>
+    public Func<long>? TickCount64 { get; init; }
+
+    /// <summary>替代 Core Audio 端点创建；返回 null 或抛异常视为端点不可用。</summary>
+    public Func<IAudioEndpoint?>? CreateEndpoint { get; init; }
 }

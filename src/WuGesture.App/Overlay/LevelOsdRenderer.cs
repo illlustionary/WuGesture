@@ -207,19 +207,13 @@ internal sealed class LevelOsdRenderer : IDisposable
     internal float ResolveCornerRadius(Rectangle bounds, OverlayCardStyle style, LevelOsdKind value)
     {
         var card = GetCard(value);
-        if (card.CornerRadiusFollowPreset == false)
-        {
-            // 自定义圆角（允许 0 直角），仍按短边一半夹取避免路径自交。
-            return Math.Min(card.CornerRadius, Math.Min(bounds.Width, bounds.Height) / 2f);
-        }
-
-        if (style == OverlayCardStyle.Minimal)
-        {
-            // 极简胶囊始终是全圆角单行。
-            return bounds.Height / 2f;
-        }
-
-        return OverlayMetrics.GetLevelOsdPresetCornerRadius(style) * dpiScale;
+        return OverlayMetrics.ResolveCornerRadius(
+            bounds,
+            style,
+            card.CornerRadiusFollowPreset != false,
+            card.CornerRadius,
+            OverlayMetrics.GetLevelOsdPresetCornerRadius(style),
+            dpiScale);
     }
 
     internal Rectangle? GetBounds(Rectangle screenBounds)
@@ -265,13 +259,7 @@ internal sealed class LevelOsdRenderer : IDisposable
         int offsetX,
         int offsetY)
     {
-        var x = workArea.Left + ((workArea.Width - width) / 2) + offsetX;
-        var y = workArea.Top + ((workArea.Height - height) / 2) + offsetY;
-        var maxX = Math.Max(workArea.Left, workArea.Right - width);
-        var maxY = Math.Max(workArea.Top, workArea.Bottom - height);
-        x = Math.Clamp(x, workArea.Left, maxX);
-        y = Math.Clamp(y, workArea.Top, maxY);
-        return new Rectangle(x - screenBounds.Left, y - screenBounds.Top, width, height);
+        return OverlayMetrics.ComputeCenteredBounds(screenBounds, workArea, width, height, offsetX, offsetY);
     }
 
     private void RefreshColors()
@@ -321,7 +309,7 @@ internal sealed class LevelOsdRenderer : IDisposable
         var readingWidth = 96f * Math.Max(1f, textFactor) * u;
         var readingLeft = Math.Max(labelLeft, bounds.Right - padding - readingWidth);
         var labelColor = visual.Colors.OnSurfaceVariant;
-        using (var labelFont = CreateFont("Segoe UI", Math.Max(8f, 13f * textFactor * u), FontStyle.Bold))
+        using (var labelFont = OverlayMetrics.CreateOverlayFont("Segoe UI", Math.Max(8f, 13f * textFactor * u), FontStyle.Bold))
         using (var labelBrush = new SolidBrush(labelColor))
         using (var format = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
         {
@@ -492,7 +480,7 @@ internal sealed class LevelOsdRenderer : IDisposable
             return;
         }
 
-        using (var labelFont = CreateFont("Segoe UI", Math.Max(8f, 12f * textFactor * u), FontStyle.Bold))
+        using (var labelFont = OverlayMetrics.CreateOverlayFont("Segoe UI", Math.Max(8f, 12f * textFactor * u), FontStyle.Bold))
         using (var labelBrush = new SolidBrush(visual.Colors.OnSurfaceVariant))
         using (var format = new StringFormat
         {
@@ -522,7 +510,7 @@ internal sealed class LevelOsdRenderer : IDisposable
 
     private void DrawReading(Graphics graphics, OsdVisual visual, RectangleF rect, float fontSize, StringAlignment alignment)
     {
-        using var font = CreateFont("Segoe UI", Math.Max(8f, fontSize), FontStyle.Bold);
+        using var font = OverlayMetrics.CreateOverlayFont("Segoe UI", Math.Max(8f, fontSize), FontStyle.Bold);
         using var brush = new SolidBrush(visual.Colors.OnSurface);
         using var format = new StringFormat
         {
@@ -674,89 +662,14 @@ internal sealed class LevelOsdRenderer : IDisposable
             bounds.Top + (y * scale));
     }
 
-    private static Font CreateFont(string familyName, float pixelSize, FontStyle style)
-    {
-        try
-        {
-            return new Font(familyName, pixelSize, style, GraphicsUnit.Pixel);
-        }
-        catch
-        {
-            return new Font("Segoe UI", pixelSize, style, GraphicsUnit.Pixel);
-        }
-    }
-
     private static LevelOsdUiSettings NormalizeSettings(LevelOsdUiSettings? value)
     {
         value ??= new LevelOsdUiSettings();
         return new LevelOsdUiSettings
         {
             Enabled = value.Enabled ?? true,
-            Volume = NormalizeCard(value.Volume, brightness: false),
-            Brightness = NormalizeCard(value.Brightness, brightness: true)
-        };
-    }
-
-    internal static LevelOsdCardUiSettings NormalizeCard(LevelOsdCardUiSettings? value, bool brightness)
-    {
-        value ??= new LevelOsdCardUiSettings { AccentColor = brightness ? "#FFC828" : "#64C8FF" };
-        var followPreset = value.CornerRadiusFollowPreset;
-        var cornerRadius = value.CornerRadius;
-        if (followPreset is null)
-        {
-            if (cornerRadius <= 0 || cornerRadius == LevelOsdCardUiSettings.DefaultCornerRadius)
-            {
-                followPreset = true;
-                if (cornerRadius <= 0)
-                {
-                    cornerRadius = LevelOsdCardUiSettings.DefaultCornerRadius;
-                }
-            }
-            else
-            {
-                followPreset = false;
-            }
-        }
-
-        cornerRadius = Math.Clamp(cornerRadius, 0, 210);
-        if (followPreset.Value && cornerRadius <= 0)
-        {
-            cornerRadius = LevelOsdCardUiSettings.DefaultCornerRadius;
-        }
-
-        var autoWidth = value.AutoWidth ?? value.LegacyAutoSize ?? true;
-        return new LevelOsdCardUiSettings
-        {
-            DisplayDurationMs = Math.Clamp(value.DisplayDurationMs, 0, 5000),
-            FadeDurationMs = Math.Clamp(value.FadeDurationMs, 0, 1000),
-            BackgroundColor = value.BackgroundColor,
-            BackgroundOpacity = Math.Clamp(value.BackgroundOpacity, 0, 100),
-            TextColor = value.TextColor,
-            TrackColor = value.TrackColor,
-            AccentColor = string.IsNullOrWhiteSpace(value.AccentColor)
-                ? (brightness ? "#FFC828" : "#64C8FF")
-                : value.AccentColor,
-            Width = Math.Clamp(value.Width, 120, 480),
-            AutoWidth = autoWidth,
-            HeightPercent = Math.Clamp(value.HeightPercent, 50, 200),
-            CornerRadiusFollowPreset = followPreset,
-            CornerRadius = cornerRadius,
-            AppearanceTheme = OverlayThemePalette.NormalizeTheme(value.AppearanceTheme),
-            ClassicRowGap = Math.Clamp(
-                value.ClassicRowGap,
-                OverlayMetrics.ClassicRowGapMin,
-                OverlayMetrics.ClassicRowGapMax),
-            TextScale = Math.Clamp(
-                value.TextScale,
-                OverlayMetrics.LevelOsdTextScaleMin,
-                OverlayMetrics.LevelOsdTextScaleMax),
-            IconScale = Math.Clamp(
-                value.IconScale,
-                OverlayMetrics.LevelOsdIconScaleMin,
-                OverlayMetrics.LevelOsdIconScaleMax),
-            OffsetX = Math.Clamp(value.OffsetX, -2000, 2000),
-            OffsetY = Math.Clamp(value.OffsetY, -2000, 2000),
-            LegacyAutoSize = null
+            Volume = GestureConfigNormalizer.NormalizeLevelOsdCard(value.Volume, brightness: false),
+            Brightness = GestureConfigNormalizer.NormalizeLevelOsdCard(value.Brightness, brightness: true)
         };
     }
 

@@ -3,16 +3,16 @@ namespace WuGesture.App;
 /// <summary>未匹配彩蛋短语对应的内置语音片段。</summary>
 internal enum UnmatchedHintAudioClip
 {
-    /// <summary>短语「你是故意找碴是不是？」。</summary>
-    IntentionalTrouble,
-
     /// <summary>短语「你干嘛~哈哈~哎哟~」。</summary>
-    WhatAreYouDoing
+    WhatAreYouDoing,
+
+    /// <summary>短语「ciallo~(∠ ω< )⌒ ★」。</summary>
+    Ciallo
 }
 
 /// <summary>
 /// 彩蛋短语与内置语音资源的映射：短语索引 → 语音片段 → 嵌入资源名 / 缓存文件名。
-/// 两个 mp3 以 EmbeddedResource 编译进程序集，运行时释放到
+/// 各 mp3 以 EmbeddedResource 编译进程序集，运行时释放到
 /// <c>%LocalAppData%\WuGesture\sounds\</c> 后再交给 DirectShow 播放。
 /// </summary>
 internal static class UnmatchedHintAudioMap
@@ -24,8 +24,8 @@ internal static class UnmatchedHintAudioMap
     {
         return phraseIndex switch
         {
-            0 => UnmatchedHintAudioClip.IntentionalTrouble,
-            1 => UnmatchedHintAudioClip.WhatAreYouDoing,
+            0 => UnmatchedHintAudioClip.WhatAreYouDoing,
+            1 => UnmatchedHintAudioClip.Ciallo,
             _ => null
         };
     }
@@ -34,8 +34,8 @@ internal static class UnmatchedHintAudioMap
     {
         return clip switch
         {
-            UnmatchedHintAudioClip.IntentionalTrouble => "nsgyzcsbs.mp3",
             UnmatchedHintAudioClip.WhatAreYouDoing => "ngmhhy.mp3",
+            UnmatchedHintAudioClip.Ciallo => "ciallo.mp3",
             _ => throw new ArgumentOutOfRangeException(nameof(clip), clip, null)
         };
     }

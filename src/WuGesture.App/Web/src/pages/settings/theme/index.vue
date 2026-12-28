@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, type Ref } from 'vue'
 import BaseInput from '@/components/form/BaseInput.vue'
 import ToggleCheckbox from '@/components/form/ToggleCheckbox.vue'
 import AppShell from '@/components/layout/AppShell.vue'
@@ -232,49 +232,33 @@ function focusRadio(row: HTMLElement | null, index: number) {
   row?.querySelectorAll<HTMLButtonElement>('.app-button')[index]?.focus()
 }
 
-function handleModeKeydown(event: KeyboardEvent, index: number) {
-  const nextIndex = resolveRadioIndex(event, index, THEME_OPTIONS.length)
-  if (nextIndex === null) {
-    return
-  }
+/** 生成 radiogroup 键盘处理：方向键循环、Home/End 跳到首尾，preventDefault 后选中并聚焦。 */
+function createRadioKeydown(total: number, rowRef: Ref<HTMLElement | null>, selectIndex: (index: number) => void) {
+  return (event: KeyboardEvent, index: number) => {
+    const nextIndex = resolveRadioIndex(event, index, total)
+    if (nextIndex === null) {
+      return
+    }
 
-  event.preventDefault()
-  selectMode(THEME_OPTIONS[nextIndex].value)
-  focusRadio(themeRowRef.value, nextIndex)
+    event.preventDefault()
+    selectIndex(nextIndex)
+    focusRadio(rowRef.value, nextIndex)
+  }
 }
 
-function handleSourceKeydown(event: KeyboardEvent, index: number) {
-  const nextIndex = resolveRadioIndex(event, index, SOURCE_OPTIONS.length)
-  if (nextIndex === null) {
-    return
-  }
+const handleModeKeydown = createRadioKeydown(THEME_OPTIONS.length, themeRowRef, index =>
+  selectMode(THEME_OPTIONS[index].value)
+)
 
-  event.preventDefault()
-  selectSource(SOURCE_OPTIONS[nextIndex].value)
-  focusRadio(sourceRowRef.value, nextIndex)
-}
+const handleSourceKeydown = createRadioKeydown(SOURCE_OPTIONS.length, sourceRowRef, index =>
+  selectSource(SOURCE_OPTIONS[index].value)
+)
 
-function handleStyleKeydown(event: KeyboardEvent, index: number) {
-  const nextIndex = resolveRadioIndex(event, index, UI_STYLES.length)
-  if (nextIndex === null) {
-    return
-  }
+const handleStyleKeydown = createRadioKeydown(UI_STYLES.length, styleRowRef, index => selectUiStyle(UI_STYLES[index]))
 
-  event.preventDefault()
-  selectUiStyle(UI_STYLES[nextIndex])
-  focusRadio(styleRowRef.value, nextIndex)
-}
-
-function handleIconVariantKeydown(event: KeyboardEvent, index: number) {
-  const nextIndex = resolveRadioIndex(event, index, ICON_VARIANT_OPTIONS.length)
-  if (nextIndex === null) {
-    return
-  }
-
-  event.preventDefault()
-  selectIconVariant(ICON_VARIANT_OPTIONS[nextIndex])
-  focusRadio(iconVariantRowRef.value, nextIndex)
-}
+const handleIconVariantKeydown = createRadioKeydown(ICON_VARIANT_OPTIONS.length, iconVariantRowRef, index =>
+  selectIconVariant(ICON_VARIANT_OPTIONS[index])
+)
 
 function onColorInput(event: Event) {
   colorDragging = true

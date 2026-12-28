@@ -50,11 +50,11 @@ src/
 
 ## 各目录关键文件
 ### router
-- `router/index.js`：hash 模式路由实例。
-- `router/routes/index.js`：聚合基础页面与各子路由模块。
-- `router/routes/scopeRoutes.js`：分类、程序嵌套路由。
-- `router/routes/edgeRoutes.js`：边缘操作子路由（corner/friction/wheel/click）。
-- `router/routes/settingsRoutes.js`：设置子路由与旧路径重定向。
+- `router/index.ts`：hash 模式路由实例。
+- `router/routes/index.ts`：聚合基础页面与各子路由模块。
+- `router/routes/scopeRoutes.ts`：分类、程序嵌套路由。
+- `router/routes/edgeRoutes.ts`：边缘操作子路由（corner/friction/wheel/click）。
+- `router/routes/settingsRoutes.ts`：设置子路由与旧路径重定向。
 ### styles
 - `styles/_base.scss`：reset、焦点环、滚动条与原生控件样式。
 - `styles/_components.scss`：页面共用容器与辅助类。
@@ -85,18 +85,18 @@ src/
 - `overlay/`：`OverlayAppearanceEditor.vue` 全屏外观编辑器、`LevelOsdPreview.vue`、`GestureHintPreview.vue`。
 - `picker/PickerShell.vue`、`rules/RulesSection.vue`：选择器共用弹窗外壳 / 规则页共用区块。
 - `scope/`：`ApplicationListItem`、`ProgramPickerDialog`、`ScopeCreateDialog`、`ScopePriorityNotice`。
-- `sidebar/`：`AppSidebar` 及导航/状态/页脚分区组件、`settingsNavigation.js`、`sidebarSelection.js`。
+- `sidebar/`：`AppSidebar` 及导航/状态/页脚分区组件、`settingsNavigation.ts`、`sidebarSelection.js`。
 - `ui/`：`AppButton`、`AppChip`、`AppDivider`、`AppIcon`、`EmptyState`、`HoverBubble`、`IconActionButton`。
 ### composables
 - `useAppearanceTheme.ts`：主题、界面风格与图标偏好同步。
-- `useOverlayAppearanceEditor.js`：外观编辑器草稿、预览与自动保存。
+- `useOverlayAppearanceEditor.ts`：外观编辑器草稿、预览与自动保存。
 - `usePickerList.ts`、`useExistingProgramPicker.js`：选择器搜索高亮与滚动定位 / 已有程序面板。
 - `useQuickSearch.js`、`useWelcomeFlow.js`：全局快速搜索 / 欢迎与帮助流程。
 - `useSidebarOverlay.js`、`useSidebarScopeActions.js`：侧栏收起 / 分类程序操作。
 - `useAppToast.ts`：全局轻提示队列（时限、悬停暂停、堆叠上限）。
 - `useStartupFocusGuard.ts`：启动首次自动聚焦抑制（用户交互前 blur 文档首个可聚焦元素）与 `FOCUSABLE_SELECTOR`。
 - `useModalFocusTrap.ts`：共享模态焦点陷阱（嵌套弹窗焦点栈、Tab 循环、初始聚焦、捕获 Esc、关闭恢复焦点），供 `BaseDialog` 与 `OverlayAppearanceEditor` 复用。
-- `useGestureEditorEventListeners.js`、`useUiReadyNotification.js`：编辑器事件监听 / `ui-ready` 上报。
+- `useUiReadyNotification.js`：`ui-ready` 上报。
 ### constants
 - `gestureEditorOptions.js`：选项、枚举、消息类型与动作类型常量。
 - `gestureEditorUiDefaults.js`：UI 设置与边缘操作默认模板。
@@ -104,34 +104,33 @@ src/
 - `gestureEditorBrowserPreviewData.js`：浏览器预览示例数据。
 - `uiContract.snapshot.json`：UI 契约快照。
 ### gestureEditor
-- `context/gestureEditorContext.js`：共享单例上下文与 facade 组装。
-- `context/editorState.js`、`context/editorIds.js`：模块级单例状态与 id 生成。
+- `context/gestureEditorContext.ts`：共享单例上下文与 facade 组装。
+- `context/editorState.ts`、`context/editorIds.ts`：模块级单例状态与 id 生成。
+- `context/editorHost.ts`：宿主 router 绑定与统一导航入口。
 - `context/useEditorConfigBridge.js`：宿主消息桥接。
 - `context/useEditorApplicationFlow.js`、`context/useEditorExclusions.js`：应用选择与排除项流程。
-- `events/gestureEditorEventBus.js`：应用内事件总线。
-- `stores/`：窄 store——`useGestureEditorOverlayStore`、`useGestureEdgeActionsStore`、`useGestureExclusionsStore`、`useGestureQuickSearchStore`、`useGestureExtensionsStore`。
 - `modules/`（规则与数据）：`useGestureScopes`、`useGestureApplications`、`useCategoryApplications`、`useGestureRuleEditor`、`useGestureActionLibrary`。
 - `modules/`（配置与宿主）：`useGestureConfigPersistence`、`useGesturePortableMode`、`useGestureUpdater`、`useGestureEditorWebViewBridge`、`useGestureExtensions`。
 - `modules/`（导航与通知）：`useGestureEditorNavigation`、`useGestureEditorNotifications`、`useGestureEditorApplicationPicker`。
 - `gestureEditor/modules/useGestureExtensions.ts`：扩展列表/索引/启用/执行/安装更新卸载消息封装、共享超时控制器与操作结果流程。
 ### utils
-- `utils/normalizers/`：按域拆分的归一化纯函数（外观、侧栏、轨迹、提示、OSD、行为、WebDAV、更新、浮层、排除项、动作、边缘操作、作用域、UI 设置等，`index.js` 汇总；`gestureEditorNormalizers.js` 为旧路径转发层）。
-- `utils/overlayAppearance.js`：浮层造型预设与尺寸/圆角换算。
-- `utils/overlayAppearanceEditor.js`、`overlayEditorKeyboard.ts`：外观编辑器对象/重置逻辑与 Esc 纯函数。
-- `utils/overlayPreview.js`：浮层预览样式构建与缩放。
-- `utils/brightnessDiagnostics.js`：亮度检测结果归一化与文案。
-- `utils/gestureEditorPayloads.js`、`gestureEditorViewModels.js`：保存载荷与视图模型转换。
-- `utils/gestureEditorFormatters.js`、`gestureEditorRuntimeMessages.js`：展示文案与失败消息去重。
-- `utils/gestureEditorCollections.js`、`gestureEditorRuleIdentity.js`：侧栏条目聚合 / 规则身份键。
-- `utils/gestureActionLibrary.js`：动作定义创建、复制与校验工具。
+- `utils/normalizers/`：按域拆分的归一化纯函数（外观、侧栏、轨迹、提示、OSD、行为、WebDAV、更新、浮层、排除项、动作、边缘操作、作用域、UI 设置等，模块均为 `.ts`，`index.ts` 汇总，测试按场景拆分为 `index.test.js`、`index.appearance.test.js`、`index.hints.test.js`、`index.uiSettings.test.js`、`index.edgeAction.test.js`）。
+- `utils/overlayAppearance.ts`：浮层造型预设与尺寸/圆角换算。
+- `utils/overlayAppearanceEditor.ts`、`overlayEditorKeyboard.ts`：外观编辑器对象/重置逻辑与 Esc 纯函数。
+- `utils/overlayPreview.ts`：浮层预览样式构建与缩放。
+- `utils/brightnessDiagnostics.ts`：亮度检测结果归一化与文案。
+- `utils/gestureEditorPayloads.ts`、`gestureEditorViewModels.ts`：保存载荷与视图模型转换。
+- `utils/gestureEditorFormatters.ts`、`gestureEditorRuntimeMessages.ts`：展示文案与失败消息去重。
+- `utils/gestureEditorCollections.ts`、`gestureEditorRuleIdentity.ts`：侧栏条目聚合与应用键 / 规则身份键。
+- `utils/gestureActionLibrary.ts`：动作定义创建、复制与校验工具。
 - `utils/extensions.ts`：兼容汇总入口，再导出 `utils/extensions/index.ts`。
-- `utils/extensions/`：扩展域按职责拆分——`constants.ts`（状态/超时/文案常量）、`types.ts`、`primitives.ts`、`normalize.ts`（列表/索引归一化）、`version.ts`（版本解析与可更新判断）、`status.ts`（状态与可用性）、`badges.ts`（徽标与列表派生）、`formatters.ts`（路径/关键词/结果文案）、`actionGroups.ts`（动作分组）、`index.ts`（汇总）。
-- `utils/clamp.ts`：共享 `clampNumber`，`overlayAppearance.js` 与 `overlayPreview.js` 复用（后者保留兼容导出）。
+- `utils/extensions/`：扩展域按职责拆分——`constants.ts`（状态/超时/文案常量）、`types.ts`、`primitives.ts`、`normalize.ts`（列表/索引归一化）、`version.ts`（版本解析与可更新判断）、`status.ts`（状态与可用性）、`badges.ts`（徽标与列表派生）、`formatters.ts`（路径/关键词/结果文案）、`actionGroups.ts`（动作分组）、`index.ts`（汇总）、`testFixtures.ts`（扩展相关测试共享夹具）。
+- `utils/clamp.ts`：共享 `clampNumber`，`overlayAppearance.ts` 与 `overlayPreview.ts` 复用（后者保留兼容导出）。
 - `utils/gestureDirectionSegments.ts`：手势方向与滚轮片段角度。
 - `utils/gestureTrajectory.ts`：轨迹归一化、SVG 路径/样式、匀速时长与方向示意生成。
 - `utils/hotkeyFormatter.ts`：快捷键键名格式化与拆分。
 - `utils/listCount.ts`、`listSearch.ts`：列表计数摘要与搜索匹配。
-- `utils/rangeProgress.js`、`windowChrome.js`：滑块进度 / 外壳类名解析。
+- `utils/rangeProgress.ts`、`windowChrome.ts`：滑块进度 / 外壳类名解析。
 ### pages
 - `pages/global/index.vue`：全局规则页。
 - `pages/category/index.vue`、`composables/useCategoryPage.js`：分类规则页与私有逻辑。

@@ -3,7 +3,7 @@ using WuGesture.App.GestureEngine;
 namespace WuGesture.App;
 
 /// <summary>
-/// 外部浮层的预设尺寸、圆角与手势方向符号。尺寸单位为 DIP，渲染器按 DPI 缩放。
+/// 外部浮层的预设尺寸、圆角、居中定位、字体创建与手势方向符号。尺寸单位为 DIP，渲染器按 DPI 缩放。
 /// </summary>
 internal static class OverlayMetrics
 {
@@ -84,6 +84,65 @@ internal static class OverlayMetrics
             OverlayCardStyle.Minimal => (HintMinimalHeight, HintMinimalCornerRadius),
             _ => (HintClassicHeight, HintClassicCornerRadius)
         };
+    }
+
+    /// <summary>按工作区居中放置浮层并夹紧到工作区内，返回相对屏幕边界的局部矩形。</summary>
+    public static Rectangle ComputeCenteredBounds(
+        Rectangle screenBounds,
+        Rectangle workArea,
+        int width,
+        int height,
+        int offsetX,
+        int offsetY)
+    {
+        var x = workArea.Left + ((workArea.Width - width) / 2) + offsetX;
+        var y = workArea.Top + ((workArea.Height - height) / 2) + offsetY;
+        var maxX = Math.Max(workArea.Left, workArea.Right - width);
+        var maxY = Math.Max(workArea.Top, workArea.Bottom - height);
+        x = Math.Clamp(x, workArea.Left, maxX);
+        y = Math.Clamp(y, workArea.Top, maxY);
+        return new Rectangle(x - screenBounds.Left, y - screenBounds.Top, width, height);
+    }
+
+    /// <summary>
+    /// 解析浮层圆角：关闭跟随预设时使用自定义值（含 0 直角）并按短边一半夹取避免路径自交；
+    /// 跟随预设时最小造型取半高胶囊，其余造型取预设半径并按 DPI 缩放。
+    /// </summary>
+    public static float ResolveCornerRadius(
+        Rectangle bounds,
+        OverlayCardStyle style,
+        bool cornerRadiusFollowPreset,
+        float customCornerRadius,
+        int presetCornerRadius,
+        float dpiScale)
+    {
+        if (!cornerRadiusFollowPreset)
+        {
+            return Math.Min(customCornerRadius, Math.Min(bounds.Width, bounds.Height) / 2f);
+        }
+
+        if (style == OverlayCardStyle.Minimal)
+        {
+            return bounds.Height / 2f;
+        }
+
+        return presetCornerRadius * dpiScale;
+    }
+
+    /// <summary>以像素字号创建浮层字体；族名缺失时回退 Segoe UI Semibold，字体不可用时回退 Segoe UI。</summary>
+    public static Font CreateOverlayFont(string? familyName, float pixelSize, FontStyle style)
+    {
+        var resolvedFamily = string.IsNullOrWhiteSpace(familyName) ? "Segoe UI Semibold" : familyName.Trim();
+        var resolvedSize = Math.Max(8f, pixelSize);
+
+        try
+        {
+            return new Font(resolvedFamily, resolvedSize, style, GraphicsUnit.Pixel);
+        }
+        catch
+        {
+            return new Font("Segoe UI", resolvedSize, style, GraphicsUnit.Pixel);
+        }
     }
 
     public static string ToDirectionSymbols(IReadOnlyList<GestureDirection>? pattern)

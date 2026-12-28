@@ -2,7 +2,7 @@
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppShell from '@/components/layout/AppShell.vue'
-import { useGestureEdgeActionsStore } from '@/gestureEditor/stores/useGestureEdgeActionsStore'
+import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
 import EdgeActionDialog from '@/pages/edge/components/EdgeActionDialog.vue'
 import EdgeActionSection from '@/pages/edge/components/EdgeActionSection.vue'
 import EdgeClickSettings from '@/pages/edge/components/EdgeClickSettings.vue'
@@ -20,8 +20,26 @@ const props = defineProps({
 
 const route = useRoute()
 const router = useRouter()
-const edgeActionsStore = useGestureEdgeActionsStore()
-const { draft, editingAction, openEditor, closeEditor } = useEdgeActionDraft(edgeActionsStore)
+const editor = useGestureEditorContext()
+const { draft, editingAction, openEditor, closeEditor } = useEdgeActionDraft(editor)
+
+function saveEdgeClickThickness(value) {
+  const settings = editor.getUiSettingsSnapshot()
+  settings.appBehavior.edgeClickThickness = value
+  editor.saveUiSettings(settings)
+}
+
+function saveEdgeClickHintEnabled(value) {
+  const settings = editor.getUiSettingsSnapshot()
+  settings.appBehavior.edgeClickHintEnabled = Boolean(value)
+  editor.saveUiSettings(settings)
+}
+
+function saveEdgeScrollHintEnabled(value) {
+  const settings = editor.getUiSettingsSnapshot()
+  settings.appBehavior.edgeScrollHintEnabled = Boolean(value)
+  editor.saveUiSettings(settings)
+}
 
 // 动作库的“引用位置”可以直接跳到对应的边缘动作并打开编辑弹窗。
 watch(
@@ -32,7 +50,7 @@ watch(
       return
     }
 
-    const action = edgeActionsStore.edgeActions.find(item => actionKey(item) === openKey)
+    const action = editor.state.edgeActions.find(item => actionKey(item) === openKey)
     if (!action) {
       return
     }
@@ -84,7 +102,7 @@ const dialogTitle = computed(() => {
 })
 
 function groupActions(type) {
-  return edgeActionsStore.edgeActions.filter(action => action.triggerType === type)
+  return editor.state.edgeActions.filter(action => action.triggerType === type)
 }
 
 function displayName(action) {
@@ -93,9 +111,7 @@ function displayName(action) {
 
 function locationLabel(action) {
   const locations =
-    action.triggerType === EDGE_TRIGGER_TYPES.corner
-      ? edgeActionsStore.edgeLocations.corner
-      : edgeActionsStore.edgeLocations.edge
+    action.triggerType === EDGE_TRIGGER_TYPES.corner ? editor.edgeLocations.corner : editor.edgeLocations.edge
   return locations.find(item => item.value === action.location)?.label ?? action.location
 }
 
@@ -113,19 +129,19 @@ function detailLabel(action) {
 
 function actionSummary(action) {
   if (action.actionType === ACTION_TYPES.window) {
-    const operation = edgeActionsStore.windowOperations.find(item => item.value === action.windowOperation)
+    const operation = editor.windowOperations.find(item => item.value === action.windowOperation)
     return operation?.label ?? '窗口控制'
   }
 
   if (action.actionType === ACTION_TYPES.volume) {
-    const operation = edgeActionsStore.volumeOperations.find(item => item.value === action.volumeOperation)
+    const operation = editor.volumeOperations.find(item => item.value === action.volumeOperation)
     return action.volumeOperation === OPERATIONS.mute
       ? (operation?.label ?? '静音')
       : `${operation?.label ?? '音量 +'} ${action.amount}`
   }
 
   if (action.actionType === ACTION_TYPES.brightness) {
-    const operation = edgeActionsStore.brightnessOperations.find(item => item.value === action.brightnessOperation)
+    const operation = editor.brightnessOperations.find(item => item.value === action.brightnessOperation)
     return `${operation?.label ?? '亮度 +'} ${action.amount}`
   }
 
@@ -137,7 +153,7 @@ function actionSummary(action) {
     return formatExtensionActionLabel(action.extensionId, action.extensionActionId)
   }
 
-  return formatHotkeyKeysText(action.keysText, edgeActionsStore.keyDisplayNames) || '未设置快捷键'
+  return formatHotkeyKeysText(action.keysText, editor.keyDisplayNames) || '未设置快捷键'
 }
 </script>
 
@@ -151,15 +167,15 @@ function actionSummary(action) {
       <div class="edge-left-stack">
         <EdgeClickSettings
           v-if="activeGroup.type === EDGE_TRIGGER_TYPES.click"
-          :model-value="edgeActionsStore.edgeClickThickness"
-          :hint-enabled="edgeActionsStore.edgeClickHintEnabled"
-          @update:model-value="edgeActionsStore.saveEdgeClickThickness"
-          @update:hint-enabled="edgeActionsStore.saveEdgeClickHintEnabled"
+          :model-value="editor.state.uiSettings.appBehavior.edgeClickThickness"
+          :hint-enabled="editor.state.uiSettings.appBehavior.edgeClickHintEnabled"
+          @update:model-value="saveEdgeClickThickness"
+          @update:hint-enabled="saveEdgeClickHintEnabled"
         />
         <EdgeScrollSettings
           v-else-if="activeGroup.type === EDGE_TRIGGER_TYPES.wheel"
-          :hint-enabled="edgeActionsStore.edgeScrollHintEnabled"
-          @update:hint-enabled="edgeActionsStore.saveEdgeScrollHintEnabled"
+          :hint-enabled="editor.state.uiSettings.appBehavior.edgeScrollHintEnabled"
+          @update:hint-enabled="saveEdgeScrollHintEnabled"
         />
         <EdgeScreenMap
           :trigger-type="activeGroup.type"
@@ -191,9 +207,9 @@ function actionSummary(action) {
   <EdgeActionDialog
     :open="Boolean(editingAction)"
     :draft="draft"
-    :key-display-names="edgeActionsStore.keyDisplayNames"
-    :actions="edgeActionsStore.actions"
-    :action-usage-count="edgeActionsStore.getActionUsageCount(draft.actionId)"
+    :key-display-names="editor.keyDisplayNames"
+    :actions="editor.state.actions"
+    :action-usage-count="editor.getActionUsageCount(draft.actionId)"
     :title="dialogTitle"
     @close="closeEditor"
   />

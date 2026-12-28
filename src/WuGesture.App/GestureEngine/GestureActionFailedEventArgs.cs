@@ -2,7 +2,7 @@ using System.Drawing;
 
 namespace WuGesture.App.GestureEngine;
 
-public sealed class GestureActionFailedEventArgs : EventArgs
+internal sealed class GestureActionFailedEventArgs : EventArgs
 {
     public GestureActionFailedEventArgs(
         long sessionId,

@@ -23,69 +23,6 @@ if ([string]::IsNullOrWhiteSpace($OutputPath)) {
 $OutputPath = Resolve-WuGestureInputPath -Path $OutputPath
 $relativeNotesPath = ([System.IO.Path]::GetRelativePath($rootDir, $OutputPath)).Replace("\", "/")
 
-# 解析版本号：去掉 v 前缀与预发布后缀，数字段补齐到 4 位，便于逐段比较。
-function ConvertTo-WuGestureComparableVersion {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$Tag
-    )
-
-    $normalized = ConvertTo-WuGestureVersion -Version $Tag
-    $prerelease = ""
-    $dashIndex = $normalized.IndexOf("-")
-    if ($dashIndex -ge 0) {
-        $prerelease = $normalized.Substring($dashIndex + 1)
-        $normalized = $normalized.Substring(0, $dashIndex)
-    }
-
-    $numbers = @($normalized.Split(".") | ForEach-Object { [int]$_ })
-    while ($numbers.Count -lt 4) {
-        $numbers += 0
-    }
-
-    return [pscustomobject]@{
-        Numbers    = $numbers
-        Prerelease = $prerelease
-    }
-}
-
-# 比较两个版本标签：Left 大于 Right 返回 1，小于返回 -1，相同返回 0。
-# 数字段相同时，无预发布后缀的正式版大于带后缀的预发布版。
-function Compare-WuGestureVersion {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$Left,
-        [Parameter(Mandatory = $true)]
-        [string]$Right
-    )
-
-    $leftVersion = ConvertTo-WuGestureComparableVersion -Tag $Left
-    $rightVersion = ConvertTo-WuGestureComparableVersion -Tag $Right
-    for ($i = 0; $i -lt 4; $i++) {
-        if ($leftVersion.Numbers[$i] -ne $rightVersion.Numbers[$i]) {
-            if ($leftVersion.Numbers[$i] -gt $rightVersion.Numbers[$i]) {
-                return 1
-            }
-
-            return -1
-        }
-    }
-
-    if ([string]::IsNullOrEmpty($leftVersion.Prerelease) -and [string]::IsNullOrEmpty($rightVersion.Prerelease)) {
-        return 0
-    }
-
-    if ([string]::IsNullOrEmpty($leftVersion.Prerelease)) {
-        return 1
-    }
-
-    if ([string]::IsNullOrEmpty($rightVersion.Prerelease)) {
-        return -1
-    }
-
-    return [Math]::Sign([string]::Compare($leftVersion.Prerelease, $rightVersion.Prerelease, [System.StringComparison]::OrdinalIgnoreCase))
-}
-
 Push-Location $rootDir
 try {
     if ($SkipFetch) {

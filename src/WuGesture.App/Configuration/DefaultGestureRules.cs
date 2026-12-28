@@ -3,7 +3,7 @@ using WuGesture.App.GestureEngine;
 
 namespace WuGesture.App.Configuration;
 
-public static class DefaultGestureRules
+internal static class DefaultGestureRules
 {
     public static IReadOnlyList<GestureRule> Create()
     {

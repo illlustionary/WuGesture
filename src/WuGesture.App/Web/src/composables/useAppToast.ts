@@ -128,7 +128,7 @@ function clear() {
 const readonlyToasts = readonly(toastItems)
 
 /**
- * 应用级轻提示队列（模块级单例）：取代 vue-toastification，供事件总线的 `notify` 消息驱动，
+ * 应用级轻提示队列（模块级单例）：取代 vue-toastification，供编辑器通知等模块直接调用，
  * 由 `AppToastHost` 统一渲染。自动消失、悬停暂停（从剩余时间继续）、点击或关闭按钮移除，最多同时展示 3 条。
  */
 export function useAppToast() {

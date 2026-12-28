@@ -1,6 +1,6 @@
 namespace WuGesture.App.Configuration;
 
-public static class GestureConfigContract
+internal static class GestureConfigContract
 {
     public static class Schema
     {

@@ -1,18 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useGestureUpdater } from './useGestureUpdater'
 
-const { emitGestureEditorEvent } = vi.hoisted(() => ({ emitGestureEditorEvent: vi.fn() }))
+const { navigateGestureEditor } = vi.hoisted(() => ({ navigateGestureEditor: vi.fn() }))
 
-vi.mock('@/gestureEditor/events/gestureEditorEventBus', () => ({
-  GESTURE_EDITOR_EVENTS: Object.freeze({
-    navigate: 'gesture-editor:navigate',
-    notify: 'gesture-editor:notify'
-  }),
-  emitGestureEditorEvent
+vi.mock('@/gestureEditor/context/editorHost', () => ({
+  navigateGestureEditor
 }))
 
 beforeEach(() => {
-  emitGestureEditorEvent.mockClear()
+  navigateGestureEditor.mockClear()
 })
 
 function createHarness(isPortable) {
@@ -88,11 +84,8 @@ describe('useGestureUpdater 更新可用消息', () => {
     expect(state.updateDialogOpen).toBe(true)
     expect(state.updateInfo.latestVersion).toBe('v2.0.0')
     expect(state.updateError).toBe('')
-    expect(emitGestureEditorEvent).toHaveBeenCalledTimes(1)
-    expect(emitGestureEditorEvent).toHaveBeenCalledWith('gesture-editor:navigate', {
-      route: '/about',
-      replace: true
-    })
+    expect(navigateGestureEditor).toHaveBeenCalledTimes(1)
+    expect(navigateGestureEditor).toHaveBeenCalledWith('/about', { replace: true })
   })
 
   it.each([undefined, false])('openAbout 为 %s 时仅打开更新弹窗而不导航', openAbout => {
@@ -106,6 +99,6 @@ describe('useGestureUpdater 更新可用消息', () => {
 
     expect(state.updateDialogOpen).toBe(true)
     expect(state.updateInfo.latestVersion).toBe('v2.0.0')
-    expect(emitGestureEditorEvent).not.toHaveBeenCalled()
+    expect(navigateGestureEditor).not.toHaveBeenCalled()
   })
 })

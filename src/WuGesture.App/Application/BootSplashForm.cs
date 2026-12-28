@@ -18,6 +18,10 @@ namespace WuGesture.App;
 /// </remarks>
 internal sealed class BootSplashForm : Form
 {
+    private const int WsExLayered = 0x80000;
+    private const int WsExToolWindow = 0x80;
+    private const int WsExTransparent = 0x20;
+    private const int WsExNoActivate = 0x8000000;
     private const double RingStartMs = 100;
     private const double RingDurationMs = 620;
     private const double LetterStartMs = 300;
@@ -86,10 +90,10 @@ internal sealed class BootSplashForm : Form
         {
             var parameters = base.CreateParams;
             // WsExTransparent 让点击直接穿透动画：它只是盖在屏幕上的一层画面，不该吃掉任何输入。
-            parameters.ExStyle |= NativeMethods.WsExLayered |
-                NativeMethods.WsExToolWindow |
-                NativeMethods.WsExNoActivate |
-                NativeMethods.WsExTransparent;
+            parameters.ExStyle |= WsExLayered |
+                WsExToolWindow |
+                WsExNoActivate |
+                WsExTransparent;
             return parameters;
         }
     }
@@ -372,7 +376,7 @@ internal sealed class BootSplashForm : Form
         try
         {
             var monitor = NativeMethods.MonitorFromPoint(
-                new NativeMethods.MonitorPoint
+                new NativeMethods.Point
                 {
                     X = screenBounds.Left + (screenBounds.Width / 2),
                     Y = screenBounds.Top + (screenBounds.Height / 2)
@@ -498,76 +502,5 @@ internal sealed class BootSplashForm : Form
         }
 
         base.Dispose(disposing);
-    }
-
-    private static class NativeMethods
-    {
-        public const int WsExLayered = 0x80000;
-        public const int WsExToolWindow = 0x80;
-        public const int WsExTransparent = 0x20;
-        public const int WsExNoActivate = 0x8000000;
-        public const int UlwAlpha = 0x2;
-        public const byte AcSrcOver = 0x00;
-        public const byte AcSrcAlpha = 0x01;
-        public const uint MonitorDefaultToNearest = 2;
-        public const int MdtEffectiveDpi = 0;
-
-        [StructLayout(LayoutKind.Sequential)]
-        public struct MonitorPoint
-        {
-            public int X;
-            public int Y;
-        }
-
-        [DllImport("user32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool UpdateLayeredWindow(
-            IntPtr hwnd,
-            IntPtr hdcDst,
-            ref Point pptDst,
-            ref Size psize,
-            IntPtr hdcSrc,
-            ref Point pptSrc,
-            int crKey,
-            ref BlendFunction pblend,
-            int dwFlags);
-
-        [DllImport("user32.dll")]
-        public static extern IntPtr GetDC(IntPtr hWnd);
-
-        [DllImport("user32.dll")]
-        public static extern int ReleaseDC(IntPtr hWnd, IntPtr hDC);
-
-        [DllImport("gdi32.dll")]
-        public static extern IntPtr CreateCompatibleDC(IntPtr hdc);
-
-        [DllImport("gdi32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool DeleteDC(IntPtr hdc);
-
-        [DllImport("gdi32.dll")]
-        public static extern IntPtr SelectObject(IntPtr hdc, IntPtr hObject);
-
-        [DllImport("gdi32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool DeleteObject(IntPtr hObject);
-
-        [DllImport("user32.dll")]
-        public static extern uint GetDpiForWindow(IntPtr hwnd);
-
-        [DllImport("user32.dll")]
-        public static extern IntPtr MonitorFromPoint(MonitorPoint point, uint flags);
-
-        [DllImport("shcore.dll")]
-        public static extern int GetDpiForMonitor(IntPtr monitor, int dpiType, out uint dpiX, out uint dpiY);
-
-        [StructLayout(LayoutKind.Sequential, Pack = 1)]
-        public struct BlendFunction
-        {
-            public byte BlendOp;
-            public byte BlendFlags;
-            public byte SourceConstantAlpha;
-            public byte AlphaFormat;
-        }
     }
 }

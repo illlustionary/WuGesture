@@ -1,13 +1,13 @@
 import { computed, reactive, ref } from 'vue'
 import { ACTION_TYPES, EDGE_TRIGGER_TYPES, MOUSE_BUTTONS, OPERATIONS } from '@/constants/gestureEditorOptions'
-import { getEdgeActionKey } from '@/utils/gestureEditorNormalizers'
+import { getEdgeActionKey } from '@/utils/normalizers'
 
-export function useEdgeActionDraft(edgeActionsStore) {
+export function useEdgeActionDraft(editor) {
   const editingKey = ref('')
   const draft = reactive(createEmptyDraft())
 
   const editingAction = computed(
-    () => edgeActionsStore.edgeActions.find(action => actionKey(action) === editingKey.value) ?? null
+    () => editor.state.edgeActions.find(action => actionKey(action) === editingKey.value) ?? null
   )
 
   function openEditor(action) {
@@ -30,8 +30,8 @@ export function useEdgeActionDraft(edgeActionsStore) {
       return
     }
 
-    edgeActionsStore.resolveActionForBinding(draft, draft.actionName)
-    edgeActionsStore.updateEdgeAction(action, toCommitPatch(draft), {
+    editor.resolveActionForBinding(draft, draft.actionName)
+    editor.updateEdgeAction(action, toCommitPatch(draft), {
       notifyPreview: false
     })
   }

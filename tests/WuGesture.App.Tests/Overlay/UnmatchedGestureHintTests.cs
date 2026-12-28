@@ -8,7 +8,7 @@ public sealed class UnmatchedGestureHintTests
     public void EasterEggPhrases_AreTheConfirmedHardcodedPool()
     {
         Assert.Equal(
-            ["你是故意找碴是不是？", "你干嘛~哈哈~哎哟~"],
+            ["你干嘛~哈哈~哎哟~", "ciallo~(∠ ω< )⌒ ★"],
             UnmatchedGestureHint.EasterEggPhrases);
     }
 
@@ -56,7 +56,7 @@ public sealed class UnmatchedGestureHintTests
         Assert.Equal(UnmatchedGestureHint.EasterEggPhrases.Count, requestedCount);
         Assert.Equal(UnmatchedGestureHint.EasterEggPhrases[0], first.Text);
         Assert.Equal(UnmatchedGestureHint.EasterEggPhrases[1], second.Text);
-        Assert.Equal(UnmatchedGestureHint.EasterEggPhrases[1], clamped.Text);
+        Assert.Equal(UnmatchedGestureHint.EasterEggPhrases[^1], clamped.Text);
         Assert.True(first.IsEasterEggPhrase);
         Assert.True(second.IsEasterEggPhrase);
     }

@@ -22,6 +22,8 @@ public sealed class ExtensionActionContext
 
     /// <summary>
     /// 宿主提示回调（可选）：参数依次为提示文本与显示时长（毫秒），调用方可留空。
+    /// v1 宿主三条入口（手势、边缘操作、扩展页手动执行）均不注入，始终为 <see langword="null"/>；保留待 v2。
     /// </summary>
+    [Obsolete("v1 宿主不会注入 ShowToast 回调（始终为 null），该成员保留待 v2。")]
     public Action<string, int>? ShowToast { get; init; }
 }

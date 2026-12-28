@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace WuGesture.App.Configuration;
 
-public sealed class GestureUiSettings
+internal sealed class GestureUiSettings
 {
     public AppearanceUiSettings Appearance { get; set; } = new();
 
@@ -32,12 +32,12 @@ public sealed class GestureUiSettings
 /// 扩展的启用状态。只持久化禁用列表：默认空列表表示全部启用，这样新安装的扩展不会因为
 /// 不在旧的启用列表里而被默认禁用。
 /// </summary>
-public sealed class ExtensionsUiSettings
+internal sealed class ExtensionsUiSettings
 {
     public List<string> Disabled { get; set; } = [];
 }
 
-public sealed class AppearanceUiSettings
+internal sealed class AppearanceUiSettings
 {
     public string Theme { get; set; } = GestureConfigContract.AppearanceThemes.System;
 
@@ -80,7 +80,7 @@ public sealed class AppearanceUiSettings
     public OverlayPaletteUiSettings OverlayPalette { get; set; } = new();
 }
 
-public sealed class OverlayPaletteUiSettings
+internal sealed class OverlayPaletteUiSettings
 {
     public OverlayPaletteColorsUiSettings Light { get; set; } = new();
 
@@ -91,7 +91,7 @@ public sealed class OverlayPaletteUiSettings
 /// 浮层主题色板的一套颜色（camelCase 字段名与前端 <c>theme/overlayPalette.ts</c> 一致）。
 /// 默认值为空字符串，表示尚未回写。
 /// </summary>
-public sealed class OverlayPaletteColorsUiSettings
+internal sealed class OverlayPaletteColorsUiSettings
 {
     public string Surface { get; set; } = "";
 
@@ -122,14 +122,14 @@ public sealed class OverlayPaletteColorsUiSettings
     public string OnTertiaryContainer { get; set; } = "";
 }
 
-public sealed class SidebarUiSettings
+internal sealed class SidebarUiSettings
 {
     public bool Collapsed { get; set; }
 
     public int RevealDistance { get; set; } = 24;
 }
 
-public sealed class AppBehaviorUiSettings
+internal sealed class AppBehaviorUiSettings
 {
     public bool LaunchAtStartup { get; set; }
 
@@ -180,7 +180,7 @@ public sealed class AppBehaviorUiSettings
     public List<ExcludedApplicationConfig> ExcludedApplications { get; set; } = [];
 }
 
-public sealed class ExcludedApplicationConfig
+internal sealed class ExcludedApplicationConfig
 {
     public string Name { get; set; } = "";
 
@@ -193,7 +193,7 @@ public sealed class ExcludedApplicationConfig
     public bool DisableEdgeActions { get; set; }
 }
 
-public sealed class UpdateUiSettings
+internal sealed class UpdateUiSettings
 {
     public bool CheckForUpdates { get; set; } = true;
 
@@ -205,12 +205,12 @@ public sealed class UpdateUiSettings
 /// <summary>
 /// 首次启动引导的完成状态。随配置一起导入/导出，因此换机恢复配置后不会重复弹出。
 /// </summary>
-public sealed class OnboardingUiSettings
+internal sealed class OnboardingUiSettings
 {
     public bool WelcomeCompleted { get; set; }
 }
 
-public sealed class WebDavUiSettings
+internal sealed class WebDavUiSettings
 {
     public string Address { get; set; } = "";
 
@@ -219,15 +219,23 @@ public sealed class WebDavUiSettings
     public string Password { get; set; } = "";
 
     public string RemotePath { get; set; } = "";
+
+    public bool AutoBackupEnabled { get; set; }
+
+    /// <summary>自动备份间隔（小时），支持 6/12/24，默认 24。</summary>
+    public int AutoBackupIntervalHours { get; set; } = 24;
 }
 
-public sealed class MouseTrailUiSettings
+internal sealed class MouseTrailUiSettings
 {
+    public const string DefaultInactiveColor = "#BDBDBD";
+    public const string DefaultActiveColor = "#87CEEB";
+
     public bool? Enabled { get; set; } = true;
 
-    public string InactiveColor { get; set; } = "#BDBDBD";
+    public string InactiveColor { get; set; } = DefaultInactiveColor;
 
-    public string ActiveColor { get; set; } = "#87CEEB";
+    public string ActiveColor { get; set; } = DefaultActiveColor;
 
     public float InactiveThickness { get; set; } = 3f;
 
@@ -238,9 +246,12 @@ public sealed class MouseTrailUiSettings
     public int ActiveOpacity { get; set; } = 100;
 }
 
-public sealed class GestureHintUiSettings
+internal sealed class GestureHintUiSettings
 {
     public bool? Enabled { get; set; } = true;
+
+    public const string DefaultTextColor = "#FFFFFF";
+    public const string DefaultBackgroundColor = "#12181F";
 
     /// <summary>是否在提示窗右侧显示识别到的手势方向（Classic 小号路径文字 / Expressive 圆角路径徽章；极简胶囊不显示路径）。</summary>
     public bool ShowGesturePath { get; set; } = true;
@@ -265,9 +276,9 @@ public sealed class GestureHintUiSettings
 
     public float FontSize { get; set; } = 22f;
 
-    public string TextColor { get; set; } = "#FFFFFF";
+    public string TextColor { get; set; } = DefaultTextColor;
 
-    public string BackgroundColor { get; set; } = "#12181F";
+    public string BackgroundColor { get; set; } = DefaultBackgroundColor;
 
     public int BackgroundOpacity { get; set; } = 90;
 
@@ -302,7 +313,7 @@ public sealed class GestureHintUiSettings
     public int? LegacyBottomOffsetPercent { get; set; }
 }
 
-public sealed class LevelOsdUiSettings
+internal sealed class LevelOsdUiSettings
 {
     /// <summary>音量/亮度提示总开关；关闭后两类 OSD 都不显示。</summary>
     public bool? Enabled { get; set; } = true;
@@ -311,28 +322,37 @@ public sealed class LevelOsdUiSettings
     public LevelOsdCardUiSettings Volume { get; set; } = new();
 
     /// <summary>亮度提示卡片的独立配置（默认强调色为亮度黄色）。</summary>
-    public LevelOsdCardUiSettings Brightness { get; set; } = new() { AccentColor = "#FFC828" };
+    public LevelOsdCardUiSettings Brightness { get; set; } = new()
+    {
+        AccentColor = LevelOsdCardUiSettings.DefaultBrightnessAccentColor
+    };
 }
 
 /// <summary>
 /// 单个音量或亮度 OSD 的完整卡片配置。音量与亮度提示各持有一份、互不影响。
 /// </summary>
-public sealed class LevelOsdCardUiSettings
+internal sealed class LevelOsdCardUiSettings
 {
+    public const string DefaultBackgroundColor = "#28282C";
+    public const string DefaultTextColor = "#DCDCDC";
+    public const string DefaultTrackColor = "#464646";
+    public const string DefaultVolumeAccentColor = "#64C8FF";
+    public const string DefaultBrightnessAccentColor = "#FFC828";
+
     public int DisplayDurationMs { get; set; } = 300;
 
     public int FadeDurationMs { get; set; } = 240;
 
-    public string BackgroundColor { get; set; } = "#28282C";
+    public string BackgroundColor { get; set; } = DefaultBackgroundColor;
 
     public int BackgroundOpacity { get; set; } = 88;
 
-    public string TextColor { get; set; } = "#DCDCDC";
+    public string TextColor { get; set; } = DefaultTextColor;
 
-    public string TrackColor { get; set; } = "#464646";
+    public string TrackColor { get; set; } = DefaultTrackColor;
 
     /// <summary>进度条强调色（音量默认蓝、亮度默认黄）。</summary>
-    public string AccentColor { get; set; } = "#64C8FF";
+    public string AccentColor { get; set; } = DefaultVolumeAccentColor;
 
     public int Width { get; set; } = 210;
 
@@ -391,7 +411,7 @@ public sealed class LevelOsdCardUiSettings
     public bool? LegacyAutoSize { get; set; } = true;
 }
 
-public sealed class GestureSensitivityUiSettings
+internal sealed class GestureSensitivityUiSettings
 {
     public int Percent { get; set; } = 110;
 }

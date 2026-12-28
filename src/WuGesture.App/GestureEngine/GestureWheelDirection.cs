@@ -1,6 +1,6 @@
 namespace WuGesture.App.GestureEngine;
 
-public enum GestureWheelDirection
+internal enum GestureWheelDirection
 {
     Up,
     Down

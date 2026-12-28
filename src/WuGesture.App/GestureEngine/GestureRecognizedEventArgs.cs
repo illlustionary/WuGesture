@@ -2,7 +2,7 @@ using System.Drawing;
 
 namespace WuGesture.App.GestureEngine;
 
-public sealed class GestureRecognizedEventArgs : EventArgs
+internal sealed class GestureRecognizedEventArgs : EventArgs
 {
     public GestureRecognizedEventArgs(
         long sessionId,

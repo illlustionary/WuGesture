@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 
 namespace WuGesture.App.GestureEngine;
 
-public sealed class MouseHook : IDisposable
+internal sealed class MouseHook : IDisposable
 {
     private const int WhMouseLl = 14;
     private const uint WmQuit = 0x0012;
@@ -25,7 +25,8 @@ public sealed class MouseHook : IDisposable
     private static readonly ThrottledLogGate SlowCallbackLogGate = new();
 
     private readonly object lifecycleLock = new();
-    private readonly LowLevelMouseProc proc;
+    private readonly NativeMethods.HookProc proc;
+    private readonly MouseHookDependencies dependencies;
     private readonly ManualResetEventSlim startupCompleted = new(initialState: false);
     private IntPtr hookId;
     private Thread? hookThread;
@@ -35,7 +36,14 @@ public sealed class MouseHook : IDisposable
     private bool disposed;
 
     public MouseHook()
+        : this(new MouseHookDependencies())
     {
+    }
+
+    internal MouseHook(MouseHookDependencies dependencies)
+    {
+        ArgumentNullException.ThrowIfNull(dependencies);
+        this.dependencies = dependencies;
         proc = HookCallback;
     }
 
@@ -138,7 +146,7 @@ public sealed class MouseHook : IDisposable
             PeekMessage(out _, IntPtr.Zero, 0, 0, PmNoRemove);
             lock (lifecycleLock)
             {
-                hookThreadId = GetCurrentThreadId();
+                hookThreadId = NativeMethods.GetCurrentThreadId();
             }
 
             if (Volatile.Read(ref stopRequested) != 0)
@@ -147,7 +155,11 @@ public sealed class MouseHook : IDisposable
                 return;
             }
 
-            var installedHook = SetWindowsHookEx(WhMouseLl, proc, GetModuleHandle(null), 0);
+            var installedHook = NativeMethods.SetWindowsHookEx(
+                WhMouseLl,
+                proc,
+                NativeMethods.GetModuleHandle(null),
+                0);
             if (installedHook == IntPtr.Zero)
             {
                 throw new Win32Exception(Marshal.GetLastWin32Error(), "Failed to install mouse hook.");
@@ -197,7 +209,7 @@ public sealed class MouseHook : IDisposable
 
             if (installedHook != IntPtr.Zero)
             {
-                UnhookWindowsHookEx(installedHook);
+                NativeMethods.UnhookWindowsHookEx(installedHook);
             }
         }
     }
@@ -206,21 +218,58 @@ public sealed class MouseHook : IDisposable
     {
         if (nCode < 0)
         {
-            return CallNextHookEx(hookId, nCode, wParam, lParam);
+            return CallNextHook(nCode, wParam, lParam);
         }
 
         var hookStruct = Marshal.PtrToStructure<MouseHookStruct>(lParam);
-        if ((hookStruct.Flags & LlmhfInjected) != 0)
+        return ProcessHookMessageCore(
+            nCode,
+            wParam.ToInt32(),
+            new Point(hookStruct.Point.X, hookStruct.Point.Y),
+            hookStruct.MouseData,
+            (hookStruct.Flags & LlmhfInjected) != 0,
+            wParam,
+            lParam);
+    }
+
+    /// <summary>供测试直接驱动的钩子回调入口；默认构造函数仍使用原生消息循环。</summary>
+    internal IntPtr ProcessHookMessage(int nCode, int message, Point location, uint mouseData = 0, bool injected = false)
+    {
+        var wParam = new IntPtr(message);
+        if (nCode < 0)
         {
-            return CallNextHookEx(hookId, nCode, wParam, lParam);
+            return CallNextHook(nCode, wParam, IntPtr.Zero);
         }
 
-        var args = new MouseHookEventArgs(new Point(hookStruct.Point.X, hookStruct.Point.Y));
+        return ProcessHookMessageCore(nCode, message, location, mouseData, injected, wParam, IntPtr.Zero);
+    }
+
+    /// <summary>供测试通过原生结构指针验证钩子结构解析路径。</summary>
+    internal IntPtr ProcessHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+    {
+        return HookCallback(nCode, wParam, lParam);
+    }
+
+    private IntPtr ProcessHookMessageCore(
+        int nCode,
+        int message,
+        Point location,
+        uint mouseData,
+        bool injected,
+        IntPtr wParam,
+        IntPtr lParam)
+    {
+        if (injected)
+        {
+            return CallNextHook(nCode, wParam, lParam);
+        }
+
+        var args = new MouseHookEventArgs(location);
         var callbackStartedAt = Stopwatch.GetTimestamp();
 
         try
         {
-            switch (wParam.ToInt32())
+            switch (message)
             {
                 case WmLButtonDown:
                     LeftButtonDown?.Invoke(this, args);
@@ -244,16 +293,12 @@ public sealed class MouseHook : IDisposable
                     MiddleButtonUp?.Invoke(this, args);
                     break;
                 case WmMouseWheel:
-                    var wheelArgs = new MouseWheelHookEventArgs(
-                        new Point(hookStruct.Point.X, hookStruct.Point.Y),
-                        unchecked((short)((hookStruct.MouseData >> 16) & 0xffff)));
+                    var wheelArgs = new MouseWheelHookEventArgs(location, ExtractWheelDelta(mouseData));
                     MouseWheel?.Invoke(this, wheelArgs);
                     args.Handled = wheelArgs.Handled;
                     break;
                 case WmMouseHWheel:
-                    var horizontalWheelArgs = new MouseWheelHookEventArgs(
-                        new Point(hookStruct.Point.X, hookStruct.Point.Y),
-                        unchecked((short)((hookStruct.MouseData >> 16) & 0xffff)));
+                    var horizontalWheelArgs = new MouseWheelHookEventArgs(location, ExtractWheelDelta(mouseData));
                     MouseHorizontalWheel?.Invoke(this, horizontalWheelArgs);
                     args.Handled = horizontalWheelArgs.Handled;
                     break;
@@ -264,8 +309,22 @@ public sealed class MouseHook : IDisposable
             args.Handled = false;
         }
 
-        LogSlowCallback(wParam.ToInt32(), callbackStartedAt);
-        return args.Handled ? new IntPtr(1) : CallNextHookEx(hookId, nCode, wParam, lParam);
+        LogSlowCallback(message, callbackStartedAt);
+        return args.Handled
+            ? new IntPtr(1)
+            : CallNextHook(nCode, wParam, lParam);
+    }
+
+    private static int ExtractWheelDelta(uint mouseData)
+    {
+        return unchecked((short)((mouseData >> 16) & 0xffff));
+    }
+
+    private IntPtr CallNextHook(int nCode, IntPtr wParam, IntPtr lParam)
+    {
+        return dependencies.CallNextHookEx is { } callNextHookEx
+            ? callNextHookEx(hookId, nCode, wParam, lParam)
+            : NativeMethods.CallNextHookEx(hookId, nCode, wParam, lParam);
     }
 
     /// <summary>
@@ -291,8 +350,6 @@ public sealed class MouseHook : IDisposable
             $"A low-level mouse hook callback for message 0x{message:X4} took {elapsedMs:F1} ms.");
     }
 
-    private delegate IntPtr LowLevelMouseProc(int nCode, IntPtr wParam, IntPtr lParam);
-
     [StructLayout(LayoutKind.Sequential)]
     private readonly struct MouseHookStruct
     {
@@ -314,16 +371,6 @@ public sealed class MouseHook : IDisposable
         public NativeMethods.Point Point;
         public uint Private;
     }
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern IntPtr SetWindowsHookEx(int idHook, LowLevelMouseProc lpfn, IntPtr hMod, uint dwThreadId);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool UnhookWindowsHookEx(IntPtr hhk);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern int GetMessage(out NativeMessage lpMsg, IntPtr hWnd, uint wMsgFilterMin, uint wMsgFilterMax);
@@ -350,10 +397,11 @@ public sealed class MouseHook : IDisposable
 
     [DllImport("user32.dll")]
     private static extern void PostQuitMessage(int exitCode);
+}
 
-    [DllImport("kernel32.dll")]
-    private static extern uint GetCurrentThreadId();
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern IntPtr GetModuleHandle(string? lpModuleName);
+/// <summary>MouseHook 的可替换原生依赖；未设置时保持现有 Win32 行为。</summary>
+internal sealed class MouseHookDependencies
+{
+    /// <summary>替代 <see cref="NativeMethods.CallNextHookEx"/>；参数依次为 hookId、nCode、wParam、lParam。</summary>
+    public Func<IntPtr, int, IntPtr, IntPtr, IntPtr>? CallNextHookEx { get; init; }
 }

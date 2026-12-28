@@ -5,6 +5,7 @@ import {
   createActionId,
   isActionCommandEmpty
 } from '@/utils/gestureActionLibrary'
+import { getDefaultActionName } from '@/utils/gestureEditorFormatters'
 
 /**
  * Owns the reusable action library in the editor state and keeps every binding's inline command in
@@ -99,6 +100,8 @@ export function useGestureActionLibrary({ state, scheduleSaveRules }) {
       return ''
     }
 
+    const resolvedName = String(name ?? '').trim() || getDefaultActionName(binding)
+
     const referenced = getAction(binding.actionId)
     if (referenced && !detached) {
       copyActionCommand(binding, referenced)
@@ -106,7 +109,7 @@ export function useGestureActionLibrary({ state, scheduleSaveRules }) {
       return referenced.id
     }
 
-    const key = buildActionKey(binding, name)
+    const key = buildActionKey(binding, resolvedName)
     const existing = state.actions.find(action => buildActionKey(action, action.name) === key)
     if (existing) {
       copyActionCommand(existing, binding)
@@ -115,7 +118,7 @@ export function useGestureActionLibrary({ state, scheduleSaveRules }) {
       return existing.id
     }
 
-    const action = insertAction(createActionFromCommand(binding, name, createActionId(state.actions.length)))
+    const action = insertAction(createActionFromCommand(binding, resolvedName, createActionId(state.actions.length)))
     applyActionToBinding(binding, action)
     return action.id
   }
@@ -129,7 +132,7 @@ export function useGestureActionLibrary({ state, scheduleSaveRules }) {
       return null
     }
 
-    const name = String(draft.name ?? '').trim()
+    const name = String(draft.name ?? '').trim() || getDefaultActionName(draft)
     let action = getAction(draft.id)
     if (action) {
       action.name = name

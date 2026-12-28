@@ -323,7 +323,7 @@ WuGesture/
 │  └─ Web/                       Vue 3 + Vite 配置界面
 ├─ src/WuGesture.Extensibility/  扩展契约 SDK（AGPL-3.0-only）
 ├─ tests/WuGesture.App.Tests/    .NET 单元测试
-├─ tests/WuGesture.TestExtensions/ 扩展测试假插件
+├─ tests/WuGesture.ExtensionTestFixtures/ 扩展测试假插件
 ├─ scripts/                      发布、打包、覆盖率校验与站点组装脚本
 ├─ site/                         GitHub Pages 预览站点：产品单页与 demo 包装页
 ├─ docs/                         架构与发行文档、截图

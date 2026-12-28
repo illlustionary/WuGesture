@@ -5,7 +5,7 @@ using WuGesture.App.GestureEngine;
 
 namespace WuGesture.App;
 
-public sealed class MouseTrailForm : Form
+internal sealed class MouseTrailForm : Form
 {
     private const int WsExNoActivate = 0x08000000;
     private const int WsExToolWindow = 0x00000080;

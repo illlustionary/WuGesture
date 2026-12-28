@@ -5,7 +5,7 @@ using System.Text;
 
 namespace WuGesture.App;
 
-public sealed class ApplicationTargetPickerForm : Form
+internal sealed class ApplicationTargetPickerForm : Form
 {
     private const int WsExToolWindow = 0x00000080;
     private const int WsExTransparent = 0x00000020;
@@ -15,7 +15,7 @@ public sealed class ApplicationTargetPickerForm : Form
     private readonly Cursor pickerCursor = Cursors.Cross;
     private readonly Bitmap pickerImage;
     private readonly int currentProcessId = Environment.ProcessId;
-    private LowLevelMouseProc? mouseProc;
+    private NativeMethods.HookProc? mouseProc;
     private IntPtr mouseHook;
     private bool cursorHidden;
     private bool completed;
@@ -89,7 +89,11 @@ public sealed class ApplicationTargetPickerForm : Form
     private void StartPicking()
     {
         mouseProc = MouseHookCallback;
-        mouseHook = SetWindowsHookEx(WhMouseLl, mouseProc, GetModuleHandle(null), 0);
+        mouseHook = NativeMethods.SetWindowsHookEx(
+            WhMouseLl,
+            mouseProc,
+            NativeMethods.GetModuleHandle(null),
+            0);
         if (mouseHook == IntPtr.Zero)
         {
             throw new Win32Exception(Marshal.GetLastWin32Error(), "未能开始窗口拾取。");
@@ -103,7 +107,7 @@ public sealed class ApplicationTargetPickerForm : Form
     {
         if (mouseHook != IntPtr.Zero)
         {
-            UnhookWindowsHookEx(mouseHook);
+            NativeMethods.UnhookWindowsHookEx(mouseHook);
             mouseHook = IntPtr.Zero;
         }
 
@@ -132,7 +136,7 @@ public sealed class ApplicationTargetPickerForm : Form
             }
         }
 
-        return CallNextHookEx(mouseHook, nCode, wParam, lParam);
+        return NativeMethods.CallNextHookEx(mouseHook, nCode, wParam, lParam);
     }
 
     private void PickAtCursor()
@@ -142,7 +146,7 @@ public sealed class ApplicationTargetPickerForm : Form
             var cursorPosition = Cursor.Position;
             Hide();
 
-            var windowHandle = WindowFromPoint(cursorPosition);
+            var windowHandle = NativeMethods.WindowFromPoint(cursorPosition);
             var rootWindowHandle = NativeMethods.GetAncestor(windowHandle, NativeMethods.GetAncestorRoot);
             if (rootWindowHandle == IntPtr.Zero)
             {
@@ -236,7 +240,7 @@ public sealed class ApplicationTargetPickerForm : Form
 
     private static string QueryProcessImagePath(int processId)
     {
-        var processHandle = OpenProcess(ProcessQueryLimitedInformation, false, processId);
+        var processHandle = NativeMethods.OpenProcess(NativeMethods.ProcessQueryLimitedInformation, false, processId);
         if (processHandle == IntPtr.Zero)
         {
             throw new Win32Exception(Marshal.GetLastWin32Error(), "未能打开目标进程。");
@@ -246,7 +250,7 @@ public sealed class ApplicationTargetPickerForm : Form
         {
             var builder = new StringBuilder(32768);
             var size = builder.Capacity;
-            if (!QueryFullProcessImageName(processHandle, 0, builder, ref size))
+            if (!NativeMethods.QueryFullProcessImageName(processHandle, 0, builder, ref size))
             {
                 throw new Win32Exception(Marshal.GetLastWin32Error(), "未能读取目标程序路径。");
             }
@@ -255,16 +259,13 @@ public sealed class ApplicationTargetPickerForm : Form
         }
         finally
         {
-            CloseHandle(processHandle);
+            NativeMethods.CloseHandle(processHandle);
         }
     }
 
     private const int WhMouseLl = 14;
     private static readonly IntPtr WmMouseMove = new(0x0200);
     private static readonly IntPtr WmLButtonUp = new(0x0202);
-    private const uint ProcessQueryLimitedInformation = 0x1000;
-
-    private delegate IntPtr LowLevelMouseProc(int nCode, IntPtr wParam, IntPtr lParam);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct MouseHookData
@@ -276,32 +277,8 @@ public sealed class ApplicationTargetPickerForm : Form
         public IntPtr ExtraInfo;
     }
 
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern IntPtr SetWindowsHookEx(int idHook, LowLevelMouseProc lpfn, IntPtr hMod, uint dwThreadId);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool UnhookWindowsHookEx(IntPtr hhk);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
-
     [DllImport("user32.dll")]
     private static extern IntPtr SetCursor(IntPtr hCursor);
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern IntPtr GetModuleHandle(string? lpModuleName);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr WindowFromPoint(Point point);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern IntPtr OpenProcess(uint dwDesiredAccess, bool bInheritHandle, int dwProcessId);
-
-    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    private static extern bool QueryFullProcessImageName(IntPtr hProcess, int dwFlags, StringBuilder lpExeName, ref int lpdwSize);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool CloseHandle(IntPtr hObject);
 }
 
-public sealed record PickedApplication(string Name, string Path);
+internal sealed record PickedApplication(string Name, string Path);

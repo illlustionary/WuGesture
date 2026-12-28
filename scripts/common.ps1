@@ -84,6 +84,73 @@ function ConvertTo-WuGestureVersion {
     return $normalized
 }
 
+# 解析用于比较的发行版本号：去掉 v 前缀并拆出预发布后缀，数字段补齐到 4 位。
+# 注意：这里允许预发布标签，并把同数字段的预发布版排在正式版之前；
+# 运行时的 AppVersionComparer 只接受正式版本标签（拒绝预发布标签用于更新判断），
+# 两者语义不同，不要合并。
+function ConvertTo-WuGestureComparableVersion {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Tag
+    )
+
+    $normalized = ConvertTo-WuGestureVersion -Version $Tag
+    $prerelease = ""
+    $dashIndex = $normalized.IndexOf("-")
+    if ($dashIndex -ge 0) {
+        $prerelease = $normalized.Substring($dashIndex + 1)
+        $normalized = $normalized.Substring(0, $dashIndex)
+    }
+
+    $numbers = @($normalized.Split(".") | ForEach-Object { [int]$_ })
+    while ($numbers.Count -lt 4) {
+        $numbers += 0
+    }
+
+    return [pscustomobject]@{
+        Numbers    = $numbers
+        Prerelease = $prerelease
+    }
+}
+
+# 比较两个发行版本标签：Left 大于 Right 返回 1，小于返回 -1，相同返回 0。
+# 数字段相同时，无预发布后缀的正式版大于带后缀的预发布版；
+# 两侧都有预发布后缀时按不区分大小写的序数顺序比较。
+function Compare-WuGestureVersion {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Left,
+        [Parameter(Mandatory = $true)]
+        [string]$Right
+    )
+
+    $leftVersion = ConvertTo-WuGestureComparableVersion -Tag $Left
+    $rightVersion = ConvertTo-WuGestureComparableVersion -Tag $Right
+    for ($i = 0; $i -lt 4; $i++) {
+        if ($leftVersion.Numbers[$i] -ne $rightVersion.Numbers[$i]) {
+            if ($leftVersion.Numbers[$i] -gt $rightVersion.Numbers[$i]) {
+                return 1
+            }
+
+            return -1
+        }
+    }
+
+    if ([string]::IsNullOrEmpty($leftVersion.Prerelease) -and [string]::IsNullOrEmpty($rightVersion.Prerelease)) {
+        return 0
+    }
+
+    if ([string]::IsNullOrEmpty($leftVersion.Prerelease)) {
+        return 1
+    }
+
+    if ([string]::IsNullOrEmpty($rightVersion.Prerelease)) {
+        return -1
+    }
+
+    return [Math]::Sign([string]::Compare($leftVersion.Prerelease, $rightVersion.Prerelease, [System.StringComparison]::OrdinalIgnoreCase))
+}
+
 # 执行原生命令并检查退出码。失败时抛出 -ErrorMessage；
 # 错误信息中的 {0} 会被替换为实际退出码，便于保持各脚本原有的报错文本。
 function Invoke-NativeCommand {

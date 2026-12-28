@@ -1,5 +1,5 @@
 import { SCOPE_KINDS } from '@/constants/gestureEditorOptions'
-import { GESTURE_EDITOR_EVENTS, emitGestureEditorEvent } from '@/gestureEditor/events/gestureEditorEventBus'
+import { navigateGestureEditor } from '@/gestureEditor/context/editorHost'
 
 export function useGestureEditorNavigation() {
   function getRouteGroup(path = '') {
@@ -35,10 +35,7 @@ export function useGestureEditorNavigation() {
 }
 
 function navigate(route, { replace = false } = {}) {
-  return emitGestureEditorEvent(GESTURE_EDITOR_EVENTS.navigate, {
-    replace,
-    route
-  })
+  return navigateGestureEditor(route, { replace })
 }
 
 function getScopeRoute(scopeKind, scopeName) {

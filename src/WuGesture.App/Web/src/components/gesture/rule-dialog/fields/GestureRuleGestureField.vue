@@ -11,7 +11,7 @@ import {
   WHEEL_TRIGGER_OPTIONS,
   WHEEL_DIRECTIONS
 } from '@/constants/gestureEditorOptions'
-import { normalizeModifierButtons, normalizeWheelModifier, parsePattern } from '@/utils/gestureEditorNormalizers'
+import { normalizeModifierButtons, normalizeWheelModifier, parsePattern } from '@/utils/normalizers'
 
 const props = defineProps({
   draft: { type: Object, required: true },

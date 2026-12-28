@@ -8,7 +8,7 @@ namespace WuGesture.App.Configuration;
 /// Turns the Windows virtual-key names stored in the config into the labels shown in the UI and
 /// press-time hints. Keys not covered by a fixed mapping keep their original name.
 /// </summary>
-public static class HotkeyDisplayFormatter
+internal static class HotkeyDisplayFormatter
 {
     private const uint MapVkToVscEx = 4;
     private const int KeyNameBufferLength = 32;
@@ -104,7 +104,7 @@ public static class HotkeyDisplayFormatter
             return false;
         }
 
-        var virtualScanCode = MapVirtualKeyEx((uint)key, MapVkToVscEx, GetKeyboardLayout(0));
+        var virtualScanCode = NativeMethods.MapVirtualKeyEx((uint)key, MapVkToVscEx, NativeMethods.GetKeyboardLayout(0));
         if (virtualScanCode == 0)
         {
             return false;
@@ -182,8 +182,5 @@ public static class HotkeyDisplayFormatter
     private static extern int GetKeyNameText(int lParam, StringBuilder lpString, int nSize);
 
     [DllImport("user32.dll")]
-    private static extern uint MapVirtualKeyEx(uint uCode, uint uMapType, IntPtr dwhkl);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetKeyboardLayout(uint idThread);
+    private static extern uint MapVirtualKey(uint uCode, uint uMapType);
 }

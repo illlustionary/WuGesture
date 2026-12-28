@@ -8,29 +8,41 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import IconActionButton from '@/components/ui/IconActionButton.vue'
 import ToggleCheckbox from '@/components/form/ToggleCheckbox.vue'
 import RulesSection from '@/components/rules/RulesSection.vue'
-import { useGestureExclusionsStore } from '@/gestureEditor/stores/useGestureExclusionsStore'
-import { getApplicationKey } from '@/gestureEditor/stores/useGestureQuickSearchStore'
+import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
+import { getApplicationKey } from '@/utils/gestureEditorCollections'
+import { isSameApplicationIdentity } from '@/utils/normalizers'
 import { formatListCount } from '@/utils/listCount'
 import { updateExclusionDisableEdgeActions, updateExclusionDisableGestures } from './exclusionToggles'
 
-const exclusionsStore = useGestureExclusionsStore()
+const editor = useGestureEditorContext()
 const route = useRoute()
 const selectedExclusion = computed(() => String(route.query.selected || ''))
-// 卡片头不再重复「排除项」：页面标题已是「排除项」，这里只给计数摘要。
-const exclusionCountSummary = computed(() =>
-  formatListCount({ total: exclusionsStore.exclusionsWithIcons.length, unit: '项' })
+const excludedApplications = computed(() => editor.state.uiSettings.appBehavior.excludedApplications)
+const exclusionsWithIcons = computed(() =>
+  excludedApplications.value.map(application => {
+    const matchedApplication = editor.state.applications.find(item => isSameApplicationIdentity(application, item))
+
+    return {
+      application,
+      icon: application.icon || matchedApplication?.icon || '',
+      fallbackGlyph: (application.displayName || application.name || application.path || '?').slice(0, 1).toUpperCase()
+    }
+  })
 )
+const hasExclusions = computed(() => excludedApplications.value.length > 0)
+// 卡片头不再重复「排除项」：页面标题已是「排除项」，这里只给计数摘要。
+const exclusionCountSummary = computed(() => formatListCount({ total: exclusionsWithIcons.value.length, unit: '项' }))
 
 function isSelected(application, index) {
   return getApplicationKey(application, index) === selectedExclusion.value
 }
 
 function toggleDisableGestures(application) {
-  updateExclusionDisableGestures(exclusionsStore, application)
+  updateExclusionDisableGestures(editor, application)
 }
 
 function toggleDisableEdgeActions(application) {
-  updateExclusionDisableEdgeActions(exclusionsStore, application)
+  updateExclusionDisableEdgeActions(editor, application)
 }
 </script>
 
@@ -43,7 +55,7 @@ function toggleDisableEdgeActions(application) {
     <template #actions>
       <AppButton
         variant="filled"
-        @click="exclusionsStore.openExcludedApplicationPicker()"
+        @click="editor.openExcludedApplicationPicker()"
       >
         <template #leading>
           <AppIcon name="add" />
@@ -60,12 +72,12 @@ function toggleDisableEdgeActions(application) {
           flex
         >
           <section
-            v-if="exclusionsStore.hasExclusions"
+            v-if="hasExclusions"
             class="exclusion-list"
             data-list-stack
           >
             <article
-              v-for="({ application, icon, fallbackGlyph }, index) in exclusionsStore.exclusionsWithIcons"
+              v-for="({ application, icon, fallbackGlyph }, index) in exclusionsWithIcons"
               :key="application.path || application.name || index"
               class="exclusion-item"
               :class="{ 'exclusion-item--selected': isSelected(application, index) }"
@@ -108,7 +120,7 @@ function toggleDisableEdgeActions(application) {
                 class="exclusion-item__delete"
                 tone="danger"
                 data-row-action="danger"
-                @click="exclusionsStore.removeExcludedApplication(index)"
+                @click="editor.removeExcludedApplication(index)"
               />
             </article>
           </section>

@@ -2,7 +2,7 @@ using System.Drawing;
 
 namespace WuGesture.App.GestureEngine;
 
-public sealed class GestureService : IDisposable
+internal sealed class GestureService : IDisposable
 {
     private readonly MouseHook mouseHook = new();
     private readonly ActionExecutor actionExecutor = new();
@@ -200,30 +200,14 @@ public sealed class GestureService : IDisposable
         synchronizationContext = SynchronizationContext.Current;
         parserWorker.Start();
         capturePolicy.Start();
-        mouseHook.LeftButtonDown += OnLeftButtonDown;
-        mouseHook.RightButtonDown += OnRightButtonDown;
-        mouseHook.MiddleButtonDown += OnMiddleButtonDown;
-        mouseHook.MouseMove += OnMouseMove;
-        mouseHook.LeftButtonUp += OnLeftButtonUp;
-        mouseHook.RightButtonUp += OnRightButtonUp;
-        mouseHook.MiddleButtonUp += OnMiddleButtonUp;
-        mouseHook.MouseWheel += OnMouseWheel;
-        mouseHook.MouseHorizontalWheel += OnMouseHorizontalWheel;
+        AttachMouseHookHandlers();
         try
         {
             mouseHook.Start();
         }
         catch
         {
-            mouseHook.LeftButtonDown -= OnLeftButtonDown;
-            mouseHook.RightButtonDown -= OnRightButtonDown;
-            mouseHook.MiddleButtonDown -= OnMiddleButtonDown;
-            mouseHook.MouseMove -= OnMouseMove;
-            mouseHook.LeftButtonUp -= OnLeftButtonUp;
-            mouseHook.RightButtonUp -= OnRightButtonUp;
-            mouseHook.MiddleButtonUp -= OnMiddleButtonUp;
-            mouseHook.MouseWheel -= OnMouseWheel;
-            mouseHook.MouseHorizontalWheel -= OnMouseHorizontalWheel;
+            DetachMouseHookHandlers();
             capturePolicy.Stop();
             parserWorker.Dispose();
             throw;
@@ -234,11 +218,33 @@ public sealed class GestureService : IDisposable
 
     public void Stop()
     {
-        if (!started)
+        if (started)
         {
-            return;
+            DetachMouseHookHandlers();
+            mouseHook.Dispose();
+            capturePolicy.Stop();
+            started = false;
         }
 
+        // 配置更新即使还没 Start() 也会启动解析线程；停止/释放时必须一并回收。
+        parserWorker.Dispose();
+    }
+
+    private void AttachMouseHookHandlers()
+    {
+        mouseHook.LeftButtonDown += OnLeftButtonDown;
+        mouseHook.RightButtonDown += OnRightButtonDown;
+        mouseHook.MiddleButtonDown += OnMiddleButtonDown;
+        mouseHook.MouseMove += OnMouseMove;
+        mouseHook.LeftButtonUp += OnLeftButtonUp;
+        mouseHook.RightButtonUp += OnRightButtonUp;
+        mouseHook.MiddleButtonUp += OnMiddleButtonUp;
+        mouseHook.MouseWheel += OnMouseWheel;
+        mouseHook.MouseHorizontalWheel += OnMouseHorizontalWheel;
+    }
+
+    private void DetachMouseHookHandlers()
+    {
         mouseHook.LeftButtonDown -= OnLeftButtonDown;
         mouseHook.RightButtonDown -= OnRightButtonDown;
         mouseHook.MiddleButtonDown -= OnMiddleButtonDown;
@@ -248,10 +254,6 @@ public sealed class GestureService : IDisposable
         mouseHook.MiddleButtonUp -= OnMiddleButtonUp;
         mouseHook.MouseWheel -= OnMouseWheel;
         mouseHook.MouseHorizontalWheel -= OnMouseHorizontalWheel;
-        mouseHook.Dispose();
-        capturePolicy.Stop();
-        parserWorker.Dispose();
-        started = false;
     }
 
     public void Dispose()

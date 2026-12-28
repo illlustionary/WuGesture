@@ -207,7 +207,7 @@ internal sealed class TitleBarController
     public void AdjustClientArea(ref Message message)
     {
         var parameters = Marshal.PtrToStructure<NCCALCSIZE_PARAMS>(message.LParam);
-        var dpi = GetDpiForWindow(owner.Handle);
+        var dpi = NativeMethods.GetDpiForWindow(owner.Handle);
         var captionHeight = GetSystemMetricsForDpi(SystemMetricCyCaption, dpi);
         var topFrame = GetSystemMetricsForDpi(SystemMetricCySizeFrame, dpi) +
             GetSystemMetricsForDpi(SystemMetricCxPaddedBorder, dpi);
@@ -554,9 +554,6 @@ internal sealed class TitleBarController
 
     [DllImport("user32.dll")]
     private static extern int GetSystemMetricsForDpi(int index, uint dpi);
-
-    [DllImport("user32.dll")]
-    private static extern uint GetDpiForWindow(IntPtr hwnd);
 
     [DllImport("user32.dll")]
     private static extern bool TrackMouseEvent(ref TrackMouseEventData track);

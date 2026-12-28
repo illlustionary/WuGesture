@@ -1,11 +1,11 @@
 namespace WuGesture.App.GestureEngine;
 
-public sealed record GestureScopeContext(string AppName, IReadOnlyList<string> CategoryNames)
+internal sealed record GestureScopeContext(string AppName, IReadOnlyList<string> CategoryNames)
 {
     public static GestureScopeContext Empty { get; } = new("", []);
 }
 
-public interface IGestureScopeContextProvider
+internal interface IGestureScopeContextProvider
 {
     GestureScopeContext GetCurrentContext();
 

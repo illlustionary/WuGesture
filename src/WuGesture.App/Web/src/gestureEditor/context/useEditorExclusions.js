@@ -2,7 +2,7 @@ import {
   isSameApplicationIdentity,
   normalizeExcludedApplication,
   normalizeExcludedApplications
-} from '@/utils/gestureEditorNormalizers'
+} from '@/utils/normalizers'
 
 export function useEditorExclusions({ state, saveRules, setMessage, removeAction }) {
   function addExcludedApplication(message) {

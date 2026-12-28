@@ -10,14 +10,11 @@ internal static class DesktopWindowClassifier
             window,
             NativeMethods.GetWindowClassName,
             GetParent,
-            hwnd => GetWindow(hwnd, NativeMethods.GetWindowOwner),
+            hwnd => NativeMethods.GetWindow(hwnd, NativeMethods.GetWindowOwner),
             hwnd => NativeMethods.GetAncestor(hwnd, NativeMethods.GetAncestorRoot),
             hwnd => NativeMethods.GetAncestor(hwnd, NativeMethods.GetAncestorRootOwner));
     }
 
     [DllImport("user32.dll")]
     private static extern IntPtr GetParent(IntPtr hWnd);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
 }

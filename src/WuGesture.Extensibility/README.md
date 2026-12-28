@@ -38,3 +38,7 @@ public sealed class MyAction : IExtensionAction
 ```
 
 实现 `IDisposable` 或 `IAsyncDisposable` 时，宿主会在禁用、重载与退出时调用释放逻辑；需要长期恢复的系统状态必须放在 `Dispose` 中处理。
+
+## 执行上下文
+
+`ExtensionActionContext.ShowToast` 在 v1 三条宿主入口（手势、边缘操作、扩展页手动执行）均不注入（始终为 `null`），已标注 `[Obsolete]` 并保留待 v2。插件不要依赖该回调；动作失败请抛出异常，由宿主转换为失败结果并提示。

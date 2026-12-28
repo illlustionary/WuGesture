@@ -11,9 +11,8 @@ import {
   normalizeWindowOperation,
   parsePattern,
   toPatternText
-} from '@/utils/gestureEditorNormalizers'
-import { getActionLabel, getGestureMnemonic } from '@/utils/gestureEditorFormatters'
-import { formatHotkeyKeysText } from '@/utils/hotkeyFormatter'
+} from '@/utils/normalizers'
+import { getActionLabel, getDefaultActionName, getGestureMnemonic } from '@/utils/gestureEditorFormatters'
 import { createEmptyGestureDraft } from '@/utils/gestureEditorViewModels'
 import { normalizeTrajectory } from '@/utils/gestureTrajectory'
 import { buildGestureRuleIdentity } from '@/utils/gestureEditorRuleIdentity'
@@ -424,20 +423,7 @@ export function useGestureRuleEditor({
 
   function getActionName(source) {
     const actionName = String(source?.actionName ?? '').trim()
-    return actionName || getDefaultActionName(source)
-  }
-
-  function getDefaultActionName(source) {
-    if (normalizeActionType(source?.actionType) === ACTION_TYPES.hotkey) {
-      const keysText = formatHotkeyKeysText(source?.keysText, state.keyDisplayNames)
-      return keysText ? `快捷键：${keysText}` : '快捷键'
-    }
-
-    if (normalizeActionType(source?.actionType) === ACTION_TYPES.program) {
-      return source?.programName || '打开文件或程序'
-    }
-
-    return String(getActionLabel(source) || getGestureMnemonic(source)).trim()
+    return actionName || getDefaultActionName(source, state.keyDisplayNames ?? {})
   }
 
   return {

@@ -2,30 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSSRApp, h, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import ActionPickerDialog from './ActionPickerDialog.vue'
-import type { ExtensionSnapshot } from '@/utils/extensions'
-
-function createExtension(overrides: Partial<ExtensionSnapshot> = {}): ExtensionSnapshot {
-  return {
-    id: 'wugesture.taskbar-control',
-    name: '任务栏控制',
-    version: '1.0.0',
-    author: 'tester',
-    description: null,
-    license: 'MIT',
-    keywords: [],
-    status: 'loaded',
-    enabled: true,
-    apiVersion: 1,
-    minHostVersion: '1.18.0',
-    error: null,
-    directory: '',
-    actions: [
-      { id: 'hide', displayName: '隐藏任务栏', description: '完全隐藏任务栏' },
-      { id: 'show', displayName: '显示任务栏', description: null }
-    ],
-    ...overrides
-  }
-}
+import { createExtension } from '@/utils/extensions/testFixtures'
 
 function renderPicker(props: Record<string, unknown>): Promise<string> {
   const picker = ActionPickerDialog as unknown as Component

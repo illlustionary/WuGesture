@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue'
 import ConfirmDialog from '@/components/dialog/ConfirmDialog.vue'
 import AppShell from '@/components/layout/AppShell.vue'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
-import { useGestureExtensionsStore } from '@/gestureEditor/stores/useGestureExtensionsStore'
 import AppBehaviorSettings from '@/pages/settings/components/AppBehaviorSettings.vue'
 import BrightnessDiagnosticCard from '@/pages/settings/components/BrightnessDiagnosticCard.vue'
 import ConfigManagement from '@/pages/settings/components/ConfigManagement.vue'
@@ -32,15 +31,14 @@ const SECTION_TITLES = {
 }
 const pageTitle = computed(() => SECTION_TITLES[props.section] ?? '设置')
 
-const settingsStore = useGestureEditorContext()
-const extensionsStore = useGestureExtensionsStore()
+const editor = useGestureEditorContext()
 
 watch(
   () => props.section,
   section => {
     if (section === 'extensions') {
-      extensionsStore.requestExtensions()
-      extensionsStore.requestExtensionCatalog()
+      editor.requestExtensions()
+      editor.requestExtensionCatalog()
     }
   },
   { immediate: true }
@@ -55,10 +53,12 @@ const {
   flushPersistDraft,
   discardPendingPersist,
   resetSettings: resetDraftSettings
-} = useUiSettingsDraft(settingsStore)
-const webDavDraftSignature = computed(() => settingsStore.getWebDavSignature(draft.webDav))
+} = useUiSettingsDraft(editor)
+const webDavDraftSignature = computed(() => editor.getWebDavSignature(draft.webDav))
 const webDavReady = computed(
-  () => Boolean(draft.webDav.address) && settingsStore.state.webDavTestedSignature === webDavDraftSignature.value
+  () =>
+    Boolean(String(draft.webDav.address ?? '').trim()) &&
+    editor.state.webDavTestedSignature === webDavDraftSignature.value
 )
 const restoreConfirmOpen = ref(false)
 const resetConfirmOpen = ref(false)
@@ -72,12 +72,12 @@ const portableConfirmMessage = computed(() =>
 
 function exportConfig() {
   flushPersistDraft()
-  settingsStore.exportConfigToLocal()
+  editor.exportConfigToLocal()
 }
 
 function importConfig() {
   discardPendingPersist()
-  settingsStore.importConfigFromLocal()
+  editor.importConfigFromLocal()
 }
 
 function resetSettings() {
@@ -87,7 +87,7 @@ function resetSettings() {
 
 function saveToWebDav() {
   flushPersistDraft()
-  settingsStore.saveConfigToWebDav()
+  editor.saveConfigToWebDav()
 }
 
 function requestRestoreFromWebDav() {
@@ -96,29 +96,29 @@ function requestRestoreFromWebDav() {
 
 function restoreFromWebDav() {
   flushPersistDraft()
-  settingsStore.restoreConfigFromWebDav()
+  editor.restoreConfigFromWebDav()
   restoreConfirmOpen.value = false
 }
 
 function testWebDav() {
   flushPersistDraft()
-  settingsStore.testWebDavConnection()
+  editor.testWebDavConnection()
 }
 
 const overlayPositioningTarget = computed(() => {
-  const positioning = settingsStore.state.overlayPositioning
+  const positioning = editor.state.overlayPositioning
   return positioning && (positioning.phase === 'started' || positioning.phase === 'moved') ? positioning.target : ''
 })
 
 function positionOverlay(target) {
   if (overlayPositioningTarget.value === target) {
-    settingsStore.stopOverlayPositioning()
+    editor.stopOverlayPositioning()
     return
   }
 
   // 先落盘当前草稿，宿主开始拖拽时使用最新偏移作为起点。
   flushPersistDraft()
-  settingsStore.startOverlayPositioning(target)
+  editor.startOverlayPositioning(target)
 }
 
 /**
@@ -128,11 +128,11 @@ function positionOverlay(target) {
 function openOverlayAppearanceEditor(target) {
   flushPersistDraft()
   discardPendingPersist()
-  settingsStore.openOverlayAppearanceEditor(target)
+  editor.openOverlayAppearanceEditor(target)
 }
 
 function diagnoseBrightness() {
-  settingsStore.diagnoseBrightness()
+  editor.diagnoseBrightness()
 }
 
 function requestPortableSwitch(enabled) {
@@ -142,7 +142,7 @@ function requestPortableSwitch(enabled) {
 
 function confirmPortableSwitch() {
   portableConfirmOpen.value = false
-  settingsStore.setPortableMode(pendingPortableMode.value)
+  editor.setPortableMode(pendingPortableMode.value)
 }
 </script>
 
@@ -160,16 +160,16 @@ function confirmPortableSwitch() {
             @reset="resetConfirmOpen = true"
           />
           <PortableModeSettings
-            :is-portable="settingsStore.state.isPortable"
-            :data-directory="settingsStore.state.dataDirectory"
-            @open-data-folder="settingsStore.openDataFolder()"
+            :is-portable="editor.state.isPortable"
+            :data-directory="editor.state.dataDirectory"
+            @open-data-folder="editor.openDataFolder()"
             @request-switch="requestPortableSwitch"
           />
           <WebDavSettings
             :draft="draft"
             :ready="webDavReady"
-            :test-state="settingsStore.state.webDavTestState"
-            :operation="settingsStore.state.webDavOperation"
+            :test-state="editor.state.webDavTestState"
+            :operation="editor.state.webDavOperation"
             @queue-persist="queuePersistDraft"
             @flush-persist="flushPersistDraft"
             @test="testWebDav"
@@ -197,8 +197,8 @@ function confirmPortableSwitch() {
         />
         <BrightnessDiagnosticCard
           v-if="props.section === 'level-osd'"
-          :diagnostics="settingsStore.state.brightnessDiagnostics"
-          :diagnosing="settingsStore.state.brightnessDiagnosing"
+          :diagnostics="editor.state.brightnessDiagnostics"
+          :diagnosing="editor.state.brightnessDiagnosing"
           @diagnose="diagnoseBrightness"
         />
         <GestureHintSettings
@@ -232,29 +232,29 @@ function confirmPortableSwitch() {
         />
         <ExtensionsSettings
           v-else-if="props.section === 'extensions'"
-          :extensions="extensionsStore.extensions"
-          :extensions-directory="extensionsStore.extensionsDirectory"
-          :extensions-loaded="extensionsStore.extensionsLoaded"
-          :pending-action="extensionsStore.pendingAction"
-          :pending-toggle="extensionsStore.pendingToggle"
-          :action-result="extensionsStore.actionResult"
-          :catalog="extensionsStore.extensionCatalog"
-          :catalog-loaded="extensionsStore.extensionCatalogLoaded"
-          :catalog-loading="extensionsStore.extensionCatalogLoading"
-          :catalog-error="extensionsStore.extensionCatalogError"
-          :pending-operation="extensionsStore.pendingOperation"
-          :pending-reload="extensionsStore.pendingReload"
-          :operation-result="extensionsStore.operationResult"
-          @reload="extensionsStore.reloadExtensions()"
-          @open-folder="extensionId => extensionsStore.openExtensionsFolder(extensionId)"
-          @toggle="(extensionId, enabled) => extensionsStore.setExtensionEnabled(extensionId, enabled)"
-          @invoke="(extensionId, actionId) => extensionsStore.invokeExtensionAction(extensionId, actionId)"
-          @dismiss-result="extensionsStore.clearExtensionActionResult()"
-          @request-catalog="extensionsStore.requestExtensionCatalog()"
-          @install="extensionId => extensionsStore.installExtension(extensionId)"
-          @uninstall="extensionId => extensionsStore.uninstallExtension(extensionId)"
-          @update="extensionId => extensionsStore.updateExtension(extensionId)"
-          @dismiss-operation-result="extensionsStore.clearExtensionOperationResult()"
+          :extensions="editor.state.extensions"
+          :extensions-directory="editor.state.extensionsDirectory"
+          :extensions-loaded="editor.state.extensionsLoaded"
+          :pending-action="editor.state.pendingExtensionAction"
+          :pending-toggle="editor.state.pendingExtensionToggle"
+          :action-result="editor.state.extensionActionResult"
+          :catalog="editor.state.extensionCatalog"
+          :catalog-loaded="editor.state.extensionCatalogLoaded"
+          :catalog-loading="editor.state.extensionCatalogLoading"
+          :catalog-error="editor.state.extensionCatalogError"
+          :pending-operation="editor.state.pendingExtensionOperation"
+          :pending-reload="editor.state.pendingExtensionReload"
+          :operation-result="editor.state.extensionOperationResult"
+          @reload="editor.reloadExtensions()"
+          @open-folder="extensionId => editor.openExtensionsFolder(extensionId)"
+          @toggle="(extensionId, enabled) => editor.setExtensionEnabled(extensionId, enabled)"
+          @invoke="(extensionId, actionId) => editor.invokeExtensionAction(extensionId, actionId)"
+          @dismiss-result="editor.clearExtensionActionResult()"
+          @request-catalog="editor.requestExtensionCatalog()"
+          @install="extensionId => editor.installExtension(extensionId)"
+          @uninstall="extensionId => editor.uninstallExtension(extensionId)"
+          @update="extensionId => editor.updateExtension(extensionId)"
+          @dismiss-operation-result="editor.clearExtensionOperationResult()"
         />
       </section>
     </template>

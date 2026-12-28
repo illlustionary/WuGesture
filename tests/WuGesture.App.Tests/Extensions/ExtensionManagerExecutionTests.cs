@@ -29,7 +29,9 @@ public sealed class ExtensionManagerExecutionTests : IDisposable
             TargetWindow = new IntPtr(1234),
             CursorX = 10,
             CursorY = 20,
+#pragma warning disable CS0618 // ShowToast 已标记 Obsolete；仍验证宿主原样透传上下文。
             ShowToast = (message, duration) => toasts.Add((message, duration))
+#pragma warning restore CS0618
         };
 
         var succeeded = manager.TryExecute(ExtensionTestEnvironment.DefaultExtensionId, "echo", context, out var error);

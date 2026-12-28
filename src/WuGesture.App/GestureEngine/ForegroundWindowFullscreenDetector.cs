@@ -3,10 +3,8 @@ using System.Runtime.InteropServices;
 
 namespace WuGesture.App.GestureEngine;
 
-public static class ForegroundWindowFullscreenDetector
+internal static class ForegroundWindowFullscreenDetector
 {
-    private const uint MonitorDefaultToNearest = 0x00000002;
-
     public static bool IsFullscreenForegroundWindow()
     {
         var foregroundWindow = NativeMethods.GetForegroundWindow();
@@ -30,18 +28,18 @@ public static class ForegroundWindowFullscreenDetector
             return false;
         }
 
-        var monitor = MonitorFromWindow(foregroundWindow, MonitorDefaultToNearest);
+        var monitor = MonitorFromWindow(foregroundWindow, NativeMethods.MonitorDefaultToNearest);
         if (monitor == IntPtr.Zero)
         {
             return false;
         }
 
-        var monitorInfo = new MonitorInfo
+        var monitorInfo = new NativeMethods.MonitorInfoEx
         {
-            CbSize = (uint)Marshal.SizeOf<MonitorInfo>()
+            Size = Marshal.SizeOf<NativeMethods.MonitorInfoEx>()
         };
 
-        if (!GetMonitorInfo(monitor, ref monitorInfo) ||
+        if (!NativeMethods.GetMonitorInfo(monitor, ref monitorInfo) ||
             !FullscreenWindowHeuristics.CoversMonitor(
                 ToRectangle(windowInfo.WindowRect),
                 ToRectangle(monitorInfo.MonitorArea)))
@@ -57,7 +55,7 @@ public static class ForegroundWindowFullscreenDetector
         return FullscreenWindowHeuristics.IsFullscreenWithoutMaximizeChrome(windowInfo.Style, NativeMethods.IsZoomed(foregroundWindow));
     }
 
-    private static Rectangle ToRectangle(Rect rect)
+    private static Rectangle ToRectangle(NativeMethods.Rect rect)
     {
         return Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
     }
@@ -80,15 +78,12 @@ public static class ForegroundWindowFullscreenDetector
     [DllImport("user32.dll")]
     private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo monitorInfo);
-
     [StructLayout(LayoutKind.Sequential)]
     private struct WindowInfo
     {
         public uint CbSize;
-        public Rect WindowRect;
-        public Rect ClientRect;
+        public NativeMethods.Rect WindowRect;
+        public NativeMethods.Rect ClientRect;
         public uint Style;
         public uint ExStyle;
         public uint WindowStatus;
@@ -96,23 +91,5 @@ public static class ForegroundWindowFullscreenDetector
         public uint WindowBorderHeight;
         public ushort WindowType;
         public ushort CreatorVersion;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MonitorInfo
-    {
-        public uint CbSize;
-        public Rect MonitorArea;
-        public Rect WorkArea;
-        public uint Flags;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Rect
-    {
-        public int Left;
-        public int Top;
-        public int Right;
-        public int Bottom;
     }
 }

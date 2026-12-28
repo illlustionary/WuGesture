@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace WuGesture.App.GestureEngine;
 
-public static class MouseInput
+internal static class MouseInput
 {
     private const uint MouseEventFRightDown = 0x0008;
     private const uint MouseEventFRightUp = 0x0010;

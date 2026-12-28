@@ -7,21 +7,19 @@ import AppToastHost from '@/components/app/AppToastHost.vue'
 import OverlayAppearanceEditor from '@/components/overlay/OverlayAppearanceEditor.vue'
 import { useAppearanceTheme } from '@/composables/useAppearanceTheme'
 import { useExistingProgramPicker } from '@/composables/useExistingProgramPicker'
-import { useGestureEditorEventListeners } from '@/composables/useGestureEditorEventListeners'
 import { useQuickSearch } from '@/composables/useQuickSearch'
 import { useSidebarScopeActions } from '@/composables/useSidebarScopeActions'
 import { useStartupFocusGuard } from '@/composables/useStartupFocusGuard'
 import { useUiReadyNotification } from '@/composables/useUiReadyNotification'
 import { useWelcomeFlow } from '@/composables/useWelcomeFlow'
+import { bindGestureEditorRouter } from '@/gestureEditor/context/editorHost'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
 import { useGestureEditorNavigation } from '@/gestureEditor/modules/useGestureEditorNavigation'
-import { useGestureEditorOverlayStore } from '@/gestureEditor/stores/useGestureEditorOverlayStore'
 import { resolveAppShellClasses } from '@/utils/windowChrome'
 
-const overlay = useGestureEditorOverlayStore()
 const route = useRoute()
 const router = useRouter()
-useGestureEditorEventListeners(router)
+bindGestureEditorRouter(router)
 const editor = useGestureEditorContext()
 const navigation = useGestureEditorNavigation()
 const { isDarkTheme, themeMode, cycleTheme } = useAppearanceTheme(editor)
@@ -49,7 +47,7 @@ const {
   openPicker: openExistingProgramPicker,
   close: closeExistingProgramPicker,
   select: selectExistingProgram
-} = useExistingProgramPicker({ editor, overlay })
+} = useExistingProgramPicker({ editor })
 
 const {
   categoryDraft,
@@ -77,21 +75,21 @@ useUiReadyNotification({ editor, router })
 
 function closeApplicationPicker() {
   closeExistingProgramPicker()
-  overlay.closeApplicationPicker()
+  editor.closeApplicationPicker()
 }
 
 // 全局弹窗挂在 App 上，路由切换时不会随页面卸载；侧栏层级高于弹窗遮罩，用户可以在弹窗打开时
 // 切换页面，因此这里在路径变化时统一关闭这些弹窗。更新弹窗属于全局更新流程，不在此处关闭。
 function closeRouteDialogs() {
   closeExistingProgramPicker()
-  overlay.dismissPendingActionRemoval()
+  editor.dismissPendingActionRemoval()
 
-  if (overlay.applicationPickerOpen) {
-    overlay.closeApplicationPicker()
+  if (editor.state.applicationPickerOpen) {
+    editor.closeApplicationPicker()
   }
 
-  if (overlay.gestureEditorOpen) {
-    overlay.closeGestureEditor()
+  if (editor.state.gestureEditorOpen) {
+    editor.closeGestureEditor()
   }
 
   if (editor.state.overlayAppearanceEditorOpen) {

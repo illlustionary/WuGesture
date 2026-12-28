@@ -1,6 +1,8 @@
-import { GESTURE_EDITOR_EVENTS, emitGestureEditorEvent } from '@/gestureEditor/events/gestureEditorEventBus'
+import { useAppToast } from '@/composables/useAppToast'
 
 export function useGestureEditorNotifications({ state }) {
+  const { show: showAppToast } = useAppToast()
+
   function show(message, stateName = 'idle', options = {}) {
     state.configMessage = message
     state.configMessageState = stateName
@@ -20,10 +22,7 @@ export function useGestureEditorNotifications({ state }) {
   }
 
   function showToast(message, stateName = 'idle') {
-    emitGestureEditorEvent(GESTURE_EDITOR_EVENTS.notify, {
-      message,
-      stateName
-    })
+    showAppToast(message, stateName)
   }
 
   return {

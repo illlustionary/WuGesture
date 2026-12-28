@@ -1,5 +1,4 @@
 using System.Drawing;
-using System.Runtime.InteropServices;
 
 namespace WuGesture.App.GestureEngine;
 
@@ -93,7 +92,7 @@ internal sealed class GestureCapturePolicy
     /// <summary>取光标位置所在窗口的顶层根窗口，供起始窗口模式的作用域与目标解析共用。</summary>
     internal static IntPtr ResolveStartTargetWindow(Point location)
     {
-        var window = WindowFromPoint(location);
+        var window = NativeMethods.WindowFromPoint(location);
         if (window == IntPtr.Zero)
         {
             return IntPtr.Zero;
@@ -102,7 +101,4 @@ internal sealed class GestureCapturePolicy
         var rootWindow = NativeMethods.GetAncestor(window, NativeMethods.GetAncestorRoot);
         return rootWindow != IntPtr.Zero ? rootWindow : window;
     }
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr WindowFromPoint(Point point);
 }

@@ -20,8 +20,8 @@ internal sealed class OverlayPositioningInputHook : IDisposable
     private const int VkEscape = 0x1B;
     private const uint LlkInjected = 0x00000010;
 
-    private readonly LowLevelKeyboardProc keyboardCallback;
-    private readonly LowLevelMouseProc mouseCallback;
+    private readonly NativeMethods.HookProc keyboardCallback;
+    private readonly NativeMethods.HookProc mouseCallback;
     private IntPtr keyboardHookId;
     private IntPtr mouseHookId;
     private Action? onEscape;
@@ -54,8 +54,12 @@ internal sealed class OverlayPositioningInputHook : IDisposable
 
         using var currentProcess = Process.GetCurrentProcess();
         using var currentModule = currentProcess.MainModule;
-        var moduleHandle = GetModuleHandle(currentModule?.ModuleName);
-        keyboardHookId = SetWindowsHookEx(WhKeyboardLl, keyboardCallback, moduleHandle, 0);
+        var moduleHandle = NativeMethods.GetModuleHandle(currentModule?.ModuleName);
+        keyboardHookId = NativeMethods.SetWindowsHookEx(
+            WhKeyboardLl,
+            keyboardCallback,
+            moduleHandle,
+            0);
         if (keyboardHookId == IntPtr.Zero)
         {
             active = false;
@@ -63,11 +67,11 @@ internal sealed class OverlayPositioningInputHook : IDisposable
             throw new Win32Exception(Marshal.GetLastWin32Error(), "Failed to install the overlay positioning keyboard hook.");
         }
 
-        mouseHookId = SetWindowsHookEx(WhMouseLl, mouseCallback, moduleHandle, 0);
+        mouseHookId = NativeMethods.SetWindowsHookEx(WhMouseLl, mouseCallback, moduleHandle, 0);
         if (mouseHookId == IntPtr.Zero)
         {
             var errorCode = Marshal.GetLastWin32Error();
-            UnhookWindowsHookEx(keyboardHookId);
+            NativeMethods.UnhookWindowsHookEx(keyboardHookId);
             keyboardHookId = IntPtr.Zero;
             active = false;
             ClearHandlers();
@@ -87,13 +91,13 @@ internal sealed class OverlayPositioningInputHook : IDisposable
         ClearHandlers();
         if (keyboardHookId != IntPtr.Zero)
         {
-            UnhookWindowsHookEx(keyboardHookId);
+            NativeMethods.UnhookWindowsHookEx(keyboardHookId);
             keyboardHookId = IntPtr.Zero;
         }
 
         if (mouseHookId != IntPtr.Zero)
         {
-            UnhookWindowsHookEx(mouseHookId);
+            NativeMethods.UnhookWindowsHookEx(mouseHookId);
             mouseHookId = IntPtr.Zero;
         }
 
@@ -124,7 +128,7 @@ internal sealed class OverlayPositioningInputHook : IDisposable
             }
         }
 
-        return CallNextHookEx(keyboardHookId, nCode, wParam, lParam);
+        return NativeMethods.CallNextHookEx(keyboardHookId, nCode, wParam, lParam);
     }
 
     private IntPtr OnMouseMessage(int nCode, IntPtr wParam, IntPtr lParam)
@@ -143,12 +147,8 @@ internal sealed class OverlayPositioningInputHook : IDisposable
             }
         }
 
-        return CallNextHookEx(mouseHookId, nCode, wParam, lParam);
+        return NativeMethods.CallNextHookEx(mouseHookId, nCode, wParam, lParam);
     }
-
-    private delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
-
-    private delegate IntPtr LowLevelMouseProc(int nCode, IntPtr wParam, IntPtr lParam);
 
     [StructLayout(LayoutKind.Sequential)]
     private readonly struct KeyboardHookStruct
@@ -176,20 +176,4 @@ internal sealed class OverlayPositioningInputHook : IDisposable
         public readonly int X;
         public readonly int Y;
     }
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern IntPtr SetWindowsHookEx(int idHook, LowLevelKeyboardProc lpfn, IntPtr hMod, uint dwThreadId);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern IntPtr SetWindowsHookEx(int idHook, LowLevelMouseProc lpfn, IntPtr hMod, uint dwThreadId);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool UnhookWindowsHookEx(IntPtr hhk);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern IntPtr GetModuleHandle(string? lpModuleName);
 }

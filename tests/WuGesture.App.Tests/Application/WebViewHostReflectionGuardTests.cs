@@ -1,4 +1,5 @@
 using System.Reflection;
+using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 namespace WuGesture.App.Tests;
@@ -14,10 +15,12 @@ public sealed class WebViewHostReflectionGuardTests
     public void WebView2WrapperStillExposesThePrivateControllerField()
     {
         var field = typeof(WebView2).GetField(
-            "_coreWebView2Controller",
+            WebViewHost.ControllerFieldName,
             BindingFlags.Instance | BindingFlags.NonPublic);
 
         Assert.NotNull(field);
-        Assert.Equal("CoreWebView2Controller", field.FieldType.Name);
+        Assert.False(field.IsStatic);
+        Assert.False(field.IsInitOnly);
+        Assert.True(typeof(CoreWebView2Controller).IsAssignableFrom(field.FieldType));
     }
 }

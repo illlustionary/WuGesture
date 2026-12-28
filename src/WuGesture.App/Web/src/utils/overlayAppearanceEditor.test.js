@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_UI_SETTINGS } from '@/constants/gestureEditorUiDefaults'
-import { createDefaultUiSettings, normalizeUiSettings } from '@/utils/gestureEditorNormalizers'
+import { createDefaultUiSettings, normalizeUiSettings } from './normalizers'
 import {
   OVERLAY_EDITOR_RESET_FIELDS,
   OVERLAY_EDITOR_TARGETS,

@@ -2,7 +2,7 @@ using System.Windows.Forms;
 
 namespace WuGesture.App.GestureEngine;
 
-public sealed record GestureRule(
+internal sealed record GestureRule(
     IReadOnlyList<GestureDirection> Pattern,
     string Scope,
     string ActionName,
@@ -41,21 +41,21 @@ public sealed record GestureRule(
     public bool ExecuteOnWheel { get; init; }
 }
 
-public abstract record GestureAction;
+internal abstract record GestureAction;
 
-public sealed record HotkeyAction(IReadOnlyList<Keys> Keys) : GestureAction;
+internal sealed record HotkeyAction(IReadOnlyList<Keys> Keys) : GestureAction;
 
-public sealed record WindowControlAction(WindowControlOperation Operation) : GestureAction;
+internal sealed record WindowControlAction(WindowControlOperation Operation) : GestureAction;
 
-public sealed record VolumeControlAction(VolumeControlOperation Operation, int Amount) : GestureAction;
+internal sealed record VolumeControlAction(VolumeControlOperation Operation, int Amount) : GestureAction;
 
-public sealed record BrightnessControlAction(BrightnessControlOperation Operation, int Amount) : GestureAction;
+internal sealed record BrightnessControlAction(BrightnessControlOperation Operation, int Amount) : GestureAction;
 
-public sealed record ProgramAction(string Path, IReadOnlyList<string> Arguments) : GestureAction;
+internal sealed record ProgramAction(string Path, IReadOnlyList<string> Arguments) : GestureAction;
 
-public sealed record ExtensionAction(string ExtensionId, string ActionId) : GestureAction;
+internal sealed record ExtensionAction(string ExtensionId, string ActionId) : GestureAction;
 
-public enum WindowControlOperation
+internal enum WindowControlOperation
 {
     ToggleTopMost,
     ToggleMaximize,
@@ -63,14 +63,14 @@ public enum WindowControlOperation
     Close
 }
 
-public enum VolumeControlOperation
+internal enum VolumeControlOperation
 {
     Increase,
     Decrease,
     Mute
 }
 
-public enum BrightnessControlOperation
+internal enum BrightnessControlOperation
 {
     Increase,
     Decrease

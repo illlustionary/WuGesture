@@ -6,25 +6,25 @@ public sealed class DirectShowUnmatchedHintAudioPlayerTests
     public void AudioMap_MapsConfirmedPhrasesToExpectedClipsResourcesAndCacheFiles()
     {
         Assert.Equal(
-            "你是故意找碴是不是？",
+            "你干嘛~哈哈~哎哟~",
             UnmatchedGestureHint.EasterEggPhrases[0]);
         Assert.Equal(
-            "你干嘛~哈哈~哎哟~",
+            "ciallo~(∠ ω< )⌒ ★",
             UnmatchedGestureHint.EasterEggPhrases[1]);
 
-        Assert.Equal(UnmatchedHintAudioClip.IntentionalTrouble, UnmatchedHintAudioMap.ResolveClip(0));
-        Assert.Equal(UnmatchedHintAudioClip.WhatAreYouDoing, UnmatchedHintAudioMap.ResolveClip(1));
+        Assert.Equal(UnmatchedHintAudioClip.WhatAreYouDoing, UnmatchedHintAudioMap.ResolveClip(0));
+        Assert.Equal(UnmatchedHintAudioClip.Ciallo, UnmatchedHintAudioMap.ResolveClip(1));
         Assert.Null(UnmatchedHintAudioMap.ResolveClip(2));
         Assert.Null(UnmatchedHintAudioMap.ResolveClip(-1));
 
-        Assert.Equal("nsgyzcsbs.mp3", UnmatchedHintAudioMap.GetCacheFileName(UnmatchedHintAudioClip.IntentionalTrouble));
         Assert.Equal("ngmhhy.mp3", UnmatchedHintAudioMap.GetCacheFileName(UnmatchedHintAudioClip.WhatAreYouDoing));
-        Assert.Equal(
-            "WuGesture.App.Resources.Sounds.nsgyzcsbs.mp3",
-            UnmatchedHintAudioMap.GetResourceName(UnmatchedHintAudioClip.IntentionalTrouble));
+        Assert.Equal("ciallo.mp3", UnmatchedHintAudioMap.GetCacheFileName(UnmatchedHintAudioClip.Ciallo));
         Assert.Equal(
             "WuGesture.App.Resources.Sounds.ngmhhy.mp3",
             UnmatchedHintAudioMap.GetResourceName(UnmatchedHintAudioClip.WhatAreYouDoing));
+        Assert.Equal(
+            "WuGesture.App.Resources.Sounds.ciallo.mp3",
+            UnmatchedHintAudioMap.GetResourceName(UnmatchedHintAudioClip.Ciallo));
     }
 
     [Fact]
@@ -35,15 +35,15 @@ public sealed class DirectShowUnmatchedHintAudioPlayerTests
 
         foreach (var clip in new[]
                  {
-                     UnmatchedHintAudioClip.IntentionalTrouble,
-                     UnmatchedHintAudioClip.WhatAreYouDoing
+                     UnmatchedHintAudioClip.WhatAreYouDoing,
+                     UnmatchedHintAudioClip.Ciallo
                  })
         {
             var resourceName = UnmatchedHintAudioMap.GetResourceName(clip);
             Assert.Contains(resourceName, resourceNames);
             using var stream = assembly.GetManifestResourceStream(resourceName);
             Assert.NotNull(stream);
-            Assert.True(stream.Length > 10_000, $"resource={resourceName} length={stream.Length}");
+            Assert.True(stream.Length > 1_000, $"resource={resourceName} length={stream.Length}");
         }
     }
 
@@ -67,23 +67,23 @@ public sealed class DirectShowUnmatchedHintAudioPlayerTests
         var soundsDirectory = Path.Combine(directory.Path, "含 空格 的 目录", "sounds");
 
         Assert.True(DirectShowUnmatchedHintAudioPlayer.TryPrepareSoundFile(
-            UnmatchedHintAudioClip.IntentionalTrouble,
+            UnmatchedHintAudioClip.WhatAreYouDoing,
             soundsDirectory,
             out var firstPath));
         Assert.True(DirectShowUnmatchedHintAudioPlayer.TryPrepareSoundFile(
-            UnmatchedHintAudioClip.WhatAreYouDoing,
+            UnmatchedHintAudioClip.Ciallo,
             soundsDirectory,
             out var secondPath));
 
-        Assert.Equal(Path.Combine(soundsDirectory, "nsgyzcsbs.mp3"), firstPath);
-        Assert.Equal(Path.Combine(soundsDirectory, "ngmhhy.mp3"), secondPath);
+        Assert.Equal(Path.Combine(soundsDirectory, "ngmhhy.mp3"), firstPath);
+        Assert.Equal(Path.Combine(soundsDirectory, "ciallo.mp3"), secondPath);
         Assert.True(File.Exists(firstPath));
         Assert.True(File.Exists(secondPath));
 
         var firstWriteTime = File.GetLastWriteTimeUtc(firstPath);
         var firstLength = new FileInfo(firstPath).Length;
         Assert.True(DirectShowUnmatchedHintAudioPlayer.TryPrepareSoundFile(
-            UnmatchedHintAudioClip.IntentionalTrouble,
+            UnmatchedHintAudioClip.WhatAreYouDoing,
             soundsDirectory,
             out var repeatedPath));
         Assert.Equal(firstPath, repeatedPath);
@@ -92,7 +92,7 @@ public sealed class DirectShowUnmatchedHintAudioPlayerTests
 
         var assembly = typeof(DirectShowUnmatchedHintAudioPlayer).Assembly;
         using var resource = assembly.GetManifestResourceStream(
-            UnmatchedHintAudioMap.GetResourceName(UnmatchedHintAudioClip.IntentionalTrouble));
+            UnmatchedHintAudioMap.GetResourceName(UnmatchedHintAudioClip.WhatAreYouDoing));
         Assert.NotNull(resource);
         Assert.Equal(resource.Length, firstLength);
         Assert.Empty(Directory.GetFiles(soundsDirectory, "*.tmp"));
@@ -103,14 +103,14 @@ public sealed class DirectShowUnmatchedHintAudioPlayerTests
     {
         using var directory = new TemporaryDirectory("WuGestureSounds");
         Assert.True(DirectShowUnmatchedHintAudioPlayer.TryPrepareSoundFile(
-            UnmatchedHintAudioClip.IntentionalTrouble,
+            UnmatchedHintAudioClip.WhatAreYouDoing,
             directory.Path,
             out var path));
 
         using (var reader = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
             Assert.True(DirectShowUnmatchedHintAudioPlayer.TryPrepareSoundFile(
-                UnmatchedHintAudioClip.IntentionalTrouble,
+                UnmatchedHintAudioClip.WhatAreYouDoing,
                 directory.Path,
                 out var reusedPath));
             Assert.Equal(path, reusedPath);

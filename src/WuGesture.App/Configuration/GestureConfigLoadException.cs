@@ -4,7 +4,7 @@ namespace WuGesture.App.Configuration;
 /// A configuration problem that prevents the application from starting safely. The message is written for
 /// the user and shown before the process exits; the original configuration file is left untouched.
 /// </summary>
-public sealed class GestureConfigLoadException : Exception
+internal sealed class GestureConfigLoadException : Exception
 {
     public GestureConfigLoadException(string message)
         : base(message)

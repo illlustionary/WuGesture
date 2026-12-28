@@ -3,7 +3,7 @@ using WuGesture.App.GestureEngine;
 
 namespace WuGesture.App.Configuration;
 
-public static class GestureConfigMapper
+internal static class GestureConfigMapper
 {
     public static IReadOnlyList<GestureRule> ToRules(GestureConfig config)
     {

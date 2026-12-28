@@ -5,7 +5,7 @@ import {
   createDefaultUiSettings,
   normalizeEdgeActionInPlace,
   normalizeUiSettings
-} from '@/utils/gestureEditorNormalizers'
+} from '@/utils/normalizers'
 import { buildConfigPayload, getWebDavSignature as createWebDavSignature } from '@/utils/gestureEditorPayloads'
 
 export function useGestureConfigPersistence({
@@ -233,8 +233,8 @@ export function useGestureConfigPersistence({
       return
     }
 
-    if (!isWebDavTested(payload.uiSettings.webDav)) {
-      setMessage('请先测试连接，确认当前 WebDAV 配置可用。', 'error')
+    if (!String(payload.uiSettings.webDav?.address ?? '').trim()) {
+      setMessage('请先填写 WebDAV 地址。', 'error')
       return
     }
 
@@ -256,8 +256,8 @@ export function useGestureConfigPersistence({
     }
 
     const payload = getConfigPayload()
-    if (!isWebDavTested(payload.uiSettings.webDav)) {
-      setMessage('请先测试连接，确认当前 WebDAV 配置可用。', 'error')
+    if (!String(payload.uiSettings.webDav?.address ?? '').trim()) {
+      setMessage('请先填写 WebDAV 地址。', 'error')
       return
     }
 

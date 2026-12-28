@@ -1,6 +1,6 @@
 namespace WuGesture.App.GestureEngine;
 
-public sealed class ForegroundWindowScopeContextProvider : IGestureScopeContextProvider
+internal sealed class ForegroundWindowScopeContextProvider : IGestureScopeContextProvider
 {
     public GestureScopeContext GetCurrentContext()
     {
