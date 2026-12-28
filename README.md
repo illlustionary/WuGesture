@@ -190,11 +190,11 @@
 | `%LocalAppData%\WuGesture\WebView2` | WebView2 浏览器配置目录 |
 | `%LocalAppData%\WuGesture\logs` | 应用日志（排查启动、更新、覆盖层问题） |
 | `%LocalAppData%\WuGesture\updates` | 自动更新下载的安装包与临时文件 |
-| `%LocalAppData%\WuGesture\portable-update-stash\wugesture.settings.json` | 便携模式更新期间暂存的配置文件（更新完成后清理，异常中断时下次启动自动恢复） |
+| `%LocalAppData%\WuGesture\portable-update-stash\wugesture.settings.json`、`%LocalAppData%\WuGesture\portable-update-stash\extensions\` | 便携模式更新期间暂存的配置文件与 `extensions` 扩展目录（更新完成后清理，异常中断时下次启动自动恢复） |
 
 主设置写入采用「临时文件 + 原子替换」，断电或崩溃不会留下被截断的 `wugesture.settings.json`。
 
-在「设置 > 备份&恢复」启用便携模式后，`wugesture.settings.json` 直接放在程序根目录（与 `WuGesture.exe` 同级，不再使用 `data` 子目录）；便携模式支持应用内更新，更新替换安装目录期间会先把配置文件暂存到 `%LocalAppData%\WuGesture\portable-update-stash\wugesture.settings.json`，启动新版本前复制回安装根目录并校验，失败回滚同样恢复，异常中断时下次启动最早期自动兜底恢复；日志、WebView2 缓存等仍留在 `%LocalAppData%\WuGesture`。
+在「设置 > 备份&恢复」启用便携模式后，`wugesture.settings.json` 直接放在程序根目录（与 `WuGesture.exe` 同级，不再使用 `data` 子目录），已安装的 `extensions` 扩展目录也会跟随设置一起迁移到程序根目录（切回标准模式时一起迁回，目标中已有的其他扩展保留）；便携模式支持应用内更新，更新替换安装目录期间会先把配置文件与 `extensions` 扩展目录暂存到 `%LocalAppData%\WuGesture\portable-update-stash\`，启动新版本前复制回安装根目录并校验，失败回滚同样恢复，异常中断时下次启动最早期自动兜底恢复；日志、WebView2 缓存等仍留在 `%LocalAppData%\WuGesture`。
 
 ## 常见问题
 

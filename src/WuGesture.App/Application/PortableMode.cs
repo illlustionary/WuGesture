@@ -106,7 +106,7 @@ internal static class PortableMode
                 ? "切换到便携模式"
                 : "退出便携模式";
             var message =
-                $"{direction}失败，已回滚到原来的数据位置，原有设置未丢失。\n\n" +
+                $"{direction}失败，已回滚到原来的数据位置，原有设置和扩展未丢失。\n\n" +
                 $"原因：{exception.Message}";
             return new PortableModeStartupResult(true, false, target, message, exception);
         }
@@ -181,7 +181,7 @@ internal static class PortableMode
 
     private static void MigrateToPortable()
     {
-        MigrateSettingsFile(
+        MigrateData(
             AppPaths.RoamingAppDataRoot,
             AppPaths.ProgramDirectory,
             createDefaultWhenSourceMissing: true,
@@ -191,7 +191,7 @@ internal static class PortableMode
 
     private static void MigrateToStandard()
     {
-        MigrateSettingsFile(
+        MigrateData(
             AppPaths.ProgramDirectory,
             AppPaths.RoamingAppDataRoot,
             createDefaultWhenSourceMissing: false,
@@ -200,27 +200,27 @@ internal static class PortableMode
     }
 
     /// <summary>
-    /// Copies the single settings file (<c>wugesture.settings.json</c>) from
-    /// <paramref name="sourceDirectory"/> to <paramref name="destinationDirectory"/>, verifies the copy byte
-    /// for byte and only then removes the source file. When enabling portable mode with no existing settings
-    /// file a default configuration is written so the executable-root file exists and portable mode is
-    /// detectable. On any failure the touched file and any created destination directory are restored from
-    /// the in-memory snapshot before the exception propagates.
+    /// Moves the single settings file (<c>wugesture.settings.json</c>) and the installed extensions directory
+    /// from <paramref name="sourceDirectory"/> to <paramref name="destinationDirectory"/> in one transaction:
+    /// both are copied and verified before either source is removed, and any failure rolls both targets back
+    /// to their original contents so a half-switched mode never loses configuration or extensions. When
+    /// enabling portable mode without a settings file a default configuration is written so the
+    /// executable-root file exists and portable mode is detectable.
     /// </summary>
-    private static void MigrateSettingsFile(
+    private static void MigrateData(
         string sourceDirectory,
         string destinationDirectory,
         bool createDefaultWhenSourceMissing,
         bool createDestinationDirectory,
         bool removeEmptySourceDirectory)
     {
-        var fileName = ConfigStorageContract.ConfigFileName;
-        var sourcePath = Path.Combine(sourceDirectory, fileName);
-        var destinationPath = Path.Combine(destinationDirectory, fileName);
-        var sourceBytes = ReadExistingFile(sourcePath);
-        var destinationBytes = ReadExistingFile(destinationPath);
-        var destinationTouched = false;
-        var sourceDeleted = false;
+        var sourceExtensionsDirectory = Path.Combine(sourceDirectory, AppPaths.ExtensionsFolderName);
+        var destinationExtensionsDirectory = Path.Combine(destinationDirectory, AppPaths.ExtensionsFolderName);
+        var settingsMigration = SettingsMigration.Prepare(
+            Path.Combine(sourceDirectory, ConfigStorageContract.ConfigFileName),
+            Path.Combine(destinationDirectory, ConfigStorageContract.ConfigFileName),
+            createDefaultWhenSourceMissing);
+        ExtensionsMigration? extensionsMigration = null;
         var destinationDirectoryCreated = false;
 
         try
@@ -236,46 +236,44 @@ internal static class PortableMode
                 throw new DirectoryNotFoundException($"目标目录不存在：{destinationDirectory}");
             }
 
-            if (sourceBytes is not null)
-            {
-                destinationTouched = true;
-                File.WriteAllBytes(destinationPath, sourceBytes);
-                var written = File.ReadAllBytes(destinationPath);
-                if (!written.AsSpan().SequenceEqual(sourceBytes))
-                {
-                    throw new IOException($"迁移校验失败：{destinationPath}");
-                }
+            settingsMigration.Apply();
 
-                File.Delete(sourcePath);
-                sourceDeleted = true;
-            }
-            else if (createDefaultWhenSourceMissing)
-            {
-                destinationTouched = true;
-                new GestureConfigStore(destinationPath).Save(DefaultGestureConfig.Create());
-                if (!File.Exists(destinationPath))
-                {
-                    throw new IOException($"无法创建便携配置文件：{destinationPath}");
-                }
-            }
+            extensionsMigration = ExtensionsMigration.TryCreate(
+                sourceExtensionsDirectory,
+                destinationExtensionsDirectory);
+            extensionsMigration?.Apply();
 
-            if (removeEmptySourceDirectory)
-            {
-                TryDeleteDirectoryIfEmpty(sourceDirectory);
-            }
+            // Everything is copied and verified; only the source removal is left. Quarantining the source
+            // extensions directory by renaming it inside its own parent is atomic and keeps rollback safe.
+            extensionsMigration?.QuarantineSource();
+            settingsMigration.CommitSourceRemoval();
         }
         catch
         {
-            Rollback(
-                sourcePath,
-                sourceBytes,
-                sourceDeleted,
-                destinationPath,
-                destinationBytes,
-                destinationTouched,
-                destinationDirectory,
-                destinationDirectoryCreated);
+            extensionsMigration?.RestoreQuarantine();
+            extensionsMigration?.Rollback();
+            settingsMigration.Rollback();
+            if (destinationDirectoryCreated)
+            {
+                DirectorySync.TryDeleteEmptyDirectory(destinationDirectory);
+            }
+
             throw;
+        }
+        finally
+        {
+            extensionsMigration?.DisposeBackup();
+        }
+
+        extensionsMigration?.DiscardQuarantine();
+        if (extensionsMigration is null)
+        {
+            DirectorySync.TryDeleteEmptyDirectory(sourceExtensionsDirectory);
+        }
+
+        if (removeEmptySourceDirectory)
+        {
+            DirectorySync.TryDeleteEmptyDirectory(sourceDirectory);
         }
     }
 
@@ -284,77 +282,12 @@ internal static class PortableMode
         return File.Exists(path) ? File.ReadAllBytes(path) : null;
     }
 
-    private static void Rollback(
-        string sourcePath,
-        byte[]? sourceBytes,
-        bool sourceDeleted,
-        string destinationPath,
-        byte[]? destinationBytes,
-        bool destinationTouched,
-        string destinationDirectory,
-        bool destinationDirectoryCreated)
-    {
-        try
-        {
-            if (sourceBytes is not null && (sourceDeleted || !File.Exists(sourcePath)))
-            {
-                EnsureParentDirectory(sourcePath);
-                File.WriteAllBytes(sourcePath, sourceBytes);
-            }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            TraceCleanupFailure(exception);
-        }
-
-        if (destinationTouched)
-        {
-            try
-            {
-                if (destinationBytes is not null)
-                {
-                    EnsureParentDirectory(destinationPath);
-                    File.WriteAllBytes(destinationPath, destinationBytes);
-                }
-                else if (File.Exists(destinationPath))
-                {
-                    File.Delete(destinationPath);
-                }
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                TraceCleanupFailure(exception);
-            }
-        }
-
-        if (destinationDirectoryCreated)
-        {
-            TryDeleteDirectoryIfEmpty(destinationDirectory);
-        }
-    }
-
     private static void EnsureParentDirectory(string path)
     {
         var directory = Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(directory))
         {
             Directory.CreateDirectory(directory);
-        }
-    }
-
-    private static void TryDeleteDirectoryIfEmpty(string directory)
-    {
-        try
-        {
-            if (Directory.Exists(directory) && !Directory.EnumerateFileSystemEntries(directory).Any())
-            {
-                Directory.Delete(directory);
-            }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            // Leaving an empty %AppData%\WuGesture behind is harmless; the settings file was already moved.
-            TraceCleanupFailure(exception);
         }
     }
 
@@ -377,5 +310,274 @@ internal static class PortableMode
     {
         // Migration runs before AppLogger.Initialize(); keep a trace so startup diagnostics are not lost.
         System.Diagnostics.Trace.WriteLine($"WuGesture portable migration cleanup failed: {exception.Message}");
+    }
+
+    /// <summary>
+    /// Settings file snapshot and rollback state for one migration attempt. The source file is only deleted
+    /// in <see cref="CommitSourceRemoval"/> after both the settings and extensions copies have been verified.
+    /// </summary>
+    private sealed class SettingsMigration
+    {
+        private readonly string sourcePath;
+        private readonly string destinationPath;
+        private readonly byte[]? sourceBytes;
+        private readonly byte[]? destinationBytes;
+        private readonly bool createDefaultWhenSourceMissing;
+        private bool destinationTouched;
+        private bool sourceDeleted;
+
+        private SettingsMigration(
+            string sourcePath,
+            string destinationPath,
+            byte[]? sourceBytes,
+            byte[]? destinationBytes,
+            bool createDefaultWhenSourceMissing)
+        {
+            this.sourcePath = sourcePath;
+            this.destinationPath = destinationPath;
+            this.sourceBytes = sourceBytes;
+            this.destinationBytes = destinationBytes;
+            this.createDefaultWhenSourceMissing = createDefaultWhenSourceMissing;
+        }
+
+        public static SettingsMigration Prepare(
+            string sourcePath,
+            string destinationPath,
+            bool createDefaultWhenSourceMissing)
+        {
+            return new SettingsMigration(
+                sourcePath,
+                destinationPath,
+                ReadExistingFile(sourcePath),
+                ReadExistingFile(destinationPath),
+                createDefaultWhenSourceMissing);
+        }
+
+        public void Apply()
+        {
+            if (sourceBytes is not null)
+            {
+                destinationTouched = true;
+                File.WriteAllBytes(destinationPath, sourceBytes);
+                var written = File.ReadAllBytes(destinationPath);
+                if (!written.AsSpan().SequenceEqual(sourceBytes))
+                {
+                    throw new IOException($"迁移校验失败：{destinationPath}");
+                }
+            }
+            else if (createDefaultWhenSourceMissing && destinationBytes is null)
+            {
+                destinationTouched = true;
+                new GestureConfigStore(destinationPath).Save(DefaultGestureConfig.Create());
+                if (!File.Exists(destinationPath))
+                {
+                    throw new IOException($"无法创建便携配置文件：{destinationPath}");
+                }
+            }
+        }
+
+        public void CommitSourceRemoval()
+        {
+            if (sourceBytes is null)
+            {
+                return;
+            }
+
+            File.Delete(sourcePath);
+            sourceDeleted = true;
+        }
+
+        public void Rollback()
+        {
+            try
+            {
+                if (sourceBytes is not null && (sourceDeleted || !File.Exists(sourcePath)))
+                {
+                    EnsureParentDirectory(sourcePath);
+                    File.WriteAllBytes(sourcePath, sourceBytes);
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                TraceCleanupFailure(exception);
+            }
+
+            if (!destinationTouched)
+            {
+                return;
+            }
+
+            try
+            {
+                if (destinationBytes is not null)
+                {
+                    EnsureParentDirectory(destinationPath);
+                    File.WriteAllBytes(destinationPath, destinationBytes);
+                }
+                else if (File.Exists(destinationPath))
+                {
+                    File.Delete(destinationPath);
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                TraceCleanupFailure(exception);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Copies the source extensions directory over the destination (merging when a destination copy already
+    /// exists), snapshots a pre-existing destination for rollback and quarantines the source only after the
+    /// copy is verified. Existing destination-only extensions are preserved.
+    /// </summary>
+    private sealed class ExtensionsMigration
+    {
+        private readonly string sourceDirectory;
+        private readonly string destinationDirectory;
+        private readonly string backupDirectory;
+        private readonly bool destinationExisted;
+        private bool applied;
+        private string? quarantineDirectory;
+
+        private ExtensionsMigration(string sourceDirectory, string destinationDirectory, bool destinationExisted)
+        {
+            this.sourceDirectory = sourceDirectory;
+            this.destinationDirectory = destinationDirectory;
+            this.destinationExisted = destinationExisted;
+            backupDirectory = Path.Combine(
+                Path.GetTempPath(),
+                $"wugesture-extensions-migration-{Guid.NewGuid():N}");
+        }
+
+        public static ExtensionsMigration? TryCreate(string sourceDirectory, string destinationDirectory)
+        {
+            if (!Directory.Exists(sourceDirectory) ||
+                !Directory.EnumerateFileSystemEntries(sourceDirectory).Any())
+            {
+                return null;
+            }
+
+            if (string.Equals(
+                    Path.GetFullPath(sourceDirectory),
+                    Path.GetFullPath(destinationDirectory),
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            return new ExtensionsMigration(
+                sourceDirectory,
+                destinationDirectory,
+                Directory.Exists(destinationDirectory));
+        }
+
+        public void Apply()
+        {
+            if (destinationExisted)
+            {
+                DirectorySync.CopyDirectory(destinationDirectory, backupDirectory);
+            }
+
+            applied = true;
+            try
+            {
+                DirectorySync.MergeDirectory(sourceDirectory, destinationDirectory);
+                DirectorySync.VerifyDirectoryMatches(sourceDirectory, destinationDirectory);
+            }
+            catch
+            {
+                Rollback();
+                throw;
+            }
+        }
+
+        public void QuarantineSource()
+        {
+            var parentDirectory = Path.GetDirectoryName(sourceDirectory)
+                ?? throw new IOException($"无法解析扩展目录的父目录：{sourceDirectory}");
+            var candidate = Path.Combine(
+                parentDirectory,
+                $".{Path.GetFileName(sourceDirectory)}.portable-migration-{Guid.NewGuid():N}");
+            Directory.Move(sourceDirectory, candidate);
+            quarantineDirectory = candidate;
+        }
+
+        public void RestoreQuarantine()
+        {
+            var quarantine = quarantineDirectory;
+            if (quarantine is null)
+            {
+                return;
+            }
+
+            for (var attempt = 0; attempt < 4; attempt++)
+            {
+                try
+                {
+                    if (Directory.Exists(quarantine) && !Directory.Exists(sourceDirectory))
+                    {
+                        Directory.Move(quarantine, sourceDirectory);
+                        quarantineDirectory = null;
+                    }
+                    else if (!Directory.Exists(quarantine))
+                    {
+                        quarantineDirectory = null;
+                    }
+
+                    return;
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    TraceCleanupFailure(exception);
+                    if (attempt == 3)
+                    {
+                        return;
+                    }
+
+                    Thread.Sleep(150);
+                }
+            }
+        }
+
+        public void DiscardQuarantine()
+        {
+            var quarantine = quarantineDirectory;
+            if (quarantine is null)
+            {
+                return;
+            }
+
+            DirectorySync.TryDeleteDirectory(quarantine);
+            quarantineDirectory = null;
+        }
+
+        public void Rollback()
+        {
+            if (!applied)
+            {
+                return;
+            }
+
+            try
+            {
+                DirectorySync.TryDeleteDirectory(destinationDirectory);
+                if (destinationExisted)
+                {
+                    DirectorySync.CopyDirectory(backupDirectory, destinationDirectory);
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                TraceCleanupFailure(exception);
+            }
+
+            applied = false;
+        }
+
+        public void DisposeBackup()
+        {
+            DirectorySync.TryDeleteDirectory(backupDirectory);
+        }
     }
 }

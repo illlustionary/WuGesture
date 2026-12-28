@@ -61,10 +61,11 @@ WuGesture/
 - `.github/dependabot.yml` — NuGet/npm/Actions 依赖更新
 ## 桌面应用 src/WuGesture.App
 - `WuGesture.App.csproj` — 应用工程定义与前端构建集成
-### Application/（46）
+### Application/（47）
 - `Application/AppIdentity.cs` — 应用身份、事件名与启动参数常量
 - `Application/AppLogger.cs` — 应用级 JSONL 日志
 - `Application/AppPaths.cs` — 本地/漫游/便携路径解析
+- `Application/DirectorySync.cs` — 便携迁移与更新暂存恢复的目录复制/校验/清理辅助
 - `Application/ApplicationIconDataUrl.cs` — 程序图标转 PNG DataURL 缓存
 - `Application/ApplicationPickerCoordinator.cs` — 程序/窗口拾取消息协调
 - `Application/ApplicationRestart.cs` — 便携切换后的重启辅助
@@ -91,8 +92,8 @@ WuGesture/
 - `Application/MainForm.Windowing.cs` — 主窗状态持久化与托盘隐藏
 - `Application/NativeErrors.cs` — Win32 错误码常量
 - `Application/NativeMethods.cs` — 共用 Win32 P/Invoke 声明
-- `Application/PortableMode.cs` — 便携模式判定与迁移
-- `Application/PortableUpdateStash.cs` — 更新期间便携配置兜底恢复
+- `Application/PortableMode.cs` — 便携模式判定与设置/扩展迁移
+- `Application/PortableUpdateStash.cs` — 更新期间便携配置与扩展兜底恢复
 - `Application/Program.cs` — 程序入口、启动参数与运行生命周期
 - `Application/Program.HelperModes.cs` — 计划任务辅助模式与参数解析
 - `Application/Program.SingleInstance.cs` — 既有实例唤醒/退出请求与监听

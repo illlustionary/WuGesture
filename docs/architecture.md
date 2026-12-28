@@ -138,7 +138,7 @@ Web 手势列表最左侧显示 SVG 轨迹缩略图：有录制轨迹的规则�
 
 ### 目录与生命周期
 
-扩展目录由 `AppPaths.ExtensionsDirectory` 决定：普通模式为 `%AppData%\WuGesture\extensions\<id>\`，便携模式为 `<程序目录>\extensions\<id>\`。宿主在配置加载完成之后、手势与边缘服务启动之前初始化 `ExtensionManager`（`MainForm.InitializeExtensions`），并挂到静态入口 `ExtensionRuntime.Manager`；退出时 `DisposeGestureServices` 先停止手势/边缘服务，再释放管理器（`ExtensionManager.Dispose`）并置空入口。目录不存在时得到空扩展列表，不创建目录、不加载任何程序集。
+扩展目录由 `AppPaths.ExtensionsDirectory` 决定：普通模式为 `%AppData%\WuGesture\extensions\<id>\`，便携模式为 `<程序目录>\extensions\<id>\`。切换便携模式时，`PortableMode` 在同一个可回滚事务中迁移 `wugesture.settings.json` 和 `extensions` 目录：两者都复制并校验通过后才移除源，目标已有的其他扩展保留，同名的源扩展覆盖目标；任一步失败会把设置与扩展一起恢复到切换前的位置。宿主在配置加载完成之后、手势与边缘服务启动之前初始化 `ExtensionManager`（`MainForm.InitializeExtensions`），并挂到静态入口 `ExtensionRuntime.Manager`；退出时 `DisposeGestureServices` 先停止手势/边缘服务，再释放管理器（`ExtensionManager.Dispose`）并置空入口。目录不存在时得到空扩展列表，不创建目录、不加载任何程序集。
 
 ### 加载与校验
 
@@ -204,7 +204,7 @@ Web 手势列表最左侧显示 SVG 轨迹缩略图：有录制轨迹的规则�
 
 ### 替换与重启
 
-真正的替换发生在应用退出之后：宿主把内置的 `apply-update.ps1` 和路径参数交给独立的 PowerShell 进程，由它等待当前进程结束、备份安装目录、移入新版本并重启；安装目录不可写时通过 UAC 启动该脚本。替换成功后的重启会附加 `--updated` 参数，新版本据此强制显示配置窗口，并在 Web 界面完成首次 `get-status` 后发送 `update-completed`，前端提示更新成功并切到“关于&更新”页；失败回滚时沿用原参数、不带 `--updated`。应用内更新只替换完整发行包，不做逐文件差异更新，避免 DLL 与前端资源版本混用。
+真正的替换发生在应用退出之后：宿主把内置的 `apply-update.ps1` 和路径参数交给独立的 PowerShell 进程，由它等待当前进程结束、备份安装目录、移入新版本并重启；安装目录不可写时通过 UAC 启动该脚本。便携模式的安装目录在替换前会把 `wugesture.settings.json` 与 `extensions` 目录一起暂存到 `%LocalAppData%\WuGesture\portable-update-stash\`，新版本就位后校验恢复，失败或异常中断时由脚本回滚或下次启动的 `PortableUpdateStash` 兜底恢复，因此便携设置和已安装扩展不会随旧安装目录的清理丢失。替换成功后的重启会附加 `--updated` 参数，新版本据此强制显示配置窗口，并在 Web 界面完成首次 `get-status` 后发送 `update-completed`，前端提示更新成功并切到“关于&更新”页；失败回滚时沿用原参数、不带 `--updated`。应用内更新只替换完整发行包，不做逐文件差异更新，避免 DLL 与前端资源版本混用。
 
 ## WebView2 集成
 

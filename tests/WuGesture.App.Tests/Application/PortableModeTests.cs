@@ -162,6 +162,130 @@ public sealed class PortableModeTests : IDisposable
     }
 
     [Fact]
+    public void InitializeAtStartup_EnablesPortableModeAndMovesExtensionsDirectory()
+    {
+        Directory.CreateDirectory(Path.Combine(RoamingRoot, "extensions", "demo"));
+        File.WriteAllText(Path.Combine(RoamingRoot, "extensions", "demo", "extension.json"), "{\"id\":\"demo\"}");
+        File.WriteAllText(Path.Combine(RoamingRoot, "extensions", "demo", "Demo.dll"), "binary");
+        File.WriteAllText(RoamingSettingsPath, "{\"schemaVersion\":1}");
+        WriteMarker(PortableMode.PortableTarget);
+
+        var result = PortableMode.InitializeAtStartup();
+
+        Assert.True(result.Succeeded);
+        Assert.True(AppPaths.IsPortable);
+        var destination = Path.Combine(ProgramDirectory, "extensions", "demo");
+        Assert.Equal("{\"id\":\"demo\"}", File.ReadAllText(Path.Combine(destination, "extension.json")));
+        Assert.Equal("binary", File.ReadAllText(Path.Combine(destination, "Demo.dll")));
+        Assert.False(Directory.Exists(Path.Combine(RoamingRoot, "extensions")));
+        Assert.False(Directory.Exists(RoamingRoot));
+    }
+
+    [Fact]
+    public void InitializeAtStartup_DisablesPortableModeAndMovesExtensionsBackToRoaming()
+    {
+        File.WriteAllText(ProgramSettingsPath, "portable-settings");
+        var source = Path.Combine(ProgramDirectory, "extensions", "demo");
+        Directory.CreateDirectory(source);
+        File.WriteAllText(Path.Combine(source, "extension.json"), "{\"id\":\"demo\"}");
+        WriteMarker(PortableMode.StandardTarget);
+
+        var result = PortableMode.InitializeAtStartup();
+
+        Assert.True(result.Succeeded);
+        Assert.False(AppPaths.IsPortable);
+        Assert.False(File.Exists(ProgramSettingsPath));
+        Assert.False(Directory.Exists(Path.Combine(ProgramDirectory, "extensions")));
+        Assert.Equal(
+            "{\"id\":\"demo\"}",
+            File.ReadAllText(Path.Combine(RoamingRoot, "extensions", "demo", "extension.json")));
+    }
+
+    [Fact]
+    public void InitializeAtStartup_EnableMergesExtensionsAndPreservesDestinationOnlyEntries()
+    {
+        Directory.CreateDirectory(RoamingRoot);
+        File.WriteAllText(RoamingSettingsPath, "{\"schemaVersion\":1}");
+        Directory.CreateDirectory(Path.Combine(RoamingRoot, "extensions", "shared"));
+        File.WriteAllText(Path.Combine(RoamingRoot, "extensions", "shared", "version.txt"), "new");
+        Directory.CreateDirectory(Path.Combine(RoamingRoot, "extensions", "source-only"));
+        File.WriteAllText(Path.Combine(RoamingRoot, "extensions", "source-only", "note.txt"), "source");
+        Directory.CreateDirectory(Path.Combine(ProgramDirectory, "extensions", "shared"));
+        File.WriteAllText(Path.Combine(ProgramDirectory, "extensions", "shared", "version.txt"), "old");
+        Directory.CreateDirectory(Path.Combine(ProgramDirectory, "extensions", "destination-only"));
+        File.WriteAllText(Path.Combine(ProgramDirectory, "extensions", "destination-only", "note.txt"), "target");
+        WriteMarker(PortableMode.PortableTarget);
+
+        var result = PortableMode.InitializeAtStartup();
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(
+            "new",
+            File.ReadAllText(Path.Combine(ProgramDirectory, "extensions", "shared", "version.txt")));
+        Assert.Equal(
+            "source",
+            File.ReadAllText(Path.Combine(ProgramDirectory, "extensions", "source-only", "note.txt")));
+        Assert.Equal(
+            "target",
+            File.ReadAllText(Path.Combine(ProgramDirectory, "extensions", "destination-only", "note.txt")));
+        Assert.False(Directory.Exists(Path.Combine(RoamingRoot, "extensions")));
+        Assert.False(Directory.Exists(RoamingRoot));
+    }
+
+    [Fact]
+    public void InitializeAtStartup_EnableExtensionFailureRollsBackSettingsAndKeepsSourceExtensions()
+    {
+        Directory.CreateDirectory(RoamingRoot);
+        File.WriteAllText(RoamingSettingsPath, "original");
+        Directory.CreateDirectory(Path.Combine(RoamingRoot, "extensions", "demo"));
+        File.WriteAllText(
+            Path.Combine(RoamingRoot, "extensions", "demo", "extension.json"),
+            "source-extension");
+        File.WriteAllText(Path.Combine(ProgramDirectory, "extensions"), "blocking-file");
+        WriteMarker(PortableMode.PortableTarget);
+
+        var result = PortableMode.InitializeAtStartup();
+
+        Assert.True(result.HasPendingSwitch);
+        Assert.False(result.Succeeded);
+        Assert.NotNull(result.ErrorMessage);
+        Assert.Equal("original", File.ReadAllText(RoamingSettingsPath));
+        Assert.False(File.Exists(ProgramSettingsPath));
+        Assert.Equal(
+            "source-extension",
+            File.ReadAllText(Path.Combine(RoamingRoot, "extensions", "demo", "extension.json")));
+        Assert.Equal("blocking-file", File.ReadAllText(Path.Combine(ProgramDirectory, "extensions")));
+        Assert.False(AppPaths.IsPortable);
+        Assert.False(File.Exists(AppPaths.PortableSwitchMarkerPath));
+    }
+
+    [Fact]
+    public void InitializeAtStartup_DisableExtensionFailureRollsBackSettingsAndKeepsPortableExtensions()
+    {
+        File.WriteAllText(ProgramSettingsPath, "portable-settings");
+        Directory.CreateDirectory(Path.Combine(ProgramDirectory, "extensions", "demo"));
+        File.WriteAllText(
+            Path.Combine(ProgramDirectory, "extensions", "demo", "extension.json"),
+            "portable-extension");
+        Directory.CreateDirectory(RoamingRoot);
+        File.WriteAllText(Path.Combine(RoamingRoot, "extensions"), "blocking-file");
+        WriteMarker(PortableMode.StandardTarget);
+
+        var result = PortableMode.InitializeAtStartup();
+
+        Assert.True(result.HasPendingSwitch);
+        Assert.False(result.Succeeded);
+        Assert.Equal("portable-settings", File.ReadAllText(ProgramSettingsPath));
+        Assert.False(File.Exists(RoamingSettingsPath));
+        Assert.Equal(
+            "portable-extension",
+            File.ReadAllText(Path.Combine(ProgramDirectory, "extensions", "demo", "extension.json")));
+        Assert.Equal("blocking-file", File.ReadAllText(Path.Combine(RoamingRoot, "extensions")));
+        Assert.True(AppPaths.IsPortable);
+        Assert.False(File.Exists(AppPaths.PortableSwitchMarkerPath));
+    }
+
+    [Fact]
     public void InitializeAtStartup_KeepsRoamingDirectoryThatStillContainsOtherFiles()
     {
         Directory.CreateDirectory(RoamingRoot);

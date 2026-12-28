@@ -11,6 +11,7 @@ internal static class AppPaths
 {
     public const string PortableSwitchMarkerFileName = "portable-mode.pending";
     public const string PortableUpdateStashFolderName = "portable-update-stash";
+    public const string ExtensionsFolderName = "extensions";
     private const int DataDirectoryKeyByteCount = 8;
 
     private static string? localAppDataRootOverride;
@@ -49,6 +50,13 @@ internal static class AppPaths
         Path.Combine(PortableUpdateStashDirectory, ConfigStorageContract.ConfigFileName);
 
     /// <summary>
+    /// Stashed copy of the portable <c>extensions</c> directory while the updater replaces the installation
+    /// directory, mirroring <see cref="PortableUpdateStashFilePath"/> so startup recovery can restore both.
+    /// </summary>
+    public static string PortableUpdateStashExtensionsDirectory =>
+        Path.Combine(PortableUpdateStashDirectory, ExtensionsFolderName);
+
+    /// <summary>
     /// The pending switch marker always lives under the fixed local application data folder so both modes
     /// can read and clear it, even while the executable-root settings file is half-migrated.
     /// </summary>
@@ -73,7 +81,7 @@ internal static class AppPaths
     /// <c>extension.json</c> and its entry assembly. It follows the configuration location so portable
     /// installs keep their extensions beside the executable.
     /// </summary>
-    public static string ExtensionsDirectory => Path.Combine(ConfigDataDirectory, "extensions");
+    public static string ExtensionsDirectory => Path.Combine(ConfigDataDirectory, ExtensionsFolderName);
 
     public static string GetSettingsFilePath()
     {

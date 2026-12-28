@@ -5,17 +5,25 @@ param(
     [Parameter(Mandatory = $true)][string]$BackupDir,
     [string]$LaunchArguments = "",
     [Parameter(Mandatory = $true)][string]$LogPath,
-    [string]$StashPath = ""
+    [string]$StashPath = "",
+    [string]$ExtensionsStashPath = ""
 )
 
 $ErrorActionPreference = "Stop"
 $swapped = $false
 $hasPortableStash = $false
+$hasPortableExtensionsStash = $false
 $portableSettingsFileName = "wugesture.settings.json"
+$extensionsFolderName = "extensions"
 
 if ([string]::IsNullOrWhiteSpace($StashPath)) {
     $localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
     $StashPath = Join-Path (Join-Path (Join-Path $localAppData "WuGesture") "portable-update-stash") $portableSettingsFileName
+}
+
+$stashDirectory = Split-Path -Parent $StashPath
+if ([string]::IsNullOrWhiteSpace($ExtensionsStashPath)) {
+    $ExtensionsStashPath = Join-Path $stashDirectory $extensionsFolderName
 }
 
 function Write-UpdateLog([string]$Message) {
@@ -74,25 +82,117 @@ function Test-FilesMatch([string]$LeftPath, [string]$RightPath) {
     }
 }
 
+function Test-DirectoriesMatch([string]$LeftPath, [string]$RightPath) {
+    try {
+        if (-not (Test-Path -LiteralPath $LeftPath -PathType Container) -or
+            -not (Test-Path -LiteralPath $RightPath -PathType Container)) {
+            return $false
+        }
+
+        $leftRoot = (Resolve-Path -LiteralPath $LeftPath).ProviderPath.TrimEnd('\')
+        $rightRoot = (Resolve-Path -LiteralPath $RightPath).ProviderPath.TrimEnd('\')
+        $leftFiles = @(Get-ChildItem -LiteralPath $LeftPath -Recurse -File -Force -ErrorAction Stop)
+        $rightFiles = @(Get-ChildItem -LiteralPath $RightPath -Recurse -File -Force -ErrorAction Stop)
+        if ($leftFiles.Count -ne $rightFiles.Count) {
+            return $false
+        }
+
+        foreach ($file in $leftFiles) {
+            $relative = $file.FullName.Substring($leftRoot.Length).TrimStart('\')
+            $rightFile = Join-Path $rightRoot $relative
+            if (-not (Test-FilesMatch $file.FullName $rightFile)) {
+                return $false
+            }
+        }
+
+        return $true
+    } catch {
+        return $false
+    }
+}
+
 function Remove-UpdateStash {
     try {
-        if (Test-Path -LiteralPath $StashPath) {
-            Remove-Item -LiteralPath $StashPath -Force -ErrorAction Stop
+        if (-not [string]::IsNullOrWhiteSpace($stashDirectory) -and (Test-Path -LiteralPath $stashDirectory)) {
+            Remove-Item -LiteralPath $stashDirectory -Recurse -Force -ErrorAction Stop
         }
     } catch {
-        Write-UpdateLog "Unable to remove portable settings stash: $_"
-        return
+        Write-UpdateLog "Unable to remove portable update stash: $_"
+    }
+}
+
+function Save-PortableExtensionsToStash([string]$ExtensionsPath) {
+    try {
+        if (Test-Path -LiteralPath $ExtensionsStashPath) {
+            Write-UpdateLog "Removing residual portable extensions stash at $ExtensionsStashPath."
+            Remove-Item -LiteralPath $ExtensionsStashPath -Recurse -Force -ErrorAction Stop
+        }
+
+        if (-not (Test-Path -LiteralPath $stashDirectory -PathType Container)) {
+            New-Item -ItemType Directory -Path $stashDirectory -Force -ErrorAction Stop | Out-Null
+        }
+
+        New-Item -ItemType Directory -Path $ExtensionsStashPath -Force -ErrorAction Stop | Out-Null
+        Get-ChildItem -LiteralPath $ExtensionsPath -Force -ErrorAction Stop | ForEach-Object {
+            Copy-Item -LiteralPath $_.FullName -Destination $ExtensionsStashPath -Recurse -Force -ErrorAction Stop
+        }
+
+        if (-not (Test-DirectoriesMatch $ExtensionsPath $ExtensionsStashPath)) {
+            throw "Portable extensions stash verification failed."
+        }
+
+        Write-UpdateLog "Stashed portable extensions to $ExtensionsStashPath and verified."
+    } catch {
+        if (Test-Path -LiteralPath $ExtensionsStashPath) {
+            try {
+                Remove-Item -LiteralPath $ExtensionsStashPath -Recurse -Force -ErrorAction Stop
+            } catch {
+            }
+        }
+
+        throw "Unable to stash portable extensions before the update: $_"
+    }
+}
+
+function Restore-PortableExtensionsFromStash([string]$TargetDirectory) {
+    if (-not (Test-Path -LiteralPath $ExtensionsStashPath -PathType Container)) {
+        Write-UpdateLog "Portable extensions stash directory was not found at $ExtensionsStashPath."
+        return $false
     }
 
+    $targetPath = Join-Path $TargetDirectory $extensionsFolderName
+    $tempPath = Join-Path $TargetDirectory (".wugesture-extensions-restore-" + [Guid]::NewGuid().ToString("N"))
     try {
-        $stashDirectory = Split-Path -Parent $StashPath
-        if (-not [string]::IsNullOrWhiteSpace($stashDirectory) -and
-            (Test-Path -LiteralPath $stashDirectory -PathType Container) -and
-            -not (Get-ChildItem -LiteralPath $stashDirectory -Force | Select-Object -First 1)) {
-            Remove-Item -LiteralPath $stashDirectory -Force -ErrorAction Stop
+        New-Item -ItemType Directory -Path $tempPath -Force -ErrorAction Stop | Out-Null
+        Get-ChildItem -LiteralPath $ExtensionsStashPath -Force -ErrorAction Stop | ForEach-Object {
+            Copy-Item -LiteralPath $_.FullName -Destination $tempPath -Recurse -Force -ErrorAction Stop
         }
+
+        if (-not (Test-DirectoriesMatch $ExtensionsStashPath $tempPath)) {
+            throw "Portable extensions temporary restore verification failed."
+        }
+
+        if (Test-Path -LiteralPath $targetPath) {
+            Remove-Item -LiteralPath $targetPath -Recurse -Force -ErrorAction Stop
+        }
+
+        Move-Item -LiteralPath $tempPath -Destination $targetPath -ErrorAction Stop
+        if (-not (Test-DirectoriesMatch $ExtensionsStashPath $targetPath)) {
+            throw "Portable extensions restore verification failed."
+        }
+
+        Write-UpdateLog "Restored portable extensions from stash to $targetPath and verified."
+        return $true
     } catch {
-        Write-UpdateLog "Unable to remove empty portable settings stash directory: $_"
+        Write-UpdateLog "Unable to restore portable extensions from stash into ${TargetDirectory}: $_"
+        if (Test-Path -LiteralPath $tempPath) {
+            try {
+                Remove-Item -LiteralPath $tempPath -Recurse -Force -ErrorAction Stop
+            } catch {
+            }
+        }
+
+        return $false
     }
 }
 
@@ -192,6 +292,8 @@ function Restore-PreviousVersion {
         } else {
             Write-UpdateLog "Portable settings stash kept at $StashPath for recovery."
         }
+    } elseif (Test-Path -LiteralPath $ExtensionsStashPath) {
+        Remove-UpdateStash
     }
 
     try {
@@ -216,13 +318,23 @@ try {
     Start-Sleep -Milliseconds 400
 
     $portableSettingsPath = Join-Path $InstallDir $portableSettingsFileName
+    $portableExtensionsPath = Join-Path $InstallDir $extensionsFolderName
     if (Test-Path -LiteralPath $portableSettingsPath -PathType Leaf) {
+        # Clear any stash left by an interrupted previous update before saving the current files.
+        Remove-UpdateStash
         Save-PortableSettingsToStash $portableSettingsPath
         $hasPortableStash = $true
+
+        if (Test-Path -LiteralPath $portableExtensionsPath -PathType Container) {
+            Save-PortableExtensionsToStash $portableExtensionsPath
+            $hasPortableExtensionsStash = $true
+        } else {
+            Write-UpdateLog "No portable extensions directory found in $InstallDir."
+        }
     } else {
         Write-UpdateLog "No portable settings file found in $InstallDir; continuing a standard update."
-        if (Test-Path -LiteralPath $StashPath) {
-            Write-UpdateLog "Removing stale portable settings stash at $StashPath."
+        if (Test-Path -LiteralPath $stashDirectory) {
+            Write-UpdateLog "Removing stale portable update stash at $stashDirectory."
             Remove-UpdateStash
         }
     }
@@ -276,6 +388,14 @@ try {
         Write-UpdateLog "No portable settings stash to restore for the new installation."
     }
 
+    if ($hasPortableExtensionsStash) {
+        if (-not (Restore-PortableExtensionsFromStash $InstallDir)) {
+            throw "Unable to restore portable extensions into the new installation."
+        }
+    } else {
+        Write-UpdateLog "No portable extensions stash to restore for the new installation."
+    }
+
     Write-UpdateLog "Starting the updated application."
     # The restart flag makes the new version open the settings window on the About page so the user can see
     # that the update finished. It is only appended here, after the files were replaced successfully.
@@ -324,9 +444,9 @@ try {
         throw "The updated application did not start."
     }
 
-    if ($hasPortableStash) {
+    if ($hasPortableStash -or $hasPortableExtensionsStash) {
         Remove-UpdateStash
-        Write-UpdateLog "Removed portable settings stash after successful update."
+        Write-UpdateLog "Removed portable update stash after successful update."
     }
 
     if (-not (Remove-DirectoryWithRetry $BackupDir)) {

@@ -244,7 +244,8 @@ internal sealed class UpdateService
                 "-BackupDir", backupDirectory,
                 "-LaunchArguments", launchArguments ?? "",
                 "-LogPath", logPath,
-                "-StashPath", AppPaths.PortableUpdateStashFilePath
+                "-StashPath", AppPaths.PortableUpdateStashFilePath,
+                "-ExtensionsStashPath", AppPaths.PortableUpdateStashExtensionsDirectory
             });
 
         var startInfo = new ProcessStartInfo

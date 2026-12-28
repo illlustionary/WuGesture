@@ -42,32 +42,61 @@ static partial class Program
 
     private static void ReportPortableUpdateStash(PortableUpdateStashRecoveryResult? result)
     {
-        if (result is null || result.Outcome == PortableUpdateStashRecoveryOutcome.None)
+        if (result is null)
         {
             return;
         }
 
-        switch (result.Outcome)
+        ReportPortableStashItem(
+            result.Outcome,
+            result.DestinationPath,
+            result.ErrorMessage,
+            result.Exception,
+            "portable settings file",
+            "便携配置");
+        if (result.Extensions is { } extensions)
         {
+            ReportPortableStashItem(
+                extensions.Outcome,
+                extensions.DestinationPath,
+                extensions.ErrorMessage,
+                extensions.Exception,
+                "portable extensions",
+                "便携扩展");
+        }
+    }
+
+    private static void ReportPortableStashItem(
+        PortableUpdateStashRecoveryOutcome outcome,
+        string destinationPath,
+        string? errorMessage,
+        Exception? exception,
+        string entryName,
+        string fallbackMessage)
+    {
+        switch (outcome)
+        {
+            case PortableUpdateStashRecoveryOutcome.None:
+                return;
             case PortableUpdateStashRecoveryOutcome.Restored:
                 AppLogger.Information(
                     "PortableUpdateStash",
                     "restored",
-                    $"Restored the portable settings file from the update stash: {result.DestinationPath}.");
+                    $"Restored the {entryName} from the update stash: {destinationPath}.");
                 break;
             case PortableUpdateStashRecoveryOutcome.KeptExisting:
                 AppLogger.Information(
                     "PortableUpdateStash",
                     "kept-existing",
-                    $"Kept the existing portable settings file and cleared the update stash: {result.DestinationPath}.");
+                    $"Kept the existing {entryName} and cleared the update stash: {destinationPath}.");
                 break;
             case PortableUpdateStashRecoveryOutcome.Failed:
-                var message = result.ErrorMessage ?? "无法从更新暂存恢复便携配置。";
+                var message = errorMessage ?? $"无法从更新暂存恢复{fallbackMessage}。";
                 AppLogger.Warning(
                     "PortableUpdateStash",
                     "recover-failed",
                     message,
-                    result.Exception);
+                    exception);
                 break;
         }
     }
