@@ -272,6 +272,8 @@ internal sealed class GestureHintRenderer : IDisposable
         return graphics.MeasureString(text, font, PointF.Empty, measureTextFormat).Width;
     }
 
+    private const uint GdiError = 0xFFFFFFFF;
+
     [DllImport("gdi32.dll", CharSet = CharSet.Unicode)]
     private static extern uint GetGlyphIndices(IntPtr hdc, string text, int count, [Out] ushort[] glyphIndices, uint flags);
 
@@ -686,8 +688,8 @@ internal sealed class GestureHintRenderer : IDisposable
                     hfont = font.ToHfont();
                     previous = SelectObject(hdc, hfont);
                     var glyphs = new ushort[1];
-                    GetGlyphIndices(hdc, "测", 1, glyphs, 1);
-                    supported = glyphs[0] != 0xFFFF;
+                    var glyphResult = GetGlyphIndices(hdc, "测", 1, glyphs, 1);
+                    supported = glyphResult != GdiError && glyphResult == 1 && glyphs[0] != 0xFFFF;
                 }
                 finally
                 {
