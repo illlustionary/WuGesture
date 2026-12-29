@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute, useRouter, RouterView } from 'vue-router'
 import AppSidebar from '@/components/sidebar/AppSidebar.vue'
 import AppGlobalDialogs from '@/components/app/AppGlobalDialogs.vue'
@@ -14,22 +14,15 @@ import { useUiReadyNotification } from '@/composables/useUiReadyNotification'
 import { useWelcomeFlow } from '@/composables/useWelcomeFlow'
 import { bindGestureEditorRouter } from '@/gestureEditor/context/editorHost'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
-import { useGestureEditorNavigation } from '@/gestureEditor/modules/useGestureEditorNavigation'
 import { resolveAppShellClasses } from '@/utils/windowChrome'
 
 const route = useRoute()
 const router = useRouter()
 bindGestureEditorRouter(router)
 const editor = useGestureEditorContext()
-const navigation = useGestureEditorNavigation()
 const { isDarkTheme, themeMode, cycleTheme } = useAppearanceTheme(editor)
 const quickSearch = useQuickSearch()
 useStartupFocusGuard()
-const routeOrder = ['global', 'category', 'app', 'edge', 'exclusions', 'settings', 'about']
-const transitionDirection = ref('right')
-const routeTransitionName = computed(() =>
-  transitionDirection.value === 'right' ? 'route-slide-right' : 'route-slide-left'
-)
 // 标题栏显示/隐藏两种模式下都启用右侧 3px 留白与右侧主内容容器 8px 圆角（左侧栏保持贴边直角）；
 // 窗口最大化时取消留白与圆角贴满屏幕；`app-shell--frameless` 仅标记标题栏已隐藏。
 const appShellClasses = computed(() => resolveAppShellClasses(editor.state.uiSettings, editor.state.isWindowMaximized))
@@ -112,18 +105,8 @@ function closeRouteDialogs() {
 
 watch(
   () => route.path,
-  (nextPath, previousPath) => {
+  () => {
     closeRouteDialogs()
-
-    const nextIndex = routeOrder.indexOf(navigation.getRouteGroup(nextPath))
-    const previousIndex = routeOrder.indexOf(navigation.getRouteGroup(previousPath))
-
-    if (nextIndex === -1 || previousIndex === -1 || nextIndex === previousIndex) {
-      transitionDirection.value = 'right'
-      return
-    }
-
-    transitionDirection.value = nextIndex > previousIndex ? 'right' : 'left'
   }
 )
 </script>
@@ -151,7 +134,7 @@ watch(
       <main class="app-shell__content">
         <RouterView v-slot="{ Component, route: viewRoute }">
           <div class="route-transition-frame">
-            <Transition :name="routeTransitionName">
+            <Transition name="route-slide">
               <div
                 :key="String(viewRoute.name ?? viewRoute.path)"
                 class="app-route-view"
@@ -245,7 +228,7 @@ watch(
   min-height: 0;
   /* 页面底色放在内容容器上，圆角外露出 .app-shell 的 --wg-sidebar-surface。 */
   background: var(--md-sys-color-surface);
-  /* 页面切换过渡的 translateX 会短暂让内容比视口宽 16px，禁用横向滚动避免滚动条闪现。 */
+  /* 页面切换过渡的 translateX 会短暂让内容比视口宽，禁用横向滚动避免滚动条闪现。 */
   overflow-x: hidden;
   overflow-y: auto;
   /* 预留滚动条槽位，滚动条出现/消失时内容不横向跳动。 */
@@ -269,45 +252,34 @@ watch(
   min-height: 100%;
 }
 
-.route-slide-right-enter-active,
-.route-slide-left-enter-active {
+/* 页面切换统一向左推进：旧页面从原位向左移动并淡出，新页面从右侧偏移位置向左移动并淡入。 */
+.route-slide-enter-active {
   position: relative;
   z-index: 1;
   transition:
-    opacity var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-emphasized-decelerate),
-    transform var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-emphasized-decelerate);
+    opacity var(--md-sys-motion-duration-route) var(--md-sys-motion-easing-emphasized-decelerate),
+    transform var(--md-sys-motion-duration-route) var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
-.route-slide-right-leave-active,
-.route-slide-left-leave-active {
+.route-slide-leave-active {
   position: absolute;
   inset: 0;
   z-index: 0;
   width: 100%;
   pointer-events: none;
   transition:
-    opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+    opacity var(--md-sys-motion-duration-route-exit) var(--md-sys-motion-easing-standard),
+    transform var(--md-sys-motion-duration-route-exit) var(--md-sys-motion-easing-standard);
 }
 
-.route-slide-right-enter-from {
+.route-slide-enter-from {
   opacity: 0;
-  transform: translateX(16px);
+  transform: translateX(28px);
 }
 
-.route-slide-right-leave-to {
+.route-slide-leave-to {
   opacity: 0;
-  transform: translateX(-8px);
-}
-
-.route-slide-left-enter-from {
-  opacity: 0;
-  transform: translateX(-16px);
-}
-
-.route-slide-left-leave-to {
-  opacity: 0;
-  transform: translateX(8px);
+  transform: translateX(-28px);
 }
 
 :deep(.application-picker-backdrop) {

@@ -126,6 +126,15 @@ internal sealed class SidebarUiSettings
 {
     public bool Collapsed { get; set; }
 
+    /// <summary>
+    /// 侧边栏固定在布局内时是否只显示图标（隐藏文字）；收起后此设置保留，再次固定展开时沿用。
+    /// 收起时的悬浮展开仍显示完整内容。
+    /// </summary>
+    public bool IconOnly { get; set; }
+
+    /// <summary>侧边栏在布局内固定显示时的宽度（逻辑像素，200–420，默认 256）。</summary>
+    public int Width { get; set; } = 256;
+
     public int RevealDistance { get; set; } = 24;
 }
 

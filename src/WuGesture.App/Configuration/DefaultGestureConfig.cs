@@ -17,6 +17,8 @@ internal static class DefaultGestureConfig
             Sidebar = new SidebarUiSettings
             {
                 Collapsed = true,
+                IconOnly = false,
+                Width = 256,
                 RevealDistance = 24
             },
             MouseTrail = new MouseTrailUiSettings

@@ -55,6 +55,13 @@
   --wg-sidebar-border-width: 1px;
   --wg-sidebar-border-color: transparent;
   --wg-sidebar-collapse-shift: -20px;
+  --wg-sidebar-rail-width: 72px;
+  --wg-sidebar-rail-popover-width: 300px;
+  --wg-sidebar-rail-popover-gap: 8px;
+  --wg-sidebar-rail-popover-surface: var(--md-sys-color-surface-container-high);
+  --wg-sidebar-rail-popover-radius: var(--md-sys-shape-corner-large);
+  --wg-sidebar-rail-popover-padding: var(--md-sys-spacing-sm);
+  --wg-sidebar-resize-handle-width: 6px;
   --wg-sidebar-item-height: var(--md-sys-size-sidebar-item);
   --wg-sidebar-item-radius: var(--md-sys-shape-corner-full);
   --wg-sidebar-item-gap: var(--md-sys-spacing-md);

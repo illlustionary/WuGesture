@@ -6,7 +6,8 @@ import { isSidebarLinkActive } from './sidebarSelection'
 
 defineProps({
   isSidebarHidden: { type: Boolean, default: false },
-  isSidebarVisible: { type: Boolean, default: true }
+  isSidebarVisible: { type: Boolean, default: true },
+  isRail: { type: Boolean, default: false }
 })
 
 const route = useRoute()
@@ -27,13 +28,13 @@ function isActive(to) {
   <HoverBubble
     v-for="item in items"
     :key="item.to"
-    :text="isSidebarHidden ? item.label : ''"
+    :text="isSidebarHidden || isRail ? item.label : ''"
   >
     <RouterLink
       :to="item.to"
       class="app-sidebar__item"
       exact-active-class="is-active"
-      :aria-label="isSidebarHidden ? item.label : undefined"
+      :aria-label="isSidebarHidden || isRail ? item.label : undefined"
     >
       <AppIcon
         :name="item.icon"

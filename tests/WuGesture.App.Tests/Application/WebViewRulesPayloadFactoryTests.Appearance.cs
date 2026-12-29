@@ -131,4 +131,23 @@ public sealed partial class WebViewRulesPayloadFactoryTests
                 .GetProperty("collapsed")
                 .GetBoolean());
     }
+
+    [Fact]
+    public void Create_IncludesSidebarIconOnlyAndWidth()
+    {
+        var config = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui =>
+            {
+                ui.Sidebar.IconOnly = true;
+                ui.Sidebar.Width = 320;
+            }));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+        var sidebar = document.RootElement
+            .GetProperty("uiSettings")
+            .GetProperty("sidebar");
+
+        Assert.True(sidebar.GetProperty("iconOnly").GetBoolean());
+        Assert.Equal(320, sidebar.GetProperty("width").GetInt32());
+    }
 }

@@ -1,31 +1,29 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { isSidebarLinkActive } from './sidebarSelection'
+import HoverBubble from '@/components/ui/HoverBubble.vue'
+import SidebarEdgeGroupBody from './SidebarEdgeGroupBody.vue'
 
-defineProps({
+const props = defineProps({
   isSidebarHidden: { type: Boolean, default: false },
-  isSidebarVisible: { type: Boolean, default: true }
+  isSidebarVisible: { type: Boolean, default: true },
+  isRail: { type: Boolean, default: false },
+  isPopoverOpen: { type: Boolean, default: false }
 })
 
+const emit = defineEmits(['request-rail-popover'])
 const route = useRoute()
-const router = useRouter()
 const expanded = ref(false)
 const isActive = computed(() => route.path.startsWith('/edge'))
-const items = [
-  { to: '/edge/corner', label: '触发角', icon: 'corner-down-right' },
-  { to: '/edge/friction', label: '摩擦边', icon: 'move-horizontal' },
-  { to: '/edge/wheel', label: '边缘滚动', icon: 'mouse' },
-  { to: '/edge/click', label: '边缘点击', icon: 'crosshair' }
-]
 
-function toggle() {
+function toggle(event) {
+  if (props.isRail) {
+    emit('request-rail-popover', event?.currentTarget ?? null)
+    return
+  }
+
   expanded.value = !expanded.value
-}
-
-function isLinkActive(to) {
-  return isSidebarLinkActive(route, router, to)
 }
 
 watch(
@@ -42,52 +40,32 @@ watch(
     class="sidebar-group"
     :class="{ 'is-expanded': expanded, 'is-active': isActive }"
   >
-    <button
-      type="button"
-      class="sidebar-group__head"
-      :aria-expanded="isSidebarVisible && expanded"
-      :aria-label="isSidebarHidden ? '边缘操作' : undefined"
-      @click="toggle"
+    <HoverBubble
+      :text="isRail || isSidebarHidden ? '边缘操作' : ''"
+      :disabled="isRail && isPopoverOpen"
     >
-      <AppIcon
-        name="frame"
-        :selected="isActive"
-        class="app-sidebar__item-icon"
-        aria-hidden="true"
-      />
-      <span class="sidebar-group__title">边缘操作</span>
-      <span
-        class="sidebar-group__chevron"
-        aria-hidden="true"
-      />
-    </button>
-    <div
-      v-show="expanded"
-      class="sidebar-group__body"
-    >
-      <div class="sidebar-group__children">
-        <div
-          v-for="item in items"
-          :key="item.to"
-          class="sidebar-child"
-        >
-          <RouterLink
-            :to="item.to"
-            class="sidebar-child__link"
-            exact-active-class="is-active"
-          >
-            <AppIcon
-              :name="item.icon"
-              :selected="isLinkActive(item.to)"
-              class="sidebar-child__icon sidebar-child__svg-icon"
-              aria-hidden="true"
-            />
-            <span class="sidebar-child__copy"
-              ><span class="sidebar-child__label">{{ item.label }}</span></span
-            >
-          </RouterLink>
-        </div>
-      </div>
-    </div>
+      <button
+        type="button"
+        class="sidebar-group__head"
+        :aria-expanded="isSidebarVisible && (isRail ? isPopoverOpen : expanded)"
+        :aria-haspopup="isRail ? 'dialog' : undefined"
+        :aria-controls="isRail && isPopoverOpen ? 'sidebar-rail-popover' : undefined"
+        :aria-label="isSidebarHidden || isRail ? '边缘操作' : undefined"
+        @click="toggle"
+      >
+        <AppIcon
+          name="frame"
+          :selected="isActive"
+          class="app-sidebar__item-icon"
+          aria-hidden="true"
+        />
+        <span class="sidebar-group__title">边缘操作</span>
+        <span
+          class="sidebar-group__chevron"
+          aria-hidden="true"
+        />
+      </button>
+    </HoverBubble>
+    <SidebarEdgeGroupBody v-show="!isRail && expanded" />
   </section>
 </template>

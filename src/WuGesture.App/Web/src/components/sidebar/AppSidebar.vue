@@ -1,14 +1,23 @@
 <script setup lang="ts">
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import SidebarAppStatus from '@/components/sidebar/SidebarAppStatus.vue'
 import SidebarAboutLink from '@/components/sidebar/SidebarAboutLink.vue'
 import SidebarApplicationSection from '@/components/sidebar/SidebarApplicationSection.vue'
+import SidebarApplicationGroupBody from '@/components/sidebar/SidebarApplicationGroupBody.vue'
+import SidebarCategoryGroupBody from '@/components/sidebar/SidebarCategoryGroupBody.vue'
+import SidebarEdgeGroupBody from '@/components/sidebar/SidebarEdgeGroupBody.vue'
+import SidebarSettingsGroupBody from '@/components/sidebar/SidebarSettingsGroupBody.vue'
+import SidebarRailPopover from '@/components/sidebar/SidebarRailPopover.vue'
 import SidebarSettingsLinks from '@/components/sidebar/SidebarSettingsLinks.vue'
 import SidebarCategorySection from '@/components/sidebar/SidebarCategorySection.vue'
 import SidebarEdgeSection from '@/components/sidebar/SidebarEdgeSection.vue'
 import SidebarFixedNavigation from '@/components/sidebar/SidebarFixedNavigation.vue'
 import SidebarFooter from '@/components/sidebar/SidebarFooter.vue'
 import SidebarSettingsSection from '@/components/sidebar/SidebarSettingsSection.vue'
+import { SIDEBAR_SETTINGS_GROUPS } from '@/components/sidebar/settingsNavigation'
 import { useSidebarOverlay } from '@/composables/useSidebarOverlay'
+import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
 import type { ThemeMode } from '@/theme/scheme'
 
@@ -35,11 +44,29 @@ const emit = defineEmits<{
   'cycle-theme': []
 }>()
 
+const route = useRoute()
+const sidebarRef = ref<HTMLElement | null>(null)
 const rulesStore = useGestureEditorContext()
+const resizeLimits = GESTURE_EDITOR_LIMITS.sidebarWidth
+const RAIL_POPOVER_ID = 'sidebar-rail-popover'
+const railPopoverOpen = ref(false)
+const railPopoverKey = ref('')
+const railPopoverTrigger = ref<HTMLElement | null>(null)
+const isResizing = ref(false)
+let resizeStartX = 0
+let resizeStartWidth = 0
+let resizePointerId = -1
+let resizing = false
+let railPopoverCloseTimer = 0
+
 const {
   isCollapsed,
+  isIconOnly,
+  isRail,
+  sidebarWidth,
   isInLayout,
   isCollapsing,
+  isExpanding,
   isOverlayMounted,
   isOverlayVisible,
   isSidebarVisible,
@@ -47,24 +74,288 @@ const {
   showOverlay,
   hideOverlay,
   toggleSidebar,
+  setSidebarWidth,
+  persistSidebarWidth,
   completeTransition
 } = useSidebarOverlay(rulesStore)
+
+const isRailPopoverOpen = computed(() => isRail.value && railPopoverOpen.value)
+const canResize = computed(() => isInLayout.value && !isCollapsed.value && !isCollapsing.value && !isIconOnly.value)
+const sidebarStyle = computed(() => ({ '--wg-sidebar-width': `${sidebarWidth.value}px` }))
+const railPopoverSettingsGroupKey = computed(() =>
+  railPopoverKey.value.startsWith('settings:') ? railPopoverKey.value.slice('settings:'.length) : ''
+)
+const selectedSettingsGroup = computed(
+  () => SIDEBAR_SETTINGS_GROUPS.find(group => `settings:${group.key}` === railPopoverKey.value) ?? null
+)
+const railPopoverTitle = computed(() => {
+  if (railPopoverKey.value === 'category') {
+    return '分类'
+  }
+  if (railPopoverKey.value === 'application') {
+    return '程序'
+  }
+  if (railPopoverKey.value === 'edge') {
+    return '边缘操作'
+  }
+  return selectedSettingsGroup.value?.title ?? ''
+})
+
+function clearRailPopoverCloseTimer() {
+  if (railPopoverCloseTimer) {
+    window.clearTimeout(railPopoverCloseTimer)
+    railPopoverCloseTimer = 0
+  }
+}
+
+function closeRailPopover(options: { restoreFocus?: boolean } = {}) {
+  if (!railPopoverOpen.value) {
+    return
+  }
+
+  const trigger = railPopoverTrigger.value
+  clearRailPopoverCloseTimer()
+  railPopoverOpen.value = false
+  if (options.restoreFocus) {
+    trigger?.focus()
+  }
+}
+
+function toggleRailPopover(key: string, trigger: HTMLElement | null) {
+  if (!isRail.value || !key) {
+    return
+  }
+
+  clearRailPopoverCloseTimer()
+  if (railPopoverOpen.value && railPopoverKey.value === key) {
+    closeRailPopover()
+    return
+  }
+
+  railPopoverKey.value = key
+  railPopoverTrigger.value = trigger
+  railPopoverOpen.value = true
+}
+
+function handleCategoryPopoverRequest(trigger: HTMLElement | null) {
+  toggleRailPopover('category', trigger)
+}
+
+function handleApplicationPopoverRequest(trigger: HTMLElement | null) {
+  toggleRailPopover('application', trigger)
+}
+
+function handleEdgePopoverRequest(trigger: HTMLElement | null) {
+  toggleRailPopover('edge', trigger)
+}
+
+function handleSettingsPopoverRequest(settingsKey: string, trigger: HTMLElement | null) {
+  toggleRailPopover(`settings:${settingsKey}`, trigger)
+}
+
+function scheduleRailPopoverClose() {
+  if (!isRailPopoverOpen.value) {
+    return
+  }
+
+  clearRailPopoverCloseTimer()
+  railPopoverCloseTimer = window.setTimeout(() => {
+    railPopoverCloseTimer = 0
+    closeRailPopover()
+  }, 200)
+}
+
+function handleSidebarPointerEnter() {
+  clearRailPopoverCloseTimer()
+  showOverlay()
+}
+
+function handleSidebarPointerLeave() {
+  hideOverlay()
+  scheduleRailPopoverClose()
+}
+
+function handleDocumentPointerDown(event: PointerEvent) {
+  if (!isRailPopoverOpen.value) {
+    return
+  }
+
+  const target = event.target
+  if (target instanceof Element) {
+    if (target.closest('[data-sidebar-popover]')) {
+      return
+    }
+    if (sidebarRef.value?.contains(target) && target.closest('.sidebar-group__head')) {
+      return
+    }
+  }
+
+  closeRailPopover()
+}
+
+function handleWindowKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && isRailPopoverOpen.value) {
+    event.preventDefault()
+    closeRailPopover({ restoreFocus: true })
+  }
+}
+
+function closeRailPopoverThen(action: () => void) {
+  closeRailPopover()
+  action()
+}
+
+function handleRailCategoryRename(item: unknown) {
+  closeRailPopoverThen(() => emit('open-category-rename', item))
+}
+
+function handleRailApplicationRename(app: unknown) {
+  closeRailPopoverThen(() => emit('open-app-rename', app))
+}
+
+watch(isRail, active => {
+  if (!active) {
+    closeRailPopover()
+  }
+})
+
+watch(isRailPopoverOpen, open => {
+  if (open) {
+    document.addEventListener('pointerdown', handleDocumentPointerDown, true)
+    window.addEventListener('keydown', handleWindowKeydown)
+  } else {
+    clearRailPopoverCloseTimer()
+    document.removeEventListener('pointerdown', handleDocumentPointerDown, true)
+    window.removeEventListener('keydown', handleWindowKeydown)
+  }
+})
+
+watch(
+  () => route.path,
+  () => {
+    closeRailPopover()
+  }
+)
+
+function clampSidebarWidth(value: number) {
+  return Math.min(resizeLimits.max, Math.max(resizeLimits.min, Math.round(value)))
+}
+
+function handleResizeMove(event: PointerEvent) {
+  if (!resizing || (resizePointerId !== -1 && event.pointerId !== resizePointerId)) {
+    return
+  }
+
+  setSidebarWidth(clampSidebarWidth(resizeStartWidth + event.clientX - resizeStartX))
+}
+
+function stopResizeListeners() {
+  window.removeEventListener('pointermove', handleResizeMove)
+  window.removeEventListener('pointerup', finishResize)
+  window.removeEventListener('pointercancel', finishResize)
+  window.removeEventListener('blur', finishResize)
+  document.body.classList.remove('is-sidebar-resizing')
+}
+
+function finishResize(event?: Event) {
+  if (!resizing) {
+    return
+  }
+
+  if (event instanceof PointerEvent && resizePointerId !== -1 && event.pointerId !== resizePointerId) {
+    return
+  }
+
+  resizing = false
+  resizePointerId = -1
+  isResizing.value = false
+  stopResizeListeners()
+  persistSidebarWidth(sidebarWidth.value)
+}
+
+function beginResize(event: PointerEvent) {
+  if (!canResize.value || (event.pointerType === 'mouse' && event.button !== 0)) {
+    return
+  }
+
+  event.preventDefault()
+  resizing = true
+  isResizing.value = true
+  resizePointerId = event.pointerId
+  resizeStartX = event.clientX
+  resizeStartWidth = sidebarWidth.value
+  document.body.classList.add('is-sidebar-resizing')
+
+  const handle = event.currentTarget as HTMLElement | null
+  if (handle?.setPointerCapture) {
+    try {
+      handle.setPointerCapture(event.pointerId)
+    } catch {
+      // 某些合成事件没有活动指针，捕获失败不影响 window 监听兜底。
+    }
+  }
+
+  window.addEventListener('pointermove', handleResizeMove)
+  window.addEventListener('pointerup', finishResize)
+  window.addEventListener('pointercancel', finishResize)
+  window.addEventListener('blur', finishResize)
+}
+
+function adjustWidthByStep(delta: number) {
+  if (!canResize.value) {
+    return
+  }
+
+  persistSidebarWidth(clampSidebarWidth(sidebarWidth.value + delta))
+}
+
+function handleResizeKeydown(event: KeyboardEvent) {
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault()
+    adjustWidthByStep(-8)
+  } else if (event.key === 'ArrowRight') {
+    event.preventDefault()
+    adjustWidthByStep(8)
+  } else if (event.key === 'Home') {
+    event.preventDefault()
+    persistSidebarWidth(resizeLimits.min)
+  } else if (event.key === 'End') {
+    event.preventDefault()
+    persistSidebarWidth(resizeLimits.max)
+  }
+}
+
+onBeforeUnmount(() => {
+  if (resizing) {
+    resizing = false
+    stopResizeListeners()
+  }
+
+  clearRailPopoverCloseTimer()
+  document.removeEventListener('pointerdown', handleDocumentPointerDown, true)
+  window.removeEventListener('keydown', handleWindowKeydown)
+})
 </script>
 
 <template>
   <aside
+    ref="sidebarRef"
     class="app-sidebar"
     :class="{
       'is-collapsed': isCollapsed,
+      'is-rail': isRail,
+      'is-resizing': isResizing,
       'is-collapsing': isCollapsing,
+      'is-expanding': isExpanding,
       'is-detached': !isInLayout,
       'is-overlay-mounted': isOverlayMounted,
       'is-overlay-visible': isOverlayVisible
     }"
+    :style="sidebarStyle"
     :aria-hidden="isSidebarHidden"
     :inert="isSidebarHidden"
-    @pointerenter="showOverlay"
-    @pointerleave="hideOverlay"
+    @pointerenter="handleSidebarPointerEnter"
+    @pointerleave="handleSidebarPointerLeave"
     @transitionend.self="completeTransition"
   >
     <SidebarAppStatus />
@@ -75,34 +366,54 @@ const {
       <SidebarFixedNavigation
         :is-sidebar-hidden="isSidebarHidden"
         :is-sidebar-visible="isSidebarVisible"
+        :is-rail="isRail"
       />
       <SidebarCategorySection
         :is-sidebar-hidden="isSidebarHidden"
         :is-sidebar-visible="isSidebarVisible"
+        :is-rail="isRail"
+        :is-popover-open="isRailPopoverOpen && railPopoverKey === 'category'"
         @open-create="emit('open-category-dialog')"
         @open-rename="emit('open-category-rename', $event)"
         @delete="emit('delete-category', $event)"
+        @request-rail-popover="handleCategoryPopoverRequest"
       />
       <SidebarApplicationSection
         :is-sidebar-hidden="isSidebarHidden"
         :is-sidebar-visible="isSidebarVisible"
+        :is-rail="isRail"
+        :is-popover-open="isRailPopoverOpen && railPopoverKey === 'application'"
         @open-picker="emit('open-app-picker')"
         @open-rename="emit('open-app-rename', $event)"
         @delete="emit('delete-app', $event)"
+        @request-rail-popover="handleApplicationPopoverRequest"
       />
       <SidebarEdgeSection
         :is-sidebar-hidden="isSidebarHidden"
         :is-sidebar-visible="isSidebarVisible"
+        :is-rail="isRail"
+        :is-popover-open="isRailPopoverOpen && railPopoverKey === 'edge'"
+        @request-rail-popover="handleEdgePopoverRequest"
       />
       <SidebarSettingsSection
         :is-sidebar-hidden="isSidebarHidden"
         :is-sidebar-visible="isSidebarVisible"
+        :is-rail="isRail"
+        :popover-group-key="isRailPopoverOpen ? railPopoverSettingsGroupKey : ''"
+        @request-rail-popover="handleSettingsPopoverRequest"
       />
-      <SidebarSettingsLinks :is-sidebar-hidden="isSidebarHidden" />
-      <SidebarAboutLink :is-sidebar-hidden="isSidebarHidden" />
+      <SidebarSettingsLinks
+        :is-sidebar-hidden="isSidebarHidden"
+        :is-rail="isRail"
+      />
+      <SidebarAboutLink
+        :is-sidebar-hidden="isSidebarHidden"
+        :is-rail="isRail"
+      />
     </nav>
     <SidebarFooter
       :is-collapsed="isCollapsed"
+      :is-rail="isRail"
       :is-dark-theme="props.isDarkTheme"
       :theme-mode="props.themeMode"
       @open-help="emit('open-help')"
@@ -110,43 +421,125 @@ const {
       @cycle-theme="emit('cycle-theme')"
       @toggle-sidebar="toggleSidebar"
     />
+    <div
+      v-if="canResize"
+      class="app-sidebar__resize-handle"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="调整侧栏宽度"
+      :aria-valuenow="sidebarWidth"
+      :aria-valuemin="resizeLimits.min"
+      :aria-valuemax="resizeLimits.max"
+      tabindex="0"
+      @pointerdown="beginResize"
+      @keydown="handleResizeKeydown"
+    />
   </aside>
+
+  <SidebarRailPopover
+    :id="RAIL_POPOVER_ID"
+    :open="isRailPopoverOpen"
+    :anchor="railPopoverTrigger"
+    :title="railPopoverTitle"
+    :content-key="railPopoverKey"
+    @close="closeRailPopover()"
+    @pointer-enter="clearRailPopoverCloseTimer"
+    @pointer-leave="scheduleRailPopoverClose"
+  >
+    <SidebarCategoryGroupBody
+      v-if="railPopoverKey === 'category'"
+      @open-create="closeRailPopoverThen(() => emit('open-category-dialog'))"
+      @open-rename="handleRailCategoryRename"
+      @delete="emit('delete-category', $event)"
+    />
+    <SidebarApplicationGroupBody
+      v-else-if="railPopoverKey === 'application'"
+      @open-picker="closeRailPopoverThen(() => emit('open-app-picker'))"
+      @open-rename="handleRailApplicationRename"
+      @delete="emit('delete-app', $event)"
+    />
+    <SidebarEdgeGroupBody v-else-if="railPopoverKey === 'edge'" />
+    <SidebarSettingsGroupBody
+      v-else-if="selectedSettingsGroup"
+      :group="selectedSettingsGroup"
+    />
+  </SidebarRailPopover>
 </template>
 
 <style lang="scss">
 .app-sidebar {
+  position: relative;
   display: flex;
-  flex: 0 0 var(--md-sys-size-sidebar-width);
+  flex: 0 0 var(--wg-sidebar-width, var(--md-sys-size-sidebar-width));
   flex-direction: column;
-  min-width: var(--md-sys-size-sidebar-width);
+  width: var(--wg-sidebar-width, var(--md-sys-size-sidebar-width));
+  min-width: var(--wg-sidebar-width, var(--md-sys-size-sidebar-width));
   height: 100%;
   padding: var(--md-sys-spacing-md);
   border-right: var(--wg-sidebar-border-width) solid var(--wg-sidebar-border-color);
   background: var(--wg-sidebar-surface);
   transition:
-    opacity var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard),
-    transform var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard);
+    flex-basis var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate),
+    width var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate),
+    min-width var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate),
+    padding-inline var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate),
+    opacity var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate),
+    transform var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate);
 
-  &.is-collapsing {
+  &.is-resizing {
+    /* 拖拽调宽必须跟手，不能给宽度加过渡。 */
+    transition:
+      opacity var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate),
+      transform var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate);
+  }
+
+  &.is-collapsing,
+  &.is-rail.is-collapsing {
+    flex-basis: 0;
+    width: 0;
+    min-width: 0;
+    padding-inline: 0;
+    overflow: hidden;
     opacity: 0;
     pointer-events: none;
     transform: translateX(var(--wg-sidebar-collapse-shift));
+    transition:
+      flex-basis var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+      width var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+      min-width var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+      padding-inline var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+      opacity var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+      transform var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate);
+  }
+
+  /* 从收起态展开时先以折叠样式挂载一帧，再移除该类触发到目标宽度的过渡。 */
+  &.is-expanding,
+  &.is-rail.is-expanding {
+    flex-basis: 0;
+    width: 0;
+    min-width: 0;
+    padding-inline: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(var(--wg-sidebar-collapse-shift));
+    transition: none;
   }
 
   &.is-detached {
     position: fixed;
     z-index: 30;
     inset: 0 auto 0 0;
-    width: var(--md-sys-size-sidebar-width);
-    min-width: var(--md-sys-size-sidebar-width);
+    width: var(--wg-sidebar-width, var(--md-sys-size-sidebar-width));
+    min-width: var(--wg-sidebar-width, var(--md-sys-size-sidebar-width));
     visibility: hidden;
     opacity: 0;
     pointer-events: none;
     transform: translateX(var(--wg-sidebar-collapse-shift));
     will-change: transform, opacity;
     transition:
-      opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-emphasized-decelerate),
-      transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-emphasized-decelerate);
+      opacity var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+      transform var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate);
   }
 
   &.is-overlay-mounted {
@@ -157,7 +550,193 @@ const {
     opacity: 1;
     pointer-events: auto;
     transform: translateX(0);
+    transition:
+      opacity var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate),
+      transform var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate);
   }
+
+  /* 仅图标（rail）：固定占位只保留图标，文字与分组列表收起。 */
+  &.is-rail {
+    flex-basis: var(--wg-sidebar-rail-width);
+    width: var(--wg-sidebar-rail-width);
+    min-width: var(--wg-sidebar-rail-width);
+    padding: var(--md-sys-spacing-md) var(--md-sys-spacing-xs);
+    transition:
+      flex-basis var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+      width var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+      min-width var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+      padding-inline var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+      opacity var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+      transform var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate);
+
+    &.is-resizing {
+      transition:
+        opacity var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+        transform var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate);
+    }
+
+    .app-sidebar__nav {
+      padding: 0;
+      transition: padding var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate);
+    }
+
+    .app-sidebar__item,
+    .sidebar-group__head {
+      justify-content: center;
+      gap: 0;
+      padding: 0;
+      transition:
+        background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+        color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+        gap var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+        padding var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate);
+    }
+
+    .app-sidebar__item > span,
+    .sidebar-group__title {
+      max-width: 0;
+      opacity: 0;
+      transition:
+        opacity var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+        max-width var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate);
+    }
+
+    .sidebar-group__chevron {
+      width: 0;
+      height: 0;
+      margin-right: 0;
+      border-width: 0;
+      opacity: 0;
+      transition:
+        opacity var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+        width var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+        height var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+        margin-right var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+        border-width var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate);
+    }
+
+    .sidebar-group__body {
+      display: none;
+    }
+
+    .sidebar-app-status__button {
+      justify-content: center;
+      gap: 0;
+      padding: var(--md-sys-spacing-sm) 0;
+      transition:
+        background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+        color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+        gap var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+        padding var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate);
+    }
+
+    .sidebar-app-status__copy {
+      max-width: 0;
+      opacity: 0;
+      transition:
+        filter var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+        opacity var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+        max-width var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate);
+    }
+
+    .app-sidebar__footer {
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 0;
+    }
+
+    /* rail 下帮助与主题切换属低频操作，折叠隐藏并退出 Tab 顺序，只保留搜索与收起/展开竖排。 */
+    .app-sidebar__footer-controls {
+      max-height: 0;
+      overflow: hidden;
+      gap: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        opacity var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+        max-height var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate);
+    }
+
+    .app-sidebar__footer-actions {
+      flex-direction: column;
+      gap: var(--md-sys-spacing-xs);
+      transition: gap var(--md-sys-motion-duration-sidebar-exit) var(--md-sys-motion-easing-emphasized-accelerate);
+    }
+
+    .app-sidebar__collapse,
+    .app-sidebar__theme,
+    .app-sidebar__search,
+    .app-sidebar__help {
+      width: var(--md-sys-size-icon-button-compact);
+      height: var(--md-sys-size-icon-button-compact);
+    }
+  }
+}
+
+@keyframes sidebar-group-body-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.app-sidebar .sidebar-group__body {
+  animation: sidebar-group-body-in var(--md-sys-motion-duration-medium)
+    var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
+.sidebar-group > .hover-bubble-trigger {
+  display: flex;
+  width: 100%;
+}
+
+.app-sidebar__resize-handle {
+  position: absolute;
+  top: 0;
+  right: calc(var(--wg-sidebar-resize-handle-width) / -2);
+  bottom: 0;
+  z-index: 2;
+  width: var(--wg-sidebar-resize-handle-width);
+  cursor: col-resize;
+  touch-action: none;
+
+  &::after {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 2px;
+    background: var(--md-sys-color-primary);
+    content: '';
+    opacity: 0;
+    transform: translateX(-50%);
+    transition: opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+  }
+
+  &:hover::after,
+  &:focus-visible::after {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.app-sidebar.is-resizing .app-sidebar__resize-handle::after {
+  opacity: 1;
+}
+
+body.is-sidebar-resizing,
+body.is-sidebar-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
 }
 
 .app-sidebar__nav {
@@ -169,6 +748,7 @@ const {
   padding: 0 var(--md-sys-spacing-xs);
   overflow-y: auto;
   scrollbar-width: thin;
+  transition: padding var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate);
 
   /* Only the navigation itself scrolls: every section keeps its natural height instead of being
      squeezed by the flex container, so an expanded program list never gets its own scrollbar. */
@@ -204,7 +784,9 @@ const {
   cursor: pointer;
   transition:
     background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+    color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    gap var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate),
+    padding var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate);
 
   &:hover {
     color: var(--md-sys-color-on-surface);
@@ -232,6 +814,18 @@ const {
   gap: var(--wg-sidebar-group-gap);
 }
 
+.app-sidebar__item > span,
+.sidebar-group__title {
+  max-width: 240px;
+  overflow: hidden;
+  opacity: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition:
+    opacity var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate),
+    max-width var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
 .sidebar-group__title {
   min-width: 0;
   flex: 1;
@@ -244,8 +838,15 @@ const {
   margin-right: var(--wg-sidebar-chevron-margin);
   border-right: var(--wg-sidebar-chevron-border-width) solid currentColor;
   border-bottom: var(--wg-sidebar-chevron-border-width) solid currentColor;
+  opacity: 1;
   transform: rotate(45deg) translateY(-2px);
-  transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+  transition:
+    transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    opacity var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate),
+    width var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate),
+    height var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate),
+    margin-right var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate),
+    border-width var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
 .sidebar-group.is-expanded .sidebar-group__chevron {
@@ -435,6 +1036,19 @@ const {
 .app-sidebar__footer-controls {
   display: flex;
   gap: var(--wg-sidebar-footer-gap);
+}
+
+.app-sidebar__footer-controls {
+  max-height: var(--wg-sidebar-action-size);
+  overflow: hidden;
+  opacity: 1;
+  transition:
+    opacity var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate),
+    max-height var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
+.app-sidebar__footer-actions {
+  transition: gap var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
 .app-sidebar__collapse,

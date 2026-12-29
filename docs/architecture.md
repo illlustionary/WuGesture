@@ -124,6 +124,8 @@ MouseHook
 
 原生侧还提供轨迹线、手势提示、音量/亮度 OSD，以及全屏禁用、应用排除、暂停和托盘驻留。各项显示行为由 `uiSettings` 配置控制。
 
+配置界面的侧栏有固定展开、仅图标（rail，72px）和收起后悬浮展开三种形态，由 `uiSettings.sidebar.collapsed` / `iconOnly` 控制；`uiSettings.sidebar.width`（200–420，默认 256）是固定展开态的持久化宽度，可拖拽侧栏右边缘或在设置页调节，仅固定展开态可拖拽。展开与 rail 之间平滑过渡宽度并淡出/淡入文字、分组正文与页脚图标；收起时宽度收缩并轻位移淡出，收起后的边缘悬浮展开与退出分别使用加速/减速曲线，拖拽调宽时禁用宽度过渡。rail 下点击分组图标不再浮出整条侧栏，而是在图标右侧弹出独立的 `SidebarRailPopover` 气泡，气泡内容复用四个共享分组正文组件（`Sidebar*GroupBody`），支持搜索、新增、重命名与删除，点击外部、Escape、路由变更或离开侧栏/气泡后关闭；气泡从锚点方向缩放淡入，退出更快。rail 下底部页脚隐藏「帮助」与「主题切换」两个低频按钮（展开侧栏后恢复，`Ctrl+K` 仍可打开搜索），仅保留「搜索」和「收起/展开」竖向排列。页面切换统一使用向左推进的过渡动画（旧页左移淡出，新页自右侧左移淡入），进入/离开分别使用 `--md-sys-motion-duration-route`（360ms）与 `--md-sys-motion-duration-route-exit`（220ms）时长令牌。
+
 ### 轨迹录制与预览
 
 录制手势时，`GestureRecordingCompletedEventArgs` 已带有完整采样轨迹 `Path`，`GestureFeedbackCoordinator` 通过 `GestureTrajectory.Normalize` 将屏幕坐标按包围盒较长边等比缩放并居中到 1000×1000 SVG 画布（四周留白 70、X/Y 同一缩放系数、Y 轴不翻转，超过 512 点时等距抽样并保留首尾），随 `gesture-recorded` 消息的 `trajectory` 字段发给前端。

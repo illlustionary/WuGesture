@@ -196,6 +196,8 @@ internal static class WebViewRulesPayloadFactory
             sidebar = new
             {
                 collapsed = uiSettings.Sidebar.Collapsed,
+                iconOnly = uiSettings.Sidebar.IconOnly,
+                width = uiSettings.Sidebar.Width,
                 revealDistance = uiSettings.Sidebar.RevealDistance
             },
             mouseTrail = uiSettings.MouseTrail,

@@ -6,7 +6,8 @@ import { SIDEBAR_SETTINGS_LINKS } from './settingsNavigation'
 import { isSidebarLinkActive } from './sidebarSelection'
 
 defineProps({
-  isSidebarHidden: { type: Boolean, default: false }
+  isSidebarHidden: { type: Boolean, default: false },
+  isRail: { type: Boolean, default: false }
 })
 
 const route = useRoute()
@@ -17,13 +18,13 @@ const router = useRouter()
   <HoverBubble
     v-for="link in SIDEBAR_SETTINGS_LINKS"
     :key="link.to"
-    :text="isSidebarHidden ? link.label : ''"
+    :text="isSidebarHidden || isRail ? link.label : ''"
   >
     <RouterLink
       :to="link.to"
       class="app-sidebar__item"
       exact-active-class="is-active"
-      :aria-label="isSidebarHidden ? link.label : undefined"
+      :aria-label="isSidebarHidden || isRail ? link.label : undefined"
     >
       <AppIcon
         :name="link.icon"

@@ -152,6 +152,20 @@ describe('normalizeSidebarSettings', () => {
     expect(normalizeSidebarSettings({}).revealDistance).toBe(24)
     expect(normalizeSidebarSettings({ collapsed: true }).collapsed).toBe(true)
   })
+
+  it('把侧栏宽度收敛到 200-420 像素，缺失时使用默认值 256', () => {
+    expect(normalizeSidebarSettings({ width: 1 }).width).toBe(200)
+    expect(normalizeSidebarSettings({ width: 999 }).width).toBe(420)
+    expect(normalizeSidebarSettings({ width: '300' }).width).toBe(300)
+    expect(normalizeSidebarSettings({}).width).toBe(256)
+  })
+
+  it('仅图标模式默认关闭并兼容 PascalCase 原始字段', () => {
+    expect(normalizeSidebarSettings({}).iconOnly).toBe(false)
+    expect(normalizeSidebarSettings({ iconOnly: true }).iconOnly).toBe(true)
+    expect(normalizeSidebarSettings({ IconOnly: true }).iconOnly).toBe(true)
+    expect(normalizeSidebarSettings({ iconOnly: 0 }).iconOnly).toBe(false)
+  })
 })
 
 describe('normalizeActions', () => {

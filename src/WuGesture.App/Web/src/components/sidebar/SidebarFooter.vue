@@ -7,10 +7,12 @@ import type { ThemeMode } from '@/theme/scheme'
 const props = withDefaults(
   defineProps<{
     isCollapsed?: boolean
+    isRail?: boolean
     themeMode?: ThemeMode
   }>(),
   {
     isCollapsed: false,
+    isRail: false,
     themeMode: 'system'
   }
 )
@@ -34,7 +36,11 @@ const themeState = computed(() => THEME_LABELS[props.themeMode] ?? THEME_LABELS.
 
 <template>
   <div class="app-sidebar__footer">
-    <div class="app-sidebar__footer-controls">
+    <div
+      class="app-sidebar__footer-controls"
+      :inert="isRail"
+      :aria-hidden="isRail || undefined"
+    >
       <HoverBubble text="帮助"
         ><button
           type="button"

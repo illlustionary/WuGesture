@@ -17,6 +17,12 @@
   --md-sys-motion-duration-short: 100ms;
   --md-sys-motion-duration-medium: 200ms;
   --md-sys-motion-duration-long: 300ms;
+  // 侧栏展开/形态切换稍长以看清连续变化，退出/收起更快。
+  --md-sys-motion-duration-sidebar: 240ms;
+  --md-sys-motion-duration-sidebar-exit: 160ms;
+  // 页面切换需要更从容的节奏：入场稍慢，旧页离场更快，减少重影时间。
+  --md-sys-motion-duration-route: 360ms;
+  --md-sys-motion-duration-route-exit: 220ms;
 }
 
 // 用户要求减少动效时把令牌时长归零，所有基于令牌的过渡立即完成。
@@ -25,5 +31,9 @@
     --md-sys-motion-duration-short: 0ms;
     --md-sys-motion-duration-medium: 0ms;
     --md-sys-motion-duration-long: 0ms;
+    --md-sys-motion-duration-sidebar: 0ms;
+    --md-sys-motion-duration-sidebar-exit: 0ms;
+    --md-sys-motion-duration-route: 0ms;
+    --md-sys-motion-duration-route-exit: 0ms;
   }
 }

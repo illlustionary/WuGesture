@@ -85,14 +85,14 @@ src/
 - `overlay/`：`OverlayAppearanceEditor.vue` 全屏外观编辑器、`LevelOsdPreview.vue`、`GestureHintPreview.vue`。
 - `picker/PickerShell.vue`、`rules/RulesSection.vue`：选择器共用弹窗外壳 / 规则页共用区块。
 - `scope/`：`ApplicationListItem`、`ProgramPickerDialog`、`ScopeCreateDialog`、`ScopePriorityNotice`。
-- `sidebar/`：`AppSidebar` 及导航/状态/页脚分区组件、`settingsNavigation.ts`、`sidebarSelection.js`。
+- `sidebar/`：`AppSidebar`（展开/仅图标/收起、形态过渡与拖拽调宽）、导航/状态/页脚分区组件、共享分组正文 `Sidebar*GroupBody`、rail 分组气泡 `SidebarRailPopover`（定位计算 `sidebarRailPopover.js`）、`settingsNavigation.ts`、`sidebarSelection.js`。
 - `ui/`：`AppButton`、`AppChip`、`AppDivider`、`AppIcon`、`EmptyState`、`HoverBubble`、`IconActionButton`。
 ### composables
 - `useAppearanceTheme.ts`：主题、界面风格与图标偏好同步。
 - `useOverlayAppearanceEditor.ts`：外观编辑器草稿、预览与自动保存。
 - `usePickerList.ts`、`useExistingProgramPicker.js`：选择器搜索高亮与滚动定位 / 已有程序面板。
 - `useQuickSearch.js`、`useWelcomeFlow.js`：全局快速搜索 / 欢迎与帮助流程。
-- `useSidebarOverlay.js`、`useSidebarScopeActions.js`：侧栏收起 / 分类程序操作。
+- `useSidebarOverlay.js`、`useSidebarScopeActions.js`：侧栏收起 / 仅图标（rail）/ 宽度与显隐过渡状态 / 分类程序操作。
 - `useAppToast.ts`：全局轻提示队列（时限、悬停暂停、堆叠上限）。
 - `useStartupFocusGuard.ts`：启动首次自动聚焦抑制（用户交互前 blur 文档首个可聚焦元素）与 `FOCUSABLE_SELECTOR`。
 - `useModalFocusTrap.ts`：共享模态焦点陷阱（嵌套弹窗焦点栈、Tab 循环、初始聚焦、捕获 Esc、关闭恢复焦点），供 `BaseDialog` 与 `OverlayAppearanceEditor` 复用。

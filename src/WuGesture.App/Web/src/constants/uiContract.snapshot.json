@@ -263,6 +263,10 @@
       "min": 0,
       "max": 80
     },
+    "sidebarWidth": {
+      "min": 200,
+      "max": 420
+    },
     "sidebarRevealDistance": {
       "min": 4,
       "max": 80
@@ -326,6 +330,8 @@
     },
     "sidebar": {
       "collapsed": false,
+      "iconOnly": false,
+      "width": 256,
       "revealDistance": 24
     },
     "mouseTrail": {

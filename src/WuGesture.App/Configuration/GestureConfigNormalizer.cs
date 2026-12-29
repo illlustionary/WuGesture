@@ -158,6 +158,7 @@ internal static class GestureConfigNormalizer
         NormalizeOverlayPalette(appearance.OverlayPalette);
 
         var sidebar = settings.Sidebar;
+        sidebar.Width = ClampInteger(sidebar.Width, 200, 420);
         sidebar.RevealDistance = ClampInteger(sidebar.RevealDistance, 4, 80);
 
         var mouseTrail = settings.MouseTrail;

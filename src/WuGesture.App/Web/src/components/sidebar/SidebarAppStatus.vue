@@ -70,7 +70,9 @@ function togglePause() {
   text-align: left;
   transition:
     background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+    color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    gap var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate),
+    padding var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate);
 
   &:hover {
     background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
@@ -106,10 +108,14 @@ function togglePause() {
 .sidebar-app-status__copy {
   display: grid;
   min-width: 0;
+  max-width: 240px;
+  overflow: hidden;
   gap: 2px;
+  opacity: 1;
   transition:
     filter var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+    opacity var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate),
+    max-width var(--md-sys-motion-duration-sidebar) var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
 .sidebar-app-status__name-row {

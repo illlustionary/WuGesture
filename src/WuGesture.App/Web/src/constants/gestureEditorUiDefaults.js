@@ -37,6 +37,8 @@ export const DEFAULT_UI_SETTINGS = {
   },
   sidebar: {
     collapsed: true,
+    iconOnly: false,
+    width: 256,
     revealDistance: 24
   },
   mouseTrail: {

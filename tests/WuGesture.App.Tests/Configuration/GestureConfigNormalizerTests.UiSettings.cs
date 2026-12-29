@@ -150,6 +150,35 @@ public sealed partial class GestureConfigNormalizerTests
     }
 
     [Theory]
+    [InlineData(0, 200)]
+    [InlineData(256, 256)]
+    [InlineData(999, 420)]
+    public void Normalize_ClampsSidebarWidth(int source, int expected)
+    {
+        var config = new GestureConfig();
+        config.UiSettings.Sidebar.Width = source;
+
+        GestureConfigNormalizer.Normalize(config);
+
+        Assert.Equal(expected, config.UiSettings.Sidebar.Width);
+    }
+
+    [Fact]
+    public void Normalize_DefaultsSidebarIconOnlyToFalse()
+    {
+        var config = new GestureConfig();
+        config.UiSettings.Sidebar.IconOnly = true;
+
+        GestureConfigNormalizer.Normalize(config);
+
+        Assert.True(config.UiSettings.Sidebar.IconOnly);
+        Assert.Equal(256, config.UiSettings.Sidebar.Width);
+
+        var defaults = GestureConfigNormalizer.Normalize(new GestureConfig());
+        Assert.False(defaults.UiSettings.Sidebar.IconOnly);
+    }
+
+    [Theory]
     [InlineData(0, 4)]
     [InlineData(20, 20)]
     [InlineData(200, 80)]
