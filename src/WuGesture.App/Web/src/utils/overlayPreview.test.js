@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultUiSettings } from './normalizers'
-import { buildLevelOsdPreviewStyle, resolveOverlayPreviewPalette } from './overlayPreview'
+import { buildLevelOsdPreviewStyle, buildOsdShadowCss, resolveOverlayPreviewPalette } from './overlayPreview'
 
 describe('浮层预览样式与缩放：OSD', () => {
   it('OSD 预览样式随所属卡片尺寸、圆角和透明度实时变化', () => {
@@ -66,6 +66,38 @@ describe('浮层预览样式与缩放：OSD', () => {
     expect(fluentDefault['--osd-track-height']).toBe(fluentWide['--osd-track-height'])
   })
 
+  it('OSD 预览输出阴影大小/模糊与多层外阴影，0 大小关闭阴影', () => {
+    const settings = createDefaultUiSettings()
+    const palette = resolveOverlayPreviewPalette(settings.appearance, { dark: false })
+    const build = overrides =>
+      buildLevelOsdPreviewStyle(
+        { ...settings.levelOsd.volume, appearanceTheme: 'classic', ...overrides },
+        { uiStyle: 'default', palette, kind: 'volume' }
+      )
+
+    const base = build({ shadowSize: undefined, shadowBlur: undefined })
+    const zero = build({ shadowSize: 0 })
+    const large = build({ shadowSize: 24, shadowBlur: 32, shadowColor: '#FF0000' })
+    // classic 预览缩放 0.86。
+    expect(base['--osd-shadow-size']).toBe(`${Math.round(8 * 0.86 * 100) / 100}px`)
+    expect(base['--osd-shadow-blur']).toBe(`${Math.round(8 * 0.86 * 100) / 100}px`)
+    expect(zero['--osd-shadow-size']).toBe('0px')
+    expect(zero['--osd-shadow']).toBe('none')
+    expect(large['--osd-shadow-size']).toBe(`${Math.round(24 * 0.86 * 100) / 100}px`)
+    expect(large['--osd-shadow-blur']).toBe(`${Math.round(32 * 0.86 * 100) / 100}px`)
+    expect(large['--osd-shadow']).toContain('rgba(255, 0, 0, 0.0275)')
+    expect(large['--osd-shadow'].match(/rgba\(/g)).toHaveLength(12)
+
+    // 12 层同色低透明度投影：最外层 spread = 大小 + 模糊半径，偏移固定为大小的 25%。
+    const hard = buildOsdShadowCss(8, 0, '#000000')
+    const soft = buildOsdShadowCss(8, 24, '#000000')
+    expect(hard.match(/rgba\(/g)).toHaveLength(12)
+    expect(hard.startsWith('0 2px 0 8px rgba(0, 0, 0, 0.0275)')).toBe(true)
+    expect(soft.startsWith('0 2px 0 32px rgba(0, 0, 0, 0.0275)')).toBe(true)
+    expect(soft.endsWith('0 2px 0 10px rgba(0, 0, 0, 0.0275)')).toBe(true)
+    expect(buildOsdShadowCss(0, 24, '#000000')).toBe('none')
+  })
+
   it('音量与亮度预览按各自强调色/色板角色独立生成', () => {
     const settings = createDefaultUiSettings()
     const palette = resolveOverlayPreviewPalette(settings.appearance, { dark: false })
@@ -110,11 +142,18 @@ describe('浮层预览样式与缩放：OSD', () => {
     expect(manual['--osd-width']).toBe('250px')
     expect(manual['--osd-width']).not.toBe(auto['--osd-width'])
 
-    // 各预设的默认宽度：classic 260 / expressive 240 / fluent 300 / minimal 300。
-    const presetWidths = { classic: 260, expressive: 240, fluent: 300, minimal: 300 }
-    for (const [style, width] of Object.entries(presetWidths)) {
+    // 各造型预设尺寸：宽度 × 高度，预览缩放受 250×190 舞台与 0.86 上限约束。
+    const presets = {
+      classic: [260, 120],
+      expressive: [292, 156],
+      fluent: [320, 64],
+      minimal: [312, 54],
+      segmented: [184, 144],
+      ring: [168, 168]
+    }
+    for (const [style, [width, height]] of Object.entries(presets)) {
       const styleVars = build({ appearanceTheme: style, autoWidth: true, width: 120 })
-      const expected = width * Math.min(0.86, 250 / width, 190 / 120)
+      const expected = width * Math.min(0.86, 250 / width, 190 / height)
       expect(styleVars['--osd-width']).toBe(`${Math.round(expected * 100) / 100}px`)
     }
   })
@@ -144,7 +183,7 @@ describe('浮层预览样式与缩放：OSD', () => {
     expect(build('classic', 'abc')['--osd-height']).toBe(build('classic', 100)['--osd-height'])
 
     // 所有造型在全区间内都不超过固定 560×360 舞台中的预览上限（250×190）。
-    for (const style of ['classic', 'expressive', 'fluent', 'minimal']) {
+    for (const style of ['classic', 'expressive', 'fluent', 'minimal', 'segmented', 'ring']) {
       for (const percent of [50, 100, 150, 200]) {
         const styleVars = build(style, percent)
         expect(Number.parseFloat(styleVars['--osd-height'])).toBeLessThanOrEqual(190)

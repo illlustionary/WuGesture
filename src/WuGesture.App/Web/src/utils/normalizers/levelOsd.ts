@@ -3,6 +3,23 @@ import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
 import { clampInteger, normalizeColor, normalizeObjectKeys } from './primitives'
 import { normalizeOverlayAppearanceTheme, resolveOverlayCornerRadiusFollowPreset } from '@/utils/overlayAppearance'
 
+function normalizeHexColor(value: unknown, fallback: string): string {
+  const normalized = String(value ?? '')
+    .trim()
+    .replace(/^#/, '')
+  const expanded =
+    normalized.length === 3
+      ? normalized
+          .split('')
+          .map(char => `${char}${char}`)
+          .join('')
+      : normalized
+  if (!/^[0-9a-fA-F]{6}$/.test(expanded)) {
+    return fallback
+  }
+  return `#${expanded.toUpperCase()}`
+}
+
 export function normalizeLevelOsdSettings(rawSettings: unknown) {
   const settings = normalizeObjectKeys(rawSettings)
   const defaults = DEFAULT_UI_SETTINGS.levelOsd
@@ -89,6 +106,21 @@ export function normalizeLevelOsdCardSettings(rawCard: unknown, kind = 'volume')
       GESTURE_EDITOR_LIMITS.levelOsdIconScale.max,
       defaults.iconScale
     ),
+    shadowSize: clampInteger(
+      card?.shadowSize,
+      GESTURE_EDITOR_LIMITS.levelOsdShadowSize.min,
+      GESTURE_EDITOR_LIMITS.levelOsdShadowSize.max,
+      defaults.shadowSize
+    ),
+    shadowBlur: clampInteger(
+      card?.shadowBlur,
+      GESTURE_EDITOR_LIMITS.levelOsdShadowBlur.min,
+      GESTURE_EDITOR_LIMITS.levelOsdShadowBlur.max,
+      defaults.shadowBlur
+    ),
+    shadowColor: normalizeHexColor(card?.shadowColor, defaults.shadowColor),
+    hideIcon: Boolean(card?.hideIcon ?? defaults.hideIcon),
+    hideText: Boolean(card?.hideText ?? defaults.hideText),
     offsetX: clampInteger(
       card?.offsetX,
       GESTURE_EDITOR_LIMITS.levelOsdOffset.min,

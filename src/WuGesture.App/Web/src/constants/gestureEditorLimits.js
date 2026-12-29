@@ -11,6 +11,8 @@ export const GESTURE_EDITOR_LIMITS = {
   levelOsdClassicRowGap: { min: 0, max: 48, fallback: 24 },
   levelOsdTextScale: { min: 25, max: 400, fallback: 100 },
   levelOsdIconScale: { min: 25, max: 400, fallback: 100 },
+  levelOsdShadowSize: { min: 0, max: 32, fallback: 8 },
+  levelOsdShadowBlur: { min: 0, max: 64, fallback: 8 },
   levelOsdOffset: { min: -2000, max: 2000, fallback: 0 },
   mouseTrailThickness: { min: 1, max: 20 },
   opacityPercent: { min: 0, max: 100 },

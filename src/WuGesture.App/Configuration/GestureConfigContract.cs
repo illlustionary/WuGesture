@@ -172,6 +172,8 @@ internal static class GestureConfigContract
         public const string Expressive = "expressive";
         public const string Fluent = "fluent";
         public const string Minimal = "minimal";
+        public const string Segmented = "segmented";
+        public const string Ring = "ring";
     }
 
 }

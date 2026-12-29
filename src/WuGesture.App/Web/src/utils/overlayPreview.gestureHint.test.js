@@ -88,5 +88,8 @@ describe('浮层预览样式与缩放：手势提示', () => {
     // 旧对象缺少开关时按旧哨兵推断：0 跟随预设，正值自定义。
     expect(radius({ appearanceTheme: 'classic', cornerRadiusFollowPreset: undefined, cornerRadius: 0 })).toBe('16px')
     expect(radius({ appearanceTheme: 'classic', cornerRadiusFollowPreset: undefined, cornerRadius: 12 })).toBe('12px')
+    // 极简分段与环形进度仅用于 OSD，手势提示回退经典单行预设与圆角。
+    expect(radius({ appearanceTheme: 'segmented', cornerRadiusFollowPreset: true, cornerRadius: 60 })).toBe('16px')
+    expect(radius({ appearanceTheme: 'ring', cornerRadiusFollowPreset: true, cornerRadius: 60 })).toBe('16px')
   })
 })

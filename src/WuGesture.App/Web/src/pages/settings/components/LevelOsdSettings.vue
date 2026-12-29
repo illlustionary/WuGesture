@@ -54,11 +54,15 @@ function commit() {
           kind="volume"
           :style-key="volumeStyle"
           :preview-style="props.volumePreviewStyle"
+          :hide-icon="draft.levelOsd.volume.hideIcon"
+          :hide-text="draft.levelOsd.volume.hideText"
         />
         <LevelOsdPreview
           kind="brightness"
           :style-key="brightnessStyle"
           :preview-style="props.brightnessPreviewStyle"
+          :hide-icon="draft.levelOsd.brightness.hideIcon"
+          :hide-text="draft.levelOsd.brightness.hideText"
         />
       </div>
       <p class="level-osd-preview__tip">
@@ -69,7 +73,7 @@ function commit() {
     <SettingsFormGrid>
       <SettingsField
         label="外观与内容"
-        note="音量提示与亮度提示在编辑器中各自独立编辑：颜色、尺寸、圆角、透明度、时长、行间距、文字与图标大小"
+        note="音量提示与亮度提示在编辑器中各自独立编辑：颜色、尺寸、圆角、透明度、时长、行间距、文字与图标大小、阴影与显示内容"
       >
         <AppButton
           variant="tonal"

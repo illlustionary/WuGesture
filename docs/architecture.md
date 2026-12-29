@@ -74,7 +74,7 @@ MouseHook
 
 ### 覆盖层渲染
 
-该覆盖层由 `MouseTrailForm` 承担分层窗口、原生缓冲区和画面提交，`MouseTrailRenderer` 负责路径与轨迹绘制，`GestureHintRenderer` 负责提示样式、布局和淡出状态，`LevelOsdRenderer` 负责音量/亮度 OSD 的图标、轨道、数值、布局和淡出状态。
+该覆盖层由 `MouseTrailForm` 承担分层窗口、原生缓冲区和画面提交，`MouseTrailRenderer` 负责路径与轨迹绘制，`GestureHintRenderer` 负责提示样式、布局和淡出状态，`LevelOsdRenderer` 负责音量/亮度 OSD 的图标、轨道、数值、布局和淡出状态。OSD 造型支持 `classic`、`expressive`、`fluent`、`minimal`、`segmented`（极简分段）与 `ring`（环形进度），其中后两种仅用于音量/亮度 OSD，手势提示配置为它们时回退到经典单行造型。各造型不绘制额外边框线或内高光，只在卡片外保留统一柔和阴影；阴影大小由 `shadowSize` 控制（0–32 DIP，默认 8，0 关闭），模糊半径由 `shadowBlur` 控制（0–64 DIP，默认 8），颜色由 `shadowColor` 控制（默认 `#000000`），宿主以 12 层低透明度外扩圆角近似模糊并按 DPI 换算、同步扩大离屏画布与脏矩形。OSD 可通过 `hideIcon` / `hideText` 独立隐藏图标与文字（`segmented` 本无文字）：隐藏任一侧后剩余内容在内容区居中，进度条仍保留，classic / expressive / ring 保持原位置，fluent / minimal 移至卡片底部，两侧都隐藏时进度条单独居中。`LevelOsdRenderer` 的 Expressive 读数使用 `GenericTypographic` 派生格式测量和绘制，避免默认格式内边距裁掉个位数或多个字符。
 
 覆盖层的全屏 DIB 缓冲按需创建：启动时只创建窗口句柄，不分配像素缓冲；首次手势开始时（或首次真正需要绘制/测量/显示时）才创建；覆盖层隐藏且连续约 60 秒无显示内容后释放，下次使用时再创建。因此空闲后首次手势会有数毫秒初始化开销，后台常驻内存不再随分辨率和显示器数量增长。
 

@@ -29,9 +29,11 @@ describe('useOverlayAppearanceEditor：预览与字段影响', () => {
     const defaultTrackTop = controller.activeOsdPreviewStyle.value['--osd-track-top']
     const defaultNumberSize = controller.activeOsdPreviewStyle.value['--osd-number-size']
     const defaultIconSize = controller.activeOsdPreviewStyle.value['--osd-icon-size']
+    const defaultShadowSize = controller.activeOsdPreviewStyle.value['--osd-shadow-size']
     controller.draft.volume.classicRowGap = 0
     controller.draft.volume.textScale = 200
     controller.draft.volume.iconScale = 25
+    controller.draft.volume.shadowSize = 24
 
     const volumeStyle = controller.activeOsdPreviewStyle.value
     expect(volumeStyle['--osd-width']).not.toBe(initialWidth)
@@ -40,6 +42,7 @@ describe('useOverlayAppearanceEditor：预览与字段影响', () => {
     expect(volumeStyle['--osd-track-top']).not.toBe(defaultTrackTop)
     expect(volumeStyle['--osd-number-size']).not.toBe(defaultNumberSize)
     expect(volumeStyle['--osd-icon-size']).not.toBe(defaultIconSize)
+    expect(volumeStyle['--osd-shadow-size']).not.toBe(defaultShadowSize)
     expect(volumeStyle['--osd-accent']).toBe('#64C8FF')
 
     controller.selectTarget('brightness')
@@ -85,6 +88,7 @@ describe('useOverlayAppearanceEditor：预览与字段影响', () => {
     controller.draft.volume.classicRowGap = 10
     controller.draft.volume.textScale = 120
     controller.draft.volume.iconScale = 80
+    controller.draft.volume.shadowSize = 24
     controller.draft.volume.cornerRadiusFollowPreset = false
     controller.draft.volume.cornerRadius = 12
     controller.draft.volume.offsetX = 120
@@ -105,6 +109,7 @@ describe('useOverlayAppearanceEditor：预览与字段影响', () => {
     expect(controller.draft.volume.classicRowGap).toBe(24)
     expect(controller.draft.volume.textScale).toBe(100)
     expect(controller.draft.volume.iconScale).toBe(100)
+    expect(controller.draft.volume.shadowSize).toBe(8)
     expect(controller.draft.volume.cornerRadiusFollowPreset).toBe(true)
     expect(controller.draft.volume.cornerRadius).toBe(20)
     expect(controller.draft.volume.offsetX).toBe(120)

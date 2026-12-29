@@ -7,9 +7,11 @@ public sealed class LevelOsdSizingTests
 {
     [Theory]
     [InlineData("classic", 260, 120)]
-    [InlineData("expressive", 240, 220)]
-    [InlineData("fluent", 300, 56)]
-    [InlineData("minimal", 300, 64)]
+    [InlineData("expressive", 292, 156)]
+    [InlineData("fluent", 320, 64)]
+    [InlineData("minimal", 312, 54)]
+    [InlineData("segmented", 184, 144)]
+    [InlineData("ring", 168, 168)]
     public void EffectiveSize_AutoWidthUsesPresetWidthAndHeightPercentUsesPresetHeight(
         string theme,
         int presetWidth,
@@ -37,9 +39,11 @@ public sealed class LevelOsdSizingTests
 
     [Theory]
     [InlineData("classic", 120)]
-    [InlineData("expressive", 220)]
-    [InlineData("fluent", 56)]
-    [InlineData("minimal", 64)]
+    [InlineData("expressive", 156)]
+    [InlineData("fluent", 64)]
+    [InlineData("minimal", 54)]
+    [InlineData("segmented", 144)]
+    [InlineData("ring", 168)]
     public void EffectiveSize_AutoWidthFalseUsesManualWidthAndKeepsPercentageHeight(
         string theme,
         int presetHeight)

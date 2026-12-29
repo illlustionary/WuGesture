@@ -33,16 +33,34 @@ internal static class OverlayMetrics
     /// <summary>渲染/预览时的实际生效缩放上限（150%）：配置值与滑块保留 25–400，超出部分收敛以避免溢出重叠。</summary>
     public const int LevelOsdRenderScaleMax = 150;
 
-    public const int ExpressiveWidth = 240;
-    public const int ExpressiveHeight = 220;
-    public const int ExpressiveCornerRadius = 32;
+    /// <summary>OSD 卡片外阴影大小契约范围（DIP，0–32，默认 8）。</summary>
+    public const int LevelOsdShadowSizeMin = 0;
+    public const int LevelOsdShadowSizeMax = 32;
+    public const int LevelOsdShadowSizeDefault = 8;
 
-    public const int MinimalWidth = 300;
-    public const int MinimalHeight = 64;
+    /// <summary>OSD 卡片外阴影模糊半径契约范围（DIP，0–64，默认 8）。</summary>
+    public const int LevelOsdShadowBlurMin = 0;
+    public const int LevelOsdShadowBlurMax = 64;
+    public const int LevelOsdShadowBlurDefault = 8;
 
-    public const int FluentWidth = 300;
-    public const int FluentHeight = 56;
-    public const int FluentCornerRadius = 8;
+    public const int ExpressiveWidth = 292;
+    public const int ExpressiveHeight = 156;
+    public const int ExpressiveCornerRadius = 28;
+
+    public const int SegmentedWidth = 184;
+    public const int SegmentedHeight = 144;
+    public const int SegmentedCornerRadius = 28;
+
+    public const int MinimalWidth = 312;
+    public const int MinimalHeight = 54;
+
+    public const int FluentWidth = 320;
+    public const int FluentHeight = 64;
+    public const int FluentCornerRadius = 14;
+
+    public const int RingWidth = 168;
+    public const int RingHeight = 168;
+    public const int RingCornerRadius = 40;
 
     public const int HintClassicHeight = 64;
     public const int HintClassicCornerRadius = 16;
@@ -60,6 +78,8 @@ internal static class OverlayMetrics
             OverlayCardStyle.Expressive => (ExpressiveWidth, ExpressiveHeight),
             OverlayCardStyle.Fluent => (FluentWidth, FluentHeight),
             OverlayCardStyle.Minimal => (MinimalWidth, MinimalHeight),
+            OverlayCardStyle.Segmented => (SegmentedWidth, SegmentedHeight),
+            OverlayCardStyle.Ring => (RingWidth, RingHeight),
             _ => (ClassicWidth, ClassicHeight)
         };
     }
@@ -71,6 +91,8 @@ internal static class OverlayMetrics
             OverlayCardStyle.Expressive => ExpressiveCornerRadius,
             OverlayCardStyle.Fluent => FluentCornerRadius,
             OverlayCardStyle.Minimal => MinimalHeight / 2,
+            OverlayCardStyle.Segmented => SegmentedCornerRadius,
+            OverlayCardStyle.Ring => RingCornerRadius,
             _ => ClassicCornerRadius
         };
     }
@@ -82,6 +104,8 @@ internal static class OverlayMetrics
             OverlayCardStyle.Expressive => (HintExpressiveHeight, HintExpressiveCornerRadius),
             OverlayCardStyle.Fluent => (HintFluentHeight, HintFluentCornerRadius),
             OverlayCardStyle.Minimal => (HintMinimalHeight, HintMinimalCornerRadius),
+            // 极简分段与环形进度仅用于音量/亮度 OSD；手势提示回退经典单行预设。
+            OverlayCardStyle.Segmented or OverlayCardStyle.Ring => (HintClassicHeight, HintClassicCornerRadius),
             _ => (HintClassicHeight, HintClassicCornerRadius)
         };
     }
@@ -106,7 +130,7 @@ internal static class OverlayMetrics
 
     /// <summary>
     /// 解析浮层圆角：关闭跟随预设时使用自定义值（含 0 直角）并按短边一半夹取避免路径自交；
-    /// 跟随预设时最小造型取半高胶囊，其余造型取预设半径并按 DPI 缩放。
+    /// 跟随预设时极简胶囊取半高，其余造型取预设半径并按 DPI 缩放。
     /// </summary>
     public static float ResolveCornerRadius(
         Rectangle bounds,

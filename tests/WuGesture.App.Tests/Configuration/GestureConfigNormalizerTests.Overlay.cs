@@ -285,11 +285,21 @@ public sealed partial class GestureConfigNormalizerTests
         config.UiSettings.LevelOsd.Volume.AutoWidth = false;
         config.UiSettings.LevelOsd.Volume.TextScale = 999;
         config.UiSettings.LevelOsd.Volume.IconScale = 1;
+        config.UiSettings.LevelOsd.Volume.ShadowSize = 999;
+        config.UiSettings.LevelOsd.Volume.ShadowBlur = 999;
+        config.UiSettings.LevelOsd.Volume.ShadowColor = "  #abc ";
+        config.UiSettings.LevelOsd.Volume.HideIcon = true;
+        config.UiSettings.LevelOsd.Volume.HideText = true;
         config.UiSettings.LevelOsd.Volume.CornerRadius = 22;
         config.UiSettings.LevelOsd.Brightness.OffsetX = -5000;
         config.UiSettings.LevelOsd.Brightness.OffsetY = 5000;
         config.UiSettings.LevelOsd.Brightness.AccentColor = "  ";
         config.UiSettings.LevelOsd.Brightness.BackgroundOpacity = -10;
+        config.UiSettings.LevelOsd.Brightness.ShadowSize = -10;
+        config.UiSettings.LevelOsd.Brightness.ShadowBlur = -10;
+        config.UiSettings.LevelOsd.Brightness.ShadowColor = "not-a-color";
+        config.UiSettings.LevelOsd.Brightness.HideIcon = false;
+        config.UiSettings.LevelOsd.Brightness.HideText = true;
 
         GestureConfigNormalizer.Normalize(config);
 
@@ -305,10 +315,20 @@ public sealed partial class GestureConfigNormalizerTests
         Assert.Null(volume.LegacyAutoSize);
         Assert.Equal(400, volume.TextScale);
         Assert.Equal(25, volume.IconScale);
+        Assert.Equal(32, volume.ShadowSize);
+        Assert.Equal(64, volume.ShadowBlur);
+        Assert.Equal("#AABBCC", volume.ShadowColor);
+        Assert.True(volume.HideIcon);
+        Assert.True(volume.HideText);
         Assert.Equal(-2000, brightness.OffsetX);
         Assert.Equal(2000, brightness.OffsetY);
         Assert.Equal("#FFC828", brightness.AccentColor);
         Assert.Equal(0, brightness.BackgroundOpacity);
+        Assert.Equal(0, brightness.ShadowSize);
+        Assert.Equal(0, brightness.ShadowBlur);
+        Assert.Equal("#000000", brightness.ShadowColor);
+        Assert.False(brightness.HideIcon);
+        Assert.True(brightness.HideText);
         // 修改音量卡片不会影响亮度卡片的其它字段。
         Assert.True(brightness.AutoWidth);
         Assert.Equal(210, brightness.Width);
@@ -347,6 +367,16 @@ public sealed partial class GestureConfigNormalizerTests
         Assert.True(normalized.UiSettings.LevelOsd.Volume.CornerRadiusFollowPreset);
         Assert.Equal(20, normalized.UiSettings.LevelOsd.Volume.CornerRadius);
         Assert.Equal(24, normalized.UiSettings.LevelOsd.Volume.ClassicRowGap);
+        Assert.Equal(8, normalized.UiSettings.LevelOsd.Volume.ShadowSize);
+        Assert.Equal(8, normalized.UiSettings.LevelOsd.Brightness.ShadowSize);
+        Assert.Equal(8, normalized.UiSettings.LevelOsd.Volume.ShadowBlur);
+        Assert.Equal(8, normalized.UiSettings.LevelOsd.Brightness.ShadowBlur);
+        Assert.Equal("#000000", normalized.UiSettings.LevelOsd.Volume.ShadowColor);
+        Assert.Equal("#000000", normalized.UiSettings.LevelOsd.Brightness.ShadowColor);
+        Assert.False(normalized.UiSettings.LevelOsd.Volume.HideIcon);
+        Assert.False(normalized.UiSettings.LevelOsd.Volume.HideText);
+        Assert.False(normalized.UiSettings.LevelOsd.Brightness.HideIcon);
+        Assert.False(normalized.UiSettings.LevelOsd.Brightness.HideText);
         Assert.Equal(100, normalized.UiSettings.LevelOsd.Brightness.TextScale);
     }
 

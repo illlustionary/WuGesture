@@ -1,21 +1,22 @@
 # Agent Instructions
 
 0. 只有用户允许才能修改代码，否则需要询问用户是否允许开始修改代码
-1. 每次新会话开始处理本项目之前，先阅读 `PROJECT_STRUCTURE.md`。
-2. 每次修改项目后，检查是否需要同步更新 `PROJECT_STRUCTURE.md`。如果改动影响项目结构、启动流程、配置、构建发布、WebView 消息、核心模块职责或测试结构，必须更新。
-3. 每次修改完成后，都要先构建一次，再给出最终结果。
-4. 每次构建前，先统一用 `scripts\common.ps1` 的 `Stop-WuGestureProcess` 关闭正在运行的 `WuGesture` 并等待进程结束，避免文件锁定；它优先执行 `WuGesture.exe --exit` 走正常退出，超时才回退强制结束。不要直接用 `Stop-Process` 或 `taskkill`（管理员权限运行的实例会拒绝访问）：
+1. 用户提出新需求、新想法或要求修 bug 等操作时，默认先分析需求（目的、范围、可行方案与影响面），按推荐实施顺序写入 `docs/design/待办项.md`，并将分析与待办清单展示给用户；等待用户明确同意后再开始修改代码，未经同意不擅自实施。
+2. 每次新会话开始处理本项目之前，先阅读 `PROJECT_STRUCTURE.md`。
+3. 每次修改项目后，检查是否需要同步更新 `PROJECT_STRUCTURE.md`。如果改动影响项目结构、启动流程、配置、构建发布、WebView 消息、核心模块职责或测试结构，必须更新。
+4. 每次修改完成后，都要先构建一次，再给出最终结果。
+5. 每次构建前，先统一用 `scripts\common.ps1` 的 `Stop-WuGestureProcess` 关闭正在运行的 `WuGesture` 并等待进程结束，避免文件锁定；它优先执行 `WuGesture.exe --exit` 走正常退出，超时才回退强制结束。不要直接用 `Stop-Process` 或 `taskkill`（管理员权限运行的实例会拒绝访问）：
    ```pwsh
    . .\scripts\common.ps1
    Stop-WuGestureProcess
    dotnet build WuGesture.slnx -c Debug
    ```
-5. 日常开发与验证默认使用 Debug（`dotnet build WuGesture.slnx -c Debug` / `artifacts\debug\WuGesture`）。`Release` 仅用于发布前验证发行包（`scripts\package-release.ps1`）或排查仅在 Release 出现的问题。
-6. 任务完成后不要自动执行 `git commit`。改完代码、构建并验证通过后，只在回复里写好建议的提交信息（标题 + 说明），等用户明确要求提交时再提交。提交信息必须使用 Conventional Commits 前缀格式：`<type>(<scope>): <摘要>` 或 `<type>: <摘要>`（`<scope>` 可省略，常用 `feat`、`fix`、`refactor`、`docs`、`test`、`chore`、`perf` 等），冒号后用简短中文摘要说明改动。
-7. 创建或推送 `v*` 发行标签前，必须先在本地跑完与 `.github/workflows/test.yml` 相同的全部门禁（命令见 `docs/releasing.md`「发行门禁」：前端 format/typecheck/test + `dotnet build -warnaserror` + `dotnet format --verify-no-changes` + 带覆盖率的测试 + `scripts\check-coverage.ps1`），确认全绿后再打标签。pnpm 命令一律用 `cmd /c "..."` 调用（本机执行策略禁止 `pnpm.ps1`）。标签一旦推送就会触发发行流水线，门禁失败只能删除远程标签再重建，不能跳过，只跑 `dotnet build` 不足以发现问题。
-8. 执行命令默认使用 PowerShell 7（`pwsh`），不要再用 Windows PowerShell 5.1（`powershell.exe`）。5.1 会按 GBK 解析 UTF-8 脚本，含中文路径的脚本会乱码并静默跑错目录。例外：应用运行时的 `Updater` 仍固定调用系统自带的 `powershell.exe` 5.1，以兼容未安装 PowerShell 7 的用户，不要改成 `pwsh`。
-9. 用户说「发版」时按 `docs/releasing.md`「自动发行」执行：先用 `scripts/draft-release-notes.ps1 -NextVersion vX.Y.Z` 生成草稿，人工改写为面向用户的说明后，把最终正文完整展示给用户请其审查；未经用户明确确认不得创建或推送 `v*` 标签，不允许自行发行。版本号按改动范围选择：修复与小型体验改进只升 patch 位（如 `v1.15.0 → v1.15.1`），有面向用户的新功能或较大改动才升 minor 位（如 `v1.15.0 → v1.16.0`）。用户确认无误后，直接运行 `.\scripts\tag-release.ps1 -Version vX.Y.Z` 完成附注标签与推送，无需再次询问；执行前须按第 7 条跑完本地门禁。草稿保留在本地 `release-notes/`（被 `.gitignore` 忽略），不要删除、不要 `git add -f` 强制提交。
-10. 修改任何影响扩展系统的代码或文档后（包括 `src/WuGesture.Extensibility/`、`src/WuGesture.App/Extensions/`、`Application/ExtensionCoordinator.cs`、`WebViewMessageTypes`/`WebViewExtensionsPayloadFactory` 中的扩展消息与负载、`GestureConfig`/`GestureActionLibrary`/`GestureConfigMapper`/`GestureConfigNormalizer`/`GestureUiSettings` 中的扩展动作字段与禁用列表、`ActionExecutor`/`EdgeActionFormatting` 的扩展分支、扩展设置页与动作选择器的扩展分组、扩展目录/加载/执行/异常传播/许可边界等），**必须同步更新跨仓库协作文档 `D:\Workspace\WuGesture-Shared\扩展系统协作.md`**（契约摘要、已确认约定、待确认问题、变更记录），并在回复中说明更新了哪些内容；涉及插件契约或需要插件侧配合时，在文档中注明待插件侧处理事项。共享目录只放文档，不放代码、脚本、dll 或密钥。
+6. 日常开发与验证默认使用 Debug（`dotnet build WuGesture.slnx -c Debug` / `artifacts\debug\WuGesture`）。`Release` 仅用于发布前验证发行包（`scripts\package-release.ps1`）或排查仅在 Release 出现的问题。
+7. 任务完成后不要自动执行 `git commit`。改完代码、构建并验证通过后，只在回复里写好建议的提交信息（标题 + 说明），等用户明确要求提交时再提交。提交信息必须使用 Conventional Commits 前缀格式：`<type>(<scope>): <摘要>` 或 `<type>: <摘要>`（`<scope>` 可省略，常用 `feat`、`fix`、`refactor`、`docs`、`test`、`chore`、`perf` 等），冒号后用简短中文摘要说明改动。
+8. 创建或推送 `v*` 发行标签前，必须先在本地跑完与 `.github/workflows/test.yml` 相同的全部门禁（命令见 `docs/releasing.md`「发行门禁」：前端 format/typecheck/test + `dotnet build -warnaserror` + `dotnet format --verify-no-changes` + 带覆盖率的测试 + `scripts\check-coverage.ps1`），确认全绿后再打标签。pnpm 命令一律用 `cmd /c "..."` 调用（本机执行策略禁止 `pnpm.ps1`）。标签一旦推送就会触发发行流水线，门禁失败只能删除远程标签再重建，不能跳过，只跑 `dotnet build` 不足以发现问题。
+9. 执行命令默认使用 PowerShell 7（`pwsh`），不要再用 Windows PowerShell 5.1（`powershell.exe`）。5.1 会按 GBK 解析 UTF-8 脚本，含中文路径的脚本会乱码并静默跑错目录。例外：应用运行时的 `Updater` 仍固定调用系统自带的 `powershell.exe` 5.1，以兼容未安装 PowerShell 7 的用户，不要改成 `pwsh`。
+10. 用户说「发版」时按 `docs/releasing.md`「自动发行」执行：先用 `scripts/draft-release-notes.ps1 -NextVersion vX.Y.Z` 生成草稿，人工改写为面向用户的说明后，把最终正文完整展示给用户请其审查；未经用户明确确认不得创建或推送 `v*` 标签，不允许自行发行。版本号按改动范围选择：修复与小型体验改进只升 patch 位（如 `v1.15.0 → v1.15.1`），有面向用户的新功能或较大改动才升 minor 位（如 `v1.15.0 → v1.16.0`）。用户确认无误后，直接运行 `.\scripts\tag-release.ps1 -Version vX.Y.Z` 完成附注标签与推送，无需再次询问；执行前须按第 8 条跑完本地门禁。草稿保留在本地 `release-notes/`（被 `.gitignore` 忽略），不要删除、不要 `git add -f` 强制提交。
+11. 修改任何影响扩展系统的代码或文档后（包括 `src/WuGesture.Extensibility/`、`src/WuGesture.App/Extensions/`、`Application/ExtensionCoordinator.cs`、`WebViewMessageTypes`/`WebViewExtensionsPayloadFactory` 中的扩展消息与负载、`GestureConfig`/`GestureActionLibrary`/`GestureConfigMapper`/`GestureConfigNormalizer`/`GestureUiSettings` 中的扩展动作字段与禁用列表、`ActionExecutor`/`EdgeActionFormatting` 的扩展分支、扩展设置页与动作选择器的扩展分组、扩展目录/加载/执行/异常传播/许可边界等），**必须同步更新跨仓库协作文档 `D:\Workspace\WuGesture-Shared\扩展系统协作.md`**（契约摘要、已确认约定、待确认问题、变更记录），并在回复中说明更新了哪些内容；涉及插件契约或需要插件侧配合时，在文档中注明待插件侧处理事项。共享目录只放文档，不放代码、脚本、dll 或密钥。
 
 ## 文档放置与维护
 

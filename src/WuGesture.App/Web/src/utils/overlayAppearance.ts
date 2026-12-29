@@ -2,8 +2,9 @@
  * 外部浮层（音量/亮度 OSD、手势提示）的外观主题与预设尺寸。
  *
  * 浮层默认跟随界面风格：界面风格 `default` → MD3 经典（classic），`expressive` → Expressive 胶囊，
- * `fluent` → Fluent 轻量；用户也可以在每个浮层的设置里手动覆盖为 classic / expressive / fluent /
- * minimal（极简胶囊）。这里只放纯函数，供设置页选型、预览样式与测试共用；宿主 C# 侧有同一套规则。
+ * `fluent` → Fluent 轻量；用户也可以为音量/亮度 OSD 手动覆盖为 classic / expressive / fluent /
+ * minimal（极简胶囊）/ segmented（极简分段）/ ring（环形进度），手势提示仅支持前四种造型。
+ * 这里只放纯函数，供设置页选型、预览样式与测试共用；宿主 C# 侧有同一套规则。
  */
 
 import { OVERLAY_APPEARANCE_THEME_VALUES } from '@/constants/gestureEditorOptions'
@@ -11,9 +12,9 @@ import { clampNumber } from '@/utils/clamp'
 
 export { OVERLAY_APPEARANCE_THEME_VALUES }
 
-export type OverlayAppearanceTheme = 'follow' | 'classic' | 'expressive' | 'fluent' | 'minimal'
+export type OverlayAppearanceTheme = 'follow' | 'classic' | 'expressive' | 'fluent' | 'minimal' | 'segmented' | 'ring'
 
-export type OverlayCardStyle = 'classic' | 'expressive' | 'fluent' | 'minimal'
+export type OverlayCardStyle = 'classic' | 'expressive' | 'fluent' | 'minimal' | 'segmented' | 'ring'
 
 export interface OverlayThemeOption {
   value: OverlayAppearanceTheme
@@ -37,6 +38,8 @@ export interface LevelOsdPreviewMetrics {
   width: number
   height: number
   radius: number
+  shadowSize: number
+  shadowBlur: number
   fontFamily: string
   padding: number
   iconSize: number
@@ -57,6 +60,13 @@ export interface LevelOsdPreviewMetrics {
   trackLeft: number
   trackTop: number
   trackRight: number
+  railHeight: number
+  handleWidth: number
+  segmentGap: number
+  ringRadius: number
+  ringStroke: number
+  badgeSize: number
+  badgeInset: number
 }
 
 export const OVERLAY_APPEARANCE_THEMES: readonly OverlayThemeOption[] = [
@@ -64,22 +74,28 @@ export const OVERLAY_APPEARANCE_THEMES: readonly OverlayThemeOption[] = [
   { value: 'classic', label: 'MD3 经典' },
   { value: 'expressive', label: 'Expressive 胶囊' },
   { value: 'fluent', label: 'Fluent 轻量' },
-  { value: 'minimal', label: '极简胶囊' }
+  { value: 'minimal', label: '极简胶囊' },
+  { value: 'segmented', label: '极简分段' },
+  { value: 'ring', label: '环形进度' }
 ]
 
 export const OVERLAY_CARD_STYLES = {
   classic: 'classic',
   expressive: 'expressive',
   fluent: 'fluent',
-  minimal: 'minimal'
+  minimal: 'minimal',
+  segmented: 'segmented',
+  ring: 'ring'
 } as const satisfies Record<OverlayCardStyle, OverlayCardStyle>
 
-/** OSD 四种造型的预设尺寸（DIP）与圆角；极简胶囊圆角取高度一半。 */
+/** OSD 各造型的预设尺寸（DIP）与圆角；极简胶囊圆角取高度一半。 */
 export const LEVEL_OSD_PRESETS: Record<OverlayCardStyle, LevelOsdPreset> = {
   classic: { width: 260, height: 120, cornerRadius: 20 },
-  expressive: { width: 240, height: 220, cornerRadius: 32 },
-  fluent: { width: 300, height: 56, cornerRadius: 8 },
-  minimal: { width: 300, height: 64, cornerRadius: 32 }
+  expressive: { width: 292, height: 156, cornerRadius: 28 },
+  fluent: { width: 320, height: 64, cornerRadius: 14 },
+  minimal: { width: 312, height: 54, cornerRadius: 27 },
+  segmented: { width: 184, height: 144, cornerRadius: 28 },
+  ring: { width: 168, height: 168, cornerRadius: 40 }
 }
 
 /**
@@ -97,14 +113,27 @@ export const LEVEL_OSD_CLASSIC_ROW_GAP = {
   bottomMinMargin: 8
 }
 
-/** OSD 文字/图标缩放百分比（相对各造型预设尺寸），四种造型共用。 */
+/** OSD 文字/图标缩放百分比（相对各造型预设尺寸），各造型共用。 */
 export const LEVEL_OSD_SCALE = { min: 25, max: 400, default: 100, renderMax: 150 }
+
+/** OSD 卡片外阴影大小/外扩范围（DIP）：0–32，默认 8；0 关闭阴影。 */
+export const LEVEL_OSD_SHADOW_SIZE = { min: 0, max: 32, default: 8 }
+
+/** OSD 卡片外阴影模糊半径（DIP）：0–64，默认 8；0 为清晰硬边投影。 */
+export const LEVEL_OSD_SHADOW_BLUR = { min: 0, max: 64, default: 8 }
+
+/** 宿主多层阴影近似常量：12 层、每层 alpha 7/255（与 LevelOsdRenderer.DrawShadow 保持一致）。 */
+export const LEVEL_OSD_SHADOW_LAYER_COUNT = 12
+export const LEVEL_OSD_SHADOW_LAYER_ALPHA = 7 / 255
 
 export const GESTURE_HINT_PRESETS: Record<OverlayCardStyle, GestureHintPreset> = {
   classic: { height: 64, cornerRadius: 16 },
   expressive: { height: 88, cornerRadius: 32 },
   fluent: { height: 48, cornerRadius: 8 },
-  minimal: { height: 56, cornerRadius: 28 }
+  minimal: { height: 56, cornerRadius: 28 },
+  // 极简分段与环形进度仅用于音量/亮度 OSD；手势提示回退经典单行预设。
+  segmented: { height: 64, cornerRadius: 16 },
+  ring: { height: 64, cornerRadius: 16 }
 }
 
 export function normalizeOverlayAppearanceTheme(value: unknown): OverlayAppearanceTheme {
@@ -198,12 +227,16 @@ export function computeLevelOsdPreviewMetrics(
   classicRowGap: unknown = LEVEL_OSD_CLASSIC_ROW_GAP.default,
   textScale: unknown = LEVEL_OSD_SCALE.default,
   iconScale: unknown = LEVEL_OSD_SCALE.default,
-  cornerRadiusFollowPreset?: unknown
+  cornerRadiusFollowPreset?: unknown,
+  shadowSize?: unknown,
+  shadowBlur?: unknown
 ): LevelOsdPreviewMetrics {
   const resolvedStyle =
     style === OVERLAY_CARD_STYLES.expressive ||
     style === OVERLAY_CARD_STYLES.fluent ||
-    style === OVERLAY_CARD_STYLES.minimal
+    style === OVERLAY_CARD_STYLES.minimal ||
+    style === OVERLAY_CARD_STYLES.segmented ||
+    style === OVERLAY_CARD_STYLES.ring
       ? style
       : OVERLAY_CARD_STYLES.classic
   const preset = getLevelOsdPreset(resolvedStyle)
@@ -234,6 +267,22 @@ export function computeLevelOsdPreviewMetrics(
       ? cardHeight / 2
       : preset.cornerRadius
     : Math.min(configuredRadius, Math.min(cardWidth, cardHeight) / 2)
+  const rawShadow = Number(shadowSize)
+  const shadowDip = clampNumber(
+    LEVEL_OSD_SHADOW_SIZE.min,
+    LEVEL_OSD_SHADOW_SIZE.max,
+    shadowSize === undefined || shadowSize === null || shadowSize === '' || !Number.isFinite(rawShadow)
+      ? LEVEL_OSD_SHADOW_SIZE.default
+      : rawShadow
+  )
+  const rawShadowBlur = Number(shadowBlur)
+  const shadowBlurDip = clampNumber(
+    LEVEL_OSD_SHADOW_BLUR.min,
+    LEVEL_OSD_SHADOW_BLUR.max,
+    shadowBlur === undefined || shadowBlur === null || shadowBlur === '' || !Number.isFinite(rawShadowBlur)
+      ? LEVEL_OSD_SHADOW_BLUR.default
+      : rawShadowBlur
+  )
 
   const base: LevelOsdPreviewMetrics = {
     scale,
@@ -241,6 +290,8 @@ export function computeLevelOsdPreviewMetrics(
     width: roundPx(cardWidth * scale),
     height: roundPx(cardHeight * scale),
     radius: roundPx(radiusDip * scale),
+    shadowSize: roundPx(shadowDip * unit),
+    shadowBlur: roundPx(shadowBlurDip * unit),
     fontFamily: LEVEL_OSD_FONT_FAMILY,
     padding: 0,
     iconSize: 0,
@@ -260,67 +311,92 @@ export function computeLevelOsdPreviewMetrics(
     readingWidth: 0,
     trackLeft: 0,
     trackTop: 0,
-    trackRight: 0
+    trackRight: 0,
+    railHeight: 0,
+    handleWidth: 0,
+    segmentGap: 0,
+    ringRadius: 0,
+    ringStroke: 0,
+    badgeSize: 0,
+    badgeInset: 0
   }
 
   if (resolvedStyle === OVERLAY_CARD_STYLES.expressive) {
-    const circleTop = dip(28)
-    const readingHeight = dip(72)
-    const trackHeight = dip(12)
-    const trackTop = roundPx(cardHeight * scale - dip(24) - trackHeight)
-    const maxReadingTop = roundPx(trackTop - readingHeight - unit)
-    // 圆形图标放大后按可用纵向空间收敛（底部与读数保留 4u、读数与进度条保留 1u），小卡片不重叠、不溢出。
-    const desiredCircleSize = dip(56 * iconFactor)
-    const maxCircleSize = Math.max(0, maxReadingTop - dip(4) - circleTop)
-    const maxCircleByWidth = Math.max(1, cardWidth * scale - dip(32))
-    const circleSize = Math.max(1, Math.min(desiredCircleSize, Math.min(maxCircleSize, maxCircleByWidth)))
-    // 图标放大后下移读数以免与圆形图标重叠，并限制在进度条上方。
-    const readingTop = Math.min(Math.max(dip(92), circleTop + circleSize + dip(4)), maxReadingTop)
+    const padding = 24
     return {
       ...base,
-      padding: dip(24),
-      circleSize,
-      circleTop,
-      readingTop,
-      trackTop,
-      readingHeight,
-      readingInset: dip(16),
-      numberSize: dip(48 * textFactor),
-      trackHeight,
-      trackBottom: dip(24)
+      padding: dip(padding),
+      rowTop: dip(20),
+      rowHeight: dip(44),
+      iconSize: dip(28 * iconFactor),
+      iconGap: dip(12),
+      numberSize: dip(40 * textFactor),
+      labelSize: dip(18 * textFactor),
+      trackHeight: dip(44),
+      trackBottom: dip(22),
+      trackLeft: dip(padding),
+      trackRight: dip(padding),
+      railHeight: dip(16),
+      handleWidth: dip(4)
     }
   }
 
   if (resolvedStyle === OVERLAY_CARD_STYLES.fluent) {
-    const padding = 16
+    const padding = 18
     const icon = 24 * iconFactor
-    const readingWidth = 60 * Math.max(1, textFactor)
+    const readingWidth = 52 * Math.max(1, textFactor)
     return {
       ...base,
       padding: dip(padding),
       iconSize: dip(icon),
-      iconGap: dip(12),
-      labelGap: dip(6),
-      labelSize: dip(12 * textFactor),
+      iconGap: dip(14),
       readingWidth: dip(readingWidth),
-      numberSize: dip(18 * textFactor),
-      trackHeight: dip(3)
+      numberSize: dip(19 * textFactor),
+      trackHeight: dip(6)
     }
   }
 
   if (resolvedStyle === OVERLAY_CARD_STYLES.minimal) {
-    const padding = 20
-    const icon = 24 * iconFactor
-    const readingWidth = 68 * Math.max(1, textFactor)
+    const paddingLeft = 10
+    const paddingRight = 16
+    const badgeSize = 34
+    const icon = 18 * iconFactor
+    const readingWidth = 48 * Math.max(1, textFactor)
+    const trackGap = 12
     return {
       ...base,
-      padding: dip(padding),
+      padding: dip(paddingRight),
+      badgeInset: dip(paddingLeft),
+      badgeSize: dip(badgeSize),
       iconSize: dip(icon),
+      iconGap: dip(trackGap),
       readingWidth: dip(readingWidth),
-      numberSize: dip(20 * textFactor),
+      numberSize: dip(16 * textFactor),
       trackHeight: dip(6),
-      trackLeft: dip(padding + icon + 12),
-      trackRight: dip(padding + readingWidth + 10)
+      trackLeft: dip(paddingLeft + badgeSize + trackGap),
+      trackRight: dip(paddingRight + readingWidth + trackGap)
+    }
+  }
+
+  if (resolvedStyle === OVERLAY_CARD_STYLES.segmented) {
+    return {
+      ...base,
+      padding: dip(14),
+      iconSize: dip(44 * iconFactor),
+      iconGap: dip(16),
+      segmentGap: dip(4),
+      trackHeight: dip(7)
+    }
+  }
+
+  if (resolvedStyle === OVERLAY_CARD_STYLES.ring) {
+    return {
+      ...base,
+      iconSize: dip(46 * iconFactor),
+      iconGap: dip(6),
+      numberSize: dip(13 * textFactor),
+      ringRadius: dip(64),
+      ringStroke: dip(9)
     }
   }
 

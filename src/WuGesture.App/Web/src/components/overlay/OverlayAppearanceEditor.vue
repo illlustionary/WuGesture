@@ -73,6 +73,12 @@ const activeTargetLabel = computed(
   () => OVERLAY_EDITOR_TARGET_OPTIONS.find(option => option.value === activeTarget.value)?.label ?? '音量提示'
 )
 const isOsd = computed(() => support.value.isOsd)
+// 极简分段与环形进度仅用于音量/亮度 OSD；手势提示不显示这两个造型选项。
+const appearanceThemeOptions = computed(() =>
+  isOsd.value
+    ? OVERLAY_APPEARANCE_THEMES
+    : OVERLAY_APPEARANCE_THEMES.filter(option => option.value !== 'segmented' && option.value !== 'ring')
+)
 const osdPreset = computed(() => getLevelOsdPreset(support.value.style))
 const osdEffectiveHeight = computed(() =>
   resolveOverlayOsdEffectiveHeight(osdPreset.value.height, activeSettings.value.heightPercent)
@@ -274,6 +280,8 @@ onBeforeUnmount(() => {
                   :kind="activeTarget"
                   :style-key="support.style"
                   :preview-style="activeOsdPreviewStyle"
+                  :hide-icon="activeSettings.hideIcon"
+                  :hide-text="activeSettings.hideText"
                 />
               </div>
               <div
@@ -304,7 +312,7 @@ onBeforeUnmount(() => {
               aria-label="外观造型"
             >
               <button
-                v-for="option in OVERLAY_APPEARANCE_THEMES"
+                v-for="option in appearanceThemeOptions"
                 :key="option.value"
                 type="button"
                 class="overlay-editor__chip"
@@ -461,6 +469,30 @@ onBeforeUnmount(() => {
                       step="1"
                     />
                   </SettingsField>
+                  <SettingsField
+                    label="阴影大小"
+                    :note="`${activeSettings.shadowSize} DIP（0–32 DIP，默认 ${DEFAULT_UI_SETTINGS.levelOsd.volume.shadowSize}，0 关闭阴影）`"
+                  >
+                    <BaseRange
+                      v-model.number="activeSettings.shadowSize"
+                      :min="GESTURE_EDITOR_LIMITS.levelOsdShadowSize.min"
+                      :max="GESTURE_EDITOR_LIMITS.levelOsdShadowSize.max"
+                      :default-value="DEFAULT_UI_SETTINGS.levelOsd.volume.shadowSize"
+                      step="1"
+                    />
+                  </SettingsField>
+                  <SettingsField
+                    label="阴影模糊"
+                    :note="`${activeSettings.shadowBlur} DIP（0–64 DIP，默认 ${DEFAULT_UI_SETTINGS.levelOsd.volume.shadowBlur}，0 为硬边投影）`"
+                  >
+                    <BaseRange
+                      v-model.number="activeSettings.shadowBlur"
+                      :min="GESTURE_EDITOR_LIMITS.levelOsdShadowBlur.min"
+                      :max="GESTURE_EDITOR_LIMITS.levelOsdShadowBlur.max"
+                      :default-value="DEFAULT_UI_SETTINGS.levelOsd.volume.shadowBlur"
+                      step="1"
+                    />
+                  </SettingsField>
                 </template>
 
                 <template v-else>
@@ -589,6 +621,16 @@ onBeforeUnmount(() => {
                   {{ previewNote }}
                 </p>
                 <SettingsField
+                  v-if="isOsd"
+                  label="阴影颜色"
+                >
+                  <BaseInput
+                    v-model="activeSettings.shadowColor"
+                    type="color"
+                    class="overlay-editor__color"
+                  />
+                </SettingsField>
+                <SettingsField
                   label="背景透明度"
                   :note="`${activeSettings.backgroundOpacity}%（默认 ${defaultBackgroundOpacity}%）`"
                 >
@@ -638,6 +680,27 @@ onBeforeUnmount(() => {
                       :default-value="DEFAULT_UI_SETTINGS.gestureHint.fontSize"
                     />
                   </SettingsField>
+                </template>
+                <template v-if="isOsd">
+                  <div class="overlay-editor__toggle-span">
+                    <ToggleCheckbox
+                      v-model="activeSettings.hideIcon"
+                      label="隐藏图标"
+                      note="隐藏后文字自动居中，进度条保留。"
+                      class="overlay-editor__toggle"
+                    />
+                  </div>
+                  <div
+                    v-if="support.style !== 'segmented'"
+                    class="overlay-editor__toggle-span"
+                  >
+                    <ToggleCheckbox
+                      v-model="activeSettings.hideText"
+                      label="隐藏文字"
+                      note="隐藏标签与百分比读数，图标自动居中，进度条保留。"
+                      class="overlay-editor__toggle"
+                    />
+                  </div>
                 </template>
                 <SettingsField
                   label="显示时长"

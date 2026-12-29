@@ -8,8 +8,10 @@ public sealed class OverlayCornerRadiusTests
 {
     [Theory]
     [InlineData("classic", 20f)]
-    [InlineData("expressive", 32f)]
-    [InlineData("fluent", 8f)]
+    [InlineData("expressive", 28f)]
+    [InlineData("fluent", 14f)]
+    [InlineData("segmented", 28f)]
+    [InlineData("ring", 40f)]
     public void LevelOsd_FollowPresetUsesPresetRadius(string theme, float expected)
     {
         using var renderer = new LevelOsdRenderer(() => { }, () => { }, dpiScale: 1f);
@@ -88,9 +90,9 @@ public sealed class OverlayCornerRadiusTests
                 CornerRadius = 0
             }
         });
-        var bounds = new Rectangle(0, 0, 300, 56);
+        var bounds = new Rectangle(0, 0, 320, 64);
 
-        Assert.Equal(8f, renderer.ResolveCornerRadius(bounds, OverlayCardStyle.Fluent), 3);
+        Assert.Equal(14f, renderer.ResolveCornerRadius(bounds, OverlayCardStyle.Fluent), 3);
     }
 
     [Theory]
@@ -98,6 +100,8 @@ public sealed class OverlayCornerRadiusTests
     [InlineData("expressive")]
     [InlineData("fluent")]
     [InlineData("minimal")]
+    [InlineData("segmented")]
+    [InlineData("ring")]
     public void LevelOsd_CustomZeroRadiusRendersSharpCorners(string theme)
     {
         var sharp = RenderLevelOsd(theme, followPreset: false, cornerRadius: 0);

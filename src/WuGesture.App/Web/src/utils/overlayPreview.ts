@@ -11,6 +11,8 @@ import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
 import { clampNumber } from '@/utils/clamp'
 export { clampNumber } from '@/utils/clamp'
 import {
+  LEVEL_OSD_SHADOW_LAYER_ALPHA,
+  LEVEL_OSD_SHADOW_LAYER_COUNT,
   computeLevelOsdPreviewMetrics,
   getGestureHintPreset,
   getLevelOsdPreset,
@@ -99,7 +101,9 @@ export function buildGestureHintPreviewStyle(
   hint: GestureHintPreviewSettings,
   { uiStyle, palette }: GestureHintPreviewStyleOptions = {}
 ): PreviewStyle {
-  const style = resolveOverlayCardStyle(hint.appearanceTheme, uiStyle)
+  const resolvedStyle = resolveOverlayCardStyle(hint.appearanceTheme, uiStyle)
+  // 极简分段与环形进度仅用于音量/亮度 OSD；手势提示若配置了这两个主题则回退经典造型。
+  const style = resolvedStyle === 'segmented' || resolvedStyle === 'ring' ? 'classic' : resolvedStyle
   const preset = getGestureHintPreset(style)
   const follow = isFollowOverlayTheme(hint.appearanceTheme)
   const fluent = style === 'fluent'
@@ -175,6 +179,27 @@ function resolveOsdPreviewHeightPercent(value: unknown): number {
   )
 }
 
+/**
+ * 按宿主 DrawShadow 的多层叠加近似生成预览 box-shadow：
+ * 每层为 0 模糊的纯外扩投影（CSS spread 同步放大圆角，与宿主 radius + spread 一致），
+ * 12 层同色低透明度叠加后形成与实机一致的柔和边缘；阴影大小为 0 时关闭。
+ */
+export function buildOsdShadowCss(shadowSize: number, shadowBlur: number, color: unknown): string {
+  if (!(shadowSize > 0)) {
+    return 'none'
+  }
+
+  const offsetY = roundPx(shadowSize * 0.25)
+  const layerAlpha = Math.round(LEVEL_OSD_SHADOW_LAYER_ALPHA * 10000) / 10000
+  const layerColor = hexToRgba(color ?? '#000000', layerAlpha)
+  const layers: string[] = []
+  for (let layer = LEVEL_OSD_SHADOW_LAYER_COUNT; layer >= 1; layer -= 1) {
+    const spread = roundPx(shadowSize + (shadowBlur * layer) / LEVEL_OSD_SHADOW_LAYER_COUNT)
+    layers.push(`0 ${offsetY}px 0 ${spread}px ${layerColor}`)
+  }
+  return layers.join(', ')
+}
+
 export function buildLevelOsdPreviewStyle(
   card: LevelOsdPreviewCardSettings,
   { uiStyle, palette, kind = 'volume' }: LevelOsdPreviewStyleOptions = {}
@@ -193,7 +218,9 @@ export function buildLevelOsdPreviewStyle(
     card.classicRowGap,
     card.textScale,
     card.iconScale,
-    card.cornerRadiusFollowPreset
+    card.cornerRadiusFollowPreset,
+    card.shadowSize,
+    card.shadowBlur
   )
   const follow = isFollowOverlayTheme(card.appearanceTheme)
   const fluent = style === 'fluent'
@@ -223,6 +250,9 @@ export function buildLevelOsdPreviewStyle(
     '--osd-width': `${metrics.width}px`,
     '--osd-height': `${metrics.height}px`,
     '--osd-radius': `${metrics.radius}px`,
+    '--osd-shadow-size': `${metrics.shadowSize}px`,
+    '--osd-shadow-blur': `${metrics.shadowBlur}px`,
+    '--osd-shadow': buildOsdShadowCss(metrics.shadowSize, metrics.shadowBlur, card.shadowColor),
     '--osd-font-family': metrics.fontFamily,
     '--osd-background': hexToRgba(background, card.backgroundOpacity / 100),
     '--osd-text': text,
@@ -250,6 +280,14 @@ export function buildLevelOsdPreviewStyle(
     '--osd-track-left': `${metrics.trackLeft}px`,
     '--osd-track-right': `${metrics.trackRight}px`,
     '--osd-track-top': `${metrics.trackTop}px`,
+    '--osd-unit': `${metrics.unit}px`,
+    '--osd-rail-height': `${metrics.railHeight}px`,
+    '--osd-handle-width': `${metrics.handleWidth}px`,
+    '--osd-segment-gap': `${metrics.segmentGap}px`,
+    '--osd-ring-radius': `${metrics.ringRadius}px`,
+    '--osd-ring-stroke': `${metrics.ringStroke}px`,
+    '--osd-badge-size': `${metrics.badgeSize}px`,
+    '--osd-badge-inset': `${metrics.badgeInset}px`,
     '--preview-offset-x': `${clampNumber(-84, 84, card.offsetX / 12)}px`,
     '--preview-offset-y': `${clampNumber(-50, 50, card.offsetY / 12)}px`
   }

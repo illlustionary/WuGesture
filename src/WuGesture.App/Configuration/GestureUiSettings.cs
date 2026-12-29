@@ -381,7 +381,28 @@ internal sealed class LevelOsdCardUiSettings
     /// <summary>圆角默认值，同时用于旧配置缺少圆角字段时识别“跟随预设”语义。</summary>
     public const int DefaultCornerRadius = 20;
 
-    /// <summary>follow（跟随界面风格）/ classic / expressive / fluent / minimal。</summary>
+    public const int DefaultShadowSize = 8;
+
+    /// <summary>卡片外阴影大小/外扩范围（DIP，0–32，默认 8）；0 表示不显示阴影。</summary>
+    public int ShadowSize { get; set; } = DefaultShadowSize;
+
+    public const int DefaultShadowBlur = 8;
+
+    /// <summary>卡片外阴影模糊半径（DIP，0–64，默认 8）；0 为清晰硬边投影。</summary>
+    public int ShadowBlur { get; set; } = DefaultShadowBlur;
+
+    public const string DefaultShadowColor = "#000000";
+
+    /// <summary>卡片外阴影颜色（十六进制，默认黑色）。</summary>
+    public string ShadowColor { get; set; } = DefaultShadowColor;
+
+    /// <summary>是否隐藏 OSD 图标；隐藏后文字自动居中，进度条保留。</summary>
+    public bool HideIcon { get; set; }
+
+    /// <summary>是否隐藏 OSD 文字（标签与百分比读数）；隐藏后图标自动居中，进度条保留。</summary>
+    public bool HideText { get; set; }
+
+    /// <summary>follow（跟随界面风格）/ classic / expressive / fluent / minimal / segmented / ring。</summary>
     public string AppearanceTheme { get; set; } = GestureConfigContract.OverlayAppearanceThemes.Follow;
 
     /// <summary>

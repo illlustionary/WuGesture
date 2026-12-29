@@ -1,12 +1,14 @@
 namespace WuGesture.App;
 
-/// <summary>外部浮层（音量/亮度 OSD、手势提示）的四种造型。</summary>
+/// <summary>外部浮层（音量/亮度 OSD、手势提示）的造型。</summary>
 internal enum OverlayCardStyle
 {
     Classic,
     Expressive,
     Fluent,
-    Minimal
+    Minimal,
+    Segmented,
+    Ring
 }
 
 /// <summary>从 <c>appearance.overlayPalette</c> 解析出的浮层主题色板（浅色或深色一套）。</summary>
@@ -53,7 +55,9 @@ internal static class OverlayThemePalette
             GestureConfigContract.OverlayAppearanceThemes.Classic or
             GestureConfigContract.OverlayAppearanceThemes.Expressive or
             GestureConfigContract.OverlayAppearanceThemes.Fluent or
-            GestureConfigContract.OverlayAppearanceThemes.Minimal
+            GestureConfigContract.OverlayAppearanceThemes.Minimal or
+            GestureConfigContract.OverlayAppearanceThemes.Segmented or
+            GestureConfigContract.OverlayAppearanceThemes.Ring
             ? normalized
             : GestureConfigContract.OverlayAppearanceThemes.Follow;
     }
@@ -85,6 +89,16 @@ internal static class OverlayThemePalette
         if (theme == GestureConfigContract.OverlayAppearanceThemes.Minimal)
         {
             return OverlayCardStyle.Minimal;
+        }
+
+        if (theme == GestureConfigContract.OverlayAppearanceThemes.Segmented)
+        {
+            return OverlayCardStyle.Segmented;
+        }
+
+        if (theme == GestureConfigContract.OverlayAppearanceThemes.Ring)
+        {
+            return OverlayCardStyle.Ring;
         }
 
         var normalizedUiStyle = (uiStyle ?? "").Trim();

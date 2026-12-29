@@ -159,7 +159,9 @@
       "expressive",
       "fluent",
       "follow",
-      "minimal"
+      "minimal",
+      "ring",
+      "segmented"
     ],
     "iconVariants": [
       "auto",
@@ -216,6 +218,14 @@
     "levelOsdIconScale": {
       "min": 25,
       "max": 400
+    },
+    "levelOsdShadowSize": {
+      "min": 0,
+      "max": 32
+    },
+    "levelOsdShadowBlur": {
+      "min": 0,
+      "max": 64
     },
     "levelOsdOffset": {
       "min": -2000,
@@ -366,6 +376,11 @@
         "classicRowGap": 24,
         "textScale": 100,
         "iconScale": 100,
+        "shadowSize": 8,
+        "shadowBlur": 8,
+        "shadowColor": "#000000",
+        "hideIcon": false,
+        "hideText": false,
         "offsetX": 0,
         "offsetY": 0
       },
@@ -386,6 +401,11 @@
         "classicRowGap": 24,
         "textScale": 100,
         "iconScale": 100,
+        "shadowSize": 8,
+        "shadowBlur": 8,
+        "shadowColor": "#000000",
+        "hideIcon": false,
+        "hideText": false,
         "offsetX": 0,
         "offsetY": 0
       }

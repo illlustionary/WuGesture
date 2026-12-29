@@ -46,9 +46,11 @@ public sealed class LevelOsdClassicRowGapTests
     }
 
     [Theory]
-    [InlineData("expressive", 240, 220)]
-    [InlineData("fluent", 300, 56)]
-    [InlineData("minimal", 300, 64)]
+    [InlineData("expressive", 292, 156)]
+    [InlineData("fluent", 320, 64)]
+    [InlineData("minimal", 312, 54)]
+    [InlineData("segmented", 184, 144)]
+    [InlineData("ring", 168, 168)]
     public void OtherStyles_IgnoreClassicRowGap(string theme, int width, int height)
     {
         var wide = RenderLevelOsd(theme, 24, 100, 100, width, height);
@@ -59,9 +61,11 @@ public sealed class LevelOsdClassicRowGapTests
 
     [Theory]
     [InlineData("classic", 260, 120)]
-    [InlineData("expressive", 240, 220)]
-    [InlineData("fluent", 300, 56)]
-    [InlineData("minimal", 300, 64)]
+    [InlineData("expressive", 292, 156)]
+    [InlineData("fluent", 320, 64)]
+    [InlineData("minimal", 312, 54)]
+    [InlineData("segmented", 184, 144)]
+    [InlineData("ring", 168, 168)]
     public void TextAndIconScale_AffectAllStylesWithinBounds(string theme, int width, int height)
     {
         var normal = RenderLevelOsd(theme, 24, 100, 100, width, height);

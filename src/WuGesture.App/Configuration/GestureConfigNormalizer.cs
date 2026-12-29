@@ -452,7 +452,9 @@ internal static class GestureConfigNormalizer
             GestureConfigContract.OverlayAppearanceThemes.Classic or
             GestureConfigContract.OverlayAppearanceThemes.Expressive or
             GestureConfigContract.OverlayAppearanceThemes.Fluent or
-            GestureConfigContract.OverlayAppearanceThemes.Minimal
+            GestureConfigContract.OverlayAppearanceThemes.Minimal or
+            GestureConfigContract.OverlayAppearanceThemes.Segmented or
+            GestureConfigContract.OverlayAppearanceThemes.Ring
             ? normalized
             : GestureConfigContract.OverlayAppearanceThemes.Follow;
     }
@@ -511,6 +513,12 @@ internal static class GestureConfigNormalizer
     private static string NormalizeColor(string? value, string fallback)
     {
         return string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
+    }
+
+    private static string NormalizeHexColor(string? value, string fallback)
+    {
+        var normalized = NormalizeOptionalHexColor(value);
+        return normalized.Length == 0 ? fallback : normalized;
     }
 
     private static string NormalizeMouseTrailColor(string? value, string fallback)
@@ -629,6 +637,11 @@ internal static class GestureConfigNormalizer
             HeightPercent = ClampInteger(card.HeightPercent, 50, 200),
             CornerRadiusFollowPreset = followPreset,
             CornerRadius = cornerRadius,
+            ShadowSize = ClampInteger(card.ShadowSize, OverlayMetrics.LevelOsdShadowSizeMin, OverlayMetrics.LevelOsdShadowSizeMax),
+            ShadowBlur = ClampInteger(card.ShadowBlur, OverlayMetrics.LevelOsdShadowBlurMin, OverlayMetrics.LevelOsdShadowBlurMax),
+            ShadowColor = NormalizeHexColor(card.ShadowColor, LevelOsdCardUiSettings.DefaultShadowColor),
+            HideIcon = card.HideIcon,
+            HideText = card.HideText,
             AppearanceTheme = NormalizeOverlayAppearanceTheme(card.AppearanceTheme),
             ClassicRowGap = ClampInteger(card.ClassicRowGap, 0, 48),
             TextScale = ClampInteger(card.TextScale, 25, 400),

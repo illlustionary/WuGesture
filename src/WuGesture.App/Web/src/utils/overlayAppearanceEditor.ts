@@ -83,7 +83,12 @@ export const OVERLAY_EDITOR_RESET_FIELDS = {
     'appearanceTheme',
     'classicRowGap',
     'textScale',
-    'iconScale'
+    'iconScale',
+    'shadowSize',
+    'shadowBlur',
+    'shadowColor',
+    'hideIcon',
+    'hideText'
   ],
   brightness: [
     'displayDurationMs',
@@ -101,7 +106,12 @@ export const OVERLAY_EDITOR_RESET_FIELDS = {
     'appearanceTheme',
     'classicRowGap',
     'textScale',
-    'iconScale'
+    'iconScale',
+    'shadowSize',
+    'shadowBlur',
+    'shadowColor',
+    'hideIcon',
+    'hideText'
   ],
   gestureHint: [
     'showGesturePath',
@@ -216,11 +226,15 @@ export function getOverlayStyleLabel(target: unknown, style: unknown): string {
     if (style === 'classic') return 'MD3 经典横向卡'
     if (style === 'expressive') return 'Expressive 圆润卡'
     if (style === 'fluent') return 'Fluent 轻量横排卡'
+    if (style === 'segmented') return '极简分段'
+    if (style === 'ring') return '环形进度'
     return '极简胶囊'
   }
-  if (style === 'classic') return 'MD3 经典轻量卡'
-  if (style === 'expressive') return 'Expressive 圆角卡'
-  if (style === 'fluent') return 'Fluent 轻量卡片'
+  // 极简分段与环形进度仅用于 OSD，手势提示回退经典造型。
+  const resolved = style === 'segmented' || style === 'ring' ? 'classic' : style
+  if (resolved === 'classic') return 'MD3 经典轻量卡'
+  if (resolved === 'expressive') return 'Expressive 圆角卡'
+  if (resolved === 'fluent') return 'Fluent 轻量卡片'
   return '极简胶囊'
 }
 
@@ -228,7 +242,8 @@ export function getOverlayStyleLabel(target: unknown, style: unknown): string {
  * 当前编辑对象 + 造型支持的参数组：
  * - 仅跟随界面风格自动取用界面色板，只显示色板说明；显式 Fluent 与其它造型显示自定义颜色输入；
  * - 行间距仅在音量/亮度 OSD 解析为 classic 造型时显示；
- * - 极简胶囊手势提示不显示手势路径，因此隐藏「显示手势路径」开关。
+ * - 极简胶囊手势提示不显示手势路径，因此隐藏「显示手势路径」开关；
+ * - 极简分段与环形进度仅用于音量/亮度 OSD，手势提示回退 classic 造型。
  */
 export function resolveOverlayEditorSupport(
   target: unknown,
@@ -236,11 +251,12 @@ export function resolveOverlayEditorSupport(
   uiStyle?: unknown
 ): OverlayEditorSupport {
   const key = normalizeOverlayEditorTarget(target)
-  const style = resolveOverlayCardStyle(appearanceTheme, uiStyle ?? DEFAULT_UI_STYLE)
+  const isOsd = key !== OVERLAY_EDITOR_TARGETS.gestureHint
+  const resolvedStyle = resolveOverlayCardStyle(appearanceTheme, uiStyle ?? DEFAULT_UI_STYLE)
+  const style = !isOsd && (resolvedStyle === 'segmented' || resolvedStyle === 'ring') ? 'classic' : resolvedStyle
   const followsTheme = isFollowOverlayTheme(appearanceTheme)
   const usesPaletteColors = followsTheme
   const supportsCustomColors = !followsTheme
-  const isOsd = key !== OVERLAY_EDITOR_TARGETS.gestureHint
   const supportsGesturePath = !isOsd && style !== 'minimal'
   const supportsClassicRowGap = isOsd && style === 'classic'
   return {

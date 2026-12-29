@@ -89,6 +89,11 @@ describe('全屏外观编辑器纯逻辑', () => {
       classicRowGap: 10,
       textScale: 120,
       iconScale: 80,
+      shadowSize: 24,
+      shadowBlur: 40,
+      shadowColor: '#112233',
+      hideIcon: true,
+      hideText: true,
       appearanceTheme: 'classic',
       offsetX: 120,
       offsetY: -60
@@ -128,6 +133,11 @@ describe('全屏外观编辑器纯逻辑', () => {
     expect(draft.volume.classicRowGap).toBe(24)
     expect(draft.volume.textScale).toBe(100)
     expect(draft.volume.iconScale).toBe(100)
+    expect(draft.volume.shadowSize).toBe(8)
+    expect(draft.volume.shadowBlur).toBe(8)
+    expect(draft.volume.shadowColor).toBe('#000000')
+    expect(draft.volume.hideIcon).toBe(false)
+    expect(draft.volume.hideText).toBe(false)
     expect(draft.volume.displayDurationMs).toBe(300)
     expect(draft.volume.appearanceTheme).toBe('follow')
     // 当前对象的位置偏移不属于编辑器重置范围。
@@ -218,6 +228,23 @@ describe('全屏外观编辑器纯逻辑', () => {
     const classicHint = resolveOverlayEditorSupport('gestureHint', 'classic', 'default')
     expect(classicHint.supportsClassicRowGap).toBe(false)
     expect(classicHint.supportsGesturePath).toBe(true)
+
+    const segmentedVolume = resolveOverlayEditorSupport('volume', 'segmented', 'default')
+    expect(segmentedVolume.style).toBe('segmented')
+    expect(segmentedVolume.isOsd).toBe(true)
+    expect(segmentedVolume.supportsClassicRowGap).toBe(false)
+    expect(segmentedVolume.usesPaletteColors).toBe(false)
+
+    const ringBrightness = resolveOverlayEditorSupport('brightness', 'ring', 'default')
+    expect(ringBrightness.style).toBe('ring')
+    expect(ringBrightness.isOsd).toBe(true)
+
+    // 极简分段与环形进度仅用于 OSD，手势提示回退经典造型与经典支持度。
+    for (const theme of ['segmented', 'ring']) {
+      const hint = resolveOverlayEditorSupport('gestureHint', theme, 'default')
+      expect(hint.style).toBe('classic')
+      expect(hint.supportsGesturePath).toBe(true)
+    }
   })
 
   it('重置字段清单移除旧高度/autoSize，纳入 autoWidth/heightPercent 与圆角跟随开关', () => {
@@ -272,11 +299,16 @@ describe('全屏外观编辑器纯逻辑', () => {
     expect(getOverlayStyleLabel('volume', 'classic')).toBe('MD3 经典横向卡')
     expect(getOverlayStyleLabel('brightness', 'expressive')).toBe('Expressive 圆润卡')
     expect(getOverlayStyleLabel('volume', 'fluent')).toBe('Fluent 轻量横排卡')
+    expect(getOverlayStyleLabel('volume', 'segmented')).toBe('极简分段')
+    expect(getOverlayStyleLabel('brightness', 'ring')).toBe('环形进度')
     expect(getOverlayStyleLabel('brightness', 'minimal')).toBe('极简胶囊')
     expect(getOverlayStyleLabel('gestureHint', 'classic')).toBe('MD3 经典轻量卡')
     expect(getOverlayStyleLabel('gestureHint', 'expressive')).toBe('Expressive 圆角卡')
     expect(getOverlayStyleLabel('gestureHint', 'fluent')).toBe('Fluent 轻量卡片')
     expect(getOverlayStyleLabel('gestureHint', 'minimal')).toBe('极简胶囊')
+    // 极简分段与环形进度仅用于 OSD，手势提示标签回退经典造型。
+    expect(getOverlayStyleLabel('gestureHint', 'segmented')).toBe('MD3 经典轻量卡')
+    expect(getOverlayStyleLabel('gestureHint', 'ring')).toBe('MD3 经典轻量卡')
     expect(normalizeUiSettings(createDefaultUiSettings()).levelOsd.volume.appearanceTheme).toBe('follow')
   })
 })

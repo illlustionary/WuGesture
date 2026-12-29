@@ -21,9 +21,11 @@ const props = defineProps({
 
 const emit = defineEmits(['queue-persist', 'flush-persist', 'position', 'customize'])
 
-const style = computed(() =>
-  resolveOverlayCardStyle(props.draft.gestureHint.appearanceTheme, props.draft.appearance.uiStyle)
-)
+const style = computed(() => {
+  const resolved = resolveOverlayCardStyle(props.draft.gestureHint.appearanceTheme, props.draft.appearance.uiStyle)
+  // 极简分段与环形进度仅用于音量/亮度 OSD，手势提示回退经典单行造型。
+  return resolved === 'segmented' || resolved === 'ring' ? 'classic' : resolved
+})
 const styleLabel = computed(() => getOverlayStyleLabel('gestureHint', style.value))
 
 function commit() {

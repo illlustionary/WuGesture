@@ -499,14 +499,14 @@ internal sealed class MouseTrailForm : Form
             return;
         }
 
-        var dirtyRect = levelOsdRenderer.GetBounds(screenBounds);
+        var dirtyRect = levelOsdRenderer.GetDirtyBounds(screenBounds);
         if (!levelOsdRenderer.Show(request))
         {
             HideOverlayIfEmpty();
             return;
         }
 
-        dirtyRect = Union(dirtyRect, levelOsdRenderer.GetBounds(screenBounds));
+        dirtyRect = Union(dirtyRect, levelOsdRenderer.GetDirtyBounds(screenBounds));
 
         if (!Visible)
         {
@@ -651,7 +651,18 @@ internal sealed class MouseTrailForm : Form
     {
         var local = screenRect;
         local.Offset(-screenBounds.Left, -screenBounds.Top);
-        return Rectangle.Inflate(local, 2, 2);
+        var padding = 2;
+        if (positioningSession is { } session)
+        {
+            padding = session.Target switch
+            {
+                OverlayPositionTarget.Volume => Math.Max(padding, levelOsdRenderer.GetShadowPadding(LevelOsdKind.Volume)),
+                OverlayPositionTarget.Brightness => Math.Max(padding, levelOsdRenderer.GetShadowPadding(LevelOsdKind.Brightness)),
+                _ => padding
+            };
+        }
+
+        return Rectangle.Inflate(local, padding, padding);
     }
 
     private static Point ParseScreenPoint(IntPtr lParam)
@@ -881,7 +892,7 @@ internal sealed class MouseTrailForm : Form
             return;
         }
 
-        var dirtyRect = levelOsdRenderer.GetBounds(screenBounds);
+        var dirtyRect = levelOsdRenderer.GetDirtyBounds(screenBounds);
         if (!levelOsdRenderer.Clear())
         {
             return;
@@ -909,7 +920,7 @@ internal sealed class MouseTrailForm : Form
             return OverlayRenderTiming.Empty;
         }
 
-        return RedrawOverlay(levelOsdRenderer.GetBounds(screenBounds));
+        return RedrawOverlay(levelOsdRenderer.GetDirtyBounds(screenBounds));
     }
 
     /// <summary>

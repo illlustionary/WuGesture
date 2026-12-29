@@ -22,9 +22,15 @@ describe('浮层预览样式与缩放：圆角、调色板与缩放', () => {
     ).toBe(`${Math.round(20 * 0.86 * 100) / 100}px`)
     expect(
       styleOf({ appearanceTheme: 'expressive', cornerRadiusFollowPreset: true, cornerRadius: 90 })['--osd-radius']
-    ).toBe(`${Math.round(32 * 0.86 * 100) / 100}px`)
+    ).toBe(`${Math.round(28 * (250 / 292) * 100) / 100}px`)
     expect(styleOf({ appearanceTheme: 'minimal', cornerRadiusFollowPreset: true })['--osd-radius']).toBe(
-      `${Math.round(32 * (250 / 300) * 100) / 100}px`
+      `${Math.round(27 * (250 / 312) * 100) / 100}px`
+    )
+    expect(styleOf({ appearanceTheme: 'segmented', cornerRadiusFollowPreset: true })['--osd-radius']).toBe(
+      `${Math.round(28 * 0.86 * 100) / 100}px`
+    )
+    expect(styleOf({ appearanceTheme: 'ring', cornerRadiusFollowPreset: true })['--osd-radius']).toBe(
+      `${Math.round(40 * 0.86 * 100) / 100}px`
     )
     expect(
       styleOf({ appearanceTheme: 'classic', cornerRadiusFollowPreset: false, cornerRadius: 0 })['--osd-radius']

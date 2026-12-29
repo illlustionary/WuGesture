@@ -46,6 +46,9 @@ describe('OverlayAppearanceEditor', () => {
     expect(html).toContain('data-osd-preview-kind="volume"')
     expect(html).not.toContain('data-osd-preview-kind="brightness"')
     expect(html).toContain('72%')
+    // OSD 造型选项包含全部六种（含极简分段与环形进度）。
+    expect(html).toContain('data-style-option="segmented"')
+    expect(html).toContain('data-style-option="ring"')
 
     // 三组参数卡；自动尺寸开关已移除，改为当前项「重置」按钮；缩放范围 25–400。
     expect(html).toContain('data-overlay-editor-group="layout"')
@@ -149,9 +152,17 @@ describe('OverlayAppearanceEditor', () => {
     expect(html).toContain('data-style-option="expressive"')
     expect(html).toContain('data-style-option="fluent"')
     expect(html).toContain('data-style-option="minimal"')
+    // 极简分段与环形进度仅用于音量/亮度 OSD，手势提示不显示这两个选项。
+    expect(html).not.toContain('data-style-option="segmented"')
+    expect(html).not.toContain('data-style-option="ring"')
     expect(html).not.toContain('行间距')
     expect(html).not.toContain('文字大小')
     expect(html).not.toContain('图标大小')
+    expect(html).not.toContain('阴影大小')
+    expect(html).not.toContain('阴影模糊')
+    expect(html).not.toContain('阴影颜色')
+    expect(html).not.toContain('隐藏图标')
+    expect(html).not.toContain('隐藏文字')
   })
 
   it('行间距仅在音量/亮度提示解析为 classic 造型时显示，文字图标缩放在 OSD 各造型始终显示', async () => {
@@ -160,6 +171,15 @@ describe('OverlayAppearanceEditor', () => {
     expect(classicHtml).toContain('行间距')
     expect(classicHtml).toContain('24 DIP')
     expect(classicHtml).toContain('文字大小')
+    expect(classicHtml).toContain('阴影大小')
+    expect(classicHtml).toContain('0 关闭阴影')
+    expect(classicHtml).not.toContain('颜色固定黑色')
+    expect(classicHtml).toContain('阴影模糊')
+    expect(classicHtml).toContain('0–64 DIP')
+    expect(classicHtml).toContain('阴影颜色')
+    expect(classicHtml).toContain('隐藏图标')
+    expect(classicHtml).toContain('隐藏文字')
+    expect(classicHtml).toContain('max="64"')
 
     resetEditorState()
     editorState.uiSettings.levelOsd.volume.appearanceTheme = 'follow'
@@ -180,6 +200,24 @@ describe('OverlayAppearanceEditor', () => {
     const minimalHtml = await renderEditor({ initialTarget: 'brightness' })
     expect(minimalHtml).not.toContain('行间距')
     expect(minimalHtml).toContain('文字大小')
+
+    resetEditorState()
+    editorState.uiSettings.levelOsd.volume.appearanceTheme = 'segmented'
+    const segmentedHtml = await renderEditor({ initialTarget: 'volume' })
+    expect(segmentedHtml).toContain('osd-card--segmented')
+    expect(segmentedHtml).not.toContain('行间距')
+    expect(segmentedHtml).toContain('图标大小')
+    expect(segmentedHtml).toContain('隐藏图标')
+    expect(segmentedHtml).not.toContain('隐藏文字')
+    expect(segmentedHtml).toContain('预设高度 144 px × 100% = 实际 144 px')
+
+    resetEditorState()
+    editorState.uiSettings.levelOsd.brightness.appearanceTheme = 'ring'
+    const ringHtml = await renderEditor({ initialTarget: 'brightness' })
+    expect(ringHtml).toContain('osd-card--ring')
+    expect(ringHtml).toContain('osd-ring__svg')
+    expect(ringHtml).not.toContain('行间距')
+    expect(ringHtml).toContain('预设高度 168 px × 100% = 实际 168 px')
   })
 
   it('按对象显示支持的颜色参数组：仅 follow 显示色板说明，其它造型含显式 Fluent 显示颜色输入', async () => {

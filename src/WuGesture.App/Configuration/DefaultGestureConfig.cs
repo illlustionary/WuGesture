@@ -44,8 +44,8 @@ internal static class DefaultGestureConfig
             LevelOsd = new LevelOsdUiSettings
             {
                 Enabled = true,
-                Volume = new LevelOsdCardUiSettings { DisplayDurationMs = 300, AccentColor = LevelOsdCardUiSettings.DefaultVolumeAccentColor, AutoWidth = true, HeightPercent = 100, CornerRadiusFollowPreset = true, CornerRadius = 20 },
-                Brightness = new LevelOsdCardUiSettings { DisplayDurationMs = 300, AccentColor = LevelOsdCardUiSettings.DefaultBrightnessAccentColor, AutoWidth = true, HeightPercent = 100, CornerRadiusFollowPreset = true, CornerRadius = 20 }
+                Volume = new LevelOsdCardUiSettings { DisplayDurationMs = 300, AccentColor = LevelOsdCardUiSettings.DefaultVolumeAccentColor, AutoWidth = true, HeightPercent = 100, CornerRadiusFollowPreset = true, CornerRadius = 20, ShadowSize = LevelOsdCardUiSettings.DefaultShadowSize },
+                Brightness = new LevelOsdCardUiSettings { DisplayDurationMs = 300, AccentColor = LevelOsdCardUiSettings.DefaultBrightnessAccentColor, AutoWidth = true, HeightPercent = 100, CornerRadiusFollowPreset = true, CornerRadius = 20, ShadowSize = LevelOsdCardUiSettings.DefaultShadowSize }
             },
             GestureSensitivity = new GestureSensitivityUiSettings
             {

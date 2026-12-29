@@ -94,6 +94,11 @@ export const DEFAULT_UI_SETTINGS = {
       classicRowGap: 24,
       textScale: 100,
       iconScale: 100,
+      shadowSize: 8,
+      shadowBlur: 8,
+      shadowColor: '#000000',
+      hideIcon: false,
+      hideText: false,
       offsetX: 0,
       offsetY: 0
     },
@@ -114,6 +119,11 @@ export const DEFAULT_UI_SETTINGS = {
       classicRowGap: 24,
       textScale: 100,
       iconScale: 100,
+      shadowSize: 8,
+      shadowBlur: 8,
+      shadowColor: '#000000',
+      hideIcon: false,
+      hideText: false,
       offsetX: 0,
       offsetY: 0
     }
