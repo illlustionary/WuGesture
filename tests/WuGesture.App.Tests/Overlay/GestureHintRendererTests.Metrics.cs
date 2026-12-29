@@ -56,6 +56,35 @@ public sealed partial class GestureHintRendererTests
     }
 
     [Theory]
+    [InlineData("classic", true)]
+    [InlineData("expressive", false)]
+    [InlineData("fluent", true)]
+    [InlineData("minimal", true)]
+    public void Draw_HorizontalPaddingIsBalancedOnBothSides(string theme, bool showGesturePath)
+    {
+        const int padding = 20;
+        const string title = "切换上一个标签页水平内边距测试";
+        var bounds = RenderHintInkBounds(
+            theme,
+            title,
+            showGesturePath ? "↗" : null,
+            showGesturePath,
+            padding,
+            out var minTextX,
+            out var maxTextX);
+
+        var leftInset = minTextX - bounds.Left;
+        var rightInset = (bounds.Right - 1) - maxTextX;
+
+        // 左右内边距应都贴近配置值，仅保留字形自身边距的少量误差，右侧不再明显更宽。
+        Assert.InRange(leftInset, padding - 1, padding + 4);
+        Assert.InRange(rightInset, padding - 1, padding + 5);
+        Assert.True(
+            Math.Abs(leftInset - rightInset) <= 5,
+            $"theme={theme} left={leftInset} right={rightInset} bounds={bounds}");
+    }
+
+    [Theory]
     [InlineData("classic")]
     [InlineData("expressive")]
     [InlineData("fluent")]

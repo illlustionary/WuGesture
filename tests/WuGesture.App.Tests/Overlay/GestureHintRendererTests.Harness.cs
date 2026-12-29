@@ -39,11 +39,48 @@ public sealed partial class GestureHintRendererTests
         return bounds;
     }
 
-    private static int ResolvePresetHeight(string theme)
+    private static Rectangle RenderHintInkBounds(
+        string theme,
+        string title,
+        string? gesturePath,
+        bool showGesturePath,
+        int horizontalPadding,
+        out int minTextX,
+        out int maxTextX)
     {
+        using var bitmap = new Bitmap(Screen.Width, Screen.Height);
+        using var graphics = Graphics.FromImage(bitmap);
         using var renderer = new GestureHintRenderer(() => { }, () => { });
-        renderer.ApplySettings(new GestureHintUiSettings { AppearanceTheme = theme });
-        return OverlayMetrics.GetGestureHintPreset(renderer.ResolveCardStyle()).Height;
+        renderer.ApplySettings(new GestureHintUiSettings
+        {
+            AppearanceTheme = theme,
+            HorizontalPadding = horizontalPadding,
+            ShowGesturePath = showGesturePath,
+            TextColor = "#00FF00",
+            BackgroundColor = "#000000",
+            BackgroundOpacity = 100
+        });
+        renderer.Show(title, new Point(400, 300), autoHide: false, gesturePath);
+        var bounds = renderer.ResolveBounds(graphics, Screen, Screen);
+        renderer.Render(graphics, bounds);
+
+        minTextX = int.MaxValue;
+        maxTextX = -1;
+        for (var y = Math.Max(0, bounds.Top); y < Math.Min(bitmap.Height, bounds.Bottom); y++)
+        {
+            for (var x = Math.Max(0, bounds.Left); x < Math.Min(bitmap.Width, bounds.Right); x++)
+            {
+                var pixel = bitmap.GetPixel(x, y);
+                if (pixel.A > 0 && pixel.G > 120 && pixel.R < 100 && pixel.B < 100)
+                {
+                    minTextX = Math.Min(minTextX, x);
+                    maxTextX = Math.Max(maxTextX, x);
+                }
+            }
+        }
+
+        Assert.True(maxTextX >= minTextX, $"expected rendered text pixels for theme={theme}");
+        return bounds;
     }
 
     private static Rectangle RenderDirectionSymbols(string theme, string symbols, out int greenPixels)

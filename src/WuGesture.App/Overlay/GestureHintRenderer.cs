@@ -1,4 +1,6 @@
+using System.Drawing;
 using System.Drawing.Text;
+using System.Runtime.InteropServices;
 using WuGesture.App.GestureEngine;
 
 namespace WuGesture.App;
@@ -9,22 +11,19 @@ internal sealed class GestureHintRenderer : IDisposable
     private const string PreviewTitle = "触发的规则";
     private const string PreviewGesturePath = "↗";
     private const string DirectionSymbolsFontFamily = "Segoe UI Symbol";
-    private static readonly string[] PhraseFontCandidates =
+    private static readonly string[] CjkFontCandidates =
     [
         "Microsoft YaHei UI",
         "Microsoft YaHei",
         "SimSun",
         "Segoe UI"
     ];
-    private static string? cachedPhraseFontFamily;
+    private static readonly Dictionary<string, bool> CjkFamilySupportCache = new(StringComparer.OrdinalIgnoreCase);
+    private static string? cachedCjkFontFamily;
 
     private readonly OverlayFadeController fadeController;
-    private readonly StringFormat textFormat = new()
-    {
-        Alignment = StringAlignment.Near,
-        LineAlignment = StringAlignment.Center,
-        FormatFlags = StringFormatFlags.NoWrap | StringFormatFlags.NoClip
-    };
+    private readonly StringFormat textFormat = CreateLayoutFormat();
+    private readonly StringFormat measureTextFormat = CreateLayoutFormat();
     private readonly FadeOverlaySurface fadeSurface = new();
     private readonly float dpiScale;
     private GestureHintUiSettings settings = new();
@@ -56,7 +55,7 @@ internal sealed class GestureHintRenderer : IDisposable
     internal bool IsEasterEggPhraseHint => HasHint && contentKind == GestureHintContentKind.EasterEggPhrase;
 
     /// <summary>当前提示标题实际使用的字体族（便于测试验证箭头/中文短语字体选择）。</summary>
-    internal string ActiveTitleFontFamily => ResolveTitleFontFamily(contentKind);
+    internal string ActiveTitleFontFamily => ResolveTitleFontFamily(contentKind, title);
 
     public bool IsTiming => fadeController.IsTiming;
 
@@ -249,8 +248,38 @@ internal sealed class GestureHintRenderer : IDisposable
     {
         fadeController.Dispose();
         textFormat.Dispose();
+        measureTextFormat.Dispose();
         fadeSurface.Dispose();
     }
+
+    /// <summary>使用更接近浏览器排印的紧凑 StringFormat，供 DrawString 复用。</summary>
+    private static StringFormat CreateLayoutFormat()
+    {
+        var format = (StringFormat)StringFormat.GenericTypographic.Clone();
+        format.Alignment = StringAlignment.Near;
+        format.LineAlignment = StringAlignment.Center;
+        format.Trimming = StringTrimming.None;
+        format.FormatFlags |= StringFormatFlags.NoWrap | StringFormatFlags.NoClip;
+        return format;
+    }
+
+    /// <summary>
+    /// 用与 DrawString 相同引擎与紧凑 StringFormat 量宽，去掉 GDI+ 默认排版附加的左右留白，
+    /// 避免按“测量宽度 + 固定余量”排版时右侧内边距明显大于左侧。
+    /// </summary>
+    private float MeasureTextWidth(Graphics graphics, string text, Font font)
+    {
+        return graphics.MeasureString(text, font, PointF.Empty, measureTextFormat).Width;
+    }
+
+    [DllImport("gdi32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint GetGlyphIndices(IntPtr hdc, string text, int count, [Out] ushort[] glyphIndices, uint flags);
+
+    [DllImport("gdi32.dll")]
+    private static extern IntPtr SelectObject(IntPtr hdc, IntPtr hObject);
+
+    [DllImport("gdi32.dll")]
+    private static extern bool DeleteObject(IntPtr hObject);
 
     internal OverlayCardStyle ResolveCardStyle()
     {
@@ -280,17 +309,17 @@ internal sealed class GestureHintRenderer : IDisposable
         GestureHintContentKind kind)
     {
         var style = ResolveCardStyle();
-        var preset = OverlayMetrics.GetGestureHintPreset(style);
-        var presetHeight = (int)Math.Round(preset.Height * dpiScale);
         var isUnmatchedPreview = kind != GestureHintContentKind.Rule;
         var minRuleHeight = Math.Min(
             Math.Max(1, (int)Math.Round(24 * dpiScale)),
             Math.Max(1, area.Height));
+        // 未匹配预览与规则提示共用同一高度基准，避免未匹配时回落到造型预设高度而被撑高。
+        var baseHeight = ResolvePercent(area.Height, settings.HeightPercent, minRuleHeight, Math.Max(1, area.Height));
         var height = isUnmatchedPreview
-            ? ResolveUnmatchedHeight(graphics, area, style, presetHeight, text, kind)
-            : ResolvePercent(area.Height, settings.HeightPercent, minRuleHeight, Math.Max(1, area.Height));
+            ? ResolveUnmatchedHeight(graphics, area, style, baseHeight, text, kind)
+            : baseHeight;
         var unit = GetUnit(height, style);
-        using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(style), kind);
+        using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(style), kind, text);
         using var smallFont = OverlayMetrics.CreateOverlayFont(settings.FontFamily, Math.Max(8f, settings.FontSize * 0.68f * unit), FontStyle.Regular);
         using var arrowFont = OverlayMetrics.CreateOverlayFont(DirectionSymbolsFontFamily, Math.Max(9f, 13f * unit), FontStyle.Bold);
 
@@ -312,32 +341,25 @@ internal sealed class GestureHintRenderer : IDisposable
     }
 
     /// <summary>
-    /// 未匹配预览的高度自适应：不小于造型预设高度，随字号/内容高度增长，并夹紧到工作区高度。
-    /// 字号倍数由最终高度反推（上限 1.5x），迭代至稳定避免字号与高度互相放大。
+    /// 未匹配预览的高度自适应：默认与规则提示使用相同高度基准，仅当文案行高超出基准时
+    /// 按内容增高并夹紧到工作区高度，不再强制放大到造型预设高度。
     /// </summary>
     private int ResolveUnmatchedHeight(
         Graphics graphics,
         Rectangle area,
         OverlayCardStyle style,
-        int presetHeight,
+        int baseHeight,
         string text,
         GestureHintContentKind kind)
     {
         var availableHeight = Math.Max(1, area.Height);
-        var height = Math.Min(availableHeight, presetHeight);
-        for (var pass = 0; pass < 6; pass++)
+        var height = Math.Min(availableHeight, Math.Max(1, baseHeight));
+        var unit = GetUnit(height, style);
+        using var probeFont = CreateTitleFont(unit, ResolveTitleFontStyle(style), kind, text);
+        var required = (int)Math.Ceiling(probeFont.GetHeight(graphics) + (2f * dpiScale));
+        if (required > height)
         {
-            var unit = GetUnit(height, style);
-            using var probeFont = CreateTitleFont(unit, ResolveTitleFontStyle(style), kind);
-            var measuredHeight = graphics.MeasureString(text, probeFont).Height;
-            var required = (int)Math.Ceiling(measuredHeight + (16f * dpiScale));
-            var next = Math.Min(availableHeight, Math.Max(presetHeight, required));
-            if (next == height)
-            {
-                break;
-            }
-
-            height = next;
+            height = Math.Min(availableHeight, required);
         }
 
         return Math.Max(1, height);
@@ -373,8 +395,8 @@ internal sealed class GestureHintRenderer : IDisposable
 
     private float MeasureBadgeWidth(Graphics graphics, float unit, Font arrowFont, string path)
     {
-        var textSize = graphics.MeasureString(path, arrowFont);
-        return Math.Max(26f * unit, textSize.Width + (14f * unit));
+        var textWidth = MeasureTextWidth(graphics, path, arrowFont);
+        return Math.Max(26f * unit, textWidth + (14f * unit));
     }
 
     private float MeasureContentWidth(
@@ -387,8 +409,7 @@ internal sealed class GestureHintRenderer : IDisposable
         string text,
         string path)
     {
-        var titleSize = graphics.MeasureString(text, titleFont);
-        var titleWidth = titleSize.Width + 4f;
+        var titleWidth = MeasureTextWidth(graphics, text, titleFont);
         var hasPath = !string.IsNullOrEmpty(path);
         var horizontalPadding = HorizontalPadding;
         return style switch
@@ -400,13 +421,13 @@ internal sealed class GestureHintRenderer : IDisposable
             OverlayCardStyle.Fluent =>
                 (2f * horizontalPadding) +
                 titleWidth +
-                (hasPath ? (8f * unit) + graphics.MeasureString(path, smallFont).Width + 4f : 0f),
+                (hasPath ? (8f * unit) + MeasureTextWidth(graphics, path, smallFont) : 0f),
             OverlayCardStyle.Minimal =>
                 (2f * horizontalPadding) + titleWidth,
             _ =>
                 (2f * horizontalPadding) +
                 titleWidth +
-                (hasPath ? (10f * unit) + graphics.MeasureString(path, smallFont).Width + 4f : 0f)
+                (hasPath ? (10f * unit) + MeasureTextWidth(graphics, path, smallFont) : 0f)
         };
     }
 
@@ -424,16 +445,17 @@ internal sealed class GestureHintRenderer : IDisposable
         float gapFactor)
     {
         var unit = ResolveDrawUnit(graphics, bounds, style, text, kind);
-        using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(style), kind);
+        using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(style), kind, text);
         using var smallFont = OverlayMetrics.CreateOverlayFont(settings.FontFamily, Math.Max(8f, settings.FontSize * 0.68f * unit), FontStyle.Regular);
         var paddingX = HorizontalPadding;
-        var titleWidth = graphics.MeasureString(text, titleFont).Width + 4f;
+        var titleWidth = MeasureTextWidth(graphics, text, titleFont);
         var hasPath = !string.IsNullOrEmpty(path);
-        var pathWidth = hasPath ? graphics.MeasureString(path, smallFont).Width + 4f : 0f;
+        var pathWidth = hasPath ? MeasureTextWidth(graphics, path, smallFont) : 0f;
         var gap = hasPath ? gapFactor * unit : 0f;
         var total = titleWidth + gap + pathWidth;
         var startX = bounds.Left + Math.Max(paddingX, (bounds.Width - total) / 2f);
         var availableTitle = Math.Max(1f, bounds.Right - paddingX - startX - gap - pathWidth);
+        var titleDrawWidth = ResolveTitleDrawWidth(kind, titleWidth, availableTitle);
         using var titleBrush = new SolidBrush(colors.OnSurface);
         textFormat.Alignment = StringAlignment.Near;
         textFormat.Trimming = ResolveTrimming(kind);
@@ -441,7 +463,7 @@ internal sealed class GestureHintRenderer : IDisposable
             text,
             titleFont,
             titleBrush,
-            new RectangleF(startX, bounds.Top, ResolveTitleDrawWidth(kind, titleWidth, availableTitle), bounds.Height),
+            new RectangleF(startX, bounds.Top, titleDrawWidth, bounds.Height),
             textFormat);
 
         if (!hasPath)
@@ -450,7 +472,7 @@ internal sealed class GestureHintRenderer : IDisposable
         }
 
         using var pathBrush = new SolidBrush(colors.OnSurfaceVariant);
-        var pathLeft = startX + ResolveTitleDrawWidth(kind, titleWidth, availableTitle) + gap;
+        var pathLeft = startX + titleWidth + gap;
         if (pathLeft + pathWidth > bounds.Right - paddingX)
         {
             pathLeft = bounds.Right - paddingX - pathWidth;
@@ -470,10 +492,10 @@ internal sealed class GestureHintRenderer : IDisposable
     private void DrawExpressive(Graphics graphics, Rectangle bounds, string text, string path, GestureHintContentKind kind)
     {
         var unit = ResolveDrawUnit(graphics, bounds, OverlayCardStyle.Expressive, text, kind);
-        using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(OverlayCardStyle.Expressive), kind);
+        using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(OverlayCardStyle.Expressive), kind, text);
         using var arrowFont = OverlayMetrics.CreateOverlayFont(DirectionSymbolsFontFamily, Math.Max(9f, 13f * unit), FontStyle.Bold);
         var hasPath = !string.IsNullOrEmpty(path);
-        var titleWidth = graphics.MeasureString(text, titleFont).Width + 4f;
+        var titleWidth = MeasureTextWidth(graphics, text, titleFont);
         var badgeWidth = hasPath ? MeasureBadgeWidth(graphics, unit, arrowFont, path) : 0f;
         var badgeHeight = 24f * unit;
         var badgeGap = hasPath ? 8f * unit : 0f;
@@ -531,9 +553,9 @@ internal sealed class GestureHintRenderer : IDisposable
     private void DrawMinimal(Graphics graphics, Rectangle bounds, string text, GestureHintContentKind kind)
     {
         var unit = ResolveDrawUnit(graphics, bounds, OverlayCardStyle.Minimal, text, kind);
-        using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(OverlayCardStyle.Minimal), kind);
+        using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(OverlayCardStyle.Minimal), kind, text);
         var paddingX = HorizontalPadding;
-        var titleWidth = graphics.MeasureString(text, titleFont).Width + 4f;
+        var titleWidth = MeasureTextWidth(graphics, text, titleFont);
         var titleLeft = bounds.Left + Math.Max(paddingX, (bounds.Width - titleWidth) / 2f);
         var availableTitle = Math.Max(1f, bounds.Right - paddingX - titleLeft);
         using var titleBrush = new SolidBrush(colors.OnSurface);
@@ -570,8 +592,8 @@ internal sealed class GestureHintRenderer : IDisposable
 
     private float MeasureUnmatchedContentWidth(Graphics graphics, OverlayCardStyle style, float unit, string text, GestureHintContentKind kind)
     {
-        using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(style), kind);
-        var titleWidth = graphics.MeasureString(text, titleFont).Width + 4f;
+        using var titleFont = CreateTitleFont(unit, ResolveTitleFontStyle(style), kind, text);
+        var titleWidth = MeasureTextWidth(graphics, text, titleFont);
         var padding = 2f * HorizontalPadding;
         return padding + titleWidth;
     }
@@ -597,33 +619,113 @@ internal sealed class GestureHintRenderer : IDisposable
         return Math.Max(min, Math.Min(max, value));
     }
 
-    private Font CreateTitleFont(float unit, FontStyle style, GestureHintContentKind kind)
+    private Font CreateTitleFont(float unit, FontStyle style, GestureHintContentKind kind, string text)
     {
-        return OverlayMetrics.CreateOverlayFont(ResolveTitleFontFamily(kind), Math.Max(10f, settings.FontSize * unit), style);
+        return OverlayMetrics.CreateOverlayFont(ResolveTitleFontFamily(kind, text), Math.Max(10f, settings.FontSize * unit), style);
     }
 
-    private string ResolveTitleFontFamily(GestureHintContentKind kind)
+    private string ResolveTitleFontFamily(GestureHintContentKind kind, string text)
     {
         return kind switch
         {
             GestureHintContentKind.DirectionSymbols => DirectionSymbolsFontFamily,
-            GestureHintContentKind.EasterEggPhrase => ResolvePhraseFontFamily(),
-            _ => settings.FontFamily
+            GestureHintContentKind.EasterEggPhrase => ResolveCjkFontFamily(),
+            _ => ResolveRuleFontFamily(text)
         };
     }
 
-    /// <summary>彩蛋中文短语使用系统中文 UI 字体（不沿用 Segoe UI Symbol），不可用时按候选列表回退。</summary>
-    private static string ResolvePhraseFontFamily()
+    /// <summary>
+    /// 规则标题若含中文而配置字体不含中文字形（如默认 Segoe UI Semibold），改由系统中文 UI 字体渲染，
+    /// 避免 GDI+ 字体回退导致测量宽度与实际着墨宽度不一致、左右内边距失衡。
+    /// </summary>
+    private string ResolveRuleFontFamily(string text)
     {
-        if (cachedPhraseFontFamily is not null)
+        if (string.IsNullOrEmpty(text) || !ContainsCjk(text) || FamilySupportsCjk(settings.FontFamily))
         {
-            return cachedPhraseFontFamily;
+            return settings.FontFamily;
+        }
+
+        return ResolveCjkFontFamily();
+    }
+
+    private static bool ContainsCjk(string text)
+    {
+        foreach (var character in text)
+        {
+            if ((character >= '\u2E80' && character <= '\u9FFF') ||
+                (character >= '\uF900' && character <= '\uFAFF') ||
+                (character >= '\uFF00' && character <= '\uFFEF'))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool FamilySupportsCjk(string familyName)
+    {
+        lock (CjkFamilySupportCache)
+        {
+            if (CjkFamilySupportCache.TryGetValue(familyName, out var cached))
+            {
+                return cached;
+            }
+
+            var supported = false;
+            try
+            {
+                using var font = new Font(familyName, 16f, FontStyle.Regular, GraphicsUnit.Pixel);
+                using var bitmap = new Bitmap(1, 1);
+                using var graphics = Graphics.FromImage(bitmap);
+                var hdc = graphics.GetHdc();
+                var hfont = IntPtr.Zero;
+                var previous = IntPtr.Zero;
+                try
+                {
+                    hfont = font.ToHfont();
+                    previous = SelectObject(hdc, hfont);
+                    var glyphs = new ushort[1];
+                    GetGlyphIndices(hdc, "测", 1, glyphs, 1);
+                    supported = glyphs[0] != 0xFFFF;
+                }
+                finally
+                {
+                    if (previous != IntPtr.Zero)
+                    {
+                        SelectObject(hdc, previous);
+                    }
+
+                    if (hfont != IntPtr.Zero)
+                    {
+                        DeleteObject(hfont);
+                    }
+
+                    graphics.ReleaseHdc(hdc);
+                }
+            }
+            catch
+            {
+                supported = false;
+            }
+
+            CjkFamilySupportCache[familyName] = supported;
+            return supported;
+        }
+    }
+
+    /// <summary>中文标题与彩蛋短语使用系统中文 UI 字体（不沿用 Segoe UI Symbol），不可用时按候选列表回退。</summary>
+    private static string ResolveCjkFontFamily()
+    {
+        if (cachedCjkFontFamily is not null)
+        {
+            return cachedCjkFontFamily;
         }
 
         using var installed = new InstalledFontCollection();
         var installedNames = installed.Families.Select(family => family.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        cachedPhraseFontFamily = PhraseFontCandidates.FirstOrDefault(installedNames.Contains) ?? "Segoe UI";
-        return cachedPhraseFontFamily;
+        cachedCjkFontFamily = CjkFontCandidates.FirstOrDefault(installedNames.Contains) ?? "Segoe UI";
+        return cachedCjkFontFamily;
     }
 
     private static GestureHintUiSettings NormalizeSettings(GestureHintUiSettings? value)

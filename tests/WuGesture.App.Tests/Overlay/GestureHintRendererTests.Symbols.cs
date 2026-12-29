@@ -38,13 +38,12 @@ public sealed partial class GestureHintRendererTests
     [InlineData("minimal")]
     public void Draw_LongDirectionSymbols_ExpandsHorizontallyWithoutTruncation(string theme)
     {
-        var presetHeight = ResolvePresetHeight(theme);
         var shortBounds = RenderDirectionSymbols(theme, BuildArrowString(10), out var shortPixels);
         var longBounds = RenderDirectionSymbols(theme, BuildArrowString(20), out var longPixels);
 
         Assert.True(longBounds.Width > shortBounds.Width, $"theme={theme} long={longBounds.Width} short={shortBounds.Width}");
         Assert.True(longBounds.Width > Screen.Width / 10, $"hint width should adapt to content; theme={theme} long={longBounds.Width}");
-        Assert.True(longBounds.Height >= presetHeight, $"theme={theme} height={longBounds.Height} preset={presetHeight}");
+        Assert.Equal(shortBounds.Height, longBounds.Height);
         Assert.True(longPixels > shortPixels * 1.5, $"arrows must not be ellipsized; theme={theme} long={longPixels} short={shortPixels}");
         Assert.True(
             longBounds.Left >= 0 && longBounds.Top >= 0 && longBounds.Right <= Screen.Width && longBounds.Bottom <= Screen.Height,
@@ -56,7 +55,7 @@ public sealed partial class GestureHintRendererTests
     [InlineData("expressive")]
     [InlineData("fluent")]
     [InlineData("minimal")]
-    public void ResolveBounds_LargeFontDirectionSymbols_AdaptsHeightAtLeastPreset(string theme)
+    public void ResolveBounds_LargeFontDirectionSymbols_GrowsHeightWithContent(string theme)
     {
         using var bitmap = new Bitmap(Screen.Width, Screen.Height);
         using var graphics = Graphics.FromImage(bitmap);
@@ -70,20 +69,48 @@ public sealed partial class GestureHintRendererTests
             BackgroundColor = "#000000",
             BackgroundOpacity = 100
         });
+        renderer.Show("切换上一个标签页", new Point(400, 300), autoHide: false, "↗");
+        var ruleHeight = renderer.ResolveBounds(graphics, Screen, Screen).Height;
         renderer.ShowDirectionSymbols(BuildArrowString(20), new Point(400, 300));
 
         var bounds = renderer.ResolveBounds(graphics, Screen, Screen);
-        var style = renderer.ResolveCardStyle();
-        var presetHeight = OverlayMetrics.GetGestureHintPreset(style).Height;
 
-        Assert.True(bounds.Height >= presetHeight, $"theme={theme} height={bounds.Height} preset={presetHeight}");
-        if (presetHeight < 80)
-        {
-            Assert.True(bounds.Height > presetHeight, $"large font should grow height; theme={theme} height={bounds.Height} preset={presetHeight}");
-        }
+        Assert.True(bounds.Height > ruleHeight, $"large font should grow height; theme={theme} height={bounds.Height} rule={ruleHeight}");
 
         renderer.Render(graphics, bounds);
         Assert.True(CountGreenTextPixels(bitmap, bounds) > 0, $"theme={theme} bounds={bounds}");
+    }
+
+    [Theory]
+    [InlineData("classic", 2)]
+    [InlineData("classic", 5)]
+    [InlineData("classic", 15)]
+    [InlineData("expressive", 2)]
+    [InlineData("expressive", 5)]
+    [InlineData("expressive", 15)]
+    [InlineData("fluent", 2)]
+    [InlineData("fluent", 5)]
+    [InlineData("fluent", 15)]
+    [InlineData("minimal", 2)]
+    [InlineData("minimal", 5)]
+    [InlineData("minimal", 15)]
+    public void ResolveBounds_DirectionSymbols_MatchesRuleHintHeight(string theme, int heightPercent)
+    {
+        using var bitmap = new Bitmap(Screen.Width, Screen.Height);
+        using var graphics = Graphics.FromImage(bitmap);
+        using var renderer = new GestureHintRenderer(() => { }, () => { });
+        renderer.ApplySettings(new GestureHintUiSettings
+        {
+            AppearanceTheme = theme,
+            HeightPercent = heightPercent
+        });
+
+        renderer.Show("触发的规则", new Point(400, 300), autoHide: false, "↗");
+        var ruleBounds = renderer.ResolveBounds(graphics, Screen, Screen);
+        renderer.ShowDirectionSymbols("↑→", new Point(400, 300));
+        var arrowBounds = renderer.ResolveBounds(graphics, Screen, Screen);
+
+        Assert.Equal(ruleBounds.Height, arrowBounds.Height);
     }
 
     [Fact]
@@ -129,6 +156,8 @@ public sealed partial class GestureHintRendererTests
             BackgroundOpacity = 100,
             HeightPercent = 5
         });
+        renderer.Show("触发的规则", new Point(400, 300), autoHide: false, "↗");
+        var ruleHeight = renderer.ResolveBounds(graphics, Screen, Screen).Height;
         renderer.ShowEasterEggPhrase(UnmatchedGestureHint.EasterEggPhrases[0], new Point(400, 300));
 
         Assert.True(renderer.IsDirectionSymbolsHint);
@@ -137,9 +166,8 @@ public sealed partial class GestureHintRendererTests
         Assert.NotEqual("Segoe UI Symbol", renderer.ActiveTitleFontFamily);
 
         var bounds = renderer.ResolveBounds(graphics, Screen, Screen);
-        var presetHeight = OverlayMetrics.GetGestureHintPreset(renderer.ResolveCardStyle()).Height;
         Assert.True(bounds.Width > Screen.Width / 10, $"theme={theme} bounds={bounds}");
-        Assert.True(bounds.Height >= presetHeight, $"theme={theme} bounds={bounds}");
+        Assert.Equal(ruleHeight, bounds.Height);
         Assert.True(bounds.Width < Screen.Width, $"theme={theme} bounds={bounds}");
 
         renderer.Render(graphics, bounds);
