@@ -24,6 +24,11 @@ const props = defineProps({
 
 const emit = defineEmits(['queue-persist', 'flush-persist', 'test', 'restore', 'save'])
 
+function commit() {
+  emit('queue-persist')
+  emit('flush-persist')
+}
+
 const showPassword = ref(false)
 const busy = computed(() => Boolean(props.operation))
 const insecureAddress = computed(() => /^http:\/\//i.test(String(props.draft.webDav?.address ?? '').trim()))
@@ -113,14 +118,14 @@ const webDavTestState = computed(() => {
         label="定时自动备份"
         note="启用后按间隔自动将当前配置备份到 WebDAV。"
         :disabled="!hasAddress"
-        @change="emit('flush-persist')"
+        @change="commit"
       />
       <SettingsField label="备份间隔">
         <CustomSelect
           v-model.number="draft.webDav.autoBackupIntervalHours"
           :options="AUTO_BACKUP_INTERVAL_OPTIONS"
           :disabled="!draft.webDav.autoBackupEnabled || !hasAddress"
-          @change="emit('flush-persist')"
+          @change="commit"
         />
       </SettingsField>
     </div>
