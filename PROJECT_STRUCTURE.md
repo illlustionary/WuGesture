@@ -47,9 +47,10 @@ WuGesture/
 - `scripts/upload-gitee-release.ps1` — 上传 Gitee 发行版附件
 - `scripts/verify-package.ps1` — 校验发行 ZIP 完整性
 ## site
-- `site/index.html` — 产品单页：功能特性、界面导览、下载安装与常见问题
-- `site/styles.css` — 产品单页与 demo 包装页共用样式（浅色/深色主题）
-- `site/demo/index.html` — 在线体验包装页，用 iframe 嵌入前端构建产物
+- `site/index.html` — 产品单页：可交互手势试玩、功能特性、界面导览、下载安装与常见问题
+- `site/styles.css` — 产品单页与 demo 包装页共用样式（浅色/深色主题、手势试玩与灯箱等交互样式）
+- `site/site.js` — 产品单页交互脚本（主题切换、手势试玩、截图灯箱、滚动动效与移动导航）
+- `site/demo/index.html` — 在线体验包装页，用 iframe 嵌入前端构建产物；共享明暗主题选择
 - `site/favicon.svg`、`site/favicon.ico` — 站点图标（应用原始 `Resources/wu.svg`、`Resources/wu.ico` 的副本），构建时同步注入 `demo/app/`
 - 站点图片在构建时由 `docs/images/` 复制为 `assets/images/`，不在 `site/` 内另存副本。
 ## .github

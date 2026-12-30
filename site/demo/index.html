@@ -9,6 +9,30 @@
   <link rel="icon" href="../favicon.ico" sizes="any" />
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../styles.css" />
+  <script>
+    // 与主站共享明暗主题选择，未选择时跟随系统。
+    (function () {
+      var root = document.documentElement
+      var mq = window.matchMedia('(prefers-color-scheme: dark)')
+      function savedTheme() {
+        try {
+          var saved = localStorage.getItem('wg-theme')
+          return saved === 'dark' || saved === 'light' ? saved : ''
+        } catch (e) {
+          return ''
+        }
+      }
+      function apply() {
+        root.dataset.theme = savedTheme() || (mq.matches ? 'dark' : 'light')
+      }
+      apply()
+      if (mq.addEventListener) {
+        mq.addEventListener('change', function () {
+          if (!savedTheme()) apply()
+        })
+      }
+    })()
+  </script>
 </head>
 <body class="demo-page">
   <a class="skip-link" href="#demo-frame">跳到界面预览</a>

@@ -88,6 +88,7 @@ if ($webAppIndexContent -notmatch 'rel=["'']icon["'']') {
 # 4. 校验部署所需的关键入口与素材，缺失时直接失败。
 $requiredFiles = @(
     "index.html",
+    "site.js",
     "favicon.svg",
     "favicon.ico",
     "demo\index.html",
