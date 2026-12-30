@@ -150,4 +150,18 @@ public sealed partial class WebViewRulesPayloadFactoryTests
         Assert.True(sidebar.GetProperty("iconOnly").GetBoolean());
         Assert.Equal(320, sidebar.GetProperty("width").GetInt32());
     }
+
+    [Fact]
+    public void Create_IncludesSidebarRailHoverDelay()
+    {
+        var config = GestureConfigNormalizer.Normalize(
+            TestData.ConfigWithUi(ui => ui.Sidebar.RailHoverDelay = 1200));
+
+        using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
+        var sidebar = document.RootElement
+            .GetProperty("uiSettings")
+            .GetProperty("sidebar");
+
+        Assert.Equal(1200, sidebar.GetProperty("railHoverDelay").GetInt32());
+    }
 }

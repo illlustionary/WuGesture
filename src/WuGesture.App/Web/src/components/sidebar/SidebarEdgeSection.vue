@@ -12,7 +12,7 @@ const props = defineProps({
   isPopoverOpen: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['request-rail-popover'])
+const emit = defineEmits(['request-rail-popover', 'hover-rail-popover', 'leave-rail-popover'])
 const route = useRoute()
 const expanded = ref(false)
 const isActive = computed(() => route.path.startsWith('/edge'))
@@ -24,6 +24,22 @@ function toggle(event) {
   }
 
   expanded.value = !expanded.value
+}
+
+function handleRailHover(event) {
+  if (!props.isRail || event.pointerType !== 'mouse' || event.buttons !== 0) {
+    return
+  }
+
+  emit('hover-rail-popover', event.currentTarget ?? null)
+}
+
+function handleRailLeave(event) {
+  if (!props.isRail || event.pointerType !== 'mouse') {
+    return
+  }
+
+  emit('leave-rail-popover')
 }
 
 watch(
@@ -41,7 +57,7 @@ watch(
     :class="{ 'is-expanded': expanded, 'is-active': isActive }"
   >
     <HoverBubble
-      :text="isRail || isSidebarHidden ? '边缘操作' : ''"
+      :text="isSidebarHidden ? '边缘操作' : ''"
       :disabled="isRail && isPopoverOpen"
     >
       <button
@@ -52,6 +68,8 @@ watch(
         :aria-controls="isRail && isPopoverOpen ? 'sidebar-rail-popover' : undefined"
         :aria-label="isSidebarHidden || isRail ? '边缘操作' : undefined"
         @click="toggle"
+        @pointerenter="handleRailHover"
+        @pointerleave="handleRailLeave"
       >
         <AppIcon
           name="frame"

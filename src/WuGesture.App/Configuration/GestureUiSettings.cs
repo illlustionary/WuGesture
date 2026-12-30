@@ -142,6 +142,9 @@ internal sealed class SidebarUiSettings
     public int Width { get; set; } = 256;
 
     public int RevealDistance { get; set; } = 24;
+
+    /// <summary>仅图标模式下悬停分组图标弹出气泡的延迟（毫秒，0–3000，默认 500；0 立即弹出）。</summary>
+    public int RailHoverDelay { get; set; } = 500;
 }
 
 internal sealed class AppBehaviorUiSettings

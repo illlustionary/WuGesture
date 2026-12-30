@@ -283,6 +283,10 @@
       "min": 4,
       "max": 80
     },
+    "sidebarRailHoverDelay": {
+      "min": 0,
+      "max": 3000
+    },
     "webViewReleaseMinutes": {
       "min": 1,
       "max": 1440
@@ -344,7 +348,8 @@
       "collapsed": false,
       "iconOnly": false,
       "width": 256,
-      "revealDistance": 24
+      "revealDistance": 24,
+      "railHoverDelay": 500
     },
     "mouseTrail": {
       "enabled": true,

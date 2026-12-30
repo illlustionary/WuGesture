@@ -166,6 +166,15 @@ describe('normalizeSidebarSettings', () => {
     expect(normalizeSidebarSettings({ IconOnly: true }).iconOnly).toBe(true)
     expect(normalizeSidebarSettings({ iconOnly: 0 }).iconOnly).toBe(false)
   })
+
+  it('把侧栏悬浮弹出延迟收敛到 0-3000 毫秒，缺失时使用默认值 500', () => {
+    expect(normalizeSidebarSettings({ railHoverDelay: -1 }).railHoverDelay).toBe(0)
+    expect(normalizeSidebarSettings({ railHoverDelay: 0 }).railHoverDelay).toBe(0)
+    expect(normalizeSidebarSettings({ railHoverDelay: 1200 }).railHoverDelay).toBe(1200)
+    expect(normalizeSidebarSettings({ railHoverDelay: 9999 }).railHoverDelay).toBe(3000)
+    expect(normalizeSidebarSettings({}).railHoverDelay).toBe(500)
+    expect(normalizeSidebarSettings({ RailHoverDelay: 750 }).railHoverDelay).toBe(750)
+  })
 })
 
 describe('normalizeActions', () => {

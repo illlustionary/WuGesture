@@ -36,6 +36,7 @@ public sealed class UiContractConsistencyTests
     [
         ("sidebarWidth", (ui, value) => ui.Sidebar.Width = value, ui => ui.Sidebar.Width),
         ("sidebarRevealDistance", (ui, value) => ui.Sidebar.RevealDistance = value, ui => ui.Sidebar.RevealDistance),
+        ("sidebarRailHoverDelay", (ui, value) => ui.Sidebar.RailHoverDelay = value, ui => ui.Sidebar.RailHoverDelay),
         ("mouseTrailThickness", (ui, value) => ui.MouseTrail.InactiveThickness = value, ui => (int)ui.MouseTrail.InactiveThickness),
         ("opacityPercent", (ui, value) => ui.MouseTrail.ActiveOpacity = value, ui => ui.MouseTrail.ActiveOpacity),
         ("hintFontSize", (ui, value) => ui.GestureHint.FontSize = value, ui => (int)ui.GestureHint.FontSize),

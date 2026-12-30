@@ -13,7 +13,7 @@ const props = defineProps({
   popoverGroupKey: { type: String, default: '' }
 })
 
-const emit = defineEmits(['request-rail-popover'])
+const emit = defineEmits(['request-rail-popover', 'hover-rail-popover', 'leave-rail-popover'])
 const route = useRoute()
 // 空字符串表示分组收起；默认全部折叠，路由落入组内时自动展开对应分组。
 const expandedGroupKey = ref('')
@@ -46,6 +46,22 @@ function toggleGroup(key, event) {
 
   expandedGroupKey.value = nextExpandedSettingsGroup(expandedGroupKey.value, key)
 }
+
+function handleRailHover(key, event) {
+  if (!props.isRail || event.pointerType !== 'mouse' || event.buttons !== 0) {
+    return
+  }
+
+  emit('hover-rail-popover', key, event.currentTarget ?? null)
+}
+
+function handleRailLeave(key, event) {
+  if (!props.isRail || event.pointerType !== 'mouse') {
+    return
+  }
+
+  emit('leave-rail-popover', key)
+}
 </script>
 
 <template>
@@ -59,7 +75,7 @@ function toggleGroup(key, event) {
     }"
   >
     <HoverBubble
-      :text="isRail || isSidebarHidden ? group.title : ''"
+      :text="isSidebarHidden ? group.title : ''"
       :disabled="isRail && popoverGroupKey === group.key"
     >
       <button
@@ -70,6 +86,8 @@ function toggleGroup(key, event) {
         :aria-controls="isRail && popoverGroupKey === group.key ? 'sidebar-rail-popover' : undefined"
         :aria-label="isSidebarHidden || isRail ? group.title : undefined"
         @click="toggleGroup(group.key, $event)"
+        @pointerenter="handleRailHover(group.key, $event)"
+        @pointerleave="handleRailLeave(group.key, $event)"
       >
         <AppIcon
           :name="group.icon"

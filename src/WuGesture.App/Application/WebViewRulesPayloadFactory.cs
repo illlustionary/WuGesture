@@ -198,7 +198,8 @@ internal static class WebViewRulesPayloadFactory
                 collapsed = uiSettings.Sidebar.Collapsed,
                 iconOnly = uiSettings.Sidebar.IconOnly,
                 width = uiSettings.Sidebar.Width,
-                revealDistance = uiSettings.Sidebar.RevealDistance
+                revealDistance = uiSettings.Sidebar.RevealDistance,
+                railHoverDelay = uiSettings.Sidebar.RailHoverDelay
             },
             mouseTrail = uiSettings.MouseTrail,
             gestureHint = uiSettings.GestureHint,

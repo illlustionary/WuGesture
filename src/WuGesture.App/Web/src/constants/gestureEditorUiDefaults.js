@@ -39,7 +39,8 @@ export const DEFAULT_UI_SETTINGS = {
     collapsed: true,
     iconOnly: false,
     width: 256,
-    revealDistance: 24
+    revealDistance: 24,
+    railHoverDelay: 500
   },
   mouseTrail: {
     enabled: true,

@@ -19,7 +19,8 @@ internal static class DefaultGestureConfig
                 Collapsed = true,
                 IconOnly = false,
                 Width = 256,
-                RevealDistance = 24
+                RevealDistance = 24,
+                RailHoverDelay = 500
             },
             MouseTrail = new MouseTrailUiSettings
             {

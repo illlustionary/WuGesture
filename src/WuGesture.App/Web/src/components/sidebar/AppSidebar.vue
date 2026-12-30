@@ -16,6 +16,7 @@ import SidebarFixedNavigation from '@/components/sidebar/SidebarFixedNavigation.
 import SidebarFooter from '@/components/sidebar/SidebarFooter.vue'
 import SidebarSettingsSection from '@/components/sidebar/SidebarSettingsSection.vue'
 import { SIDEBAR_SETTINGS_GROUPS } from '@/components/sidebar/settingsNavigation'
+import { createRailPopoverHoverTimer } from '@/components/sidebar/sidebarRailPopover'
 import { useSidebarOverlay } from '@/composables/useSidebarOverlay'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
@@ -58,6 +59,7 @@ let resizeStartWidth = 0
 let resizePointerId = -1
 let resizing = false
 let railPopoverCloseTimer = 0
+let railPopoverOpenedByHover = false
 
 const {
   isCollapsed,
@@ -109,6 +111,16 @@ function clearRailPopoverCloseTimer() {
   }
 }
 
+const railPopoverHoverTimer = createRailPopoverHoverTimer(
+  (key: string, trigger: HTMLElement | null) => {
+    if (!isRail.value) {
+      return
+    }
+    openRailPopover(key, trigger, true)
+  },
+  { delay: () => rulesStore.state.uiSettings?.sidebar?.railHoverDelay }
+)
+
 function closeRailPopover(options: { restoreFocus?: boolean } = {}) {
   if (!railPopoverOpen.value) {
     return
@@ -116,10 +128,21 @@ function closeRailPopover(options: { restoreFocus?: boolean } = {}) {
 
   const trigger = railPopoverTrigger.value
   clearRailPopoverCloseTimer()
+  railPopoverHoverTimer.cancel(railPopoverKey.value)
   railPopoverOpen.value = false
+  railPopoverOpenedByHover = false
   if (options.restoreFocus) {
     trigger?.focus()
   }
+}
+
+function openRailPopover(key: string, trigger: HTMLElement | null, openedByHover: boolean) {
+  railPopoverHoverTimer.cancel()
+  clearRailPopoverCloseTimer()
+  railPopoverKey.value = key
+  railPopoverTrigger.value = trigger
+  railPopoverOpenedByHover = openedByHover
+  railPopoverOpen.value = true
 }
 
 function toggleRailPopover(key: string, trigger: HTMLElement | null) {
@@ -127,15 +150,35 @@ function toggleRailPopover(key: string, trigger: HTMLElement | null) {
     return
   }
 
+  railPopoverHoverTimer.cancel()
   clearRailPopoverCloseTimer()
   if (railPopoverOpen.value && railPopoverKey.value === key) {
     closeRailPopover()
     return
   }
 
-  railPopoverKey.value = key
-  railPopoverTrigger.value = trigger
-  railPopoverOpen.value = true
+  openRailPopover(key, trigger, false)
+}
+
+function scheduleRailPopoverHover(key: string, trigger: HTMLElement | null) {
+  if (!isRail.value || !key || !trigger) {
+    return
+  }
+
+  if (railPopoverOpen.value && railPopoverKey.value === key) {
+    railPopoverHoverTimer.cancel()
+    clearRailPopoverCloseTimer()
+    return
+  }
+
+  railPopoverHoverTimer.schedule(key, trigger)
+}
+
+function handleRailPopoverLeave(key: string) {
+  railPopoverHoverTimer.cancel(key)
+  if (railPopoverOpen.value && railPopoverOpenedByHover && railPopoverKey.value === key) {
+    scheduleRailPopoverClose()
+  }
 }
 
 function handleCategoryPopoverRequest(trigger: HTMLElement | null) {
@@ -152,6 +195,26 @@ function handleEdgePopoverRequest(trigger: HTMLElement | null) {
 
 function handleSettingsPopoverRequest(settingsKey: string, trigger: HTMLElement | null) {
   toggleRailPopover(`settings:${settingsKey}`, trigger)
+}
+
+function handleCategoryPopoverHover(trigger: HTMLElement | null) {
+  scheduleRailPopoverHover('category', trigger)
+}
+
+function handleApplicationPopoverHover(trigger: HTMLElement | null) {
+  scheduleRailPopoverHover('application', trigger)
+}
+
+function handleEdgePopoverHover(trigger: HTMLElement | null) {
+  scheduleRailPopoverHover('edge', trigger)
+}
+
+function handleSettingsPopoverHover(settingsKey: string, trigger: HTMLElement | null) {
+  scheduleRailPopoverHover(`settings:${settingsKey}`, trigger)
+}
+
+function handleSettingsPopoverLeave(settingsKey: string) {
+  handleRailPopoverLeave(`settings:${settingsKey}`)
 }
 
 function scheduleRailPopoverClose() {
@@ -172,6 +235,7 @@ function handleSidebarPointerEnter() {
 }
 
 function handleSidebarPointerLeave() {
+  railPopoverHoverTimer.cancel()
   hideOverlay()
   scheduleRailPopoverClose()
 }
@@ -216,6 +280,7 @@ function handleRailApplicationRename(app: unknown) {
 
 watch(isRail, active => {
   if (!active) {
+    railPopoverHoverTimer.cancel()
     closeRailPopover()
   }
 })
@@ -333,6 +398,7 @@ onBeforeUnmount(() => {
   }
 
   clearRailPopoverCloseTimer()
+  railPopoverHoverTimer.cancel()
   document.removeEventListener('pointerdown', handleDocumentPointerDown, true)
   window.removeEventListener('keydown', handleWindowKeydown)
 })
@@ -378,6 +444,8 @@ onBeforeUnmount(() => {
         @open-rename="emit('open-category-rename', $event)"
         @delete="emit('delete-category', $event)"
         @request-rail-popover="handleCategoryPopoverRequest"
+        @hover-rail-popover="handleCategoryPopoverHover"
+        @leave-rail-popover="handleRailPopoverLeave('category')"
       />
       <SidebarApplicationSection
         :is-sidebar-hidden="isSidebarHidden"
@@ -388,6 +456,8 @@ onBeforeUnmount(() => {
         @open-rename="emit('open-app-rename', $event)"
         @delete="emit('delete-app', $event)"
         @request-rail-popover="handleApplicationPopoverRequest"
+        @hover-rail-popover="handleApplicationPopoverHover"
+        @leave-rail-popover="handleRailPopoverLeave('application')"
       />
       <SidebarEdgeSection
         :is-sidebar-hidden="isSidebarHidden"
@@ -395,6 +465,8 @@ onBeforeUnmount(() => {
         :is-rail="isRail"
         :is-popover-open="isRailPopoverOpen && railPopoverKey === 'edge'"
         @request-rail-popover="handleEdgePopoverRequest"
+        @hover-rail-popover="handleEdgePopoverHover"
+        @leave-rail-popover="handleRailPopoverLeave('edge')"
       />
       <SidebarSettingsSection
         :is-sidebar-hidden="isSidebarHidden"
@@ -402,6 +474,8 @@ onBeforeUnmount(() => {
         :is-rail="isRail"
         :popover-group-key="isRailPopoverOpen ? railPopoverSettingsGroupKey : ''"
         @request-rail-popover="handleSettingsPopoverRequest"
+        @hover-rail-popover="handleSettingsPopoverHover"
+        @leave-rail-popover="handleSettingsPopoverLeave"
       />
       <SidebarSettingsLinks
         :is-sidebar-hidden="isSidebarHidden"

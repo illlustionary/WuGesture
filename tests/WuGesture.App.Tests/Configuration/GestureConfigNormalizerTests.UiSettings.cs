@@ -193,6 +193,22 @@ public sealed partial class GestureConfigNormalizerTests
     }
 
     [Theory]
+    [InlineData(-1, 0)]
+    [InlineData(0, 0)]
+    [InlineData(500, 500)]
+    [InlineData(3000, 3000)]
+    [InlineData(3001, 3000)]
+    public void Normalize_ClampsSidebarRailHoverDelay(int source, int expected)
+    {
+        var config = new GestureConfig();
+        config.UiSettings.Sidebar.RailHoverDelay = source;
+
+        GestureConfigNormalizer.Normalize(config);
+
+        Assert.Equal(expected, config.UiSettings.Sidebar.RailHoverDelay);
+    }
+
+    [Theory]
     [InlineData(0, 1)]
     [InlineData(5, 5)]
     [InlineData(16, 16)]

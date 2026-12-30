@@ -18,6 +18,12 @@ export function normalizeSidebarSettings(rawSettings: unknown) {
       GESTURE_EDITOR_LIMITS.sidebarRevealDistance.min,
       GESTURE_EDITOR_LIMITS.sidebarRevealDistance.max,
       GESTURE_EDITOR_LIMITS.sidebarRevealDistance.fallback
+    ),
+    railHoverDelay: clampInteger(
+      settings?.railHoverDelay,
+      GESTURE_EDITOR_LIMITS.sidebarRailHoverDelay.min,
+      GESTURE_EDITOR_LIMITS.sidebarRailHoverDelay.max,
+      GESTURE_EDITOR_LIMITS.sidebarRailHoverDelay.fallback
     )
   }
 }

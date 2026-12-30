@@ -85,7 +85,7 @@ src/
 - `overlay/`：`OverlayAppearanceEditor.vue` 全屏外观编辑器、`LevelOsdPreview.vue`、`GestureHintPreview.vue`。
 - `picker/PickerShell.vue`、`rules/RulesSection.vue`：选择器共用弹窗外壳 / 规则页共用区块。
 - `scope/`：`ApplicationListItem`、`ProgramPickerDialog`、`ScopeCreateDialog`、`ScopePriorityNotice`。
-- `sidebar/`：`AppSidebar`（展开/仅图标/收起、形态过渡与拖拽调宽）、导航/状态/页脚分区组件、共享分组正文 `Sidebar*GroupBody`、rail 分组气泡 `SidebarRailPopover`（定位计算 `sidebarRailPopover.js`）、`sidebarModes.js`（三态顺序、状态转换与控制图标/文案）、`settingsNavigation.ts`、`sidebarSelection.js`。
+- `sidebar/`：`AppSidebar`（展开/仅图标/收起、形态过渡与拖拽调宽）、导航/状态/页脚分区组件、共享分组正文 `Sidebar*GroupBody`、rail 分组气泡 `SidebarRailPopover`（定位计算与悬停计时 `sidebarRailPopover.js`）、`sidebarModes.js`（三态顺序、状态转换与控制图标/文案）、`settingsNavigation.ts`、`sidebarSelection.js`。
 - `ui/`：`AppButton`、`AppChip`、`AppDivider`、`AppIcon`、`EmptyState`、`HoverBubble`、`IconActionButton`。
 ### composables
 - `useAppearanceTheme.ts`：主题、界面风格与图标偏好同步。
