@@ -148,6 +148,11 @@ internal sealed partial class MainForm : Form
             {
                 if (snapshot.Status != ExtensionStatus.Disabled)
                 {
+                    if (ExtensionStartupActions.IsTaskbarControlExtension(snapshot.Id))
+                    {
+                        ExtensionStartupActions.TryRestoreTaskbar("disabled");
+                    }
+
                     changed |= manager.SetEnabled(snapshot.Id, enabled: false);
                 }
             }

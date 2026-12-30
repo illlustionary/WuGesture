@@ -16,6 +16,13 @@ internal static class ExtensionRuntime
         set => Volatile.Write(ref manager, value);
     }
 
+    /// <summary>
+    /// 经由 <see cref="TryExecute"/> 成功执行扩展动作后触发（手势、边缘操作与扩展页手动执行都会触发）。
+    /// 启动/退出/禁用清理等宿主内部恢复动作直接调用管理器，不触发该事件。
+    /// 处理程序在调用线程同步执行，异常会被捕获并记录日志，不影响动作结果。
+    /// </summary>
+    public static event Action<string, string>? ActionExecuted;
+
     public static bool TryExecute(string extensionId, string actionId, ExtensionActionContext context, out string error)
     {
         var current = Manager;
@@ -25,6 +32,37 @@ internal static class ExtensionRuntime
             return false;
         }
 
-        return current.TryExecute(extensionId, actionId, context, out error);
+        var executed = current.TryExecute(extensionId, actionId, context, out error);
+        if (executed)
+        {
+            RaiseActionExecuted(extensionId, actionId);
+        }
+
+        return executed;
+    }
+
+    private static void RaiseActionExecuted(string extensionId, string actionId)
+    {
+        var handlers = ActionExecuted;
+        if (handlers is null)
+        {
+            return;
+        }
+
+        foreach (var handler in handlers.GetInvocationList())
+        {
+            try
+            {
+                ((Action<string, string>)handler)(extensionId, actionId);
+            }
+            catch (Exception exception)
+            {
+                AppLogger.Warning(
+                    "Extensions",
+                    "extension-action-observer-failed",
+                    $"Handling the executed action '{extensionId}/{actionId}' failed.",
+                    exception);
+            }
+        }
     }
 }

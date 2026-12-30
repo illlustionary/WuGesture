@@ -57,3 +57,29 @@ public sealed class TestExtension : IWuGestureExtension, IDisposable
         }
     }
 }
+
+/// <summary>
+/// 任务栏控制测试扩展：提供 hide / show 两个动作，执行时向标记文件写入动作 id，
+/// 供宿主启动恢复、清理恢复与状态持久化测试使用。
+/// </summary>
+public sealed class TaskbarControlTestExtension : IWuGestureExtension
+{
+    public IEnumerable<IExtensionAction> GetActions()
+    {
+        return [new MarkerAction("hide", "隐藏任务栏"), new MarkerAction("show", "显示任务栏")];
+    }
+
+    private sealed class MarkerAction(string id, string displayName) : IExtensionAction
+    {
+        public string Id => id;
+
+        public string DisplayName => displayName;
+
+        public string? Description => null;
+
+        public void Execute(ExtensionActionContext context)
+        {
+            TestMarker.Append(id);
+        }
+    }
+}

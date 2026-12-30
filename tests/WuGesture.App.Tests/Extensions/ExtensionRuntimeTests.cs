@@ -77,6 +77,46 @@ public sealed class ExtensionRuntimeTests : IDisposable
     }
 
     [Fact]
+    public void TryExecute_RaisesActionExecutedOnlyOnSuccessAndIsolatesObserverFailures()
+    {
+        env.WriteDefaultPlugin();
+        using var manager = env.CreateManager();
+        manager.Load();
+        ExtensionRuntime.Manager = manager;
+
+        var events = new List<(string ExtensionId, string ActionId)>();
+        void Handler(string extensionId, string actionId) => events.Add((extensionId, actionId));
+        void ThrowingHandler(string _, string __) => throw new InvalidOperationException("observer failed");
+        ExtensionRuntime.ActionExecuted += Handler;
+        ExtensionRuntime.ActionExecuted += ThrowingHandler;
+        try
+        {
+            Assert.True(ExtensionRuntime.TryExecute(
+                ExtensionTestEnvironment.DefaultExtensionId,
+                "echo",
+                new ExtensionActionContext(),
+                out _));
+            Assert.False(ExtensionRuntime.TryExecute(
+                ExtensionTestEnvironment.DefaultExtensionId,
+                "fail",
+                new ExtensionActionContext(),
+                out _));
+            Assert.False(ExtensionRuntime.TryExecute(
+                "missing.extension",
+                "echo",
+                new ExtensionActionContext(),
+                out _));
+        }
+        finally
+        {
+            ExtensionRuntime.ActionExecuted -= Handler;
+            ExtensionRuntime.ActionExecuted -= ThrowingHandler;
+        }
+
+        Assert.Equal([(ExtensionTestEnvironment.DefaultExtensionId, "echo")], events);
+    }
+
+    [Fact]
     public void Manager_RoundTripsAssignedInstanceAndNull()
     {
         env.WriteDefaultPlugin();

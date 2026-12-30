@@ -185,16 +185,16 @@ public sealed partial class GestureConfigNormalizerTests
         var missing = GestureConfigNormalizer.Normalize(TestData.ConfigWithUi(ui => ui.Extensions = null!));
         Assert.NotNull(missing.UiSettings.Extensions);
         Assert.Empty(missing.UiSettings.Extensions.Disabled);
-        Assert.False(missing.UiSettings.Extensions.HideTaskbarOnLaunch);
+        Assert.False(missing.UiSettings.Extensions.TaskbarHidden);
 
         var config = new GestureConfig();
         config.UiSettings.Extensions.Disabled = [" Test.Ext ", "", "   ", "test.ext", "other.ext", "OTHER.EXT"];
-        config.UiSettings.Extensions.HideTaskbarOnLaunch = true;
+        config.UiSettings.Extensions.TaskbarHidden = true;
 
         GestureConfigNormalizer.Normalize(config);
 
         Assert.Equal(["Test.Ext", "other.ext"], config.UiSettings.Extensions.Disabled);
-        Assert.True(config.UiSettings.Extensions.HideTaskbarOnLaunch);
+        Assert.True(config.UiSettings.Extensions.TaskbarHidden);
     }
 
     [Fact]

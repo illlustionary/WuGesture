@@ -131,7 +131,7 @@ internal sealed partial class MainForm : Form
 
     private void ScheduleStartupExtensionActions(ExtensionsUiSettings settings)
     {
-        if (!settings.HideTaskbarOnLaunch)
+        if (!settings.TaskbarHidden)
         {
             return;
         }
@@ -141,7 +141,7 @@ internal sealed partial class MainForm : Form
         {
             try
             {
-                ExtensionStartupActions.TryHideTaskbarOnLaunch(settings);
+                ExtensionStartupActions.TryApplyStartupTaskbarState(settings);
             }
             catch (Exception exception)
             {

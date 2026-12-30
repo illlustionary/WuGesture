@@ -252,8 +252,7 @@ internal static class WebViewRulesPayloadFactory
             },
             extensions = new
             {
-                disabled = uiSettings.Extensions.Disabled,
-                hideTaskbarOnLaunch = uiSettings.Extensions.HideTaskbarOnLaunch
+                disabled = uiSettings.Extensions.Disabled
             }
         };
     }

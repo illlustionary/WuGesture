@@ -4,29 +4,78 @@ using WuGesture.Extensibility;
 namespace WuGesture.App.Extensions;
 
 /// <summary>
-/// 启动时按设置执行扩展动作。当前仅支持任务栏控制扩展的隐藏动作，插件无需新增钩子。
+/// 任务栏控制扩展的启动恢复与清理动作。插件无需新增钩子，宿主直接复用其
+/// <c>wugesture.taskbar-control</c> 扩展的 <c>hide</c> / <c>show</c> 动作。
 /// </summary>
 internal static class ExtensionStartupActions
 {
     internal const string TaskbarControlExtensionId = "wugesture.taskbar-control";
     internal const string HideTaskbarActionId = "hide";
+    internal const string ShowTaskbarActionId = "show";
 
     /// <summary>
-    /// 当 <see cref="ExtensionsUiSettings.HideTaskbarOnLaunch"/> 为 true 时尝试隐藏任务栏。
-    /// 返回是否成功执行；扩展不可用（未安装/禁用/未加载/无对应动作）时跳过，不抛异常。
+    /// 判断扩展动作是否对应任务栏控制扩展的目标隐藏状态：<c>hide</c> → true，<c>show</c> → false。
     /// </summary>
-    internal static bool TryHideTaskbarOnLaunch(ExtensionsUiSettings settings)
+    internal static bool TryMapTaskbarHiddenState(string actionId, out bool hidden)
     {
-        if (!settings.HideTaskbarOnLaunch)
+        if (string.Equals(actionId?.Trim(), HideTaskbarActionId, StringComparison.OrdinalIgnoreCase))
+        {
+            hidden = true;
+            return true;
+        }
+
+        if (string.Equals(actionId?.Trim(), ShowTaskbarActionId, StringComparison.OrdinalIgnoreCase))
+        {
+            hidden = false;
+            return true;
+        }
+
+        hidden = false;
+        return false;
+    }
+
+    internal static bool IsTaskbarControlExtension(string? extensionId)
+    {
+        return string.Equals(extensionId?.Trim(), TaskbarControlExtensionId, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// 应用启动时按持久化的目标状态恢复任务栏：<see cref="ExtensionsUiSettings.TaskbarHidden"/> 为 true 时
+    /// 尝试执行一次 <c>hide</c> 动作；为 false 时不做任何操作。扩展不可用（未安装/禁用/未加载/无对应动作）时
+    /// 跳过，不抛异常。
+    /// </summary>
+    internal static bool TryApplyStartupTaskbarState(ExtensionsUiSettings settings)
+    {
+        if (!settings.TaskbarHidden)
         {
             return false;
         }
 
+        return TryRunTaskbarAction(
+            HideTaskbarActionId,
+            "startup-hide-taskbar",
+            "startup taskbar hide");
+    }
+
+    /// <summary>
+    /// 禁用/卸载任务栏控制扩展或应用退出时恢复显示任务栏（清理操作），不改变持久化的目标状态。
+    /// 扩展不可用时跳过并记录日志。
+    /// </summary>
+    internal static bool TryRestoreTaskbar(string reason)
+    {
+        return TryRunTaskbarAction(
+            ShowTaskbarActionId,
+            "restore-taskbar",
+            $"taskbar restore ({reason})");
+    }
+
+    private static bool TryRunTaskbarAction(string actionId, string eventPrefix, string description)
+    {
         try
         {
             var executed = TryExecuteLaunchAction(
                 TaskbarControlExtensionId,
-                HideTaskbarActionId,
+                actionId,
                 ExtensionRuntime.Manager,
                 out var applicable,
                 out var error);
@@ -34,8 +83,8 @@ internal static class ExtensionStartupActions
             {
                 AppLogger.Information(
                     "Extensions",
-                    "startup-hide-taskbar-skipped",
-                    $"Skipped startup taskbar hide: {error}");
+                    $"{eventPrefix}-skipped",
+                    $"Skipped {description}: {error}");
                 return false;
             }
 
@@ -43,15 +92,15 @@ internal static class ExtensionStartupActions
             {
                 AppLogger.Information(
                     "Extensions",
-                    "startup-hide-taskbar-invoked",
-                    $"Startup taskbar hide action '{TaskbarControlExtensionId}/{HideTaskbarActionId}' finished successfully.");
+                    $"{eventPrefix}-invoked",
+                    $"Action '{TaskbarControlExtensionId}/{actionId}' for {description} finished successfully.");
             }
             else
             {
                 AppLogger.Warning(
                     "Extensions",
-                    "startup-hide-taskbar-failed",
-                    $"Startup taskbar hide action '{TaskbarControlExtensionId}/{HideTaskbarActionId}' failed: {error}");
+                    $"{eventPrefix}-failed",
+                    $"Action '{TaskbarControlExtensionId}/{actionId}' for {description} failed: {error}");
             }
 
             return executed;
@@ -60,8 +109,8 @@ internal static class ExtensionStartupActions
         {
             AppLogger.Warning(
                 "Extensions",
-                "startup-hide-taskbar-failed",
-                "Startup taskbar hide action failed unexpectedly.",
+                $"{eventPrefix}-failed",
+                $"Action for {description} failed unexpectedly.",
                 exception);
             return false;
         }

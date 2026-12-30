@@ -152,8 +152,8 @@ WuGesture/
 - `Extensions/ExtensionManager.Snapshots.cs` — 快照构造、目录名解析、日志适配与条目模型
 - `Extensions/ExtensionManifest.cs` — extension.json 解析与校验（含 keywords 规范化）
 - `Extensions/ExtensionPackageStager.cs` — 插件包下载、SHA256 校验、安全解压与清单核验
-- `Extensions/ExtensionRuntime.cs` — 静态入口，供动作执行器调用
-- `Extensions/ExtensionStartupActions.cs` — 启动时按设置执行扩展动作（隐藏任务栏）
+- `Extensions/ExtensionRuntime.cs` — 静态入口与动作成功通知，供动作执行器调用
+- `Extensions/ExtensionStartupActions.cs` — 任务栏控制扩展的启动隐藏恢复与禁用/卸载/退出恢复动作
 - `Extensions/ExtensionState.cs` — 状态枚举、快照模型与日志委托
 - `Extensions/ExtensionStore.cs` — 插件商店门面（协调索引拉取、包暂存与目录事务，持有 HttpClient 生命周期）
 ### GestureEngine/（63）

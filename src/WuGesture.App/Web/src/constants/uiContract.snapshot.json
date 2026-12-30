@@ -479,7 +479,7 @@
     },
     "extensions": {
       "disabled": [],
-      "hideTaskbarOnLaunch": false
+      "taskbarHidden": false
     }
   }
 }

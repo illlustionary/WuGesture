@@ -91,6 +91,17 @@ internal sealed class ExtensionCoordinator
             return;
         }
 
+        if (!enabled &&
+            ExtensionStartupActions.IsTaskbarControlExtension(extensionId) &&
+            manager.GetSnapshots().Any(snapshot =>
+                string.Equals(snapshot.Id, extensionId, StringComparison.OrdinalIgnoreCase) &&
+                snapshot.Enabled &&
+                snapshot.Status == ExtensionStatus.Loaded))
+        {
+            // 禁用任务栏控制扩展前先恢复任务栏显示（清理操作）；禁用后扩展无法再执行动作。
+            ExtensionStartupActions.TryRestoreTaskbar("disabled");
+        }
+
         if (!manager.SetEnabled(extensionId, enabled))
         {
             PostExtensionToggleFailure($"未找到扩展：{extensionId}");
@@ -412,6 +423,12 @@ internal sealed class ExtensionCoordinator
                     null,
                     id =>
                     {
+                        if (ExtensionStartupActions.IsTaskbarControlExtension(id))
+                        {
+                            // 卸载前先恢复任务栏显示（清理操作）；卸载后扩展已不可执行动作。
+                            ExtensionStartupActions.TryRestoreTaskbar("uninstall");
+                        }
+
                         var success = manager.Uninstall(id, out var uninstallError);
                         return Task.FromResult(new ExtensionStoreOperationResult(success, uninstallError));
                     })

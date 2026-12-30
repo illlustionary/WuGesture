@@ -89,14 +89,15 @@ public sealed partial class WebViewRulesPayloadFactoryTests
             var defaultDisabled = defaultExtensions.GetProperty("disabled");
             Assert.Equal(JsonValueKind.Array, defaultDisabled.ValueKind);
             Assert.Equal(0, defaultDisabled.GetArrayLength());
-            Assert.False(defaultExtensions.GetProperty("hideTaskbarOnLaunch").GetBoolean());
+            Assert.False(defaultExtensions.TryGetProperty("hideTaskbarOnLaunch", out _));
+            Assert.False(defaultExtensions.TryGetProperty("taskbarHidden", out _));
         }
 
         var config = GestureConfigNormalizer.Normalize(
             TestData.ConfigWithUi(ui =>
             {
                 ui.Extensions.Disabled = ["test.extension", " other.extension "];
-                ui.Extensions.HideTaskbarOnLaunch = true;
+                ui.Extensions.TaskbarHidden = true;
             }));
 
         using var document = JsonDocument.Parse(WebViewRulesPayloadFactory.Create(TestData.Loaded(config)));
@@ -108,7 +109,8 @@ public sealed partial class WebViewRulesPayloadFactoryTests
         Assert.Equal(
             ["test.extension", "other.extension"],
             disabled.EnumerateArray().Select(item => item.GetString()));
-        Assert.True(extensions.GetProperty("hideTaskbarOnLaunch").GetBoolean());
+        Assert.False(extensions.TryGetProperty("hideTaskbarOnLaunch", out _));
+        Assert.False(extensions.TryGetProperty("taskbarHidden", out _));
     }
 
     [Fact]

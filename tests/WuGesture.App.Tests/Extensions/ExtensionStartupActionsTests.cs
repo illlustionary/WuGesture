@@ -20,34 +20,59 @@ public sealed class ExtensionStartupActionsTests : IDisposable
         env.Dispose();
     }
 
-    [Fact]
-    public void TryHideTaskbarOnLaunch_DisabledSetting_DoesNothing()
+    private const string TaskbarEntryType = "WuGesture.ExtensionTestFixtures.TaskbarControlTestExtension";
+
+    private void WriteTaskbarPlugin()
     {
-        env.WriteDefaultPlugin();
+        env.WriteDefaultPlugin(
+            folderName: ExtensionStartupActions.TaskbarControlExtensionId,
+            id: ExtensionStartupActions.TaskbarControlExtensionId,
+            entryType: TaskbarEntryType);
+    }
+
+    [Fact]
+    public void TryApplyStartupTaskbarState_NotHidden_DoesNothing()
+    {
+        WriteTaskbarPlugin();
         using var manager = env.CreateManager();
         manager.Load();
         ExtensionRuntime.Manager = manager;
 
-        var executed = ExtensionStartupActions.TryHideTaskbarOnLaunch(new ExtensionsUiSettings());
+        var executed = ExtensionStartupActions.TryApplyStartupTaskbarState(new ExtensionsUiSettings());
 
         Assert.False(executed);
         Assert.Empty(env.MarkerLines);
     }
 
     [Fact]
-    public void TryHideTaskbarOnLaunch_WithoutManagerOrExtension_SkipsGracefully()
+    public void TryApplyStartupTaskbarState_Hidden_ExecutesHideAction()
     {
-        var settings = new ExtensionsUiSettings { HideTaskbarOnLaunch = true };
-        Assert.False(ExtensionStartupActions.TryHideTaskbarOnLaunch(settings));
+        WriteTaskbarPlugin();
+        using var manager = env.CreateManager();
+        manager.Load();
+        ExtensionRuntime.Manager = manager;
+
+        var executed = ExtensionStartupActions.TryApplyStartupTaskbarState(
+            new ExtensionsUiSettings { TaskbarHidden = true });
+
+        Assert.True(executed);
+        Assert.Equal(["hide"], env.MarkerLines);
+    }
+
+    [Fact]
+    public void TryApplyStartupTaskbarState_WithoutManagerOrExtension_SkipsGracefully()
+    {
+        var settings = new ExtensionsUiSettings { TaskbarHidden = true };
+        Assert.False(ExtensionStartupActions.TryApplyStartupTaskbarState(settings));
 
         using var manager = env.CreateManager();
         manager.Load();
         ExtensionRuntime.Manager = manager;
-        Assert.False(ExtensionStartupActions.TryHideTaskbarOnLaunch(settings));
+        Assert.False(ExtensionStartupActions.TryApplyStartupTaskbarState(settings));
     }
 
     [Fact]
-    public void TryHideTaskbarOnLaunch_ExtensionWithoutHideAction_SkipsGracefully()
+    public void TryApplyStartupTaskbarState_ExtensionWithoutHideAction_SkipsGracefully()
     {
         env.WriteDefaultPlugin(
             folderName: ExtensionStartupActions.TaskbarControlExtensionId,
@@ -56,11 +81,63 @@ public sealed class ExtensionStartupActionsTests : IDisposable
         manager.Load();
         ExtensionRuntime.Manager = manager;
 
-        var executed = ExtensionStartupActions.TryHideTaskbarOnLaunch(
-            new ExtensionsUiSettings { HideTaskbarOnLaunch = true });
+        var executed = ExtensionStartupActions.TryApplyStartupTaskbarState(
+            new ExtensionsUiSettings { TaskbarHidden = true });
 
         Assert.False(executed);
         Assert.Empty(env.MarkerLines);
+    }
+
+    [Fact]
+    public void TryRestoreTaskbar_LoadedExtension_ExecutesShowAction()
+    {
+        WriteTaskbarPlugin();
+        using var manager = env.CreateManager();
+        manager.Load();
+        ExtensionRuntime.Manager = manager;
+
+        var executed = ExtensionStartupActions.TryRestoreTaskbar("disabled");
+
+        Assert.True(executed);
+        Assert.Equal(["show"], env.MarkerLines);
+    }
+
+    [Fact]
+    public void TryRestoreTaskbar_DisabledOrWithoutManager_SkipsGracefully()
+    {
+        Assert.False(ExtensionStartupActions.TryRestoreTaskbar("exit"));
+
+        WriteTaskbarPlugin();
+        using var manager = env.CreateManager(initiallyDisabledIds: [ExtensionStartupActions.TaskbarControlExtensionId]);
+        manager.Load();
+        ExtensionRuntime.Manager = manager;
+
+        Assert.False(ExtensionStartupActions.TryRestoreTaskbar("exit"));
+        Assert.Empty(env.MarkerLines);
+    }
+
+    [Theory]
+    [InlineData("hide", true, true)]
+    [InlineData(" HIDE ", true, true)]
+    [InlineData("show", false, true)]
+    [InlineData("echo", false, false)]
+    [InlineData("", false, false)]
+    public void TryMapTaskbarHiddenState_MapsHideAndShowOnly(string actionId, bool expectedHidden, bool expectedMapped)
+    {
+        var mapped = ExtensionStartupActions.TryMapTaskbarHiddenState(actionId, out var hidden);
+
+        Assert.Equal(expectedMapped, mapped);
+        Assert.Equal(expectedHidden, hidden);
+    }
+
+    [Theory]
+    [InlineData("wugesture.taskbar-control", true)]
+    [InlineData(" WUGESTURE.TASKBAR-CONTROL ", true)]
+    [InlineData("test.extension", false)]
+    [InlineData("", false)]
+    public void IsTaskbarControlExtension_MatchesIgnoringCaseAndWhitespace(string extensionId, bool expected)
+    {
+        Assert.Equal(expected, ExtensionStartupActions.IsTaskbarControlExtension(extensionId));
     }
 
     [Fact]

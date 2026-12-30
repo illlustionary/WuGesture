@@ -265,6 +265,52 @@ internal sealed partial class MainForm : Form
         manager.Load();
         extensionManager = manager;
         ExtensionRuntime.Manager = manager;
+        ExtensionRuntime.ActionExecuted -= OnExtensionActionExecuted;
+        ExtensionRuntime.ActionExecuted += OnExtensionActionExecuted;
+    }
+
+    /// <summary>
+    /// 用户执行任务栏控制扩展的 hide/show 动作（手势、边缘操作或扩展页手动执行）成功后，
+    /// 把目标隐藏状态写入配置并保存，下次应用启动按该状态恢复。
+    /// </summary>
+    private void OnExtensionActionExecuted(string extensionId, string actionId)
+    {
+        if (!ExtensionStartupActions.IsTaskbarControlExtension(extensionId) ||
+            !ExtensionStartupActions.TryMapTaskbarHiddenState(actionId, out var hidden))
+        {
+            return;
+        }
+
+        void Persist()
+        {
+            var config = loadedConfig?.Config;
+            if (config is null)
+            {
+                return;
+            }
+
+            config.UiSettings.Extensions ??= new ExtensionsUiSettings();
+            if (config.UiSettings.Extensions.TaskbarHidden == hidden)
+            {
+                return;
+            }
+
+            config.UiSettings.Extensions.TaskbarHidden = hidden;
+            configurationCoordinator.SaveCurrent();
+            AppLogger.Information(
+                "MainForm",
+                "taskbar-hidden-state-persisted",
+                $"Persisted taskbar target state hidden={hidden} after action '{extensionId}/{actionId}'.");
+        }
+
+        if (InvokeRequired)
+        {
+            BeginInvokeSafe(Persist);
+        }
+        else
+        {
+            Persist();
+        }
     }
 
     private void DisposeExtensions()
@@ -295,6 +341,13 @@ internal sealed partial class MainForm : Form
         }
 
         var manager = ExtensionRuntime.Manager ?? extensionManager;
+        ExtensionRuntime.ActionExecuted -= OnExtensionActionExecuted;
+        if (manager is not null)
+        {
+            // 退出前恢复任务栏显示（清理操作），不改变持久化的目标隐藏状态。
+            ExtensionStartupActions.TryRestoreTaskbar("exit");
+        }
+
         ExtensionRuntime.Manager = null;
         extensionManager = null;
         if (manager is null)

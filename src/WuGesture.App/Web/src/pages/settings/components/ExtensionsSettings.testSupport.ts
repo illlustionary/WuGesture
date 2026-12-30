@@ -25,7 +25,6 @@ export const extensionsSettingsSource = [
 ].join('\n')
 
 export interface ExtensionsSettingsFixtureProps {
-  draft?: { extensions: { hideTaskbarOnLaunch: boolean } }
   extensions?: ExtensionSnapshot[]
   extensionsDirectory?: string
   extensionsLoaded?: boolean
@@ -107,7 +106,6 @@ interface ExtensionsSettingsSetupBindings {
   toolbarActions: { openFolder: () => void }
   openDetailFolder: () => void
   requestUpdate: (extensionId: string) => void
-  handleHideTaskbarOnLaunchChange: () => void
 }
 
 export async function captureSetupBindings(props: ExtensionsSettingsFixtureProps = {}) {
@@ -120,7 +118,6 @@ export async function captureSetupBindings(props: ExtensionsSettingsFixtureProps
     setup() {
       captured.value = component.setup(
         {
-          draft: { extensions: { hideTaskbarOnLaunch: false } },
           extensions: [],
           extensionsDirectory: '',
           extensionsLoaded: false,

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using WuGesture.App.Configuration;
 using WuGesture.App.GestureEngine;
 
 namespace WuGesture.App;
@@ -496,6 +497,13 @@ internal sealed class ConfigurationCoordinator : IDisposable
         {
             // 旧版前端不认识扩展启用状态字段：保存时保留宿主已有的禁用列表，避免普通保存把已禁用扩展重新启用。
             uiSettings.Extensions = fallbackUiSettings.Extensions;
+        }
+        else if (message?.UiSettings is not null && fallbackUiSettings?.Extensions is not null)
+        {
+            // 任务栏目标隐藏状态只由宿主在任务栏控制扩展动作执行后维护，编辑器不读写；
+            // 普通保存前端只回传禁用列表，这里沿用宿主当前状态，避免被前端缺省值覆盖。
+            uiSettings.Extensions ??= new ExtensionsUiSettings();
+            uiSettings.Extensions.TaskbarHidden = fallbackUiSettings.Extensions.TaskbarHidden;
         }
 
         if (message?.UiSettings is not null &&

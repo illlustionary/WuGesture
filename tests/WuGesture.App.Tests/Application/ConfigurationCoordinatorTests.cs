@@ -126,4 +126,44 @@ public sealed partial class ConfigurationCoordinatorTests
 
         Assert.Empty(config.UiSettings.Extensions.Disabled);
     }
+
+    [Fact]
+    public void CreateConfig_KeepsHostTaskbarHiddenStateWhenEditorSendsExtensions()
+    {
+        var fallback = new GestureUiSettings
+        {
+            Extensions = new ExtensionsUiSettings
+            {
+                Disabled = ["test.extension"],
+                TaskbarHidden = true
+            }
+        };
+
+        var config = ConfigurationCoordinator.CreateConfig(
+            """{"type":"save-rules","uiSettings":{"extensions":{"disabled":[]}}}""",
+            fallback);
+
+        Assert.Empty(config.UiSettings.Extensions.Disabled);
+        Assert.True(config.UiSettings.Extensions.TaskbarHidden);
+    }
+
+    [Fact]
+    public void CreateConfig_KeepsHostTaskbarHiddenStateWhenEditorOmitsExtensions()
+    {
+        var fallback = new GestureUiSettings
+        {
+            Extensions = new ExtensionsUiSettings
+            {
+                Disabled = ["test.extension"],
+                TaskbarHidden = true
+            }
+        };
+
+        var config = ConfigurationCoordinator.CreateConfig(
+            """{"type":"save-rules","uiSettings":{"appearance":{"theme":"dark"}}}""",
+            fallback);
+
+        Assert.Equal(["test.extension"], config.UiSettings.Extensions.Disabled);
+        Assert.True(config.UiSettings.Extensions.TaskbarHidden);
+    }
 }

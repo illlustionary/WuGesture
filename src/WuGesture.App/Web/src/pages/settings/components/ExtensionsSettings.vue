@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import ConfirmDialog from '@/components/dialog/ConfirmDialog.vue'
-import ToggleCheckbox from '@/components/form/ToggleCheckbox.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import SettingsSectionCard from './SettingsSectionCard.vue'
@@ -33,15 +32,8 @@ import {
   type ExtensionSettingsTab
 } from './extensionsSettingsModel'
 
-interface ExtensionSettingsDraft {
-  extensions: {
-    hideTaskbarOnLaunch: boolean
-  }
-}
-
 const props = withDefaults(
   defineProps<{
-    draft?: ExtensionSettingsDraft
     extensions?: ExtensionSnapshot[]
     extensionsDirectory?: string
     extensionsLoaded?: boolean
@@ -63,7 +55,6 @@ const props = withDefaults(
     initialUninstallConfirm?: boolean
   }>(),
   {
-    draft: () => ({ extensions: { hideTaskbarOnLaunch: false } }),
     extensions: () => [],
     extensionsDirectory: '',
     extensionsLoaded: false,
@@ -95,8 +86,6 @@ const emit = defineEmits<{
   uninstall: [extensionId: string]
   update: [extensionId: string]
   'dismiss-operation-result': []
-  'queue-persist': []
-  'flush-persist': []
 }>()
 
 // 两级结构：列表页（已安装 / 扩展库）与详情页共用同一份本地视图状态；SSR 初始渲染始终是列表页（除非显式传入 initialSelectedId）。
@@ -234,11 +223,6 @@ function handleToggle(extensionId: string, enabled: boolean) {
 function handleInvoke(extensionId: string, actionId: string) {
   emit('invoke', extensionId, actionId)
 }
-
-function handleHideTaskbarOnLaunchChange() {
-  emit('queue-persist')
-  emit('flush-persist')
-}
 </script>
 
 <template>
@@ -256,16 +240,6 @@ function handleHideTaskbarOnLaunchChange() {
     </p>
 
     <SettingsSectionCard title="扩展">
-      <div class="extensions-toolbar__settings">
-        <ToggleCheckbox
-          v-model="props.draft.extensions.hideTaskbarOnLaunch"
-          label="启动时隐藏任务栏"
-          note="需要安装并启用任务栏控制扩展；未安装或被禁用时跳过并记录日志。仅在应用启动时执行一次，下次启动生效。"
-          data-extension-hide-taskbar-on-launch
-          @change="handleHideTaskbarOnLaunchChange"
-        />
-      </div>
-
       <div class="extensions-toolbar">
         <div class="extensions-toolbar__directory">
           <span class="extensions-toolbar__directory-label">扩展目录</span>
@@ -444,10 +418,6 @@ function handleHideTaskbarOnLaunchChange() {
   width: var(--wg-icon-size-md);
   height: var(--wg-icon-size-md);
   margin-top: 2px;
-}
-
-.extensions-toolbar__settings {
-  padding-bottom: var(--md-sys-spacing-sm);
 }
 
 .extensions-toolbar {

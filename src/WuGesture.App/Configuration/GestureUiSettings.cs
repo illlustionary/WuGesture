@@ -37,10 +37,11 @@ internal sealed class ExtensionsUiSettings
     public List<string> Disabled { get; set; } = [];
 
     /// <summary>
-    /// 启动时自动执行任务栏控制扩展的隐藏动作（默认 false）。仅在应用启动流程执行一次，
-    /// 扩展未安装、被禁用或未加载时跳过并记录日志。
+    /// 任务栏控制扩展的目标隐藏状态（默认 false＝显示）。用户执行该扩展 <c>hide</c> 动作成功后置为
+    /// true，执行 <c>show</c> 动作成功后置为 false，并写入配置；应用启动、扩展加载完成后按该状态恢复
+    /// （true 时自动执行一次 hide）。禁用/卸载扩展及应用退出时只执行恢复显示，不改写该状态。
     /// </summary>
-    public bool HideTaskbarOnLaunch { get; set; }
+    public bool TaskbarHidden { get; set; }
 }
 
 internal sealed class AppearanceUiSettings

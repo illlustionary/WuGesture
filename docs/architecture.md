@@ -144,7 +144,7 @@ Web 手势列表最左侧显示 SVG 轨迹缩略图：有录制轨迹的规则�
 
 扩展目录由 `AppPaths.ExtensionsDirectory` 决定：普通模式为 `%AppData%\WuGesture\extensions\<id>\`，便携模式为 `<程序目录>\extensions\<id>\`。切换便携模式时，`PortableMode` 在同一个可回滚事务中迁移 `wugesture.settings.json` 和 `extensions` 目录：两者都复制并校验通过后才移除源，目标已有的其他扩展保留，同名的源扩展覆盖目标；任一步失败会把设置与扩展一起恢复到切换前的位置。宿主在配置加载完成之后、手势与边缘服务启动之前初始化 `ExtensionManager`（`MainForm.InitializeExtensions`），并挂到静态入口 `ExtensionRuntime.Manager`；退出时 `DisposeGestureServices` 先停止手势/边缘服务，再释放管理器（`ExtensionManager.Dispose`）并置空入口。目录不存在时得到空扩展列表，不创建目录、不加载任何程序集。
 
-启动时扩展动作：`uiSettings.extensions.hideTaskbarOnLaunch`（默认 `false`）开启时，`MainForm.ScheduleStartupExtensionActions` 在扩展加载完成后用后台任务调用 `ExtensionStartupActions.TryHideTaskbarOnLaunch` 一次，仅针对扩展 `wugesture.taskbar-control` 的 `hide` 动作，不依赖新增 SDK 钩子。扩展未安装、被禁用、未加载或不含该动作时跳过并记录日志；动作失败只记录日志，不阻塞启动也不弹窗。该动作只在应用启动流程触发一次，保存配置、重载扩展与单实例唤醒不会重复执行；退出时 `DisposeExtensions` 会在释放管理器前短暂等待该后台任务结束，避免与插件 `Dispose` 并发。
+任务栏隐藏状态持久化：`uiSettings.extensions.taskbarHidden`（默认 `false`＝显示）记录用户对任务栏控制扩展的目标状态。用户通过手势、边缘操作或扩展页手动执行 `wugesture.taskbar-control/hide` 成功后，宿主 `MainForm.OnExtensionActionExecuted`（由 `ExtensionRuntime.ActionExecuted` 通知）把状态写为 `true` 并保存配置；执行 `show` 成功后写为 `false`（前端不读写该字段，保存 `save-rules` 时 `ConfigurationCoordinator` 沿用宿主当前值）。应用启动、扩展加载完成后，`MainForm.ScheduleStartupExtensionActions` 在状态为 `true` 时用后台任务调用 `ExtensionStartupActions.TryApplyStartupTaskbarState` 执行一次 `hide`，不依赖新增 SDK 钩子；扩展未安装、被禁用、未加载或不含该动作时跳过并记录日志，动作失败只记录日志，不阻塞启动也不弹窗。该启动动作只在应用启动流程触发一次，保存配置、重载扩展与单实例唤醒不会重复执行；退出时 `DisposeExtensions` 会在释放管理器前短暂等待该后台任务结束，再执行 `show` 恢复任务栏显示（不改写持久化状态），避免与插件 `Dispose` 并发。禁用或卸载该扩展时（设置页切换、配置保存/重载导致禁用、卸载确认后）也会在执行禁用/卸载前调用 `show` 恢复显示并记录日志。当前无独立开关。
 
 ### 加载与校验
 
@@ -180,7 +180,7 @@ Web 手势列表最左侧显示 SVG 轨迹缩略图：有录制轨迹的规则�
 - 入站消息含 `get-extensions`、`set-extension-enabled`、`reload-extensions`、`open-extensions-folder { extensionId? }`、`invoke-extension-action`、`get-extension-catalog`、`install-extension`、`uninstall-extension { extensionId, confirmed }`、`update-extension`。
 - 出站消息含 `extensions`（含 `keywords`、`directory`）、`extension-catalog`、`extension-action-result`、`extension-operation-result { operation: "install"|"uninstall"|"update"|"reload", extensionId, success, error, changed? }`（仅 `reload` 带 `changed`）。
 
-设置页扩展按「已安装 / 扩展库」两个页签组织，支持启用/禁用、手动执行、详情查看、安装、更新、重载与二次确认卸载；页首提供「启动时隐藏任务栏」开关（写入 `uiSettings.extensions.hideTaskbarOnLaunch`，随 `save-rules` 整包保存，仅下次启动生效）。工具栏与详情弹窗中的扩展目录路径按钮共用透明无边框样式，保留悬停下划线与键盘焦点环。
+设置页扩展按「已安装 / 扩展库」两个页签组织，支持启用/禁用、手动执行、详情查看、安装、更新、重载与二次确认卸载；没有独立的「启动时隐藏任务栏」开关，任务栏目标状态由用户执行隐藏/显示动作后自动持久化（见上文「任务栏隐藏状态持久化」）。工具栏与详情弹窗中的扩展目录路径按钮共用透明无边框样式，保留悬停下划线与键盘焦点环。
 
 ### 插件商店
 

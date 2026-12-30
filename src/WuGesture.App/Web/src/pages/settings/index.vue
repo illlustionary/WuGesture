@@ -232,7 +232,6 @@ function confirmPortableSwitch() {
         />
         <ExtensionsSettings
           v-else-if="props.section === 'extensions'"
-          :draft="draft"
           :extensions="editor.state.extensions"
           :extensions-directory="editor.state.extensionsDirectory"
           :extensions-loaded="editor.state.extensionsLoaded"
@@ -256,8 +255,6 @@ function confirmPortableSwitch() {
           @uninstall="extensionId => editor.uninstallExtension(extensionId)"
           @update="extensionId => editor.updateExtension(extensionId)"
           @dismiss-operation-result="editor.clearExtensionOperationResult()"
-          @queue-persist="queuePersistDraft"
-          @flush-persist="flushPersistDraft"
         />
       </section>
     </template>

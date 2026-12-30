@@ -132,23 +132,25 @@ describe('toPayloadUiSettings', () => {
     })
   })
 
-  it('扩展禁用列表缺失或非数组时回退空数组，并 trim、去空、忽略大小写去重；启动隐藏开关默认关闭并原样透传', () => {
-    expect(toPayloadUiSettings({}).extensions).toEqual({ disabled: [], hideTaskbarOnLaunch: false })
+  it('扩展禁用列表缺失或非数组时回退空数组，并 trim、去空、忽略大小写去重；保留任务栏状态且忽略已移除的启动隐藏开关字段', () => {
+    expect(toPayloadUiSettings({}).extensions).toEqual({ disabled: [], taskbarHidden: false })
     expect(toPayloadUiSettings({ extensions: { disabled: 'bad' } }).extensions).toEqual({
       disabled: [],
-      hideTaskbarOnLaunch: false
+      taskbarHidden: false
     })
     expect(
       toPayloadUiSettings({
         extensions: {
           disabled: [' Test.Ext ', '', '   ', 'test.ext', 'other.ext', 'OTHER.EXT'],
+          taskbarHidden: true,
           hideTaskbarOnLaunch: true
         }
       }).extensions
-    ).toEqual({ disabled: ['Test.Ext', 'other.ext'], hideTaskbarOnLaunch: true })
-    expect(toPayloadUiSettings({ extensions: { hideTaskbarOnLaunch: 'yes' } }).extensions.hideTaskbarOnLaunch).toBe(
-      true
-    )
+    ).toEqual({ disabled: ['Test.Ext', 'other.ext'], taskbarHidden: true })
+    expect(toPayloadUiSettings({ extensions: { hideTaskbarOnLaunch: 'yes' } }).extensions).toEqual({
+      disabled: [],
+      taskbarHidden: false
+    })
   })
 
   it('边缘提示全局开关默认为开启并透传关闭状态', () => {
