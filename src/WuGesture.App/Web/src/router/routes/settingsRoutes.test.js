@@ -5,6 +5,10 @@ import settingsRoutes from './settingsRoutes'
 const children = Object.fromEntries(settingsRoutes.children.map(route => [route.path, route]))
 
 describe('设置子路由', () => {
+  it('顶层路由标记嵌套 FadeForwards 过渡', () => {
+    expect(settingsRoutes.meta).toMatchObject({ nestedTransition: 'fade-forwards' })
+  })
+
   it('默认子路由仍重定向到轨迹线', () => {
     expect(children[''].redirect).toBe('mouse-trail')
   })

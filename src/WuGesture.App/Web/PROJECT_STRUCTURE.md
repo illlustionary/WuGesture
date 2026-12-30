@@ -51,6 +51,7 @@ src/
 ## 各目录关键文件
 ### router
 - `router/index.ts`：hash 模式路由实例。
+- `router/routeTransition.ts`：路由过渡判定与外层/嵌套路由 key 解析。
 - `router/routes/index.ts`：聚合基础页面与各子路由模块。
 - `router/routes/scopeRoutes.ts`：分类、程序嵌套路由。
 - `router/routes/edgeRoutes.ts`：边缘操作子路由（corner/friction/wheel/click）。
@@ -81,7 +82,7 @@ src/
 - `dialog/`：`BaseDialog`、`ConfirmDialog`、`HelpDialog`、`QuickSearchDialog`、`UpdateDialog`、`WelcomeDialog`。
 - `form/`：`BaseInput`、`BaseRange`、`AppCheckbox`、`CustomSelect`、`SearchField`、`ToggleCheckbox`、`customSelectKeyboard.ts`。
 - `gesture/`：`GestureRuleDialog`、`GestureRuleList`、`GestureTrajectorySvg`、`GestureTrajectoryPreviewDialog`、`ActionDialog`、`ActionCreateDialog`、`ActionPickerDialog`、`ActionReferenceField`、`ActionCommandLabel`、`HotkeyHint`；`rule-dialog/fields/` 为规则字段子组件。
-- `layout/`：`AppShell.vue` 页面外壳、`NestedRouteView.vue` 嵌套路由承载。
+- `layout/`：`AppShell.vue` 页面外壳、`NestedRouteView.vue` 嵌套路由承载（设置子页 FadeForwards 过渡）。
 - `overlay/`：`OverlayAppearanceEditor.vue` 全屏外观编辑器、`LevelOsdPreview.vue`、`GestureHintPreview.vue`。
 - `picker/PickerShell.vue`、`rules/RulesSection.vue`：选择器共用弹窗外壳 / 规则页共用区块。
 - `scope/`：`ApplicationListItem`、`ProgramPickerDialog`、`ScopeCreateDialog`、`ScopePriorityNotice`。

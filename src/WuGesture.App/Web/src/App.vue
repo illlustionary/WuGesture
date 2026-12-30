@@ -14,6 +14,7 @@ import { useUiReadyNotification } from '@/composables/useUiReadyNotification'
 import { useWelcomeFlow } from '@/composables/useWelcomeFlow'
 import { bindGestureEditorRouter } from '@/gestureEditor/context/editorHost'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
+import { resolveAppRouteTransitionKey } from '@/router/routeTransition'
 import { resolveAppShellClasses } from '@/utils/windowChrome'
 
 const route = useRoute()
@@ -136,7 +137,7 @@ watch(
           <div class="route-transition-frame">
             <Transition name="route-slide">
               <div
-                :key="String(viewRoute.name ?? viewRoute.path)"
+                :key="resolveAppRouteTransitionKey(viewRoute)"
                 class="app-route-view"
               >
                 <component :is="Component" />

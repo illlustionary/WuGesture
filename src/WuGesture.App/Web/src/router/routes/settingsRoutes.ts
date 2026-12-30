@@ -1,4 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router'
+import { NESTED_TRANSITION_FADE_FORWARDS, NESTED_TRANSITION_META_KEY } from '../routeTransition'
 
 const nestedRouteView = () => import('../../components/layout/NestedRouteView.vue')
 const settingsPage = () => import('../../pages/settings/index.vue')
@@ -7,6 +8,7 @@ const themeSettingsPage = () => import('../../pages/settings/theme/index.vue')
 const settingsRoutes: RouteRecordRaw = {
   path: '/settings',
   component: nestedRouteView,
+  meta: { [NESTED_TRANSITION_META_KEY]: NESTED_TRANSITION_FADE_FORWARDS },
   children: [
     { path: '', redirect: 'mouse-trail' },
     {
