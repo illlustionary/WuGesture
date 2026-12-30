@@ -35,6 +35,12 @@ internal sealed class GestureUiSettings
 internal sealed class ExtensionsUiSettings
 {
     public List<string> Disabled { get; set; } = [];
+
+    /// <summary>
+    /// 启动时自动执行任务栏控制扩展的隐藏动作（默认 false）。仅在应用启动流程执行一次，
+    /// 扩展未安装、被禁用或未加载时跳过并记录日志。
+    /// </summary>
+    public bool HideTaskbarOnLaunch { get; set; }
 }
 
 internal sealed class AppearanceUiSettings

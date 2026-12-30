@@ -58,7 +58,9 @@
 | `moon` | Weather Moon / `weather_moon` | 直接对应（月亮） |
 | `mouse` | Cursor / `cursor` | 语义替代：Fluent 24px 无 Mouse 图标，取鼠标指针箭头 |
 | `move-horizontal` | Arrow Bidirectional Left Right / `arrow_bidirectional_left_right` | 直接对应（水平双向箭头） |
-| `panel-left` | Panel Left Contract / `panel_left_contract` | 语义近似：左侧面板 + 向左箭头（侧栏收起） |
+| `panel-left` | Panel Left / `panel_left` | 直接对应：左侧面板（侧栏仅图标态） |
+| `panel-left-contract` | Panel Left Contract / `panel_left_contract` | 直接对应：左侧面板 + 向左箭头（侧栏完整展开态） |
+| `panel-left-expand` | Panel Left Expand / `panel_left_expand` | 直接对应：左侧面板 + 向右箭头（侧栏悬浮展开态） |
 | `refresh-cw` | Arrow Clockwise / `arrow_clockwise` | 语义近似：顺时针环形刷新箭头 |
 | `search` | Search / `search` | 直接对应 |
 | `setting` | Settings / `settings` | 直接对应 |

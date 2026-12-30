@@ -1,5 +1,6 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
+import { nextSidebarMode, sidebarSettingsForMode } from '@/components/sidebar/sidebarModes'
 import { clampInteger } from '@/utils/normalizers'
 
 const COLLAPSE_FALLBACK_MS = 400
@@ -28,6 +29,7 @@ export function useSidebarOverlay(editor) {
   const isSidebarHidden = computed(() => !isSidebarVisible.value)
   // 仅图标模式作用于固定显示（含收起过渡的过程）；收起后的悬浮展开保持完整内容。
   const isRail = computed(() => isInLayout.value && (isCollapsing.value || !isCollapsed.value) && isIconOnly.value)
+  const sidebarMode = computed(() => (isCollapsed.value ? 'collapsed' : isIconOnly.value ? 'rail' : 'expanded'))
   const revealDistance = computed(() => {
     const limits = GESTURE_EDITOR_LIMITS.sidebarRevealDistance
     return clampInteger(editor.state.uiSettings.sidebar?.revealDistance, limits.min, limits.max, limits.fallback)
@@ -214,7 +216,9 @@ export function useSidebarOverlay(editor) {
     clearCollapseFallback()
     clearOverlayCloseFallback()
     const wasOverlayVisible = isOverlayVisible.value
-    setCollapsed(false)
+    isCollapsed.value = false
+    isIconOnly.value = false
+    persistSidebarState(false, false)
     isCollapsing.value = false
     isOverlayVisible.value = false
     isOverlayMounted.value = false
@@ -227,20 +231,35 @@ export function useSidebarOverlay(editor) {
     }
   }
 
-  function toggleSidebar() {
+  // 底部按钮循环：完整展开 → 仅图标 → 悬浮展开 → 完整展开。
+  function cycleSidebarMode() {
+    const nextMode = nextSidebarMode(sidebarMode.value)
+    const nextSettings = sidebarSettingsForMode(nextMode)
+    if (nextMode === 'collapsed') {
+      isCollapsed.value = true
+      isIconOnly.value = nextSettings.iconOnly
+      persistSidebarState(true, nextSettings.iconOnly)
+      beginCollapse()
+      return
+    }
+
     if (isCollapsed.value) {
       expandFromCollapsed()
       return
     }
 
-    setCollapsed(true)
-    beginCollapse()
+    isIconOnly.value = nextSettings.iconOnly
+    persistSidebarState(false, nextSettings.iconOnly)
   }
 
-  function setCollapsed(collapsed) {
-    isCollapsed.value = collapsed
+  function persistSidebarState(collapsed, iconOnly) {
     const uiSettings = editor.getUiSettingsSnapshot()
+    if (uiSettings.sidebar.collapsed === collapsed && Boolean(uiSettings.sidebar.iconOnly) === iconOnly) {
+      return
+    }
+
     uiSettings.sidebar.collapsed = collapsed
+    uiSettings.sidebar.iconOnly = iconOnly
     editor.saveUiSettings(uiSettings)
   }
 
@@ -288,6 +307,7 @@ export function useSidebarOverlay(editor) {
     isCollapsed,
     isIconOnly,
     isRail,
+    sidebarMode,
     sidebarWidth,
     isInLayout,
     isCollapsing,
@@ -298,7 +318,7 @@ export function useSidebarOverlay(editor) {
     isSidebarHidden,
     showOverlay,
     hideOverlay,
-    toggleSidebar,
+    cycleSidebarMode,
     setSidebarWidth,
     persistSidebarWidth,
     completeTransition

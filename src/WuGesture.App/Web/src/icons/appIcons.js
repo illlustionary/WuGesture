@@ -86,6 +86,10 @@ import MoveHorizontalLine from '@/assets/fluent/regular/move-horizontal.svg'
 import MoveHorizontalFilled from '@/assets/fluent/filled/move-horizontal.svg'
 import PanelLeftLine from '@/assets/fluent/regular/panel-left.svg'
 import PanelLeftFilled from '@/assets/fluent/filled/panel-left.svg'
+import PanelLeftContractLine from '@/assets/fluent/regular/panel-left-contract.svg'
+import PanelLeftContractFilled from '@/assets/fluent/filled/panel-left-contract.svg'
+import PanelLeftExpandLine from '@/assets/fluent/regular/panel-left-expand.svg'
+import PanelLeftExpandFilled from '@/assets/fluent/filled/panel-left-expand.svg'
 import RefreshCwLine from '@/assets/fluent/regular/refresh-cw.svg'
 import RefreshCwFilled from '@/assets/fluent/filled/refresh-cw.svg'
 import SearchLine from '@/assets/fluent/regular/search.svg'
@@ -143,6 +147,8 @@ export const appIcons = Object.freeze({
   mouse: Object.freeze({ line: MouseLine, filled: MouseFilled }),
   'move-horizontal': Object.freeze({ line: MoveHorizontalLine, filled: MoveHorizontalFilled }),
   'panel-left': Object.freeze({ line: PanelLeftLine, filled: PanelLeftFilled }),
+  'panel-left-contract': Object.freeze({ line: PanelLeftContractLine, filled: PanelLeftContractFilled }),
+  'panel-left-expand': Object.freeze({ line: PanelLeftExpandLine, filled: PanelLeftExpandFilled }),
   'refresh-cw': Object.freeze({ line: RefreshCwLine, filled: RefreshCwFilled }),
   search: Object.freeze({ line: SearchLine, filled: SearchFilled }),
   setting: Object.freeze({ line: SettingLine, filled: SettingFilled }),

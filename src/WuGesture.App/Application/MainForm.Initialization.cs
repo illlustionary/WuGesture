@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Security.Principal;
 using System.Text.Json;
 using Microsoft.Win32;
+using WuGesture.App.Configuration;
 using WuGesture.App.Extensions;
 using WuGesture.App.GestureEngine;
 using WuGesture.App.Updater;
@@ -67,6 +68,7 @@ internal sealed partial class MainForm : Form
 
         // 扩展必须在配置加载完成之后、手势/边缘服务启动之前初始化，动作执行器通过静态 ExtensionRuntime 访问。
         InitializeExtensions(config.Config.UiSettings.Extensions);
+        ScheduleStartupExtensionActions(config.Config.UiSettings.Extensions);
         scopeContextProvider = new ConfiguredScopeContextProvider(config.Config.Applications);
         gestureService = new GestureService(new GestureMatcher(config.Rules), scopeContextProvider);
         gestureService.UpdateExcludedApplications(config.Config.UiSettings.AppBehavior.ExcludedApplications);
@@ -125,6 +127,31 @@ internal sealed partial class MainForm : Form
         AppLogger.Information("MainForm", "services-started", "Gesture and edge-action services are running.");
         updateCoordinator.StartAutoCheck();
         UpdateWebDavAutoBackupTimer();
+    }
+
+    private void ScheduleStartupExtensionActions(ExtensionsUiSettings settings)
+    {
+        if (!settings.HideTaskbarOnLaunch)
+        {
+            return;
+        }
+
+        // 扩展动作可能较慢或阻塞，放到后台线程执行，不阻塞启动流程；失败只记录日志。
+        startupExtensionActionTask = Task.Run(() =>
+        {
+            try
+            {
+                ExtensionStartupActions.TryHideTaskbarOnLaunch(settings);
+            }
+            catch (Exception exception)
+            {
+                AppLogger.Warning(
+                    "MainForm",
+                    "startup-extension-action-failed",
+                    "Running the launch extension action failed.",
+                    exception);
+            }
+        });
     }
 
     private void HandleInitializationFailure(Exception exception)

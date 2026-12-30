@@ -173,8 +173,10 @@ export const DEFAULT_UI_SETTINGS = {
     welcomeCompleted: false
   },
   // 扩展禁用列表：空数组表示全部启用，新安装扩展默认启用。
+  // hideTaskbarOnLaunch：启动时自动执行任务栏控制扩展的隐藏动作，默认关闭。
   extensions: {
-    disabled: []
+    disabled: [],
+    hideTaskbarOnLaunch: false
   }
 }
 

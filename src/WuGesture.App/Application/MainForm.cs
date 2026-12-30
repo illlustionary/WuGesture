@@ -43,6 +43,7 @@ internal sealed partial class MainForm : Form
     private GestureFeedbackCoordinator? gestureFeedbackCoordinator;
     private EdgeActionService? edgeActionService;
     private ExtensionManager? extensionManager;
+    private Task? startupExtensionActionTask;
     private MouseTrailForm? mouseTrailForm;
     private bool startupMaximizedPending;
     private bool isClosing;
@@ -268,6 +269,31 @@ internal sealed partial class MainForm : Form
 
     private void DisposeExtensions()
     {
+        // 启动时的扩展动作在后台线程执行，释放管理器前先短暂等待，避免动作与插件 Dispose 并发。
+        var startupTask = startupExtensionActionTask;
+        startupExtensionActionTask = null;
+        if (startupTask is { IsCompleted: false })
+        {
+            try
+            {
+                if (!startupTask.Wait(TimeSpan.FromSeconds(2)))
+                {
+                    AppLogger.Warning(
+                        "MainForm",
+                        "startup-extension-action-timeout",
+                        "The launch extension action did not finish before extensions were disposed.");
+                }
+            }
+            catch (Exception exception)
+            {
+                AppLogger.Warning(
+                    "MainForm",
+                    "startup-extension-action-failed",
+                    "Waiting for the launch extension action failed.",
+                    exception);
+            }
+        }
+
         var manager = ExtensionRuntime.Manager ?? extensionManager;
         ExtensionRuntime.Manager = null;
         extensionManager = null;

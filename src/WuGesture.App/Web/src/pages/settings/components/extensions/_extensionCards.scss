@@ -1,3 +1,30 @@
+@mixin extension-path {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--wg-row-link-color, var(--md-sys-color-primary));
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:where(button) {
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: var(--wg-focus-ring-width) solid var(--wg-focus-ring-color);
+      outline-offset: var(--wg-focus-ring-offset);
+    }
+  }
+}
+
 @mixin extension-card-list {
   .extensions-list {
     display: grid;

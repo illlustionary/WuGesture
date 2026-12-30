@@ -44,9 +44,12 @@ export function normalizeOnboardingSettings(rawSettings: unknown) {
 /** 扩展禁用列表与宿主 GestureUiSettings.Extensions 一致：trim、去空、忽略大小写去重，非数组回退空数组。 */
 export function normalizeExtensionsSettings(rawSettings: unknown) {
   const settings = normalizeObjectKeys(rawSettings)
+  const hideTaskbarOnLaunch = Boolean(
+    settings?.hideTaskbarOnLaunch ?? DEFAULT_UI_SETTINGS.extensions.hideTaskbarOnLaunch
+  )
   const disabled = settings?.disabled
   if (!Array.isArray(disabled)) {
-    return { disabled: [] }
+    return { disabled: [], hideTaskbarOnLaunch }
   }
 
   const seen = new Set<string>()
@@ -64,5 +67,5 @@ export function normalizeExtensionsSettings(rawSettings: unknown) {
     normalizedDisabled.push(normalized)
   }
 
-  return { disabled: normalizedDisabled }
+  return { disabled: normalizedDisabled, hideTaskbarOnLaunch }
 }

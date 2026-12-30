@@ -43,6 +43,8 @@ const EXPECTED_ICON_NAMES = [
   'mouse',
   'move-horizontal',
   'panel-left',
+  'panel-left-contract',
+  'panel-left-expand',
   'refresh-cw',
   'search',
   'setting',
@@ -62,9 +64,9 @@ const rawSvgs = import.meta.glob('../assets/fluent/*/*.svg', {
 type IconEntry = { line: unknown; filled: unknown }
 
 describe('appIcons 注册表', () => {
-  it('覆盖全部 47 个既有图标键，顺序与注册表一致', () => {
+  it('覆盖全部 49 个既有图标键，顺序与注册表一致', () => {
     expect(APP_ICON_NAMES).toEqual([...EXPECTED_ICON_NAMES])
-    expect(APP_ICON_NAMES.length).toBe(47)
+    expect(APP_ICON_NAMES.length).toBe(49)
     expect(APP_ICON_NAMES).toContain(FALLBACK_APP_ICON)
   })
 
@@ -96,7 +98,7 @@ describe('appIcons 注册表', () => {
 })
 
 describe('Fluent 图标资源', () => {
-  it('两套目录各有 47 个 key 命名的 SVG，且路径是 24px 网格', () => {
+  it('两套目录各有 49 个 key 命名的 SVG，且路径是 24px 网格', () => {
     const rawPaths = Object.keys(rawSvgs)
     expect(rawPaths.length).toBe(EXPECTED_ICON_NAMES.length * 2)
 

@@ -461,9 +461,9 @@ function handleInvoke(extension: ExtensionSnapshot, actionId: string) {
 }
 
 .extension-detail__path {
+  @include extension-path;
   overflow: visible;
   overflow-wrap: anywhere;
-  color: var(--wg-row-link-color, var(--md-sys-color-primary));
   font-family: 'Cascadia Mono', Consolas, monospace;
   font-size: var(--md-sys-typescale-body-small-size);
   line-height: var(--md-sys-typescale-body-small-line-height);

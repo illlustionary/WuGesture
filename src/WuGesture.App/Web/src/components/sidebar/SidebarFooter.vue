@@ -2,16 +2,17 @@
 import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import HoverBubble from '@/components/ui/HoverBubble.vue'
+import { SIDEBAR_MODE_CONTROLS, SIDEBAR_MODES } from '@/components/sidebar/sidebarModes'
 import type { ThemeMode } from '@/theme/scheme'
 
 const props = withDefaults(
   defineProps<{
-    isCollapsed?: boolean
+    sidebarMode?: keyof typeof SIDEBAR_MODES
     isRail?: boolean
     themeMode?: ThemeMode
   }>(),
   {
-    isCollapsed: false,
+    sidebarMode: 'expanded',
     isRail: false,
     themeMode: 'system'
   }
@@ -30,7 +31,7 @@ const THEME_LABELS: Record<ThemeMode, { icon: string; label: string }> = {
   dark: { icon: 'moon', label: '深色（点击切换到跟随系统）' }
 }
 
-const collapseLabel = computed(() => (props.isCollapsed ? '展开侧栏' : '收起侧栏'))
+const sidebarControl = computed(() => SIDEBAR_MODE_CONTROLS[props.sidebarMode] ?? SIDEBAR_MODE_CONTROLS.expanded)
 const themeState = computed(() => THEME_LABELS[props.themeMode] ?? THEME_LABELS.system)
 </script>
 
@@ -78,16 +79,15 @@ const themeState = computed(() => THEME_LABELS[props.themeMode] ?? THEME_LABELS.
             aria-hidden="true"
           /></button
       ></HoverBubble>
-      <HoverBubble :text="collapseLabel"
+      <HoverBubble :text="sidebarControl.label"
         ><button
           type="button"
           class="app-sidebar__collapse"
-          :aria-label="collapseLabel"
-          :aria-pressed="isCollapsed"
+          :aria-label="sidebarControl.label"
           @click="emit('toggle-sidebar')"
         >
           <AppIcon
-            name="panel-left"
+            :name="sidebarControl.icon"
             aria-hidden="true"
           /></button
       ></HoverBubble>

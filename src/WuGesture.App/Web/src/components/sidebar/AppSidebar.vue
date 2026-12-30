@@ -63,6 +63,7 @@ const {
   isCollapsed,
   isIconOnly,
   isRail,
+  sidebarMode,
   sidebarWidth,
   isInLayout,
   isCollapsing,
@@ -73,7 +74,7 @@ const {
   isSidebarHidden,
   showOverlay,
   hideOverlay,
-  toggleSidebar,
+  cycleSidebarMode,
   setSidebarWidth,
   persistSidebarWidth,
   completeTransition
@@ -412,14 +413,14 @@ onBeforeUnmount(() => {
       />
     </nav>
     <SidebarFooter
-      :is-collapsed="isCollapsed"
+      :sidebar-mode="sidebarMode"
       :is-rail="isRail"
       :is-dark-theme="props.isDarkTheme"
       :theme-mode="props.themeMode"
       @open-help="emit('open-help')"
       @open-search="emit('open-search')"
       @cycle-theme="emit('cycle-theme')"
-      @toggle-sidebar="toggleSidebar"
+      @toggle-sidebar="cycleSidebarMode"
     />
     <div
       v-if="canResize"
@@ -1087,9 +1088,5 @@ body.is-sidebar-resizing * {
   font-size: var(--wg-sidebar-help-font-size);
   font-weight: var(--wg-sidebar-help-font-weight);
   line-height: var(--wg-sidebar-help-line-height);
-}
-
-.app-sidebar.is-collapsed .app-sidebar__collapse svg {
-  transform: rotate(180deg);
 }
 </style>

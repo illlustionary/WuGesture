@@ -71,8 +71,8 @@ src/
 - `theme/overlayPalette.ts`：浮层预览用的浅/深角色色板。
 - `types/ui.ts`：基础控件共享类型契约。
 ### assets 与 icons
-- `assets/fluent/regular/`：47 个 Fluent Regular 线性 SVG 图标。
-- `assets/fluent/filled/`：47 个 Fluent Filled 填充 SVG 图标。
+- `assets/fluent/regular/`：49 个 Fluent Regular 线性 SVG 图标。
+- `assets/fluent/filled/`：49 个 Fluent Filled 填充 SVG 图标。
 - `assets/fluent/LICENSE.md`、`NOTICE.md`：图标许可与来源对照。
 - `icons/appIcons.js`：图标键到 `{ line, filled }` 组件的唯一注册表。
 ### components
@@ -85,14 +85,14 @@ src/
 - `overlay/`：`OverlayAppearanceEditor.vue` 全屏外观编辑器、`LevelOsdPreview.vue`、`GestureHintPreview.vue`。
 - `picker/PickerShell.vue`、`rules/RulesSection.vue`：选择器共用弹窗外壳 / 规则页共用区块。
 - `scope/`：`ApplicationListItem`、`ProgramPickerDialog`、`ScopeCreateDialog`、`ScopePriorityNotice`。
-- `sidebar/`：`AppSidebar`（展开/仅图标/收起、形态过渡与拖拽调宽）、导航/状态/页脚分区组件、共享分组正文 `Sidebar*GroupBody`、rail 分组气泡 `SidebarRailPopover`（定位计算 `sidebarRailPopover.js`）、`settingsNavigation.ts`、`sidebarSelection.js`。
+- `sidebar/`：`AppSidebar`（展开/仅图标/收起、形态过渡与拖拽调宽）、导航/状态/页脚分区组件、共享分组正文 `Sidebar*GroupBody`、rail 分组气泡 `SidebarRailPopover`（定位计算 `sidebarRailPopover.js`）、`sidebarModes.js`（三态顺序、状态转换与控制图标/文案）、`settingsNavigation.ts`、`sidebarSelection.js`。
 - `ui/`：`AppButton`、`AppChip`、`AppDivider`、`AppIcon`、`EmptyState`、`HoverBubble`、`IconActionButton`。
 ### composables
 - `useAppearanceTheme.ts`：主题、界面风格与图标偏好同步。
 - `useOverlayAppearanceEditor.ts`：外观编辑器草稿、预览与自动保存。
 - `usePickerList.ts`、`useExistingProgramPicker.js`：选择器搜索高亮与滚动定位 / 已有程序面板。
 - `useQuickSearch.js`、`useWelcomeFlow.js`：全局快速搜索 / 欢迎与帮助流程。
-- `useSidebarOverlay.js`、`useSidebarScopeActions.js`：侧栏收起 / 仅图标（rail）/ 宽度与显隐过渡状态 / 分类程序操作。
+- `useSidebarOverlay.js`、`useSidebarScopeActions.js`：侧栏三态循环（完整展开/仅图标/收起悬浮）、显隐过渡与宽度持久化 / 分类程序操作。
 - `useAppToast.ts`：全局轻提示队列（时限、悬停暂停、堆叠上限）。
 - `useStartupFocusGuard.ts`：启动首次自动聚焦抑制（用户交互前 blur 文档首个可聚焦元素）与 `FOCUSABLE_SELECTOR`。
 - `useModalFocusTrap.ts`：共享模态焦点陷阱（嵌套弹窗焦点栈、Tab 循环、初始聚焦、捕获 Esc、关闭恢复焦点），供 `BaseDialog` 与 `OverlayAppearanceEditor` 复用。
@@ -139,7 +139,7 @@ src/
 - `pages/edge/index.vue`：边缘操作页；`components/` 为屏幕示意图、开关设置与动作卡片/弹窗；`composables/useEdgeActionDraft.js` 草稿逻辑；`edgeScreenHotspots.ts` 热区数据。
 - `pages/exclusions/index.vue`、`exclusionToggles.js`：排除项页与开关补丁。
 - `pages/settings/index.vue`：设置子页（应用行为页含手势灵敏度卡片）；`components/` 为各设置卡片（轨迹线、手势提示、OSD、灵敏度、应用行为、侧栏、扩展、备份&恢复、WebDAV、便携模式、更新、亮度检测）；`composables/useUiSettingsDraft.js` 草稿与防抖保存。
-- `pages/settings/components/ExtensionsSettings.vue`：扩展设置页编排与状态组合（工具栏、页签、结果提示、详情/卸载确认）；子组件位于 `extensions/`：`InstalledExtensionsList.vue`、`ExtensionLibraryList.vue`、`ExtensionDetailDialog.vue`、`_extensionCards.scss`。
+- `pages/settings/components/ExtensionsSettings.vue`：扩展设置页编排与状态组合（启动隐藏任务栏开关、工具栏、页签、结果提示、详情/卸载确认）；子组件位于 `extensions/`：`InstalledExtensionsList.vue`、`ExtensionLibraryList.vue`、`ExtensionDetailDialog.vue`、`_extensionCards.scss`（含共享 `extension-path` 路径样式 mixin）。
 - `pages/settings/components/extensionsSettingsModel.ts`：扩展设置页签/详情解析与安装卸载按钮状态纯逻辑（测试 `extensionsSettingsModel.test.ts`）。
 - `pages/settings/theme/`：主题&外观页（`index.vue`、`components/PalettePresetGrid.vue`、`components/ThemePreview.vue`）。
 - `pages/about/index.vue`、`components/AboutUpdatePanel.vue`：关于&更新页。

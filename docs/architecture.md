@@ -124,7 +124,7 @@ MouseHook
 
 原生侧还提供轨迹线、手势提示、音量/亮度 OSD，以及全屏禁用、应用排除、暂停和托盘驻留。各项显示行为由 `uiSettings` 配置控制。
 
-配置界面的侧栏有固定展开、仅图标（rail，72px）和收起后悬浮展开三种形态，由 `uiSettings.sidebar.collapsed` / `iconOnly` 控制；`uiSettings.sidebar.width`（200–420，默认 256）是固定展开态的持久化宽度，可拖拽侧栏右边缘或在设置页调节，仅固定展开态可拖拽。展开与 rail 之间平滑过渡宽度并淡出/淡入文字、分组正文与页脚图标；收起时宽度收缩并轻位移淡出，收起后的边缘悬浮展开与退出分别使用加速/减速曲线，拖拽调宽时禁用宽度过渡。rail 下点击分组图标不再浮出整条侧栏，而是在图标右侧弹出独立的 `SidebarRailPopover` 气泡，气泡内容复用四个共享分组正文组件（`Sidebar*GroupBody`），支持搜索、新增、重命名与删除，点击外部、Escape、路由变更或离开侧栏/气泡后关闭；气泡从锚点方向缩放淡入，退出更快。rail 下底部页脚隐藏「帮助」与「主题切换」两个低频按钮（展开侧栏后恢复，`Ctrl+K` 仍可打开搜索），仅保留「搜索」和「收起/展开」竖向排列。页面切换统一使用向左推进的过渡动画（旧页左移淡出，新页自右侧左移淡入），进入/离开分别使用 `--md-sys-motion-duration-route`（360ms）与 `--md-sys-motion-duration-route-exit`（220ms）时长令牌。
+配置界面的侧栏有固定展开、仅图标（rail，72px）和收起后悬浮展开三种形态，由 `uiSettings.sidebar.collapsed` / `iconOnly` 控制；`uiSettings.sidebar.width`（200–420，默认 256）是固定展开态的持久化宽度，可拖拽侧栏右边缘或在设置页调节，仅固定展开态可拖拽。展开与 rail 之间平滑过渡宽度并淡出/淡入文字、分组正文与页脚图标；收起时宽度收缩并轻位移淡出，收起后的边缘悬浮展开与退出分别使用加速/减速曲线，拖拽调宽时禁用宽度过渡。rail 下点击分组图标不再浮出整条侧栏，而是在图标右侧弹出独立的 `SidebarRailPopover` 气泡，气泡内容复用四个共享分组正文组件（`Sidebar*GroupBody`），支持搜索、新增、重命名与删除，点击外部、Escape、路由变更或离开侧栏/气泡后关闭；气泡从锚点方向缩放淡入，退出更快。rail 下底部页脚隐藏「帮助」与「主题切换」两个低频按钮（展开侧栏后恢复，`Ctrl+K` 仍可打开搜索），仅保留「搜索」和侧栏模式切换按钮竖向排列。底部侧栏模式切换按钮按「完整展开 → 仅图标 → 悬浮展开 → 完整展开」三态循环，图标与提示文案随当前模式切换：完整展开显示 `panel-left-contract`（「切换到仅图标」），仅图标显示 `panel-left`（「切换到悬浮展开」），悬浮展开显示 `panel-left-expand`（「切换为完整展开」）。页面切换统一使用向左推进的过渡动画（旧页左移淡出，新页自右侧左移淡入），进入/离开分别使用 `--md-sys-motion-duration-route`（360ms）与 `--md-sys-motion-duration-route-exit`（220ms）时长令牌。
 
 ### 轨迹录制与预览
 
@@ -141,6 +141,8 @@ Web 手势列表最左侧显示 SVG 轨迹缩略图：有录制轨迹的规则�
 ### 目录与生命周期
 
 扩展目录由 `AppPaths.ExtensionsDirectory` 决定：普通模式为 `%AppData%\WuGesture\extensions\<id>\`，便携模式为 `<程序目录>\extensions\<id>\`。切换便携模式时，`PortableMode` 在同一个可回滚事务中迁移 `wugesture.settings.json` 和 `extensions` 目录：两者都复制并校验通过后才移除源，目标已有的其他扩展保留，同名的源扩展覆盖目标；任一步失败会把设置与扩展一起恢复到切换前的位置。宿主在配置加载完成之后、手势与边缘服务启动之前初始化 `ExtensionManager`（`MainForm.InitializeExtensions`），并挂到静态入口 `ExtensionRuntime.Manager`；退出时 `DisposeGestureServices` 先停止手势/边缘服务，再释放管理器（`ExtensionManager.Dispose`）并置空入口。目录不存在时得到空扩展列表，不创建目录、不加载任何程序集。
+
+启动时扩展动作：`uiSettings.extensions.hideTaskbarOnLaunch`（默认 `false`）开启时，`MainForm.ScheduleStartupExtensionActions` 在扩展加载完成后用后台任务调用 `ExtensionStartupActions.TryHideTaskbarOnLaunch` 一次，仅针对扩展 `wugesture.taskbar-control` 的 `hide` 动作，不依赖新增 SDK 钩子。扩展未安装、被禁用、未加载或不含该动作时跳过并记录日志；动作失败只记录日志，不阻塞启动也不弹窗。该动作只在应用启动流程触发一次，保存配置、重载扩展与单实例唤醒不会重复执行；退出时 `DisposeExtensions` 会在释放管理器前短暂等待该后台任务结束，避免与插件 `Dispose` 并发。
 
 ### 加载与校验
 
@@ -176,7 +178,7 @@ Web 手势列表最左侧显示 SVG 轨迹缩略图：有录制轨迹的规则�
 - 入站消息含 `get-extensions`、`set-extension-enabled`、`reload-extensions`、`open-extensions-folder { extensionId? }`、`invoke-extension-action`、`get-extension-catalog`、`install-extension`、`uninstall-extension { extensionId, confirmed }`、`update-extension`。
 - 出站消息含 `extensions`（含 `keywords`、`directory`）、`extension-catalog`、`extension-action-result`、`extension-operation-result { operation: "install"|"uninstall"|"update"|"reload", extensionId, success, error, changed? }`（仅 `reload` 带 `changed`）。
 
-设置页扩展按「已安装 / 扩展库」两个页签组织，支持启用/禁用、手动执行、详情查看、安装、更新、重载与二次确认卸载。
+设置页扩展按「已安装 / 扩展库」两个页签组织，支持启用/禁用、手动执行、详情查看、安装、更新、重载与二次确认卸载；页首提供「启动时隐藏任务栏」开关（写入 `uiSettings.extensions.hideTaskbarOnLaunch`，随 `save-rules` 整包保存，仅下次启动生效）。工具栏与详情弹窗中的扩展目录路径按钮共用透明无边框样式，保留悬停下划线与键盘焦点环。
 
 ### 插件商店
 

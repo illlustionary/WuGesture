@@ -137,7 +137,7 @@ WuGesture/
 - `Configuration/SettingsFileStore.cs` — 单文件设置读写共享层
 - `Configuration/WebDavConfigSyncService.cs` — WebDAV 配置备份与恢复
 - `Configuration/WebDavProtocolContract.cs` — WebDAV 协议常量
-### Extensions/（9）
+### Extensions/（10）
 - `Extensions/ExtensionCatalogClient.cs` — 插件索引拉取、Release 资产筛选与索引解析
 - `Extensions/ExtensionDirectoryTransaction.cs` — 扩展目录暂存移入、更新备份/回滚与清理
 - `Extensions/ExtensionLoader.cs` — 单插件可回收加载上下文、动作发现与释放
@@ -149,6 +149,7 @@ WuGesture/
 - `Extensions/ExtensionManifest.cs` — extension.json 解析与校验（含 keywords 规范化）
 - `Extensions/ExtensionPackageStager.cs` — 插件包下载、SHA256 校验、安全解压与清单核验
 - `Extensions/ExtensionRuntime.cs` — 静态入口，供动作执行器调用
+- `Extensions/ExtensionStartupActions.cs` — 启动时按设置执行扩展动作（隐藏任务栏）
 - `Extensions/ExtensionState.cs` — 状态枚举、快照模型与日志委托
 - `Extensions/ExtensionStore.cs` — 插件商店门面（协调索引拉取、包暂存与目录事务，持有 HttpClient 生命周期）
 ### GestureEngine/（63）
@@ -277,7 +278,7 @@ WuGesture/
 - `Application/`（44 个）：主窗策略、便携/更新、WebView 消息与扩展协调器（按场景分 partial）等
 - `Configuration/`（15 个）：配置存储、规范化（按场景 partial）、映射与默认配置等
 - `Contracts/`（1 个）：UI 契约一致性
-- `Extensions/`（19 个）：扩展清单解析、加载器/运行时、加载状态、执行/禁用、卸载清理、插件商店索引/安装/更新（按场景 partial）与共享测试夹具
+- `Extensions/`（20 个）：扩展清单解析、加载器/运行时、启动动作、加载状态、执行/禁用、卸载清理、插件商店索引/安装/更新（按场景 partial）与共享测试夹具
 - `GestureEngine/`（52 个）：识别、匹配、动作、音频、键盘、边缘与亮度等（按场景分 partial）
 - `Overlay/`（17 个）：渲染、定位、OSD 与彩蛋语音等（按场景分 partial）
 - `Updater/`（2 个）：更新服务与共享版本比较

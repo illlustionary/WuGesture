@@ -206,4 +206,33 @@ describe('ExtensionsSettings 交互事件与可更新徽标样式', () => {
     bindings.openDetailFolder()
     expect(emit).toHaveBeenCalledWith('open-folder', extension.id)
   })
+
+  it('扩展页提供启动时隐藏任务栏开关，切换后触发草稿排期与立即落盘', async () => {
+    const html = await renderComponent({
+      draft: { extensions: { hideTaskbarOnLaunch: true } },
+      extensions: [],
+      extensionsLoaded: true
+    })
+
+    expect(html).toContain('data-extension-hide-taskbar-on-launch')
+    expect(html).toContain('启动时隐藏任务栏')
+    expect(html).toContain('仅在应用启动时执行一次，下次启动生效。')
+    expect(html).toMatch(/<input[^>]*role="switch"[^>]*checked/)
+
+    const { bindings, emit } = await captureSetupBindings({
+      draft: { extensions: { hideTaskbarOnLaunch: false } }
+    })
+    bindings.handleHideTaskbarOnLaunchChange()
+    expect(emit).toHaveBeenCalledTimes(2)
+    expect(emit).toHaveBeenCalledWith('queue-persist')
+    expect(emit).toHaveBeenCalledWith('flush-persist')
+  })
+
+  it('扩展目录路径在工具栏与详情弹窗共用透明无边框样式', () => {
+    expect(extensionsSettingsSource).toContain('@mixin extension-path')
+    expect(extensionsSettingsSource).toContain('border: 0;')
+    expect(extensionsSettingsSource).toContain('background: transparent;')
+    expect(extensionsSettingsSource).toMatch(/\.extension-detail__path\s*\{[\s\S]*?@include extension-path;/)
+    expect(extensionsSettingsSource).toMatch(/\.extensions-path\s*\{[\s\S]*?@include extension-path;/)
+  })
 })
