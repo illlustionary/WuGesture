@@ -135,7 +135,10 @@ watch(
       <main class="app-shell__content">
         <RouterView v-slot="{ Component, route: viewRoute }">
           <div class="route-transition-frame">
-            <Transition name="route-slide">
+            <Transition
+              name="route-fade"
+              mode="out-in"
+            >
               <div
                 :key="resolveAppRouteTransitionKey(viewRoute)"
                 class="app-route-view"
@@ -229,7 +232,7 @@ watch(
   min-height: 0;
   /* 页面底色放在内容容器上，圆角外露出 .app-shell 的 --wg-sidebar-surface。 */
   background: var(--md-sys-color-surface);
-  /* 页面切换过渡的 translateX 会短暂让内容比视口宽，禁用横向滚动避免滚动条闪现。 */
+  /* 页面切换时旧页先淡出、新页再淡入，overflow-x 避免子内容横向溢出闪现滚动条。 */
   overflow-x: hidden;
   overflow-y: auto;
   /* 预留滚动条槽位，滚动条出现/消失时内容不横向跳动。 */
@@ -253,34 +256,28 @@ watch(
   min-height: 100%;
 }
 
-/* 页面切换统一向左推进：旧页面从原位向左移动并淡出，新页面从右侧偏移位置向左移动并淡入。 */
-.route-slide-enter-active {
-  position: relative;
-  z-index: 1;
+/* 页面切换采用柔和短位移（Shared axis）：旧页向左轻移并淡出，新页从右侧轻移滑入并淡入
+   （<Transition mode="out-in"> 串行执行，位移仅 16px，避免大面积滑动晃眼或叠层重影）。 */
+.route-fade-enter-active {
   transition:
     opacity var(--md-sys-motion-duration-route) var(--md-sys-motion-easing-emphasized-decelerate),
     transform var(--md-sys-motion-duration-route) var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
-.route-slide-leave-active {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  pointer-events: none;
+.route-fade-leave-active {
   transition:
-    opacity var(--md-sys-motion-duration-route-exit) var(--md-sys-motion-easing-standard),
-    transform var(--md-sys-motion-duration-route-exit) var(--md-sys-motion-easing-standard);
+    opacity var(--md-sys-motion-duration-route-exit) var(--md-sys-motion-easing-emphasized-accelerate),
+    transform var(--md-sys-motion-duration-route-exit) var(--md-sys-motion-easing-emphasized-accelerate);
 }
 
-.route-slide-enter-from {
+.route-fade-enter-from {
   opacity: 0;
-  transform: translateX(28px);
+  transform: translateX(var(--md-sys-motion-route-offset));
 }
 
-.route-slide-leave-to {
+.route-fade-leave-to {
   opacity: 0;
-  transform: translateX(-28px);
+  transform: translateX(calc(-1 * var(--md-sys-motion-route-offset)));
 }
 
 :deep(.application-picker-backdrop) {

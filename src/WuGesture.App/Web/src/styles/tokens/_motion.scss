@@ -20,16 +20,10 @@
   // 侧栏展开/形态切换稍长以看清连续变化，退出/收起更快。
   --md-sys-motion-duration-sidebar: 240ms;
   --md-sys-motion-duration-sidebar-exit: 160ms;
-  // 页面切换需要更从容的节奏：入场稍慢，旧页离场更快，减少重影时间。
-  --md-sys-motion-duration-route: 360ms;
-  --md-sys-motion-duration-route-exit: 220ms;
-  // 设置子页 FadeForwards 过渡：总时长 450ms，
-  // 新页透明度在前 75% 时间（337.5ms≈338ms）完成淡入，旧页透明度在前 25% 时间（112.5ms≈113ms）完成淡出。
-  --md-sys-motion-duration-route-fade: 450ms;
-  --md-sys-motion-duration-route-fade-in: 338ms;
-  --md-sys-motion-duration-route-fade-out: 113ms;
-  // 新/旧页位移：容器宽度的 25%，上限 180px。
-  --md-sys-motion-route-fade-offset: min(25%, 180px);
+  // 页面切换（柔和短位移 Shared axis）：旧页左移 16px 并淡出，新页从右侧 16px 滑入并淡入。
+  --md-sys-motion-duration-route: 260ms;
+  --md-sys-motion-duration-route-exit: 160ms;
+  --md-sys-motion-route-offset: 16px;
 }
 
 // 用户要求减少动效时把令牌时长归零，所有基于令牌的过渡立即完成。
@@ -42,8 +36,5 @@
     --md-sys-motion-duration-sidebar-exit: 0ms;
     --md-sys-motion-duration-route: 0ms;
     --md-sys-motion-duration-route-exit: 0ms;
-    --md-sys-motion-duration-route-fade: 0ms;
-    --md-sys-motion-duration-route-fade-in: 0ms;
-    --md-sys-motion-duration-route-fade-out: 0ms;
   }
 }
