@@ -138,7 +138,7 @@ public sealed class OverlayPositioningTests
     [Fact]
     public void TargetMapping_ReadsAndWritesIndependentVolumeBrightnessAndHintOffsets()
     {
-        var uiSettings = new GestureUiSettings();
+        var uiSettings = new GestureUiSettings { LevelOsd = { ShareConfig = false } };
 
         OverlayPositioningTargets.SetOffsets(uiSettings, OverlayPositionTarget.Volume, 12, -34);
         OverlayPositioningTargets.SetOffsets(uiSettings, OverlayPositionTarget.Brightness, -56, 78);
@@ -150,6 +150,21 @@ public sealed class OverlayPositioningTests
         Assert.Equal("volume", OverlayPositioningTargets.ToWire(OverlayPositionTarget.Volume));
         Assert.Equal("brightness", OverlayPositioningTargets.ToWire(OverlayPositionTarget.Brightness));
         Assert.Equal("gestureHint", OverlayPositioningTargets.ToWire(OverlayPositionTarget.GestureHint));
+    }
+
+    [Fact]
+    public void TargetMapping_SharedLevelOsdConfigMapsBrightnessOffsetsToVolume()
+    {
+        var uiSettings = new GestureUiSettings();
+
+        OverlayPositioningTargets.SetOffsets(uiSettings, OverlayPositionTarget.Volume, 12, -34);
+        OverlayPositioningTargets.SetOffsets(uiSettings, OverlayPositionTarget.Brightness, -56, 78);
+
+        Assert.Equal((-56, 78), OverlayPositioningTargets.GetOffsets(uiSettings, OverlayPositionTarget.Volume));
+        Assert.Equal((-56, 78), OverlayPositioningTargets.GetOffsets(uiSettings, OverlayPositionTarget.Brightness));
+        Assert.Equal((0, 0), OverlayPositioningTargets.GetOffsets(
+            new GestureUiSettings { LevelOsd = { ShareConfig = true, Brightness = { OffsetX = 40, OffsetY = -20 } } },
+            OverlayPositionTarget.Brightness));
     }
 
     [Theory]

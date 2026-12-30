@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, reactive, watch } from 'vue'
 import { applyOverlayPositionOffsets, cloneUiSettings } from '@/utils/normalizers'
+import { resolveEffectiveLevelOsdCard } from '@/utils/overlayAppearance'
 import {
   buildGestureHintPreviewStyle,
   buildLevelOsdPreviewStyle,
@@ -41,11 +42,19 @@ export function useUiSettingsDraft(editor) {
   )
 
   const brightnessPreviewStyle = computed(() =>
-    buildLevelOsdPreviewStyle(draft.levelOsd.brightness, {
-      uiStyle: draft.appearance.uiStyle,
-      palette: overlayPalette.value,
-      kind: 'brightness'
-    })
+    buildLevelOsdPreviewStyle(
+      resolveEffectiveLevelOsdCard(
+        draft.levelOsd.volume,
+        draft.levelOsd.brightness,
+        'brightness',
+        draft.levelOsd.shareConfig
+      ),
+      {
+        uiStyle: draft.appearance.uiStyle,
+        palette: overlayPalette.value,
+        kind: 'brightness'
+      }
+    )
   )
 
   watch(

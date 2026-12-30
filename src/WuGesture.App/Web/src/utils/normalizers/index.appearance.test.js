@@ -13,6 +13,7 @@ describe('界面设置规范化：轨迹与 OSD', () => {
     const osd = normalizeLevelOsdSettings({})
 
     expect(osd.enabled).toBe(true)
+    expect(osd.shareConfig).toBe(true)
     expect(osd.volume).toEqual({
       displayDurationMs: 300,
       fadeDurationMs: 240,
@@ -30,9 +31,12 @@ describe('界面设置规范化：轨迹与 OSD', () => {
       classicRowGap: 24,
       textScale: 100,
       iconScale: 100,
-      shadowSize: 8,
-      shadowBlur: 8,
-      shadowColor: '#000000',
+      shadowSpread: 0,
+      shadowBlur: 29,
+      shadowOpacity: 20,
+      shadowOffsetX: 0,
+      shadowOffsetY: 7,
+      shadowColor: '#64646F',
       hideIcon: false,
       hideText: false,
       offsetX: 0,
@@ -48,6 +52,7 @@ describe('界面设置规范化：轨迹与 OSD', () => {
   it('OSD 卡片字段按契约边界夹紧且音量/亮度互不影响', () => {
     const osd = normalizeLevelOsdSettings({
       enabled: false,
+      shareConfig: false,
       volume: {
         displayDurationMs: 9999,
         width: 9999,
@@ -56,8 +61,11 @@ describe('界面设置规范化：轨迹与 OSD', () => {
         classicRowGap: 999,
         textScale: 1,
         iconScale: 9999,
-        shadowSize: 999,
+        shadowSpread: 999,
         shadowBlur: 999,
+        shadowOpacity: 999,
+        shadowOffsetX: -999,
+        shadowOffsetY: 999,
         shadowColor: ' #abc ',
         hideIcon: true,
         hideText: 1,
@@ -75,8 +83,11 @@ describe('界面设置规范化：轨迹与 OSD', () => {
         classicRowGap: -5,
         textScale: 400,
         iconScale: 25,
-        shadowSize: -5,
+        shadowSpread: -5,
         shadowBlur: -10,
+        shadowOpacity: -10,
+        shadowOffsetX: 999,
+        shadowOffsetY: -999,
         shadowColor: '#112233',
         hideIcon: false,
         hideText: true,
@@ -88,6 +99,7 @@ describe('界面设置规范化：轨迹与 OSD', () => {
     })
 
     expect(osd.enabled).toBe(false)
+    expect(osd.shareConfig).toBe(false)
     expect(osd.volume).toMatchObject({
       displayDurationMs: 5000,
       width: 480,
@@ -98,8 +110,11 @@ describe('界面设置规范化：轨迹与 OSD', () => {
       classicRowGap: 48,
       textScale: 25,
       iconScale: 400,
-      shadowSize: 32,
+      shadowSpread: 32,
       shadowBlur: 64,
+      shadowOpacity: 100,
+      shadowOffsetX: -32,
+      shadowOffsetY: 32,
       shadowColor: '#AABBCC',
       hideIcon: true,
       hideText: true,
@@ -119,8 +134,11 @@ describe('界面设置规范化：轨迹与 OSD', () => {
       classicRowGap: 0,
       textScale: 400,
       iconScale: 25,
-      shadowSize: 0,
+      shadowSpread: 0,
       shadowBlur: 0,
+      shadowOpacity: 0,
+      shadowOffsetX: 32,
+      shadowOffsetY: -32,
       shadowColor: '#112233',
       hideIcon: false,
       hideText: true,
@@ -177,6 +195,51 @@ describe('界面设置规范化：轨迹与 OSD', () => {
     expect(clamped.brightness.autoWidth).toBe(false)
     expect(clamped.brightness.heightPercent).toBe(200)
     expect(normalizeLevelOsdSettings({ volume: { heightPercent: 150 } }).volume.heightPercent).toBe(150)
+  })
+
+  it('旧 shadowSize 配置迁移：旧默认转新默认，自定义保留旧值并映射为扩散，0 大小视为关闭', () => {
+    const legacyDefault = normalizeLevelOsdSettings({
+      volume: { shadowSize: 8, shadowBlur: 8, shadowColor: '#000000' }
+    })
+    expect(legacyDefault.volume).toMatchObject({
+      shadowSpread: 0,
+      shadowBlur: 29,
+      shadowOpacity: 20,
+      shadowOffsetX: 0,
+      shadowOffsetY: 7,
+      shadowColor: '#64646F'
+    })
+
+    const legacyCustom = normalizeLevelOsdSettings({
+      volume: {
+        shadowSize: 12,
+        shadowBlur: 16,
+        shadowColor: '#112233',
+        shadowSpread: 99 // 显式新字段存在时不迁移旧值
+      },
+      brightness: { shadowSize: 12, shadowBlur: 16, shadowColor: '#112233' }
+    })
+    expect(legacyCustom.volume.shadowSpread).toBe(32)
+    expect(legacyCustom.brightness).toMatchObject({
+      shadowSpread: 12,
+      shadowBlur: 16,
+      shadowOpacity: 20,
+      shadowOffsetX: 0,
+      shadowOffsetY: 7,
+      shadowColor: '#112233'
+    })
+
+    const legacyZero = normalizeLevelOsdSettings({
+      volume: { shadowSize: 0, shadowBlur: 8, shadowColor: '#000000' }
+    })
+    expect(legacyZero.volume).toMatchObject({
+      shadowSpread: 0,
+      shadowBlur: 8,
+      shadowOpacity: 0,
+      shadowOffsetX: 0,
+      shadowOffsetY: 7,
+      shadowColor: '#000000'
+    })
   })
 
   it('OSD 外观主题只接受白名单，未知值回退 follow', () => {

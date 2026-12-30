@@ -70,7 +70,11 @@ export function applyOverlayPositionOffsets(
   offsetX: unknown,
   offsetY: unknown
 ): boolean {
-  const fields = resolveOverlayOffsetFields(target)
+  let normalizedTarget = normalizeOverlayPositionTarget(target)
+  if (normalizedTarget === OVERLAY_POSITION_TARGETS.brightness && settings?.levelOsd?.shareConfig !== false) {
+    normalizedTarget = OVERLAY_POSITION_TARGETS.volume
+  }
+  const fields = resolveOverlayOffsetFields(normalizedTarget)
   if (!fields) {
     return false
   }
@@ -80,7 +84,7 @@ export function applyOverlayPositionOffsets(
     return false
   }
 
-  section[fields.offsetX] = clampOverlayOffset(offsetX, target)
-  section[fields.offsetY] = clampOverlayOffset(offsetY, target)
+  section[fields.offsetX] = clampOverlayOffset(offsetX, normalizedTarget)
+  section[fields.offsetY] = clampOverlayOffset(offsetY, normalizedTarget)
   return true
 }

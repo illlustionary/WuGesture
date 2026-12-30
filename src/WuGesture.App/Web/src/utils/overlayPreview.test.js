@@ -66,7 +66,7 @@ describe('浮层预览样式与缩放：OSD', () => {
     expect(fluentDefault['--osd-track-height']).toBe(fluentWide['--osd-track-height'])
   })
 
-  it('OSD 预览输出阴影大小/模糊与多层外阴影，0 大小关闭阴影', () => {
+  it('OSD 预览按 CSS box-shadow 语义输出单条阴影，0 不透明度或模糊与扩散均为 0 时关闭', () => {
     const settings = createDefaultUiSettings()
     const palette = resolveOverlayPreviewPalette(settings.appearance, { dark: false })
     const build = overrides =>
@@ -75,27 +75,45 @@ describe('浮层预览样式与缩放：OSD', () => {
         { uiStyle: 'default', palette, kind: 'volume' }
       )
 
-    const base = build({ shadowSize: undefined, shadowBlur: undefined })
-    const zero = build({ shadowSize: 0 })
-    const large = build({ shadowSize: 24, shadowBlur: 32, shadowColor: '#FF0000' })
+    const base = build({
+      shadowOffsetX: undefined,
+      shadowOffsetY: undefined,
+      shadowBlur: undefined,
+      shadowSpread: undefined,
+      shadowOpacity: undefined,
+      shadowColor: undefined
+    })
+    const zeroOpacity = build({ shadowOpacity: 0 })
+    const zeroBlurAndSpread = build({ shadowBlur: 0, shadowSpread: 0 })
+    const large = build({
+      shadowOffsetX: 4,
+      shadowOffsetY: -6,
+      shadowBlur: 32,
+      shadowSpread: 8,
+      shadowOpacity: 50,
+      shadowColor: '#FF0000'
+    })
     // classic 预览缩放 0.86。
-    expect(base['--osd-shadow-size']).toBe(`${Math.round(8 * 0.86 * 100) / 100}px`)
-    expect(base['--osd-shadow-blur']).toBe(`${Math.round(8 * 0.86 * 100) / 100}px`)
-    expect(zero['--osd-shadow-size']).toBe('0px')
-    expect(zero['--osd-shadow']).toBe('none')
-    expect(large['--osd-shadow-size']).toBe(`${Math.round(24 * 0.86 * 100) / 100}px`)
+    expect(base['--osd-shadow-offset-x']).toBe('0px')
+    expect(base['--osd-shadow-offset-y']).toBe(`${Math.round(7 * 0.86 * 100) / 100}px`)
+    expect(base['--osd-shadow-blur']).toBe(`${Math.round(29 * 0.86 * 100) / 100}px`)
+    expect(base['--osd-shadow-spread']).toBe('0px')
+    expect(base['--osd-shadow']).toBe(
+      `rgba(100, 100, 111, 0.2) 0px ${Math.round(7 * 0.86 * 100) / 100}px ${Math.round(29 * 0.86 * 100) / 100}px 0px`
+    )
+    expect(zeroOpacity['--osd-shadow']).toBe('none')
+    expect(zeroBlurAndSpread['--osd-shadow']).toBe('none')
+    expect(large['--osd-shadow-offset-x']).toBe(`${Math.round(4 * 0.86 * 100) / 100}px`)
+    expect(large['--osd-shadow-offset-y']).toBe(`${Math.round(-6 * 0.86 * 100) / 100}px`)
     expect(large['--osd-shadow-blur']).toBe(`${Math.round(32 * 0.86 * 100) / 100}px`)
-    expect(large['--osd-shadow']).toContain('rgba(255, 0, 0, 0.0275)')
-    expect(large['--osd-shadow'].match(/rgba\(/g)).toHaveLength(12)
+    expect(large['--osd-shadow-spread']).toBe(`${Math.round(8 * 0.86 * 100) / 100}px`)
+    expect(large['--osd-shadow']).toContain('rgba(255, 0, 0, 0.5)')
+    expect(large['--osd-shadow'].match(/rgba\(/g)).toHaveLength(1)
 
-    // 12 层同色低透明度投影：最外层 spread = 大小 + 模糊半径，偏移固定为大小的 25%。
-    const hard = buildOsdShadowCss(8, 0, '#000000')
-    const soft = buildOsdShadowCss(8, 24, '#000000')
-    expect(hard.match(/rgba\(/g)).toHaveLength(12)
-    expect(hard.startsWith('0 2px 0 8px rgba(0, 0, 0, 0.0275)')).toBe(true)
-    expect(soft.startsWith('0 2px 0 32px rgba(0, 0, 0, 0.0275)')).toBe(true)
-    expect(soft.endsWith('0 2px 0 10px rgba(0, 0, 0, 0.0275)')).toBe(true)
-    expect(buildOsdShadowCss(0, 24, '#000000')).toBe('none')
+    expect(buildOsdShadowCss(0, 7, 29, 0, '#64646F', 20)).toBe('rgba(100, 100, 111, 0.2) 0px 7px 29px 0px')
+    expect(buildOsdShadowCss(-4, 12, 0, 6, '#000000', 80)).toBe('rgba(0, 0, 0, 0.8) -4px 12px 0px 6px')
+    expect(buildOsdShadowCss(0, 7, 29, 0, '#64646F', 0)).toBe('none')
+    expect(buildOsdShadowCss(0, 7, 0, 0, '#64646F', 20)).toBe('none')
   })
 
   it('音量与亮度预览按各自强调色/色板角色独立生成', () => {

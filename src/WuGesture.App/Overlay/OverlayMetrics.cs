@@ -33,15 +33,24 @@ internal static class OverlayMetrics
     /// <summary>渲染/预览时的实际生效缩放上限（150%）：配置值与滑块保留 25–400，超出部分收敛以避免溢出重叠。</summary>
     public const int LevelOsdRenderScaleMax = 150;
 
-    /// <summary>OSD 卡片外阴影大小契约范围（DIP，0–32，默认 8）。</summary>
-    public const int LevelOsdShadowSizeMin = 0;
-    public const int LevelOsdShadowSizeMax = 32;
-    public const int LevelOsdShadowSizeDefault = 8;
+    /// <summary>OSD 卡片外阴影扩散范围契约范围（DIP，0–32，默认 0）。</summary>
+    public const int LevelOsdShadowSpreadMin = 0;
+    public const int LevelOsdShadowSpreadMax = 32;
+    public const int LevelOsdShadowSpreadDefault = 0;
 
-    /// <summary>OSD 卡片外阴影模糊半径契约范围（DIP，0–64，默认 8）。</summary>
+    /// <summary>OSD 卡片外阴影模糊半径契约范围（DIP，0–64，默认 29）。</summary>
     public const int LevelOsdShadowBlurMin = 0;
     public const int LevelOsdShadowBlurMax = 64;
-    public const int LevelOsdShadowBlurDefault = 8;
+    public const int LevelOsdShadowBlurDefault = 29;
+
+    /// <summary>OSD 卡片外阴影不透明度契约范围（百分比，0–100，默认 20）。</summary>
+    public const int LevelOsdShadowOpacityMin = 0;
+    public const int LevelOsdShadowOpacityMax = 100;
+    public const int LevelOsdShadowOpacityDefault = 20;
+
+    /// <summary>OSD 卡片外阴影偏移契约范围（DIP，-32–32；默认 X 0 / Y 7）。</summary>
+    public const int LevelOsdShadowOffsetMin = -32;
+    public const int LevelOsdShadowOffsetMax = 32;
 
     public const int ExpressiveWidth = 292;
     public const int ExpressiveHeight = 156;

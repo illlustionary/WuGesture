@@ -89,8 +89,11 @@ describe('全屏外观编辑器纯逻辑', () => {
       classicRowGap: 10,
       textScale: 120,
       iconScale: 80,
-      shadowSize: 24,
+      shadowSpread: 8,
       shadowBlur: 40,
+      shadowOpacity: 55,
+      shadowOffsetX: -6,
+      shadowOffsetY: 12,
       shadowColor: '#112233',
       hideIcon: true,
       hideText: true,
@@ -133,9 +136,12 @@ describe('全屏外观编辑器纯逻辑', () => {
     expect(draft.volume.classicRowGap).toBe(24)
     expect(draft.volume.textScale).toBe(100)
     expect(draft.volume.iconScale).toBe(100)
-    expect(draft.volume.shadowSize).toBe(8)
-    expect(draft.volume.shadowBlur).toBe(8)
-    expect(draft.volume.shadowColor).toBe('#000000')
+    expect(draft.volume.shadowSpread).toBe(0)
+    expect(draft.volume.shadowBlur).toBe(29)
+    expect(draft.volume.shadowOpacity).toBe(20)
+    expect(draft.volume.shadowOffsetX).toBe(0)
+    expect(draft.volume.shadowOffsetY).toBe(7)
+    expect(draft.volume.shadowColor).toBe('#64646F')
     expect(draft.volume.hideIcon).toBe(false)
     expect(draft.volume.hideText).toBe(false)
     expect(draft.volume.displayDurationMs).toBe(300)
@@ -170,6 +176,24 @@ describe('全屏外观编辑器纯逻辑', () => {
     // 彩蛋开关与彩蛋音效属于设置页行为开关，不属于外观重置范围。
     expect(draft.gestureHint.easterEggEnabled).toBe(false)
     expect(draft.gestureHint.easterEggSoundEnabled).toBe(true)
+  })
+
+  it('草稿与保存读写 shareConfig，默认开启且关闭状态可保留', () => {
+    const settings = createDefaultUiSettings()
+    const defaults = createOverlayEditorDraft(settings)
+    expect(defaults.shareConfig).toBe(true)
+
+    settings.levelOsd.shareConfig = false
+    const independent = createOverlayEditorDraft(settings)
+    expect(independent.shareConfig).toBe(false)
+
+    const next = applyOverlayEditorSave(settings, {
+      ...independent,
+      shareConfig: true,
+      volume: { ...independent.volume, shadowBlur: 12 }
+    })
+    expect(next.levelOsd.shareConfig).toBe(true)
+    expect(next.levelOsd.volume.shadowBlur).toBe(12)
   })
 
   it('外观编辑器草稿与保存保留彩蛋开关与彩蛋音效，不把它们当外观字段重置', () => {

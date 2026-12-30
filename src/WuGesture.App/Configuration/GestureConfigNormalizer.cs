@@ -229,6 +229,7 @@ internal static class GestureConfigNormalizer
 
         var levelOsd = settings.LevelOsd;
         levelOsd.Enabled ??= true;
+        levelOsd.ShareConfig ??= true;
         levelOsd.Volume = NormalizeLevelOsdCard(levelOsd.Volume, brightness: false);
         levelOsd.Brightness = NormalizeLevelOsdCard(levelOsd.Brightness, brightness: true);
 
@@ -638,8 +639,11 @@ internal static class GestureConfigNormalizer
             HeightPercent = ClampInteger(card.HeightPercent, 50, 200),
             CornerRadiusFollowPreset = followPreset,
             CornerRadius = cornerRadius,
-            ShadowSize = ClampInteger(card.ShadowSize, OverlayMetrics.LevelOsdShadowSizeMin, OverlayMetrics.LevelOsdShadowSizeMax),
+            ShadowSpread = ClampInteger(card.ShadowSpread, OverlayMetrics.LevelOsdShadowSpreadMin, OverlayMetrics.LevelOsdShadowSpreadMax),
             ShadowBlur = ClampInteger(card.ShadowBlur, OverlayMetrics.LevelOsdShadowBlurMin, OverlayMetrics.LevelOsdShadowBlurMax),
+            ShadowOpacity = ClampInteger(card.ShadowOpacity, OverlayMetrics.LevelOsdShadowOpacityMin, OverlayMetrics.LevelOsdShadowOpacityMax),
+            ShadowOffsetX = ClampInteger(card.ShadowOffsetX, OverlayMetrics.LevelOsdShadowOffsetMin, OverlayMetrics.LevelOsdShadowOffsetMax),
+            ShadowOffsetY = ClampInteger(card.ShadowOffsetY, OverlayMetrics.LevelOsdShadowOffsetMin, OverlayMetrics.LevelOsdShadowOffsetMax),
             ShadowColor = NormalizeHexColor(card.ShadowColor, LevelOsdCardUiSettings.DefaultShadowColor),
             HideIcon = card.HideIcon,
             HideText = card.HideText,

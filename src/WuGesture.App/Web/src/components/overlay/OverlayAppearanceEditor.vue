@@ -36,6 +36,8 @@ const editor = useGestureEditorContext()
 const {
   activeTarget,
   resetConfirmOpen,
+  brightnessShared,
+  brightnessLocked,
   activeSettings,
   support,
   styleLabel,
@@ -100,11 +102,19 @@ const defaultDisplayDuration = computed(() =>
     : DEFAULT_UI_SETTINGS.gestureHint.displayDurationMs
 )
 const previewNote = computed(() => {
+  if (brightnessLocked.value) {
+    return '亮度提示沿用音量配置，外观与位置随音量同步；关闭设置页的「亮度跟随音量配置」后可单独编辑。'
+  }
   if (support.value.usesPaletteColors) {
     return '跟随界面风格：颜色随当前界面配色与浅/深色自动切换；选择其它外观造型后可自定义颜色。'
   }
   return '当前使用自定义颜色，可在右侧「颜色」中调整。'
 })
+const editorDescription = computed(() =>
+  brightnessShared.value
+    ? '亮度提示当前跟随音量配置，外观与位置沿用音量设置（保留亮度自身强调色），修改后自动保存；关闭设置页的「亮度跟随音量配置」后可单独编辑。'
+    : '音量提示、亮度提示与手势提示各自独立编辑，修改后自动保存；启用开关与屏幕位置偏移仍在设置页调整。'
+)
 
 function updatePreviewScale() {
   const viewport = viewportRef.value
@@ -218,7 +228,7 @@ onBeforeUnmount(() => {
             自定义外观
           </h2>
           <p class="overlay-appearance-editor__description">
-            音量提示、亮度提示与手势提示各自独立编辑，修改后自动保存；启用开关与屏幕位置偏移仍在设置页调整。
+            {{ editorDescription }}
           </p>
         </div>
         <div class="overlay-appearance-editor__toolbar">
@@ -301,9 +311,18 @@ onBeforeUnmount(() => {
 
         <section
           class="overlay-appearance-editor__controls"
+          :class="{ 'is-locked': brightnessLocked }"
+          :inert="brightnessLocked ? '' : undefined"
           aria-label="外观参数"
           data-overlay-editor-controls
         >
+          <p
+            v-if="brightnessLocked"
+            class="overlay-editor__lock-note"
+            data-editor-lock-note
+          >
+            亮度提示当前跟随音量配置，参数已锁定；请先在设置页关闭「亮度跟随音量配置」后再单独编辑。
+          </p>
           <div class="overlay-editor__style-row">
             <span class="overlay-editor__group-label">外观造型</span>
             <div
@@ -470,14 +489,26 @@ onBeforeUnmount(() => {
                     />
                   </SettingsField>
                   <SettingsField
-                    label="阴影大小"
-                    :note="`${activeSettings.shadowSize} DIP（0–32 DIP，默认 ${DEFAULT_UI_SETTINGS.levelOsd.volume.shadowSize}，0 关闭阴影）`"
+                    label="阴影偏移 X"
+                    :note="`${activeSettings.shadowOffsetX} DIP（-32–32 DIP，默认 ${DEFAULT_UI_SETTINGS.levelOsd.volume.shadowOffsetX}）`"
                   >
                     <BaseRange
-                      v-model.number="activeSettings.shadowSize"
-                      :min="GESTURE_EDITOR_LIMITS.levelOsdShadowSize.min"
-                      :max="GESTURE_EDITOR_LIMITS.levelOsdShadowSize.max"
-                      :default-value="DEFAULT_UI_SETTINGS.levelOsd.volume.shadowSize"
+                      v-model.number="activeSettings.shadowOffsetX"
+                      :min="GESTURE_EDITOR_LIMITS.levelOsdShadowOffsetX.min"
+                      :max="GESTURE_EDITOR_LIMITS.levelOsdShadowOffsetX.max"
+                      :default-value="DEFAULT_UI_SETTINGS.levelOsd.volume.shadowOffsetX"
+                      step="1"
+                    />
+                  </SettingsField>
+                  <SettingsField
+                    label="阴影偏移 Y"
+                    :note="`${activeSettings.shadowOffsetY} DIP（-32–32 DIP，默认 ${DEFAULT_UI_SETTINGS.levelOsd.volume.shadowOffsetY}）`"
+                  >
+                    <BaseRange
+                      v-model.number="activeSettings.shadowOffsetY"
+                      :min="GESTURE_EDITOR_LIMITS.levelOsdShadowOffsetY.min"
+                      :max="GESTURE_EDITOR_LIMITS.levelOsdShadowOffsetY.max"
+                      :default-value="DEFAULT_UI_SETTINGS.levelOsd.volume.shadowOffsetY"
                       step="1"
                     />
                   </SettingsField>
@@ -490,6 +521,18 @@ onBeforeUnmount(() => {
                       :min="GESTURE_EDITOR_LIMITS.levelOsdShadowBlur.min"
                       :max="GESTURE_EDITOR_LIMITS.levelOsdShadowBlur.max"
                       :default-value="DEFAULT_UI_SETTINGS.levelOsd.volume.shadowBlur"
+                      step="1"
+                    />
+                  </SettingsField>
+                  <SettingsField
+                    label="阴影扩散"
+                    :note="`${activeSettings.shadowSpread} DIP（0–32 DIP，默认 ${DEFAULT_UI_SETTINGS.levelOsd.volume.shadowSpread}，与模糊同时为 0 时无阴影）`"
+                  >
+                    <BaseRange
+                      v-model.number="activeSettings.shadowSpread"
+                      :min="GESTURE_EDITOR_LIMITS.levelOsdShadowSpread.min"
+                      :max="GESTURE_EDITOR_LIMITS.levelOsdShadowSpread.max"
+                      :default-value="DEFAULT_UI_SETTINGS.levelOsd.volume.shadowSpread"
                       step="1"
                     />
                   </SettingsField>
@@ -628,6 +671,19 @@ onBeforeUnmount(() => {
                     v-model="activeSettings.shadowColor"
                     type="color"
                     class="overlay-editor__color"
+                  />
+                </SettingsField>
+                <SettingsField
+                  v-if="isOsd"
+                  label="阴影不透明度"
+                  :note="`${activeSettings.shadowOpacity}%（0–100%，默认 ${DEFAULT_UI_SETTINGS.levelOsd.volume.shadowOpacity}%，0 关闭阴影）`"
+                >
+                  <BaseRange
+                    v-model.number="activeSettings.shadowOpacity"
+                    :min="GESTURE_EDITOR_LIMITS.levelOsdShadowOpacity.min"
+                    :max="GESTURE_EDITOR_LIMITS.levelOsdShadowOpacity.max"
+                    :default-value="DEFAULT_UI_SETTINGS.levelOsd.volume.shadowOpacity"
+                    step="1"
                   />
                 </SettingsField>
                 <SettingsField
@@ -975,6 +1031,21 @@ onBeforeUnmount(() => {
   padding-right: var(--md-sys-spacing-xs);
   overflow-y: auto;
   overscroll-behavior: contain;
+
+  &.is-locked > :not(.overlay-editor__lock-note) {
+    opacity: 0.55;
+  }
+}
+
+.overlay-editor__lock-note {
+  margin: 0;
+  padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-md);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line-height);
 }
 
 .overlay-editor__style-row {

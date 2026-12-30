@@ -219,13 +219,25 @@
       "min": 25,
       "max": 400
     },
-    "levelOsdShadowSize": {
+    "levelOsdShadowSpread": {
       "min": 0,
       "max": 32
     },
     "levelOsdShadowBlur": {
       "min": 0,
       "max": 64
+    },
+    "levelOsdShadowOpacity": {
+      "min": 0,
+      "max": 100
+    },
+    "levelOsdShadowOffsetX": {
+      "min": -32,
+      "max": 32
+    },
+    "levelOsdShadowOffsetY": {
+      "min": -32,
+      "max": 32
     },
     "levelOsdOffset": {
       "min": -2000,
@@ -365,6 +377,7 @@
     },
     "levelOsd": {
       "enabled": true,
+      "shareConfig": true,
       "volume": {
         "displayDurationMs": 300,
         "fadeDurationMs": 240,
@@ -382,9 +395,12 @@
         "classicRowGap": 24,
         "textScale": 100,
         "iconScale": 100,
-        "shadowSize": 8,
-        "shadowBlur": 8,
-        "shadowColor": "#000000",
+        "shadowSpread": 0,
+        "shadowBlur": 29,
+        "shadowOpacity": 20,
+        "shadowOffsetX": 0,
+        "shadowOffsetY": 7,
+        "shadowColor": "#64646F",
         "hideIcon": false,
         "hideText": false,
         "offsetX": 0,
@@ -407,9 +423,12 @@
         "classicRowGap": 24,
         "textScale": 100,
         "iconScale": 100,
-        "shadowSize": 8,
-        "shadowBlur": 8,
-        "shadowColor": "#000000",
+        "shadowSpread": 0,
+        "shadowBlur": 29,
+        "shadowOpacity": 20,
+        "shadowOffsetX": 0,
+        "shadowOffsetY": 7,
+        "shadowColor": "#64646F",
         "hideIcon": false,
         "hideText": false,
         "offsetX": 0,

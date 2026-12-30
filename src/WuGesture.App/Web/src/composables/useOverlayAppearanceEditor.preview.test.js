@@ -29,11 +29,12 @@ describe('useOverlayAppearanceEditor：预览与字段影响', () => {
     const defaultTrackTop = controller.activeOsdPreviewStyle.value['--osd-track-top']
     const defaultNumberSize = controller.activeOsdPreviewStyle.value['--osd-number-size']
     const defaultIconSize = controller.activeOsdPreviewStyle.value['--osd-icon-size']
-    const defaultShadowSize = controller.activeOsdPreviewStyle.value['--osd-shadow-size']
+    const defaultShadowSpread = controller.activeOsdPreviewStyle.value['--osd-shadow-spread']
     controller.draft.volume.classicRowGap = 0
     controller.draft.volume.textScale = 200
     controller.draft.volume.iconScale = 25
-    controller.draft.volume.shadowSize = 24
+    controller.draft.volume.shadowSpread = 24
+    controller.draft.volume.shadowBlur = 40
 
     const volumeStyle = controller.activeOsdPreviewStyle.value
     expect(volumeStyle['--osd-width']).not.toBe(initialWidth)
@@ -42,15 +43,35 @@ describe('useOverlayAppearanceEditor：预览与字段影响', () => {
     expect(volumeStyle['--osd-track-top']).not.toBe(defaultTrackTop)
     expect(volumeStyle['--osd-number-size']).not.toBe(defaultNumberSize)
     expect(volumeStyle['--osd-icon-size']).not.toBe(defaultIconSize)
-    expect(volumeStyle['--osd-shadow-size']).not.toBe(defaultShadowSize)
+    expect(volumeStyle['--osd-shadow-spread']).not.toBe(defaultShadowSpread)
+    // 手动宽度 380 / 高度 150% 时预览单位收敛为 250/260。
+    expect(volumeStyle['--osd-shadow-blur']).toBe(`${Math.round(((40 * 250) / 260) * 100) / 100}px`)
     expect(volumeStyle['--osd-accent']).toBe('#64C8FF')
 
+    // 默认共享开启：亮度沿用音量配置（包括宽度、背景与阴影），仅保留自身黄色强调色，且编辑器控件锁定。
     controller.selectTarget('brightness')
-    controller.selectAppearanceTheme('classic')
+    expect(controller.brightnessShared.value).toBe(true)
+    expect(controller.brightnessLocked.value).toBe(true)
+    controller.selectAppearanceTheme('expressive')
     const brightnessStyle = controller.activeOsdPreviewStyle.value
     expect(brightnessStyle['--osd-accent']).toBe('#FFC828')
-    expect(brightnessStyle['--osd-width']).toBe(controller.brightnessPreviewStyle.value['--osd-width'])
-    expect(brightnessStyle['--osd-width']).not.toBe(volumeStyle['--osd-width'])
+    expect(brightnessStyle['--osd-width']).toBe(volumeStyle['--osd-width'])
+    expect(brightnessStyle['--osd-background']).toBe(volumeStyle['--osd-background'])
+    expect(brightnessStyle['--osd-shadow-spread']).toBe(volumeStyle['--osd-shadow-spread'])
+    expect(controller.draft.brightness.appearanceTheme).toBe('follow')
+
+    // 关闭共享后亮度恢复独立配置，可单独编辑造型与宽度。
+    controller.draft.shareConfig = false
+    expect(controller.brightnessLocked.value).toBe(false)
+    const independentStyle = controller.activeOsdPreviewStyle.value
+    expect(independentStyle['--osd-width']).not.toBe(volumeStyle['--osd-width'])
+    // 独立配置默认跟随界面主题（使用主题三级色），切到显式造型后回到亮度自身黄色。
+    controller.selectAppearanceTheme('classic')
+    const classicBrightnessStyle = controller.activeOsdPreviewStyle.value
+    expect(classicBrightnessStyle['--osd-accent']).toBe('#FFC828')
+    controller.selectAppearanceTheme('expressive')
+    expect(controller.draft.brightness.appearanceTheme).toBe('expressive')
+    expect(controller.activeOsdPreviewStyle.value['--osd-width']).not.toBe(classicBrightnessStyle['--osd-width'])
 
     controller.selectTarget('gestureHint')
     controller.draft.gestureHint.appearanceTheme = 'fluent'
@@ -88,7 +109,8 @@ describe('useOverlayAppearanceEditor：预览与字段影响', () => {
     controller.draft.volume.classicRowGap = 10
     controller.draft.volume.textScale = 120
     controller.draft.volume.iconScale = 80
-    controller.draft.volume.shadowSize = 24
+    controller.draft.volume.shadowSpread = 24
+    controller.draft.volume.shadowOpacity = 70
     controller.draft.volume.cornerRadiusFollowPreset = false
     controller.draft.volume.cornerRadius = 12
     controller.draft.volume.offsetX = 120
@@ -109,7 +131,8 @@ describe('useOverlayAppearanceEditor：预览与字段影响', () => {
     expect(controller.draft.volume.classicRowGap).toBe(24)
     expect(controller.draft.volume.textScale).toBe(100)
     expect(controller.draft.volume.iconScale).toBe(100)
-    expect(controller.draft.volume.shadowSize).toBe(8)
+    expect(controller.draft.volume.shadowSpread).toBe(0)
+    expect(controller.draft.volume.shadowOpacity).toBe(20)
     expect(controller.draft.volume.cornerRadiusFollowPreset).toBe(true)
     expect(controller.draft.volume.cornerRadius).toBe(20)
     expect(controller.draft.volume.offsetX).toBe(120)
@@ -217,6 +240,7 @@ describe('useOverlayAppearanceEditor：预览与字段影响', () => {
     controller.draft.volume.width = 360
     controller.draft.volume.heightPercent = 140
     controller.draft.volume.appearanceTheme = 'classic'
+    controller.draft.shareConfig = false
     controller.selectTarget('brightness')
     controller.selectAppearanceTheme('minimal')
     controller.draft.brightness.accentColor = '#AABBCC'
@@ -233,6 +257,7 @@ describe('useOverlayAppearanceEditor：预览与字段影响', () => {
     expect(next.levelOsd.volume.width).toBe(360)
     expect(next.levelOsd.volume.autoWidth).toBe(false)
     expect(next.levelOsd.volume.heightPercent).toBe(140)
+    expect(next.levelOsd.shareConfig).toBe(false)
     expect(next.levelOsd.volume.appearanceTheme).toBe('classic')
     expect(next.levelOsd.brightness.appearanceTheme).toBe('minimal')
     expect(next.levelOsd.brightness.accentColor).toBe('#AABBCC')

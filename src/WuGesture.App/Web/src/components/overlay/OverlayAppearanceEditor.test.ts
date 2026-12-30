@@ -130,6 +130,21 @@ describe('OverlayAppearanceEditor', () => {
     expect(html).toContain('亮度提示')
   })
 
+  it('共享配置开启时亮度编辑页锁定并显示提示，预览沿用音量外观但保留亮度黄色强调色', async () => {
+    editorState.uiSettings.levelOsd.volume.appearanceTheme = 'classic'
+    editorState.uiSettings.levelOsd.volume.backgroundColor = '#112233'
+    const html = await renderEditor({ initialTarget: 'brightness' })
+
+    expect(html).toContain('data-osd-preview-kind="brightness"')
+    expect(html).toContain('--osd-background:rgba(17, 34, 51, 0.88)')
+    expect(html).toContain('--osd-accent:#FFC828')
+    expect(html).toContain('data-editor-lock-note')
+    expect(html).toContain('亮度提示当前跟随音量配置，参数已锁定')
+    expect(html).toContain('亮度提示沿用音量配置，外观与位置随音量同步')
+    expect(html).toContain('inert')
+    expect(html).toContain('is-locked overlay-appearance-editor__controls')
+  })
+
   it('手势提示初始对象展示手势提示预览与内容参数，宽度开关改为左右内边距与圆角跟随开关', async () => {
     const html = await renderEditor({ initialTarget: 'gestureHint' })
 
@@ -158,8 +173,10 @@ describe('OverlayAppearanceEditor', () => {
     expect(html).not.toContain('行间距')
     expect(html).not.toContain('文字大小')
     expect(html).not.toContain('图标大小')
-    expect(html).not.toContain('阴影大小')
+    expect(html).not.toContain('阴影偏移 X')
     expect(html).not.toContain('阴影模糊')
+    expect(html).not.toContain('阴影扩散')
+    expect(html).not.toContain('阴影不透明度')
     expect(html).not.toContain('阴影颜色')
     expect(html).not.toContain('隐藏图标')
     expect(html).not.toContain('隐藏文字')
@@ -171,7 +188,10 @@ describe('OverlayAppearanceEditor', () => {
     expect(classicHtml).toContain('行间距')
     expect(classicHtml).toContain('24 DIP')
     expect(classicHtml).toContain('文字大小')
-    expect(classicHtml).toContain('阴影大小')
+    expect(classicHtml).toContain('阴影偏移 X')
+    expect(classicHtml).toContain('阴影偏移 Y')
+    expect(classicHtml).toContain('阴影扩散')
+    expect(classicHtml).toContain('阴影不透明度')
     expect(classicHtml).toContain('0 关闭阴影')
     expect(classicHtml).not.toContain('颜色固定黑色')
     expect(classicHtml).toContain('阴影模糊')
@@ -196,6 +216,7 @@ describe('OverlayAppearanceEditor', () => {
     expect(fluentHtml).toContain('文字大小')
 
     resetEditorState()
+    editorState.uiSettings.levelOsd.shareConfig = false
     editorState.uiSettings.levelOsd.brightness.appearanceTheme = 'minimal'
     const minimalHtml = await renderEditor({ initialTarget: 'brightness' })
     expect(minimalHtml).not.toContain('行间距')
@@ -212,6 +233,7 @@ describe('OverlayAppearanceEditor', () => {
     expect(segmentedHtml).toContain('预设高度 144 px × 100% = 实际 144 px')
 
     resetEditorState()
+    editorState.uiSettings.levelOsd.shareConfig = false
     editorState.uiSettings.levelOsd.brightness.appearanceTheme = 'ring'
     const ringHtml = await renderEditor({ initialTarget: 'brightness' })
     expect(ringHtml).toContain('osd-card--ring')

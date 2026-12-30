@@ -16,6 +16,7 @@ describe('useOverlayAppearanceEditor', () => {
 
   it('按入口对象打开编辑器草稿，并支持在音量/亮度/手势提示之间切换对象与造型', () => {
     const editor = createEditorStub()
+    editor.state.uiSettings.levelOsd.shareConfig = false
     editor.state.uiSettings.levelOsd.volume.width = 340
     editor.state.uiSettings.levelOsd.brightness.accentColor = '#FF00FF'
     editor.state.uiSettings.gestureHint.fontSize = 28

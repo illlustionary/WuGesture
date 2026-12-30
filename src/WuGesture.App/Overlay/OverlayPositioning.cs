@@ -79,6 +79,11 @@ internal static class OverlayPositioningTargets
 
     public static (int OffsetX, int OffsetY) GetOffsets(GestureUiSettings uiSettings, OverlayPositionTarget target)
     {
+        if (target == OverlayPositionTarget.Brightness && uiSettings.LevelOsd.ShareConfig != false)
+        {
+            target = OverlayPositionTarget.Volume;
+        }
+
         return target switch
         {
             OverlayPositionTarget.Volume => (uiSettings.LevelOsd.Volume.OffsetX, uiSettings.LevelOsd.Volume.OffsetY),
@@ -89,6 +94,11 @@ internal static class OverlayPositioningTargets
 
     public static void SetOffsets(GestureUiSettings uiSettings, OverlayPositionTarget target, int offsetX, int offsetY)
     {
+        if (target == OverlayPositionTarget.Brightness && uiSettings.LevelOsd.ShareConfig != false)
+        {
+            target = OverlayPositionTarget.Volume;
+        }
+
         switch (target)
         {
             case OverlayPositionTarget.Volume:

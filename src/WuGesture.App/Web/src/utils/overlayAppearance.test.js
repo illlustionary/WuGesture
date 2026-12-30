@@ -6,6 +6,7 @@ import {
   getLevelOsdPreset,
   LEVEL_OSD_PRESETS,
   mapUiStyleToOverlayStyle,
+  resolveEffectiveLevelOsdCard,
   resolveOverlayCardStyle
 } from './overlayAppearance'
 
@@ -67,46 +68,99 @@ describe('音量/亮度 OSD 预览尺寸换算', () => {
     expectPx(metrics.labelSize, 13 * scale)
     expectPx(metrics.trackHeight, 4 * scale)
     expectPx(metrics.trackBottom, 24 * scale)
-    expectPx(metrics.shadowSize, 8 * scale)
+    expectPx(metrics.shadowOffsetX, 0)
+    expectPx(metrics.shadowOffsetY, 7 * metrics.unit)
+    expectPx(metrics.shadowBlur, 29 * metrics.unit)
+    expectPx(metrics.shadowSpread, 0)
   })
 
-  it('阴影大小作用于全部造型，0–32 按契约夹紧，缺省回退默认 8', () => {
+  it('阴影偏移默认 0/7，按 -32–32 夹紧并按单位缩放', () => {
     const base = computeLevelOsdPreviewMetrics('classic', 260, 120)
-    const zero = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 100, 100, true, 0)
-    const max = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 100, 100, true, 32)
-    const overflow = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 100, 100, true, 999)
-    const negative = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 100, 100, true, -5)
-    const missing = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 100, 100, true, undefined)
+    const custom = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 100, 100, true, -12, 20)
+    const max = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 100, 100, true, 999, -999)
+    const missing = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 100, 100, true, undefined, undefined)
 
-    expect(zero.shadowSize).toBe(0)
-    expectPx(max.shadowSize, 32 * 0.86)
-    expect(max.shadowSize).toBe(overflow.shadowSize)
-    expect(negative.shadowSize).toBe(0)
-    expect(missing.shadowSize).toBe(base.shadowSize)
-    expect(base.shadowSize).toBeLessThan(max.shadowSize)
+    expectPx(base.shadowOffsetX, 0)
+    expectPx(base.shadowOffsetY, 7 * base.unit)
+    expectPx(custom.shadowOffsetX, -12 * custom.unit)
+    expectPx(custom.shadowOffsetY, 20 * custom.unit)
+    expectPx(max.shadowOffsetX, 32 * max.unit)
+    expectPx(max.shadowOffsetY, -32 * max.unit)
+    expect(missing.shadowOffsetX).toBe(base.shadowOffsetX)
+    expect(missing.shadowOffsetY).toBe(base.shadowOffsetY)
+  })
+
+  it('阴影模糊默认 29（0–64）与扩散默认 0（0–32）作用于全部造型', () => {
+    const base = computeLevelOsdPreviewMetrics('classic', 260, 120)
+    const zero = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 100, 100, true, 0, 7, 0, 0)
+    const max = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 100, 100, true, 0, 7, 64, 32)
+    const overflow = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 100, 100, true, 0, 7, 999, 999)
+    const negative = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 100, 100, true, 0, 7, -5, -5)
+    const missing = computeLevelOsdPreviewMetrics(
+      'classic',
+      260,
+      120,
+      0,
+      24,
+      100,
+      100,
+      true,
+      0,
+      7,
+      undefined,
+      undefined
+    )
+
+    expectPx(base.shadowBlur, 29 * base.unit)
+    expectPx(base.shadowSpread, 0)
+    expect(zero.shadowBlur).toBe(0)
+    expect(zero.shadowSpread).toBe(0)
+    expectPx(max.shadowBlur, 64 * max.unit)
+    expectPx(max.shadowSpread, 32 * max.unit)
+    expect(max.shadowBlur).toBe(overflow.shadowBlur)
+    expect(max.shadowSpread).toBe(overflow.shadowSpread)
+    expect(negative.shadowBlur).toBe(0)
+    expect(negative.shadowSpread).toBe(0)
+    expect(missing.shadowBlur).toBe(base.shadowBlur)
+    expect(missing.shadowSpread).toBe(base.shadowSpread)
 
     for (const style of ['classic', 'expressive', 'fluent', 'minimal', 'segmented', 'ring']) {
       const preset = getLevelOsdPreset(style)
-      const metrics = computeLevelOsdPreviewMetrics(style, preset.width, preset.height, 0, 24, 100, 100, true, 16, 32)
-      expectPx(metrics.shadowSize, 16 * metrics.scale)
-      expectPx(metrics.shadowBlur, 32 * metrics.scale)
+      const metrics = computeLevelOsdPreviewMetrics(
+        style,
+        preset.width,
+        preset.height,
+        0,
+        24,
+        100,
+        100,
+        true,
+        -4,
+        6,
+        16,
+        8
+      )
+      expectPx(metrics.shadowOffsetX, -4 * metrics.scale)
+      expectPx(metrics.shadowOffsetY, 6 * metrics.scale)
+      expectPx(metrics.shadowBlur, 16 * metrics.scale)
+      expectPx(metrics.shadowSpread, 8 * metrics.scale)
     }
   })
 
-  it('阴影模糊半径提供默认 8，按 0–64 夹紧并按单位缩放', () => {
-    const base = computeLevelOsdPreviewMetrics('classic', 260, 120)
-    const zero = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 100, 100, true, 8, 0)
-    const max = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 100, 100, true, 8, 64)
-    const overflow = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 100, 100, true, 8, 999)
-    const negative = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 100, 100, true, 8, -5)
-    const missing = computeLevelOsdPreviewMetrics('classic', 260, 120, 0, 24, 100, 100, true, 8, undefined)
+  it('共享配置开启时亮度沿用音量卡片但保留自身强调色，关闭后恢复独立配置', () => {
+    const volume = { appearanceTheme: 'classic', width: 260, accentColor: '#64C8FF' }
+    const brightness = { appearanceTheme: 'expressive', width: 320, accentColor: '#FFC828' }
 
-    expectPx(base.shadowBlur, 8 * base.unit)
-    expect(zero.shadowBlur).toBe(0)
-    expectPx(max.shadowBlur, 64 * max.unit)
-    expect(max.shadowBlur).toBe(overflow.shadowBlur)
-    expect(negative.shadowBlur).toBe(0)
-    expect(missing.shadowBlur).toBe(base.shadowBlur)
+    expect(resolveEffectiveLevelOsdCard(volume, brightness, 'volume', true)).toBe(volume)
+    expect(resolveEffectiveLevelOsdCard(volume, brightness, 'brightness', true)).toEqual({
+      ...volume,
+      accentColor: '#FFC828'
+    })
+    expect(resolveEffectiveLevelOsdCard(volume, brightness, 'brightness', undefined)).toEqual({
+      ...volume,
+      accentColor: '#FFC828'
+    })
+    expect(resolveEffectiveLevelOsdCard(volume, brightness, 'brightness', false)).toBe(brightness)
   })
 
   it('classic 行间距默认 24 保持原布局，调小/调大按卡片高度收敛', () => {

@@ -1,6 +1,6 @@
 import { DEFAULT_UI_SETTINGS } from '@/constants/gestureEditorUiDefaults'
 import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
-import { clampInteger, normalizeColor, normalizeObjectKeys } from './primitives'
+import { clampInteger, normalizeColor, normalizeObjectKeys, type RawRecord } from './primitives'
 import { normalizeOverlayAppearanceTheme, resolveOverlayCornerRadiusFollowPreset } from '@/utils/overlayAppearance'
 
 function normalizeHexColor(value: unknown, fallback: string): string {
@@ -20,11 +20,110 @@ function normalizeHexColor(value: unknown, fallback: string): string {
   return `#${expanded.toUpperCase()}`
 }
 
+function parseLegacyShadowValue(value: unknown): number | null {
+  if (value === undefined || value === null || value === '') {
+    return null
+  }
+  const parsed = Number.parseInt(String(value), 10)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+function resolveLevelOsdShadowFields(
+  card: RawRecord,
+  defaults: {
+    shadowSpread: number
+    shadowBlur: number
+    shadowOpacity: number
+    shadowOffsetX: number
+    shadowOffsetY: number
+    shadowColor: string
+  }
+) {
+  // 旧配置使用 shadowSize/shadowBlur/shadowColor + 12 层硬叠加：
+  // 旧默认阴影迁移为新默认；显式自定义保留旧值（shadowSize 映射为扩散范围），并补齐新字段默认。
+  const legacySize = parseLegacyShadowValue(card?.shadowSize)
+  const hasNewShadowField =
+    card?.shadowSpread !== undefined ||
+    card?.shadowOpacity !== undefined ||
+    card?.shadowOffsetX !== undefined ||
+    card?.shadowOffsetY !== undefined
+
+  if (legacySize !== null && !hasNewShadowField) {
+    const legacyBlur = parseLegacyShadowValue(card?.shadowBlur) ?? 8
+    const legacyColor = normalizeHexColor(card?.shadowColor, '#000000')
+    const customized = legacySize !== 8 || legacyBlur !== 8 || legacyColor !== '#000000'
+    if (!customized) {
+      return {
+        shadowSpread: defaults.shadowSpread,
+        shadowBlur: defaults.shadowBlur,
+        shadowOpacity: defaults.shadowOpacity,
+        shadowOffsetX: defaults.shadowOffsetX,
+        shadowOffsetY: defaults.shadowOffsetY,
+        shadowColor: defaults.shadowColor
+      }
+    }
+
+    return {
+      shadowSpread: clampInteger(
+        legacySize,
+        GESTURE_EDITOR_LIMITS.levelOsdShadowSpread.min,
+        GESTURE_EDITOR_LIMITS.levelOsdShadowSpread.max,
+        defaults.shadowSpread
+      ),
+      shadowBlur: clampInteger(
+        legacyBlur,
+        GESTURE_EDITOR_LIMITS.levelOsdShadowBlur.min,
+        GESTURE_EDITOR_LIMITS.levelOsdShadowBlur.max,
+        defaults.shadowBlur
+      ),
+      shadowOpacity: legacySize <= 0 ? 0 : defaults.shadowOpacity,
+      shadowOffsetX: defaults.shadowOffsetX,
+      shadowOffsetY: defaults.shadowOffsetY,
+      shadowColor: legacyColor
+    }
+  }
+
+  return {
+    shadowSpread: clampInteger(
+      card?.shadowSpread,
+      GESTURE_EDITOR_LIMITS.levelOsdShadowSpread.min,
+      GESTURE_EDITOR_LIMITS.levelOsdShadowSpread.max,
+      defaults.shadowSpread
+    ),
+    shadowBlur: clampInteger(
+      card?.shadowBlur,
+      GESTURE_EDITOR_LIMITS.levelOsdShadowBlur.min,
+      GESTURE_EDITOR_LIMITS.levelOsdShadowBlur.max,
+      defaults.shadowBlur
+    ),
+    shadowOpacity: clampInteger(
+      card?.shadowOpacity,
+      GESTURE_EDITOR_LIMITS.levelOsdShadowOpacity.min,
+      GESTURE_EDITOR_LIMITS.levelOsdShadowOpacity.max,
+      defaults.shadowOpacity
+    ),
+    shadowOffsetX: clampInteger(
+      card?.shadowOffsetX,
+      GESTURE_EDITOR_LIMITS.levelOsdShadowOffsetX.min,
+      GESTURE_EDITOR_LIMITS.levelOsdShadowOffsetX.max,
+      defaults.shadowOffsetX
+    ),
+    shadowOffsetY: clampInteger(
+      card?.shadowOffsetY,
+      GESTURE_EDITOR_LIMITS.levelOsdShadowOffsetY.min,
+      GESTURE_EDITOR_LIMITS.levelOsdShadowOffsetY.max,
+      defaults.shadowOffsetY
+    ),
+    shadowColor: normalizeHexColor(card?.shadowColor, defaults.shadowColor)
+  }
+}
+
 export function normalizeLevelOsdSettings(rawSettings: unknown) {
   const settings = normalizeObjectKeys(rawSettings)
   const defaults = DEFAULT_UI_SETTINGS.levelOsd
   return {
     enabled: Boolean(settings?.enabled ?? defaults.enabled),
+    shareConfig: Boolean(settings?.shareConfig ?? defaults.shareConfig),
     volume: normalizeLevelOsdCardSettings(settings?.volume, 'volume'),
     brightness: normalizeLevelOsdCardSettings(settings?.brightness, 'brightness')
   }
@@ -48,6 +147,7 @@ export function normalizeLevelOsdCardSettings(rawCard: unknown, kind = 'volume')
   if (cornerRadiusFollowPreset && cornerRadius <= 0) {
     cornerRadius = defaults.cornerRadius
   }
+  const shadow = resolveLevelOsdShadowFields(card, defaults)
   return {
     displayDurationMs: clampInteger(
       card?.displayDurationMs,
@@ -106,19 +206,12 @@ export function normalizeLevelOsdCardSettings(rawCard: unknown, kind = 'volume')
       GESTURE_EDITOR_LIMITS.levelOsdIconScale.max,
       defaults.iconScale
     ),
-    shadowSize: clampInteger(
-      card?.shadowSize,
-      GESTURE_EDITOR_LIMITS.levelOsdShadowSize.min,
-      GESTURE_EDITOR_LIMITS.levelOsdShadowSize.max,
-      defaults.shadowSize
-    ),
-    shadowBlur: clampInteger(
-      card?.shadowBlur,
-      GESTURE_EDITOR_LIMITS.levelOsdShadowBlur.min,
-      GESTURE_EDITOR_LIMITS.levelOsdShadowBlur.max,
-      defaults.shadowBlur
-    ),
-    shadowColor: normalizeHexColor(card?.shadowColor, defaults.shadowColor),
+    shadowSpread: shadow.shadowSpread,
+    shadowBlur: shadow.shadowBlur,
+    shadowOpacity: shadow.shadowOpacity,
+    shadowOffsetX: shadow.shadowOffsetX,
+    shadowOffsetY: shadow.shadowOffsetY,
+    shadowColor: shadow.shadowColor,
     hideIcon: Boolean(card?.hideIcon ?? defaults.hideIcon),
     hideText: Boolean(card?.hideText ?? defaults.hideText),
     offsetX: clampInteger(

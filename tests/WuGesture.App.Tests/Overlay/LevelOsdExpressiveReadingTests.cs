@@ -53,7 +53,7 @@ public sealed class LevelOsdExpressiveReadingTests
             BackgroundColor = "#00FF00",
             BackgroundOpacity = 100,
             TextColor = "#FFFFFF",
-            ShadowSize = 0
+            ShadowOpacity = 0
         };
 
         using var renderer = new LevelOsdRenderer(() => { }, () => { }, dpiScale: dpi);

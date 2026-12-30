@@ -11,8 +11,7 @@ import { GESTURE_EDITOR_LIMITS } from '@/constants/gestureEditorLimits'
 import { clampNumber } from '@/utils/clamp'
 export { clampNumber } from '@/utils/clamp'
 import {
-  LEVEL_OSD_SHADOW_LAYER_ALPHA,
-  LEVEL_OSD_SHADOW_LAYER_COUNT,
+  LEVEL_OSD_SHADOW_OPACITY,
   computeLevelOsdPreviewMetrics,
   getGestureHintPreset,
   getLevelOsdPreset,
@@ -180,24 +179,36 @@ function resolveOsdPreviewHeightPercent(value: unknown): number {
 }
 
 /**
- * 按宿主 DrawShadow 的多层叠加近似生成预览 box-shadow：
- * 每层为 0 模糊的纯外扩投影（CSS spread 同步放大圆角，与宿主 radius + spread 一致），
- * 12 层同色低透明度叠加后形成与实机一致的柔和边缘；阴影大小为 0 时关闭。
+ * 按 CSS box-shadow 语义生成预览阴影：颜色 + 不透明度、X/Y 偏移、模糊、扩散；
+ * 不透明度为 0 或（模糊与扩散均为 0）时关闭阴影，与宿主 DrawShadow / ResolveShadow 一致。
  */
-export function buildOsdShadowCss(shadowSize: number, shadowBlur: number, color: unknown): string {
-  if (!(shadowSize > 0)) {
+export function buildOsdShadowCss(
+  offsetX: number,
+  offsetY: number,
+  blur: number,
+  spread: number,
+  color: unknown,
+  opacity: number
+): string {
+  const rawOpacity = Number(opacity)
+  const normalizedOpacity = clampNumber(
+    LEVEL_OSD_SHADOW_OPACITY.min,
+    LEVEL_OSD_SHADOW_OPACITY.max,
+    Number.isFinite(rawOpacity) ? rawOpacity : LEVEL_OSD_SHADOW_OPACITY.default
+  )
+  const normalizedBlur = Math.max(0, Number.isFinite(Number(blur)) ? Number(blur) : 0)
+  const normalizedSpread = Math.max(0, Number.isFinite(Number(spread)) ? Number(spread) : 0)
+  if (normalizedOpacity <= 0 || (normalizedBlur <= 0 && normalizedSpread <= 0)) {
     return 'none'
   }
 
-  const offsetY = roundPx(shadowSize * 0.25)
-  const layerAlpha = Math.round(LEVEL_OSD_SHADOW_LAYER_ALPHA * 10000) / 10000
-  const layerColor = hexToRgba(color ?? '#000000', layerAlpha)
-  const layers: string[] = []
-  for (let layer = LEVEL_OSD_SHADOW_LAYER_COUNT; layer >= 1; layer -= 1) {
-    const spread = roundPx(shadowSize + (shadowBlur * layer) / LEVEL_OSD_SHADOW_LAYER_COUNT)
-    layers.push(`0 ${offsetY}px 0 ${spread}px ${layerColor}`)
-  }
-  return layers.join(', ')
+  const x = roundPx(Number.isFinite(Number(offsetX)) ? Number(offsetX) : 0)
+  const y = roundPx(Number.isFinite(Number(offsetY)) ? Number(offsetY) : 0)
+  const blurPx = roundPx(normalizedBlur)
+  const spreadPx = roundPx(normalizedSpread)
+  const alpha = Math.round((normalizedOpacity / 100) * 10000) / 10000
+  const shadowColor = hexToRgba(color ?? DEFAULT_UI_SETTINGS.levelOsd.volume.shadowColor, alpha)
+  return `${shadowColor} ${x}px ${y}px ${blurPx}px ${spreadPx}px`
 }
 
 export function buildLevelOsdPreviewStyle(
@@ -219,8 +230,10 @@ export function buildLevelOsdPreviewStyle(
     card.textScale,
     card.iconScale,
     card.cornerRadiusFollowPreset,
-    card.shadowSize,
-    card.shadowBlur
+    card.shadowOffsetX,
+    card.shadowOffsetY,
+    card.shadowBlur,
+    card.shadowSpread
   )
   const follow = isFollowOverlayTheme(card.appearanceTheme)
   const fluent = style === 'fluent'
@@ -250,9 +263,18 @@ export function buildLevelOsdPreviewStyle(
     '--osd-width': `${metrics.width}px`,
     '--osd-height': `${metrics.height}px`,
     '--osd-radius': `${metrics.radius}px`,
-    '--osd-shadow-size': `${metrics.shadowSize}px`,
+    '--osd-shadow-offset-x': `${metrics.shadowOffsetX}px`,
+    '--osd-shadow-offset-y': `${metrics.shadowOffsetY}px`,
     '--osd-shadow-blur': `${metrics.shadowBlur}px`,
-    '--osd-shadow': buildOsdShadowCss(metrics.shadowSize, metrics.shadowBlur, card.shadowColor),
+    '--osd-shadow-spread': `${metrics.shadowSpread}px`,
+    '--osd-shadow': buildOsdShadowCss(
+      metrics.shadowOffsetX,
+      metrics.shadowOffsetY,
+      metrics.shadowBlur,
+      metrics.shadowSpread,
+      card.shadowColor,
+      card.shadowOpacity
+    ),
     '--osd-font-family': metrics.fontFamily,
     '--osd-background': hexToRgba(background, card.backgroundOpacity / 100),
     '--osd-text': text,

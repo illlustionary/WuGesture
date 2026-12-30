@@ -46,8 +46,37 @@ internal static class DefaultGestureConfig
             LevelOsd = new LevelOsdUiSettings
             {
                 Enabled = true,
-                Volume = new LevelOsdCardUiSettings { DisplayDurationMs = 300, AccentColor = LevelOsdCardUiSettings.DefaultVolumeAccentColor, AutoWidth = true, HeightPercent = 100, CornerRadiusFollowPreset = true, CornerRadius = 20, ShadowSize = LevelOsdCardUiSettings.DefaultShadowSize },
-                Brightness = new LevelOsdCardUiSettings { DisplayDurationMs = 300, AccentColor = LevelOsdCardUiSettings.DefaultBrightnessAccentColor, AutoWidth = true, HeightPercent = 100, CornerRadiusFollowPreset = true, CornerRadius = 20, ShadowSize = LevelOsdCardUiSettings.DefaultShadowSize }
+                ShareConfig = true,
+                Volume = new LevelOsdCardUiSettings
+                {
+                    DisplayDurationMs = 300,
+                    AccentColor = LevelOsdCardUiSettings.DefaultVolumeAccentColor,
+                    AutoWidth = true,
+                    HeightPercent = 100,
+                    CornerRadiusFollowPreset = true,
+                    CornerRadius = 20,
+                    ShadowSpread = LevelOsdCardUiSettings.DefaultShadowSpread,
+                    ShadowBlur = LevelOsdCardUiSettings.DefaultShadowBlur,
+                    ShadowOpacity = LevelOsdCardUiSettings.DefaultShadowOpacity,
+                    ShadowOffsetX = LevelOsdCardUiSettings.DefaultShadowOffsetX,
+                    ShadowOffsetY = LevelOsdCardUiSettings.DefaultShadowOffsetY,
+                    ShadowColor = LevelOsdCardUiSettings.DefaultShadowColor
+                },
+                Brightness = new LevelOsdCardUiSettings
+                {
+                    DisplayDurationMs = 300,
+                    AccentColor = LevelOsdCardUiSettings.DefaultBrightnessAccentColor,
+                    AutoWidth = true,
+                    HeightPercent = 100,
+                    CornerRadiusFollowPreset = true,
+                    CornerRadius = 20,
+                    ShadowSpread = LevelOsdCardUiSettings.DefaultShadowSpread,
+                    ShadowBlur = LevelOsdCardUiSettings.DefaultShadowBlur,
+                    ShadowOpacity = LevelOsdCardUiSettings.DefaultShadowOpacity,
+                    ShadowOffsetX = LevelOsdCardUiSettings.DefaultShadowOffsetX,
+                    ShadowOffsetY = LevelOsdCardUiSettings.DefaultShadowOffsetY,
+                    ShadowColor = LevelOsdCardUiSettings.DefaultShadowColor
+                }
             },
             GestureSensitivity = new GestureSensitivityUiSettings
             {

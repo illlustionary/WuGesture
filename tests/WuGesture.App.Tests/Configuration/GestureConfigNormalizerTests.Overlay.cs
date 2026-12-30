@@ -285,8 +285,11 @@ public sealed partial class GestureConfigNormalizerTests
         config.UiSettings.LevelOsd.Volume.AutoWidth = false;
         config.UiSettings.LevelOsd.Volume.TextScale = 999;
         config.UiSettings.LevelOsd.Volume.IconScale = 1;
-        config.UiSettings.LevelOsd.Volume.ShadowSize = 999;
+        config.UiSettings.LevelOsd.Volume.ShadowSpread = 999;
         config.UiSettings.LevelOsd.Volume.ShadowBlur = 999;
+        config.UiSettings.LevelOsd.Volume.ShadowOpacity = 999;
+        config.UiSettings.LevelOsd.Volume.ShadowOffsetX = -999;
+        config.UiSettings.LevelOsd.Volume.ShadowOffsetY = 999;
         config.UiSettings.LevelOsd.Volume.ShadowColor = "  #abc ";
         config.UiSettings.LevelOsd.Volume.HideIcon = true;
         config.UiSettings.LevelOsd.Volume.HideText = true;
@@ -295,8 +298,11 @@ public sealed partial class GestureConfigNormalizerTests
         config.UiSettings.LevelOsd.Brightness.OffsetY = 5000;
         config.UiSettings.LevelOsd.Brightness.AccentColor = "  ";
         config.UiSettings.LevelOsd.Brightness.BackgroundOpacity = -10;
-        config.UiSettings.LevelOsd.Brightness.ShadowSize = -10;
+        config.UiSettings.LevelOsd.Brightness.ShadowSpread = -10;
         config.UiSettings.LevelOsd.Brightness.ShadowBlur = -10;
+        config.UiSettings.LevelOsd.Brightness.ShadowOpacity = -10;
+        config.UiSettings.LevelOsd.Brightness.ShadowOffsetX = -999;
+        config.UiSettings.LevelOsd.Brightness.ShadowOffsetY = 999;
         config.UiSettings.LevelOsd.Brightness.ShadowColor = "not-a-color";
         config.UiSettings.LevelOsd.Brightness.HideIcon = false;
         config.UiSettings.LevelOsd.Brightness.HideText = true;
@@ -315,8 +321,11 @@ public sealed partial class GestureConfigNormalizerTests
         Assert.Null(volume.LegacyAutoSize);
         Assert.Equal(400, volume.TextScale);
         Assert.Equal(25, volume.IconScale);
-        Assert.Equal(32, volume.ShadowSize);
+        Assert.Equal(32, volume.ShadowSpread);
         Assert.Equal(64, volume.ShadowBlur);
+        Assert.Equal(100, volume.ShadowOpacity);
+        Assert.Equal(-32, volume.ShadowOffsetX);
+        Assert.Equal(32, volume.ShadowOffsetY);
         Assert.Equal("#AABBCC", volume.ShadowColor);
         Assert.True(volume.HideIcon);
         Assert.True(volume.HideText);
@@ -324,9 +333,12 @@ public sealed partial class GestureConfigNormalizerTests
         Assert.Equal(2000, brightness.OffsetY);
         Assert.Equal("#FFC828", brightness.AccentColor);
         Assert.Equal(0, brightness.BackgroundOpacity);
-        Assert.Equal(0, brightness.ShadowSize);
+        Assert.Equal(0, brightness.ShadowSpread);
         Assert.Equal(0, brightness.ShadowBlur);
-        Assert.Equal("#000000", brightness.ShadowColor);
+        Assert.Equal(0, brightness.ShadowOpacity);
+        Assert.Equal(-32, brightness.ShadowOffsetX);
+        Assert.Equal(32, brightness.ShadowOffsetY);
+        Assert.Equal("#64646F", brightness.ShadowColor);
         Assert.False(brightness.HideIcon);
         Assert.True(brightness.HideText);
         // 修改音量卡片不会影响亮度卡片的其它字段。
@@ -367,12 +379,19 @@ public sealed partial class GestureConfigNormalizerTests
         Assert.True(normalized.UiSettings.LevelOsd.Volume.CornerRadiusFollowPreset);
         Assert.Equal(20, normalized.UiSettings.LevelOsd.Volume.CornerRadius);
         Assert.Equal(24, normalized.UiSettings.LevelOsd.Volume.ClassicRowGap);
-        Assert.Equal(8, normalized.UiSettings.LevelOsd.Volume.ShadowSize);
-        Assert.Equal(8, normalized.UiSettings.LevelOsd.Brightness.ShadowSize);
-        Assert.Equal(8, normalized.UiSettings.LevelOsd.Volume.ShadowBlur);
-        Assert.Equal(8, normalized.UiSettings.LevelOsd.Brightness.ShadowBlur);
-        Assert.Equal("#000000", normalized.UiSettings.LevelOsd.Volume.ShadowColor);
-        Assert.Equal("#000000", normalized.UiSettings.LevelOsd.Brightness.ShadowColor);
+        Assert.True(normalized.UiSettings.LevelOsd.ShareConfig);
+        Assert.Equal(0, normalized.UiSettings.LevelOsd.Volume.ShadowSpread);
+        Assert.Equal(0, normalized.UiSettings.LevelOsd.Brightness.ShadowSpread);
+        Assert.Equal(29, normalized.UiSettings.LevelOsd.Volume.ShadowBlur);
+        Assert.Equal(29, normalized.UiSettings.LevelOsd.Brightness.ShadowBlur);
+        Assert.Equal(20, normalized.UiSettings.LevelOsd.Volume.ShadowOpacity);
+        Assert.Equal(20, normalized.UiSettings.LevelOsd.Brightness.ShadowOpacity);
+        Assert.Equal(0, normalized.UiSettings.LevelOsd.Volume.ShadowOffsetX);
+        Assert.Equal(0, normalized.UiSettings.LevelOsd.Brightness.ShadowOffsetX);
+        Assert.Equal(7, normalized.UiSettings.LevelOsd.Volume.ShadowOffsetY);
+        Assert.Equal(7, normalized.UiSettings.LevelOsd.Brightness.ShadowOffsetY);
+        Assert.Equal("#64646F", normalized.UiSettings.LevelOsd.Volume.ShadowColor);
+        Assert.Equal("#64646F", normalized.UiSettings.LevelOsd.Brightness.ShadowColor);
         Assert.False(normalized.UiSettings.LevelOsd.Volume.HideIcon);
         Assert.False(normalized.UiSettings.LevelOsd.Volume.HideText);
         Assert.False(normalized.UiSettings.LevelOsd.Brightness.HideIcon);
@@ -380,4 +399,17 @@ public sealed partial class GestureConfigNormalizerTests
         Assert.Equal(100, normalized.UiSettings.LevelOsd.Brightness.TextScale);
     }
 
+    [Fact]
+    public void Normalize_DefaultsShareConfigToTrueAndPreservesFalse()
+    {
+        var config = new GestureConfig();
+        config.UiSettings.LevelOsd.ShareConfig = null;
+
+        var defaults = GestureConfigNormalizer.Normalize(config);
+        Assert.True(defaults.UiSettings.LevelOsd.ShareConfig);
+
+        config.UiSettings.LevelOsd.ShareConfig = false;
+        var independent = GestureConfigNormalizer.Normalize(config);
+        Assert.False(independent.UiSettings.LevelOsd.ShareConfig);
+    }
 }

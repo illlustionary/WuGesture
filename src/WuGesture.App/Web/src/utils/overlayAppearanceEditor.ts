@@ -27,6 +27,7 @@ export type LevelOsdCardSettings = ReturnType<typeof normalizeLevelOsdCardSettin
 export type GestureHintSettings = ReturnType<typeof normalizeGestureHintSettings>
 
 export interface OverlayEditorDraft {
+  shareConfig: boolean
   volume: LevelOsdCardSettings
   brightness: LevelOsdCardSettings
   gestureHint: GestureHintSettings
@@ -34,6 +35,7 @@ export interface OverlayEditorDraft {
 
 export interface OverlayEditorUiSettingsInput {
   levelOsd?: {
+    shareConfig?: unknown
     volume?: unknown
     brightness?: unknown
   } | null
@@ -84,8 +86,11 @@ export const OVERLAY_EDITOR_RESET_FIELDS = {
     'classicRowGap',
     'textScale',
     'iconScale',
-    'shadowSize',
+    'shadowSpread',
     'shadowBlur',
+    'shadowOpacity',
+    'shadowOffsetX',
+    'shadowOffsetY',
     'shadowColor',
     'hideIcon',
     'hideText'
@@ -107,8 +112,11 @@ export const OVERLAY_EDITOR_RESET_FIELDS = {
     'classicRowGap',
     'textScale',
     'iconScale',
-    'shadowSize',
+    'shadowSpread',
     'shadowBlur',
+    'shadowOpacity',
+    'shadowOffsetX',
+    'shadowOffsetY',
     'shadowColor',
     'hideIcon',
     'hideText'
@@ -137,6 +145,7 @@ export function normalizeOverlayEditorTarget(value: unknown): OverlayEditorTarge
 
 export function createOverlayEditorDraft(uiSettings?: OverlayEditorUiSettingsInput | null): OverlayEditorDraft {
   return {
+    shareConfig: uiSettings?.levelOsd?.shareConfig !== false,
     volume: normalizeLevelOsdCardSettings(uiSettings?.levelOsd?.volume, 'volume'),
     brightness: normalizeLevelOsdCardSettings(uiSettings?.levelOsd?.brightness, 'brightness'),
     gestureHint: normalizeGestureHintSettings(uiSettings?.gestureHint)
@@ -149,6 +158,7 @@ export function applyOverlayEditorSave(
   draft?: Partial<OverlayEditorDraft> | null
 ): NormalizedUiSettings {
   const next = cloneUiSettings(uiSettings)
+  next.levelOsd.shareConfig = Boolean(draft?.shareConfig ?? next.levelOsd.shareConfig ?? true)
   next.levelOsd.volume = normalizeLevelOsdCardSettings(draft?.volume, 'volume')
   next.levelOsd.brightness = normalizeLevelOsdCardSettings(draft?.brightness, 'brightness')
   next.gestureHint = normalizeGestureHintSettings(draft?.gestureHint)

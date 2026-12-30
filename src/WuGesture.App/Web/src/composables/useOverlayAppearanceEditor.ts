@@ -9,7 +9,7 @@ import {
   resolveOverlayEditorSupport,
   type OverlayEditorTarget
 } from '@/utils/overlayAppearanceEditor'
-import { normalizeOverlayAppearanceTheme } from '@/utils/overlayAppearance'
+import { normalizeOverlayAppearanceTheme, resolveEffectiveLevelOsdCard } from '@/utils/overlayAppearance'
 import {
   buildGestureHintPreviewStyle,
   buildLevelOsdPreviewStyle,
@@ -49,7 +49,17 @@ export function useOverlayAppearanceEditor(editor: OverlayAppearanceEditorHost) 
   const appearance = computed(() => editor.state.uiSettings.appearance as any)
   const uiStyle = computed(() => appearance.value.uiStyle)
   const palette = computed(() => resolveOverlayPreviewPalette(appearance.value))
-  const activeSettings = computed(() => draft[activeTarget.value])
+  const brightnessShared = computed(() => draft.shareConfig !== false)
+  const brightnessLocked = computed(
+    () => activeTarget.value === OVERLAY_EDITOR_TARGETS.brightness && brightnessShared.value
+  )
+  const activeSettings = computed(() => {
+    if (activeTarget.value === OVERLAY_EDITOR_TARGETS.brightness && brightnessShared.value) {
+      // 共享开启时亮度展示音量配置，但保留亮度自身强调色；控件整体禁用，禁止写回。
+      return resolveEffectiveLevelOsdCard(draft.volume, draft.brightness, 'brightness', true)
+    }
+    return draft[activeTarget.value]
+  })
   const support = computed(() =>
     resolveOverlayEditorSupport(activeTarget.value, (activeSettings.value as any).appearanceTheme, uiStyle.value)
   )
@@ -58,11 +68,14 @@ export function useOverlayAppearanceEditor(editor: OverlayAppearanceEditorHost) 
     buildLevelOsdPreviewStyle(draft.volume, { uiStyle: uiStyle.value, palette: palette.value, kind: 'volume' })
   )
   const brightnessPreviewStyle = computed(() =>
-    buildLevelOsdPreviewStyle(draft.brightness, {
-      uiStyle: uiStyle.value,
-      palette: palette.value,
-      kind: 'brightness'
-    })
+    buildLevelOsdPreviewStyle(
+      resolveEffectiveLevelOsdCard(draft.volume, draft.brightness, 'brightness', draft.shareConfig),
+      {
+        uiStyle: uiStyle.value,
+        palette: palette.value,
+        kind: 'brightness'
+      }
+    )
   )
   const gestureHintPreviewStyle = computed(() =>
     buildGestureHintPreviewStyle(draft.gestureHint, { uiStyle: uiStyle.value, palette: palette.value })
@@ -124,6 +137,7 @@ export function useOverlayAppearanceEditor(editor: OverlayAppearanceEditorHost) 
     flushPendingSave()
     suppressSave = true
     const nextDraft = createOverlayEditorDraft(editor.getUiSettingsSnapshot() as never)
+    draft.shareConfig = nextDraft.shareConfig
     Object.assign(draft.volume, nextDraft.volume)
     Object.assign(draft.brightness, nextDraft.brightness)
     Object.assign(draft.gestureHint, nextDraft.gestureHint)
@@ -146,6 +160,9 @@ export function useOverlayAppearanceEditor(editor: OverlayAppearanceEditorHost) 
   }
 
   function selectAppearanceTheme(theme: string) {
+    if (brightnessLocked.value) {
+      return
+    }
     ;(activeSettings.value as any).appearanceTheme = normalizeOverlayAppearanceTheme(theme)
   }
 
@@ -189,6 +206,8 @@ export function useOverlayAppearanceEditor(editor: OverlayAppearanceEditorHost) 
     appearance,
     uiStyle,
     palette,
+    brightnessShared,
+    brightnessLocked,
     activeSettings,
     support,
     styleLabel,

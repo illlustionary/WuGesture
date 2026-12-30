@@ -327,6 +327,9 @@ internal sealed class LevelOsdUiSettings
     /// <summary>音量/亮度提示总开关；关闭后两类 OSD 都不显示。</summary>
     public bool? Enabled { get; set; } = true;
 
+    /// <summary>亮度提示是否跟随音量的卡片配置；关闭后恢复使用 <see cref="Brightness"/> 的独立配置。默认开启。</summary>
+    public bool? ShareConfig { get; set; } = true;
+
     /// <summary>音量提示卡片的独立配置。</summary>
     public LevelOsdCardUiSettings Volume { get; set; } = new();
 
@@ -390,19 +393,34 @@ internal sealed class LevelOsdCardUiSettings
     /// <summary>圆角默认值，同时用于旧配置缺少圆角字段时识别“跟随预设”语义。</summary>
     public const int DefaultCornerRadius = 20;
 
-    public const int DefaultShadowSize = 8;
+    public const int DefaultShadowSpread = 0;
 
-    /// <summary>卡片外阴影大小/外扩范围（DIP，0–32，默认 8）；0 表示不显示阴影。</summary>
-    public int ShadowSize { get; set; } = DefaultShadowSize;
+    /// <summary>卡片外阴影扩散范围（DIP，0–32，默认 0）；与模糊均为 0 时不显示阴影。</summary>
+    public int ShadowSpread { get; set; } = DefaultShadowSpread;
 
-    public const int DefaultShadowBlur = 8;
+    public const int DefaultShadowBlur = 29;
 
-    /// <summary>卡片外阴影模糊半径（DIP，0–64，默认 8）；0 为清晰硬边投影。</summary>
+    /// <summary>卡片外阴影模糊半径（DIP，0–64，默认 29）；0 为清晰硬边投影。</summary>
     public int ShadowBlur { get; set; } = DefaultShadowBlur;
 
-    public const string DefaultShadowColor = "#000000";
+    public const int DefaultShadowOpacity = 20;
 
-    /// <summary>卡片外阴影颜色（十六进制，默认黑色）。</summary>
+    /// <summary>卡片外阴影整体不透明度（百分比，0–100，默认 20）；0 不显示阴影。</summary>
+    public int ShadowOpacity { get; set; } = DefaultShadowOpacity;
+
+    public const int DefaultShadowOffsetX = 0;
+
+    /// <summary>卡片外阴影水平偏移（DIP，-32–32，默认 0）。</summary>
+    public int ShadowOffsetX { get; set; } = DefaultShadowOffsetX;
+
+    public const int DefaultShadowOffsetY = 7;
+
+    /// <summary>卡片外阴影垂直偏移（DIP，-32–32，默认 7）。</summary>
+    public int ShadowOffsetY { get; set; } = DefaultShadowOffsetY;
+
+    public const string DefaultShadowColor = "#64646F";
+
+    /// <summary>卡片外阴影颜色（6 位十六进制，默认 #64646F；不透明度由 <see cref="ShadowOpacity"/> 控制）。</summary>
     public string ShadowColor { get; set; } = DefaultShadowColor;
 
     /// <summary>是否隐藏 OSD 图标；隐藏后文字自动居中，进度条保留。</summary>

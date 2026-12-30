@@ -22,14 +22,31 @@ const props = defineProps({
 
 const emit = defineEmits(['queue-persist', 'flush-persist', 'position', 'customize'])
 
+const shareConfig = computed(() => props.draft.levelOsd.shareConfig !== false)
+const brightnessCard = computed(() =>
+  shareConfig.value ? props.draft.levelOsd.volume : props.draft.levelOsd.brightness
+)
 const volumeStyle = computed(() =>
   resolveOverlayCardStyle(props.draft.levelOsd.volume.appearanceTheme, props.draft.appearance.uiStyle)
 )
 const brightnessStyle = computed(() =>
-  resolveOverlayCardStyle(props.draft.levelOsd.brightness.appearanceTheme, props.draft.appearance.uiStyle)
+  resolveOverlayCardStyle(brightnessCard.value.appearanceTheme, props.draft.appearance.uiStyle)
 )
 const volumeStyleLabel = computed(() => getOverlayStyleLabel('volume', volumeStyle.value))
 const brightnessStyleLabel = computed(() => getOverlayStyleLabel('brightness', brightnessStyle.value))
+const previewTip = computed(() =>
+  shareConfig.value
+    ? `音量造型：${volumeStyleLabel.value}；亮度沿用音量配置（仅保留亮度强调色）；左右位置与偏移按预览比例示意。`
+    : `音量造型：${volumeStyleLabel.value}；亮度造型：${brightnessStyleLabel.value}；左右位置与偏移按预览比例示意。`
+)
+const customizeNote = computed(() =>
+  shareConfig.value
+    ? '当前亮度跟随音量配置，仅需编辑音量外观；关闭「亮度跟随音量配置」后可单独编辑亮度外观'
+    : '音量提示与亮度提示在编辑器中各自独立编辑：颜色、尺寸、圆角、透明度、时长、行间距、文字与图标大小、阴影与显示内容'
+)
+const brightnessOffsetNote = computed(() =>
+  shareConfig.value ? '亮度提示跟随音量配置，共享音量提示的位置；关闭「亮度跟随音量配置」后可单独调整。' : ''
+)
 
 function commit() {
   emit('queue-persist')
@@ -47,6 +64,15 @@ function commit() {
         @change="commit"
       />
     </SettingsToggleRow>
+    <SettingsToggleRow>
+      <ToggleCheckbox
+        v-model="draft.levelOsd.shareConfig"
+        label="亮度跟随音量配置"
+        note="开启后亮度提示沿用音量的外观、时长与屏幕位置，仅保留亮度自身的强调色；关闭后恢复亮度独立配置。"
+        data-level-osd-share-config
+        @change="commit"
+      />
+    </SettingsToggleRow>
 
     <div class="level-osd-preview">
       <div class="level-osd-preview__stage">
@@ -61,19 +87,19 @@ function commit() {
           kind="brightness"
           :style-key="brightnessStyle"
           :preview-style="props.brightnessPreviewStyle"
-          :hide-icon="draft.levelOsd.brightness.hideIcon"
-          :hide-text="draft.levelOsd.brightness.hideText"
+          :hide-icon="brightnessCard.hideIcon"
+          :hide-text="brightnessCard.hideText"
         />
       </div>
       <p class="level-osd-preview__tip">
-        音量造型：{{ volumeStyleLabel }}；亮度造型：{{ brightnessStyleLabel }}；左右位置与偏移按预览比例示意。
+        {{ previewTip }}
       </p>
     </div>
 
     <SettingsFormGrid>
       <SettingsField
         label="外观与内容"
-        note="音量提示与亮度提示在编辑器中各自独立编辑：颜色、尺寸、圆角、透明度、时长、行间距、文字与图标大小、阴影与显示内容"
+        :note="customizeNote"
       >
         <AppButton
           variant="tonal"
@@ -107,10 +133,12 @@ function commit() {
         title="亮度提示位置"
         position-target="brightness"
         :positioning="props.positioningTarget === 'brightness'"
-        :offset-x="draft.levelOsd.brightness.offsetX"
-        :offset-y="draft.levelOsd.brightness.offsetY"
+        :offset-x="brightnessCard.offsetX"
+        :offset-y="brightnessCard.offsetY"
         :min="GESTURE_EDITOR_LIMITS.levelOsdOffset.min"
         :max="GESTURE_EDITOR_LIMITS.levelOsdOffset.max"
+        :disabled="shareConfig"
+        :note="brightnessOffsetNote"
         @update:offset-x="draft.levelOsd.brightness.offsetX = $event"
         @update:offset-y="draft.levelOsd.brightness.offsetY = $event"
         @queue-persist="emit('queue-persist')"

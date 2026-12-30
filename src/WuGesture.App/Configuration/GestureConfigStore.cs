@@ -287,6 +287,7 @@ internal sealed class GestureConfigStore
             ?? throw new JsonException("配置根节点不是对象。");
         MigrateLegacyAppBehavior(source);
         MigrateLegacyLevelOsdAutoSize(source);
+        MigrateLegacyLevelOsdShadow(source);
         // Old configurations have no action library. Seed an empty array so the merge does not
         // inject the first-run default actions; inline actions are promoted afterwards by
         // GestureActionLibrary.Normalize.
@@ -345,6 +346,96 @@ internal sealed class GestureConfigStore
 
             card["autoWidth"] = legacyAutoSize;
         }
+    }
+
+    /// <summary>
+    /// 旧版 OSD 阴影使用 shadowSize/shadowBlur/shadowColor 与 12 层硬叠加；新模型改为 CSS box-shadow
+    /// 语义（shadowSpread/shadowBlur/shadowOpacity/shadowOffsetX/shadowOffsetY/shadowColor）。
+    /// 在默认值合并前先迁移：旧默认阴影（shadowSize 8、shadowBlur 8、shadowColor #000000）改用新默认；
+    /// 显式自定义保留旧值（shadowSize 映射为扩散范围），并补齐新增字段的默认值。
+    /// </summary>
+    private static void MigrateLegacyLevelOsdShadow(JsonObject root)
+    {
+        if (root["uiSettings"] is not JsonObject uiSettings ||
+            uiSettings["levelOsd"] is not JsonObject levelOsd)
+        {
+            return;
+        }
+
+        foreach (var cardName in new[] { "volume", "brightness" })
+        {
+            if (levelOsd[cardName] is not JsonObject card ||
+                card.ContainsKey("shadowSpread") ||
+                card.ContainsKey("shadowOpacity") ||
+                card.ContainsKey("shadowOffsetX") ||
+                card.ContainsKey("shadowOffsetY") ||
+                card["shadowSize"] is not JsonValue legacySizeValue ||
+                !legacySizeValue.TryGetValue<int>(out var legacySize))
+            {
+                continue;
+            }
+
+            var legacyBlur = ReadInt(card, "shadowBlur", 8);
+            var legacyColor = NormalizeLegacyShadowColor(ReadString(card, "shadowColor"));
+            var customized = legacySize != 8 || legacyBlur != 8 || legacyColor != "#000000";
+            if (!customized)
+            {
+                card["shadowSpread"] = LevelOsdCardUiSettings.DefaultShadowSpread;
+                card["shadowBlur"] = LevelOsdCardUiSettings.DefaultShadowBlur;
+                card["shadowOpacity"] = LevelOsdCardUiSettings.DefaultShadowOpacity;
+                card["shadowOffsetX"] = LevelOsdCardUiSettings.DefaultShadowOffsetX;
+                card["shadowOffsetY"] = LevelOsdCardUiSettings.DefaultShadowOffsetY;
+                card["shadowColor"] = LevelOsdCardUiSettings.DefaultShadowColor;
+                continue;
+            }
+
+            card["shadowSpread"] = Math.Clamp(
+                legacySize,
+                OverlayMetrics.LevelOsdShadowSpreadMin,
+                OverlayMetrics.LevelOsdShadowSpreadMax);
+            card["shadowBlur"] = Math.Clamp(
+                legacyBlur,
+                OverlayMetrics.LevelOsdShadowBlurMin,
+                OverlayMetrics.LevelOsdShadowBlurMax);
+            card["shadowOpacity"] = legacySize <= 0
+                ? 0
+                : LevelOsdCardUiSettings.DefaultShadowOpacity;
+            card["shadowOffsetX"] = LevelOsdCardUiSettings.DefaultShadowOffsetX;
+            card["shadowOffsetY"] = LevelOsdCardUiSettings.DefaultShadowOffsetY;
+            card["shadowColor"] = legacyColor;
+        }
+    }
+
+    private static int ReadInt(JsonObject card, string propertyName, int fallback)
+    {
+        return card[propertyName] is JsonValue value && value.TryGetValue<int>(out var result)
+            ? result
+            : fallback;
+    }
+
+    private static string ReadString(JsonObject card, string propertyName)
+    {
+        return card[propertyName] is JsonValue value && value.TryGetValue<string>(out var result)
+            ? result
+            : "";
+    }
+
+    private static string NormalizeLegacyShadowColor(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return "#000000";
+        }
+
+        var normalized = value.Trim().TrimStart('#');
+        if (normalized.Length == 3 && normalized.All(char.IsAsciiHexDigit))
+        {
+            normalized = string.Concat(normalized.Select(character => new string(character, 2)));
+        }
+
+        return normalized.Length == 6 && normalized.All(char.IsAsciiHexDigit)
+            ? $"#{normalized.ToUpperInvariant()}"
+            : "#000000";
     }
 
     private static JsonNode MergeWithDefaults(JsonNode defaults, JsonNode? source)

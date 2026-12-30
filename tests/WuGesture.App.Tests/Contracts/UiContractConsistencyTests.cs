@@ -63,8 +63,11 @@ public sealed class UiContractConsistencyTests
         ("levelOsdClassicRowGap", (ui, value) => ui.LevelOsd.Volume.ClassicRowGap = value, ui => ui.LevelOsd.Volume.ClassicRowGap),
         ("levelOsdTextScale", (ui, value) => ui.LevelOsd.Volume.TextScale = value, ui => ui.LevelOsd.Volume.TextScale),
         ("levelOsdIconScale", (ui, value) => ui.LevelOsd.Volume.IconScale = value, ui => ui.LevelOsd.Volume.IconScale),
-        ("levelOsdShadowSize", (ui, value) => ui.LevelOsd.Volume.ShadowSize = value, ui => ui.LevelOsd.Volume.ShadowSize),
+        ("levelOsdShadowSpread", (ui, value) => ui.LevelOsd.Volume.ShadowSpread = value, ui => ui.LevelOsd.Volume.ShadowSpread),
         ("levelOsdShadowBlur", (ui, value) => ui.LevelOsd.Volume.ShadowBlur = value, ui => ui.LevelOsd.Volume.ShadowBlur),
+        ("levelOsdShadowOpacity", (ui, value) => ui.LevelOsd.Volume.ShadowOpacity = value, ui => ui.LevelOsd.Volume.ShadowOpacity),
+        ("levelOsdShadowOffsetX", (ui, value) => ui.LevelOsd.Volume.ShadowOffsetX = value, ui => ui.LevelOsd.Volume.ShadowOffsetX),
+        ("levelOsdShadowOffsetY", (ui, value) => ui.LevelOsd.Volume.ShadowOffsetY = value, ui => ui.LevelOsd.Volume.ShadowOffsetY),
         ("gestureSensitivityPercent", (ui, value) => ui.GestureSensitivity.Percent = value, ui => ui.GestureSensitivity.Percent),
         ("webViewReleaseMinutes", (ui, value) => ui.AppBehavior.WebViewReleaseMinutes = value, ui => ui.AppBehavior.WebViewReleaseMinutes),
         ("edgeClickThickness", (ui, value) => ui.AppBehavior.EdgeClickThickness = value, ui => ui.AppBehavior.EdgeClickThickness)

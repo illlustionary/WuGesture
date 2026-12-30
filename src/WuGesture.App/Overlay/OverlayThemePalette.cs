@@ -185,7 +185,8 @@ internal static class OverlayThemePalette
         LevelOsdCardUiSettings settings,
         AppearanceUiSettings? appearance,
         bool useDark,
-        LevelOsdKind kind)
+        LevelOsdKind kind,
+        string? accentColorOverride = null)
     {
         var style = ResolveCardStyle(settings.AppearanceTheme, appearance?.UiStyle);
         // 仅 follow 跟随界面主题色板（follow 解析为 Fluent 时仍取色板派生 Fluent 表面/轨道色）；显式 fluent 与其它造型走自定义颜色。
@@ -227,8 +228,11 @@ internal static class OverlayThemePalette
         var onSurface = GestureColorParser.Parse(
             settings.TextColor,
             DefaultColor(LevelOsdCardUiSettings.DefaultTextColor));
+        var accentValue = string.IsNullOrWhiteSpace(accentColorOverride)
+            ? settings.AccentColor
+            : accentColorOverride;
         var accent = GestureColorParser.Parse(
-            settings.AccentColor,
+            accentValue,
             DefaultColor(kind == LevelOsdKind.Volume
                 ? LevelOsdCardUiSettings.DefaultVolumeAccentColor
                 : LevelOsdCardUiSettings.DefaultBrightnessAccentColor));

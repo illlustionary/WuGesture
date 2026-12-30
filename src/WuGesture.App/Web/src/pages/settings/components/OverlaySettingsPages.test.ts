@@ -8,6 +8,7 @@ import MouseTrailSettings from './MouseTrailSettings.vue'
 import OverlayOffsetControls from './OverlayOffsetControls.vue'
 import SidebarSettings from './SidebarSettings.vue'
 import { createDefaultUiSettings } from '@/utils/normalizers'
+import { resolveEffectiveLevelOsdCard } from '@/utils/overlayAppearance'
 import {
   buildGestureHintPreviewStyle,
   buildLevelOsdPreviewStyle,
@@ -18,8 +19,7 @@ function renderComponent(component: Component, props: Record<string, unknown>): 
   return renderToString(createSSRApp({ render: () => h(component, props) }))
 }
 
-function createSettingsProps() {
-  const draft = createDefaultUiSettings()
+function createSettingsProps(draft = createDefaultUiSettings()) {
   const palette = resolveOverlayPreviewPalette(draft.appearance, { dark: false })
   return {
     draft,
@@ -28,11 +28,19 @@ function createSettingsProps() {
       palette,
       kind: 'volume'
     }),
-    brightnessPreviewStyle: buildLevelOsdPreviewStyle(draft.levelOsd.brightness, {
-      uiStyle: draft.appearance.uiStyle,
-      palette,
-      kind: 'brightness'
-    }),
+    brightnessPreviewStyle: buildLevelOsdPreviewStyle(
+      resolveEffectiveLevelOsdCard(
+        draft.levelOsd.volume,
+        draft.levelOsd.brightness,
+        'brightness',
+        draft.levelOsd.shareConfig
+      ),
+      {
+        uiStyle: draft.appearance.uiStyle,
+        palette,
+        kind: 'brightness'
+      }
+    ),
     hintPreviewStyle: buildGestureHintPreviewStyle(draft.gestureHint, {
       uiStyle: draft.appearance.uiStyle,
       palette
@@ -53,6 +61,12 @@ describe('设置页外观入口精简', () => {
 
     // 保留的核心项与双预览、定位。
     expect(html).toContain('显示音量/亮度提示')
+    expect(html).toContain('亮度跟随音量配置')
+    expect(html).toContain('data-level-osd-share-config')
+    expect(html).toContain(
+      '开启后亮度提示沿用音量的外观、时长与屏幕位置，仅保留亮度自身的强调色；关闭后恢复亮度独立配置。'
+    )
+    expect(html).toContain('共享音量提示的位置')
     expect(html).toContain('自定义外观…')
     expect(html).toContain('音量提示位置')
     expect(html).toContain('亮度提示位置')
@@ -74,6 +88,54 @@ describe('设置页外观入口精简', () => {
     expect(html).not.toContain('淡出时长')
     expect(html).not.toContain('自动尺寸')
     expect(html).not.toContain('>圆角 <small')
+  })
+
+  it('亮度共享开启时预览沿用音量外观与强调色分离，关闭后恢复亮度独立配置与位置控件', async () => {
+    const sharedDraft = createDefaultUiSettings()
+    sharedDraft.levelOsd.volume.appearanceTheme = 'classic'
+    sharedDraft.levelOsd.brightness.appearanceTheme = 'expressive'
+    sharedDraft.levelOsd.volume.backgroundColor = '#112233'
+    sharedDraft.levelOsd.volume.backgroundOpacity = 100
+    sharedDraft.levelOsd.brightness.backgroundColor = '#445566'
+    sharedDraft.levelOsd.brightness.backgroundOpacity = 100
+    const shared = createSettingsProps(sharedDraft)
+    const sharedHtml = await renderComponent(LevelOsdSettings as unknown as Component, {
+      draft: shared.draft,
+      volumePreviewStyle: shared.volumePreviewStyle,
+      brightnessPreviewStyle: shared.brightnessPreviewStyle,
+      positioningTarget: ''
+    })
+
+    expect(shared.brightnessPreviewStyle['--osd-background']).toBe(shared.volumePreviewStyle['--osd-background'])
+    expect(shared.brightnessPreviewStyle['--osd-accent']).toBe('#FFC828')
+    expect(sharedHtml).toContain('亮度沿用音量配置（仅保留亮度强调色）')
+    expect(sharedHtml).toContain('is-disabled')
+    expect(sharedHtml).toContain('亮度提示跟随音量配置，共享音量提示的位置')
+    expect(sharedHtml).toMatch(/disabled/)
+    expect(sharedHtml).toContain('rgba(100, 100, 111, 0.2)')
+
+    const independentDraft = createDefaultUiSettings()
+    independentDraft.levelOsd.shareConfig = false
+    independentDraft.levelOsd.volume.appearanceTheme = 'classic'
+    independentDraft.levelOsd.brightness.appearanceTheme = 'classic'
+    independentDraft.levelOsd.volume.backgroundColor = '#112233'
+    independentDraft.levelOsd.volume.backgroundOpacity = 100
+    independentDraft.levelOsd.brightness.backgroundColor = '#445566'
+    independentDraft.levelOsd.brightness.backgroundOpacity = 100
+    const independent = createSettingsProps(independentDraft)
+    const independentHtml = await renderComponent(LevelOsdSettings as unknown as Component, {
+      draft: independent.draft,
+      volumePreviewStyle: independent.volumePreviewStyle,
+      brightnessPreviewStyle: independent.brightnessPreviewStyle,
+      positioningTarget: ''
+    })
+
+    expect(independent.brightnessPreviewStyle['--osd-background']).not.toBe(
+      independent.volumePreviewStyle['--osd-background']
+    )
+    expect(independent.brightnessPreviewStyle['--osd-accent']).toBe('#FFC828')
+    expect(independentHtml).not.toContain('共享音量提示的位置')
+    expect(independentHtml).not.toContain('is-disabled')
   })
 
   it('手势提示设置页保留启用/预览/定位与「自定义外观…」入口，移除外观主题与内容参数', async () => {

@@ -1,5 +1,7 @@
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using WuGesture.App.GestureEngine;
 
 namespace WuGesture.App;
@@ -122,11 +124,7 @@ internal sealed class LevelOsdRenderer : IDisposable
     /// </summary>
     internal void RenderPreview(Graphics graphics, Rectangle bounds, LevelOsdKind previewKind, int previewValue, bool previewMuted = false)
     {
-        var previewColors = OverlayThemePalette.ResolveLevelOsdColors(
-            GetCard(previewKind),
-            appearance,
-            OverlayThemePalette.ResolveUseDark(appearance),
-            previewKind);
+        var previewColors = ResolveColors(previewKind);
         RenderCore(graphics, bounds, new OsdVisual(previewKind, previewValue, previewMuted, previewColors), byte.MaxValue);
     }
 
@@ -141,13 +139,11 @@ internal sealed class LevelOsdRenderer : IDisposable
         var radius = ResolveCornerRadius(bounds, style, visual.Kind);
         var card = GetCard(visual.Kind);
         var shadowPadding = GetShadowPadding(visual.Kind);
-        var shadowSize = ResolveShadowSize(card.ShadowSize);
-        var shadowBlur = ResolveShadowBlur(card.ShadowBlur);
-        var shadowColor = GestureColorParser.Parse(card.ShadowColor, Color.Black);
+        var shadow = ResolveShadow(card);
         var surfaceBounds = Rectangle.Inflate(bounds, shadowPadding, shadowPadding);
         fadeSurface.Draw(graphics, surfaceBounds, opacity, surfaceGraphics =>
         {
-            DrawShadow(surfaceGraphics, bounds, radius, shadowSize, shadowBlur, shadowColor);
+            DrawShadow(surfaceGraphics, bounds, radius, shadowPadding, shadow);
             if (style == OverlayCardStyle.Minimal)
             {
                 DrawMinimal(surfaceGraphics, bounds, radius, visual);
@@ -182,34 +178,48 @@ internal sealed class LevelOsdRenderer : IDisposable
     /// <summary>OSD 卡片外统一柔和阴影的绘制边距（物理像素），供脏矩形与离屏画布扩展尺寸使用。</summary>
     internal int GetShadowPadding(LevelOsdKind value)
     {
-        var card = GetCard(value);
-        var shadowPx = ResolveShadowSize(card.ShadowSize);
-        if (shadowPx <= 0f)
+        var shadow = ResolveShadow(GetCard(value));
+        if (!shadow.Visible)
         {
             return 2;
         }
 
-        // 阴影向下偏移 25%，外扩大小为阴影大小 + 模糊半径；额外留 2px 抗锯齿余量。
-        var blurPx = ResolveShadowBlur(card.ShadowBlur);
-        return (int)Math.Ceiling((shadowPx * 1.25f) + blurPx) + 2;
+        // 对称覆盖阴影偏移、扩散与三次盒式模糊的支持范围（约 1.5 倍模糊半径），额外留 2px 抗锯齿余量。
+        var extent = Math.Max(Math.Abs(shadow.OffsetX), Math.Abs(shadow.OffsetY))
+            + shadow.Spread
+            + (float)Math.Ceiling(shadow.Blur * 1.5f)
+            + 2f;
+        return Math.Max(2, (int)Math.Ceiling(extent));
     }
 
-    private float ResolveShadowSize(int shadowSize)
+    private ShadowStyle ResolveShadow(LevelOsdCardUiSettings card)
     {
-        var clamped = Math.Clamp(
-            shadowSize,
-            OverlayMetrics.LevelOsdShadowSizeMin,
-            OverlayMetrics.LevelOsdShadowSizeMax);
-        return clamped * dpiScale;
-    }
-
-    private float ResolveShadowBlur(int shadowBlur)
-    {
-        var clamped = Math.Clamp(
-            shadowBlur,
+        var spread = Math.Clamp(
+            card.ShadowSpread,
+            OverlayMetrics.LevelOsdShadowSpreadMin,
+            OverlayMetrics.LevelOsdShadowSpreadMax) * dpiScale;
+        var blur = Math.Clamp(
+            card.ShadowBlur,
             OverlayMetrics.LevelOsdShadowBlurMin,
-            OverlayMetrics.LevelOsdShadowBlurMax);
-        return clamped * dpiScale;
+            OverlayMetrics.LevelOsdShadowBlurMax) * dpiScale;
+        var offsetX = Math.Clamp(
+            card.ShadowOffsetX,
+            OverlayMetrics.LevelOsdShadowOffsetMin,
+            OverlayMetrics.LevelOsdShadowOffsetMax) * dpiScale;
+        var offsetY = Math.Clamp(
+            card.ShadowOffsetY,
+            OverlayMetrics.LevelOsdShadowOffsetMin,
+            OverlayMetrics.LevelOsdShadowOffsetMax) * dpiScale;
+        var opacity = Math.Clamp(
+            card.ShadowOpacity,
+            OverlayMetrics.LevelOsdShadowOpacityMin,
+            OverlayMetrics.LevelOsdShadowOpacityMax);
+        var color = GestureColorParser.Parse(
+            card.ShadowColor,
+            GestureColorParser.Parse(LevelOsdCardUiSettings.DefaultShadowColor, Color.FromArgb(100, 100, 111)));
+        var alpha = (int)Math.Round(color.A * opacity / 100d);
+        var visible = alpha > 0 && (blur > 0f || spread > 0f);
+        return new ShadowStyle(visible, offsetX, offsetY, spread, blur, alpha, color);
     }
 
     public void Dispose()
@@ -220,6 +230,11 @@ internal sealed class LevelOsdRenderer : IDisposable
 
     private LevelOsdCardUiSettings GetCard(LevelOsdKind value)
     {
+        if (value == LevelOsdKind.Brightness && settings.ShareConfig != false)
+        {
+            return settings.Volume;
+        }
+
         return value == LevelOsdKind.Volume ? settings.Volume : settings.Brightness;
     }
 
@@ -328,11 +343,20 @@ internal sealed class LevelOsdRenderer : IDisposable
 
     private void RefreshColors()
     {
-        colors = OverlayThemePalette.ResolveLevelOsdColors(
-            GetCard(kind),
+        colors = ResolveColors(kind);
+    }
+
+    private OverlayCardColors ResolveColors(LevelOsdKind targetKind)
+    {
+        var accentOverride = targetKind == LevelOsdKind.Brightness && settings.ShareConfig != false
+            ? settings.Brightness.AccentColor
+            : null;
+        return OverlayThemePalette.ResolveLevelOsdColors(
+            GetCard(targetKind),
             appearance,
             OverlayThemePalette.ResolveUseDark(appearance),
-            kind);
+            targetKind,
+            accentOverride);
     }
 
     private float GetUnit(Rectangle bounds, OverlayCardStyle style)
@@ -1117,40 +1141,167 @@ internal sealed class LevelOsdRenderer : IDisposable
     }
 
     /// <summary>
-    /// 所有 OSD 造型统一的一层外阴影：阴影大小为外扩基准，模糊半径决定边缘过渡宽度；
-    /// 按多层低透明度圆角矩形近似模糊，0 大小不绘制，颜色由配置解析。
+    /// 所有 OSD 造型统一的一层外阴影：按 CSS box-shadow 语义绘制偏移、扩散、模糊与不透明度；
+    /// 先绘制阴影形状到临时位图，再做三次盒式模糊近似高斯（σ ≈ blur / 2），仅绘制在卡片轮廓之外。
     /// </summary>
-    internal const int ShadowLayerCount = 12;
-    internal const int ShadowLayerAlpha = 7;
-
-    private static void DrawShadow(Graphics graphics, Rectangle bounds, float radius, float shadowSize, float shadowBlur, Color shadowColor)
+    private static void DrawShadow(
+        Graphics graphics,
+        Rectangle bounds,
+        float radius,
+        int shadowPadding,
+        ShadowStyle shadow)
     {
-        if (shadowSize <= 0f)
+        if (!shadow.Visible)
         {
             return;
         }
 
-        var offsetY = shadowSize * 0.25f;
-        using var cardPath = OverlayGeometry.RoundedRect(bounds, radius);
+        var surfaceBounds = Rectangle.Inflate(bounds, shadowPadding, shadowPadding);
+        if (surfaceBounds.Width <= 0 || surfaceBounds.Height <= 0)
+        {
+            return;
+        }
+
+        using var shadowBitmap = new Bitmap(surfaceBounds.Width, surfaceBounds.Height, PixelFormat.Format32bppArgb);
+        using (var shadowGraphics = Graphics.FromImage(shadowBitmap))
+        {
+            shadowGraphics.Clear(Color.Transparent);
+            shadowGraphics.SmoothingMode = SmoothingMode.AntiAlias;
+            shadowGraphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            var shadowRect = RectangleF.Inflate(bounds, shadow.Spread, shadow.Spread);
+            shadowRect.Offset(shadow.OffsetX - surfaceBounds.Left, shadow.OffsetY - surfaceBounds.Top);
+            using var path = OverlayGeometry.RoundedRect(shadowRect, radius + shadow.Spread);
+            using var brush = new SolidBrush(Color.FromArgb(shadow.Alpha, shadow.Color.R, shadow.Color.G, shadow.Color.B));
+            shadowGraphics.FillPath(brush, path);
+        }
+
+        if (shadow.Blur > 0f)
+        {
+            BoxBlurAlpha(shadowBitmap, shadow.Blur, shadow.Color);
+        }
+
         var state = graphics.Save();
         try
         {
             // 阴影只绘制在卡片轮廓之外，避免半透明卡片下方透出阴影。
+            using var cardPath = OverlayGeometry.RoundedRect(bounds, radius);
             graphics.SetClip(cardPath, CombineMode.Exclude);
-            using var brush = new SolidBrush(Color.FromArgb(ShadowLayerAlpha, shadowColor.R, shadowColor.G, shadowColor.B));
-            for (var layer = ShadowLayerCount; layer >= 1; layer--)
-            {
-                var blurSpread = shadowBlur * layer / ShadowLayerCount;
-                var spread = shadowSize + blurSpread;
-                var shadowRect = RectangleF.Inflate(bounds, spread, spread);
-                shadowRect.Offset(0f, offsetY);
-                using var path = OverlayGeometry.RoundedRect(shadowRect, radius + spread);
-                graphics.FillPath(brush, path);
-            }
+            graphics.DrawImageUnscaled(shadowBitmap, surfaceBounds.Left, surfaceBounds.Top);
         }
         finally
         {
             graphics.Restore(state);
+        }
+    }
+
+    private static void BoxBlurAlpha(Bitmap bitmap, float blurRadius, Color color)
+    {
+        var width = bitmap.Width;
+        var height = bitmap.Height;
+        if (width <= 0 || height <= 0)
+        {
+            return;
+        }
+
+        var window = Math.Max(3, (int)Math.Round(blurRadius));
+        const int passes = 3;
+        var data = bitmap.LockBits(
+            new Rectangle(0, 0, width, height),
+            ImageLockMode.ReadWrite,
+            PixelFormat.Format32bppArgb);
+        try
+        {
+            var stride = Math.Abs(data.Stride);
+            var rowInts = stride / 4;
+            var pixels = new int[rowInts * height];
+            Marshal.Copy(data.Scan0, pixels, 0, pixels.Length);
+
+            var alpha = new byte[width * height];
+            for (var y = 0; y < height; y++)
+            {
+                var row = y * rowInts;
+                for (var x = 0; x < width; x++)
+                {
+                    alpha[(y * width) + x] = (byte)(pixels[row + x] >>> 24);
+                }
+            }
+
+            var scratch = new byte[alpha.Length];
+            var line = new byte[Math.Max(width, height)];
+            var blurred = new byte[line.Length];
+            for (var pass = 0; pass < passes; pass++)
+            {
+                for (var y = 0; y < height; y++)
+                {
+                    var rowOffset = y * width;
+                    Array.Copy(alpha, rowOffset, line, 0, width);
+                    BlurLine(line, blurred, width, window);
+                    Array.Copy(blurred, 0, scratch, rowOffset, width);
+                }
+
+                for (var x = 0; x < width; x++)
+                {
+                    for (var y = 0; y < height; y++)
+                    {
+                        line[y] = scratch[(y * width) + x];
+                    }
+
+                    BlurLine(line, blurred, height, window);
+                    for (var y = 0; y < height; y++)
+                    {
+                        alpha[(y * width) + x] = blurred[y];
+                    }
+                }
+            }
+
+            // 阴影为单色形状，模糊后原形状外像素的 RGB 仍为 0；统一重写为阴影色，避免扩散出的半透明边缘发黑。
+            var rgb = ((uint)color.R << 16) | ((uint)color.G << 8) | color.B;
+            for (var y = 0; y < height; y++)
+            {
+                var row = y * rowInts;
+                for (var x = 0; x < width; x++)
+                {
+                    var blurredAlpha = alpha[(y * width) + x];
+                    pixels[row + x] = blurredAlpha == 0
+                        ? 0
+                        : (int)(((uint)blurredAlpha << 24) | rgb);
+                }
+            }
+
+            Marshal.Copy(pixels, 0, data.Scan0, pixels.Length);
+        }
+        finally
+        {
+            bitmap.UnlockBits(data);
+        }
+    }
+
+    private static void BlurLine(byte[] source, byte[] destination, int length, int window)
+    {
+        if (length <= 0)
+        {
+            return;
+        }
+
+        var radius = Math.Max(0, (window - 1) / 2);
+        if (radius <= 0)
+        {
+            Array.Copy(source, destination, length);
+            return;
+        }
+
+        var diameter = (radius * 2) + 1;
+        var sum = 0;
+        for (var offset = -radius; offset <= radius; offset++)
+        {
+            sum += source[Math.Clamp(offset, 0, length - 1)];
+        }
+
+        for (var index = 0; index < length; index++)
+        {
+            destination[index] = (byte)((sum + (diameter / 2)) / diameter);
+            sum += source[Math.Clamp(index + radius + 1, 0, length - 1)]
+                - source[Math.Clamp(index - radius, 0, length - 1)];
         }
     }
 
@@ -1345,10 +1496,20 @@ internal sealed class LevelOsdRenderer : IDisposable
         return new LevelOsdUiSettings
         {
             Enabled = value.Enabled ?? true,
+            ShareConfig = value.ShareConfig ?? true,
             Volume = GestureConfigNormalizer.NormalizeLevelOsdCard(value.Volume, brightness: false),
             Brightness = GestureConfigNormalizer.NormalizeLevelOsdCard(value.Brightness, brightness: true)
         };
     }
+
+    private readonly record struct ShadowStyle(
+        bool Visible,
+        float OffsetX,
+        float OffsetY,
+        float Spread,
+        float Blur,
+        int Alpha,
+        Color Color);
 
     private readonly record struct OsdVisual(LevelOsdKind Kind, int Value, bool Muted, OverlayCardColors Colors);
 

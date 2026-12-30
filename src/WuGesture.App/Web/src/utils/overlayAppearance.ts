@@ -38,8 +38,10 @@ export interface LevelOsdPreviewMetrics {
   width: number
   height: number
   radius: number
-  shadowSize: number
+  shadowOffsetX: number
+  shadowOffsetY: number
   shadowBlur: number
+  shadowSpread: number
   fontFamily: string
   padding: number
   iconSize: number
@@ -116,15 +118,41 @@ export const LEVEL_OSD_CLASSIC_ROW_GAP = {
 /** OSD 文字/图标缩放百分比（相对各造型预设尺寸），各造型共用。 */
 export const LEVEL_OSD_SCALE = { min: 25, max: 400, default: 100, renderMax: 150 }
 
-/** OSD 卡片外阴影大小/外扩范围（DIP）：0–32，默认 8；0 关闭阴影。 */
-export const LEVEL_OSD_SHADOW_SIZE = { min: 0, max: 32, default: 8 }
+/** OSD 卡片外阴影扩散范围（DIP）：0–32，默认 0；与模糊均为 0 时关闭阴影。 */
+export const LEVEL_OSD_SHADOW_SPREAD = { min: 0, max: 32, default: 0 }
 
-/** OSD 卡片外阴影模糊半径（DIP）：0–64，默认 8；0 为清晰硬边投影。 */
-export const LEVEL_OSD_SHADOW_BLUR = { min: 0, max: 64, default: 8 }
+/** OSD 卡片外阴影模糊半径（DIP）：0–64，默认 29；0 为清晰硬边投影。 */
+export const LEVEL_OSD_SHADOW_BLUR = { min: 0, max: 64, default: 29 }
 
-/** 宿主多层阴影近似常量：12 层、每层 alpha 7/255（与 LevelOsdRenderer.DrawShadow 保持一致）。 */
-export const LEVEL_OSD_SHADOW_LAYER_COUNT = 12
-export const LEVEL_OSD_SHADOW_LAYER_ALPHA = 7 / 255
+/** OSD 卡片外阴影不透明度（百分比）：0–100，默认 20；0 关闭阴影。 */
+export const LEVEL_OSD_SHADOW_OPACITY = { min: 0, max: 100, default: 20 }
+
+/** OSD 卡片外阴影水平偏移（DIP）：-32–32，默认 0。 */
+export const LEVEL_OSD_SHADOW_OFFSET_X = { min: -32, max: 32, default: 0 }
+
+/** OSD 卡片外阴影垂直偏移（DIP）：-32–32，默认 7。 */
+export const LEVEL_OSD_SHADOW_OFFSET_Y = { min: -32, max: 32, default: 7 }
+
+/**
+ * 解析音量/亮度卡片当前生效的配置：
+ * 共享开启（`shareConfig !== false`）时亮度使用音量卡片配置，但保留亮度自身的强调色；
+ * 关闭共享时亮度恢复使用自己的完整配置。
+ */
+export function resolveEffectiveLevelOsdCard<T extends object>(
+  volume: T,
+  brightness: T,
+  kind: 'volume' | 'brightness',
+  shareConfig?: unknown
+): T {
+  if (kind === 'volume') {
+    return volume
+  }
+  if (shareConfig === false) {
+    return brightness
+  }
+  const accentColor = (brightness as { accentColor?: unknown }).accentColor
+  return Object.assign({}, volume, { accentColor }) as T
+}
 
 export const GESTURE_HINT_PRESETS: Record<OverlayCardStyle, GestureHintPreset> = {
   classic: { height: 64, cornerRadius: 16 },
@@ -228,8 +256,10 @@ export function computeLevelOsdPreviewMetrics(
   textScale: unknown = LEVEL_OSD_SCALE.default,
   iconScale: unknown = LEVEL_OSD_SCALE.default,
   cornerRadiusFollowPreset?: unknown,
-  shadowSize?: unknown,
-  shadowBlur?: unknown
+  shadowOffsetX?: unknown,
+  shadowOffsetY?: unknown,
+  shadowBlur?: unknown,
+  shadowSpread?: unknown
 ): LevelOsdPreviewMetrics {
   const resolvedStyle =
     style === OVERLAY_CARD_STYLES.expressive ||
@@ -267,22 +297,17 @@ export function computeLevelOsdPreviewMetrics(
       ? cardHeight / 2
       : preset.cornerRadius
     : Math.min(configuredRadius, Math.min(cardWidth, cardHeight) / 2)
-  const rawShadow = Number(shadowSize)
-  const shadowDip = clampNumber(
-    LEVEL_OSD_SHADOW_SIZE.min,
-    LEVEL_OSD_SHADOW_SIZE.max,
-    shadowSize === undefined || shadowSize === null || shadowSize === '' || !Number.isFinite(rawShadow)
-      ? LEVEL_OSD_SHADOW_SIZE.default
-      : rawShadow
-  )
-  const rawShadowBlur = Number(shadowBlur)
-  const shadowBlurDip = clampNumber(
-    LEVEL_OSD_SHADOW_BLUR.min,
-    LEVEL_OSD_SHADOW_BLUR.max,
-    shadowBlur === undefined || shadowBlur === null || shadowBlur === '' || !Number.isFinite(rawShadowBlur)
-      ? LEVEL_OSD_SHADOW_BLUR.default
-      : rawShadowBlur
-  )
+  const resolveShadowDip = (value: unknown, range: { min: number; max: number; default: number }): number => {
+    const raw = Number(value)
+    if (value === undefined || value === null || value === '' || !Number.isFinite(raw)) {
+      return range.default
+    }
+    return clampNumber(range.min, range.max, raw)
+  }
+  const shadowOffsetXDip = resolveShadowDip(shadowOffsetX, LEVEL_OSD_SHADOW_OFFSET_X)
+  const shadowOffsetYDip = resolveShadowDip(shadowOffsetY, LEVEL_OSD_SHADOW_OFFSET_Y)
+  const shadowBlurDip = resolveShadowDip(shadowBlur, LEVEL_OSD_SHADOW_BLUR)
+  const shadowSpreadDip = resolveShadowDip(shadowSpread, LEVEL_OSD_SHADOW_SPREAD)
 
   const base: LevelOsdPreviewMetrics = {
     scale,
@@ -290,8 +315,10 @@ export function computeLevelOsdPreviewMetrics(
     width: roundPx(cardWidth * scale),
     height: roundPx(cardHeight * scale),
     radius: roundPx(radiusDip * scale),
-    shadowSize: roundPx(shadowDip * unit),
+    shadowOffsetX: roundPx(shadowOffsetXDip * unit),
+    shadowOffsetY: roundPx(shadowOffsetYDip * unit),
     shadowBlur: roundPx(shadowBlurDip * unit),
+    shadowSpread: roundPx(shadowSpreadDip * unit),
     fontFamily: LEVEL_OSD_FONT_FAMILY,
     padding: 0,
     iconSize: 0,
