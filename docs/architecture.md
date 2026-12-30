@@ -29,6 +29,8 @@ WuGesture 的桌面宿主使用 WinForms 和 WebView2；配置界面是独立的
 
 本地配置保存采用原子替换：先写同目录临时文件并刷盘，再用 `File.Replace` 一步替换，断电或崩溃不会留下被截断的 `wugesture.settings.json`。
 
+WebDAV 密码默认明文保存以兼容旧配置；在 WebDAV 设置中开启“加密保存密码”并设置独立加密密码后，密码字段使用 PBKDF2-SHA256 派生密钥与 AES-GCM 加密（带 `wg-enc:v1:` 前缀）写入配置文件，加密密码本身以 Windows DPAPI（当前用户）包裹为 `encryptionKeyProtected` 保存在本机，运行时、定时自动备份和 WebDAV 操作会自动解密，无需再次输入。前端只收到明文 WebDAV 密码和加密开关状态，不接触 DPAPI 字段；新加密密码仅在保存时随消息提交一次，保存前即转为 DPAPI 密文并从持久化配置移除。导出配置时，未开启加密则清空 WebDAV 密码，开启加密则保留可解密的密文并移除本机 DPAPI 字段；导入或从 WebDAV 恢复遇到加密密码且本机无法自动解密时会弹出密码输入框，取消输入则清空 WebDAV 密码并关闭加密，由用户重新填写。关闭加密后恢复明文保存并清除密文相关字段。
+
 ## 手势流水线
 
 ```text

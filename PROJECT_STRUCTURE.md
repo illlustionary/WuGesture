@@ -63,7 +63,7 @@ WuGesture/
 - `.github/dependabot.yml` — NuGet/npm/Actions 依赖更新
 ## 桌面应用 src/WuGesture.App
 - `WuGesture.App.csproj` — 应用工程定义与前端构建集成（同目录 `packages.lock.json` 锁定 NuGet 依赖）
-### Application/（47）
+### Application/（58）
 - `Application/AppIdentity.cs` — 应用身份、事件名与启动参数常量
 - `Application/AppLogger.cs` — 应用级 JSONL 日志
 - `Application/AppPaths.cs` — 本地/漫游/便携路径解析
@@ -94,6 +94,7 @@ WuGesture/
 - `Application/MainForm.Windowing.cs` — 主窗状态持久化与托盘隐藏
 - `Application/NativeErrors.cs` — Win32 错误码常量
 - `Application/NativeMethods.cs` — 共用 Win32 P/Invoke 声明
+- `Application/PasswordPromptForm.cs` — 导入/恢复配置时输入 WebDAV 加密密码的模态对话框
 - `Application/PortableMode.cs` — 便携模式判定与设置/扩展迁移
 - `Application/PortableUpdateStash.cs` — 更新期间便携配置与扩展兜底恢复
 - `Application/Program.cs` — 程序入口、启动参数与运行生命周期
@@ -121,7 +122,7 @@ WuGesture/
 - `Application/WindowAppearance.cs` — 标题栏/窗体/WebView 主题同步
 - `Application/WindowStateStore.cs` — 窗口位置尺寸与最大化持久化
 - `Application/WindowsAccentColor.cs` — 系统强调色读取缓存
-### Configuration/（17）
+### Configuration/（18）
 - `Configuration/ApplicationIdentityNormalizer.cs` — 程序名/进程名规范化
 - `Configuration/ConfigStorageContract.cs` — 配置文件名与存储常量契约
 - `Configuration/ConfigWriteScheduler.cs` — 配置写盘串行合并队列
@@ -138,6 +139,7 @@ WuGesture/
 - `Configuration/HotkeyDisplayFormatter.cs` — 虚拟键名转可读文本
 - `Configuration/SettingsFileStore.cs` — 单文件设置读写共享层
 - `Configuration/WebDavConfigSyncService.cs` — WebDAV 配置备份与恢复
+- `Configuration/WebDavPasswordProtector.cs` — WebDAV 密码 PBKDF2+AES-GCM 加解密与 DPAPI 密钥保护
 - `Configuration/WebDavProtocolContract.cs` — WebDAV 协议常量
 ### Extensions/（10）
 - `Extensions/ExtensionCatalogClient.cs` — 插件索引拉取、Release 资产筛选与索引解析
@@ -277,8 +279,8 @@ WuGesture/
 - `ExtensionActionContext.cs` — 动作执行上下文
 - `README.md` — SDK 用法、许可边界与接口版本规则
 ## 测试 tests/WuGesture.App.Tests
-- `Application/`（44 个）：主窗策略、便携/更新、WebView 消息与扩展协调器（按场景分 partial）等
-- `Configuration/`（15 个）：配置存储、规范化（按场景 partial）、映射与默认配置等
+- `Application/`（46 个）：主窗策略、便携/更新、WebView 消息与扩展协调器（按场景分 partial）等
+- `Configuration/`（17 个）：配置存储、规范化（按场景 partial）、映射与默认配置等
 - `Contracts/`（1 个）：UI 契约一致性
 - `Extensions/`（20 个）：扩展清单解析、加载器/运行时、启动动作、加载状态、执行/禁用、卸载清理、插件商店索引/安装/更新（按场景 partial）与共享测试夹具
 - `GestureEngine/`（52 个）：识别、匹配、动作、音频、键盘、边缘与亮度等（按场景分 partial）

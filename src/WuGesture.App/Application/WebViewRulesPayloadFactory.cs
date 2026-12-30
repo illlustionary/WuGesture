@@ -230,7 +230,16 @@ internal static class WebViewRulesPayloadFactory
                     icon = ProgramIcon(application.Path)
                 }).ToArray()
             },
-            webDav = uiSettings.WebDav,
+            webDav = new
+            {
+                address = uiSettings.WebDav.Address,
+                userName = uiSettings.WebDav.UserName,
+                password = uiSettings.WebDav.Password,
+                remotePath = uiSettings.WebDav.RemotePath,
+                autoBackupEnabled = uiSettings.WebDav.AutoBackupEnabled,
+                autoBackupIntervalHours = uiSettings.WebDav.AutoBackupIntervalHours,
+                passwordEncryptionEnabled = uiSettings.WebDav.PasswordEncryptionEnabled
+            },
             update = new
             {
                 checkForUpdates = uiSettings.Update.CheckForUpdates,

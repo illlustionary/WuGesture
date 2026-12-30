@@ -44,6 +44,30 @@ describe('buildConfigPayload', () => {
     expect(payload.edgeActions[0]).toMatchObject({ triggerType: 'corner', location: 'top-left' })
     expect(payload.uiSettings.appBehavior).toBeDefined()
   })
+
+  it('保留 WebDAV 密码加密开关和待提交的加密密码', () => {
+    const payload = buildConfigPayload({
+      rules: [{ patternText: 'Left', actionType: 'hotkey', keysText: 'Alt + Left' }],
+      applications: [],
+      categories: [],
+      edgeActions: [],
+      uiSettings: {
+        webDav: {
+          address: 'https://dav.example.com',
+          password: 'dav-secret',
+          passwordEncryptionEnabled: true,
+          encryptionPassword: 'enc-secret'
+        }
+      }
+    })
+
+    expect(payload.uiSettings.webDav).toMatchObject({
+      address: 'https://dav.example.com',
+      password: 'dav-secret',
+      passwordEncryptionEnabled: true,
+      encryptionPassword: 'enc-secret'
+    })
+  })
 })
 
 describe('getWebDavSignature', () => {

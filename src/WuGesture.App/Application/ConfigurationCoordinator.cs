@@ -22,6 +22,7 @@ internal sealed class ConfigurationCoordinator : IDisposable
     private readonly Action<bool, string, string> postConfigResult;
     private readonly Action<string, bool, string> postWebDavResult;
     private readonly Func<IWin32Window?> getDialogOwner;
+    private readonly Action<Action>? dispatch;
     private string? appliedStartMode;
     private string? pendingTaskFailure;
 
@@ -42,6 +43,7 @@ internal sealed class ConfigurationCoordinator : IDisposable
         this.postConfigResult = postConfigResult;
         this.postWebDavResult = postWebDavResult;
         this.getDialogOwner = getDialogOwner;
+        this.dispatch = dispatch;
         writeScheduler = new ConfigWriteScheduler(
             this.configStore,
             dispatch ?? (action => action()),
@@ -290,7 +292,11 @@ internal sealed class ConfigurationCoordinator : IDisposable
 
             File.WriteAllText(dialog.FileName, BuildExportDocument(File.ReadAllText(saved.FilePath)));
             postRules();
-            PostConfigApplied("配置已导出（不含 WebDAV 口令）。", taskFailure, "export");
+            var webDav = saved.Config.UiSettings.WebDav;
+            var exportMessage = webDav.PasswordEncryptionEnabled && !string.IsNullOrEmpty(webDav.Password)
+                ? "配置已导出（WebDAV 密码已加密包含）。"
+                : "配置已导出（不含 WebDAV 口令）。";
+            PostConfigApplied(exportMessage, taskFailure, "export");
         });
     }
 
@@ -328,9 +334,15 @@ internal sealed class ConfigurationCoordinator : IDisposable
                 return;
             }
 
-            var taskFailure = ApplyConfig(configStore.SaveJsonAndLoad(File.ReadAllText(dialog.FileName)));
+            var (importedJson, notice) = PrepareImportedWebDavJsonAsync(
+                File.ReadAllText(dialog.FileName),
+                error => Task.FromResult(PromptForEncryptionPassword(error))).GetAwaiter().GetResult();
+            var taskFailure = ApplyConfig(configStore.SaveJsonAndLoad(importedJson));
             postRules();
-            PostConfigApplied("配置已导入。", taskFailure, "import");
+            PostConfigApplied(
+                notice is null ? "配置已导入。" : $"配置已导入，但{notice}",
+                taskFailure,
+                "import");
         });
     }
 
@@ -406,12 +418,18 @@ internal sealed class ConfigurationCoordinator : IDisposable
                     return;
                 }
 
-                var taskFailure = ApplyConfig(configStore.SaveJsonAndLoad(downloadedJson, settings));
+                var (restoredJson, notice) = await PrepareImportedWebDavJsonAsync(
+                    downloadedJson,
+                    error => PromptForEncryptionPasswordAsync(error));
+                var taskFailure = ApplyConfig(configStore.SaveJsonAndLoad(restoredJson, settings));
 
                 postRules();
                 if (taskFailure is null)
                 {
-                    postWebDavResult("restore", true, "已从 WebDAV 恢复本地配置。");
+                    postWebDavResult(
+                        "restore",
+                        true,
+                        notice is null ? "已从 WebDAV 恢复本地配置。" : $"已从 WebDAV 恢复本地配置，但{notice}");
                 }
                 else
                 {
@@ -480,6 +498,16 @@ internal sealed class ConfigurationCoordinator : IDisposable
             uiSettings.Extensions = fallbackUiSettings.Extensions;
         }
 
+        if (message?.UiSettings is not null &&
+            fallbackUiSettings?.WebDav is not null &&
+            uiSettings.WebDav.PasswordEncryptionEnabled &&
+            string.IsNullOrEmpty(uiSettings.WebDav.EncryptionPassword) &&
+            string.IsNullOrEmpty(uiSettings.WebDav.EncryptionKeyProtected))
+        {
+            // 编辑器不会看到 DPAPI 保护的密钥：普通保存沿用宿主已有的密钥，只有用户输入新加密密码时才替换。
+            uiSettings.WebDav.EncryptionKeyProtected = fallbackUiSettings.WebDav.EncryptionKeyProtected;
+        }
+
         return new GestureConfig
         {
             SchemaVersion = GestureConfigContract.Schema.CurrentVersion,
@@ -511,9 +539,124 @@ internal sealed class ConfigurationCoordinator : IDisposable
     private WebDavUiSettings ReadWebDavSettings(string json)
     {
         var message = JsonSerializer.Deserialize<RulesWebMessage>(json, WebMessageJson.Options);
-        return message?.UiSettings?.WebDav ??
+        var settings = message?.UiSettings?.WebDav ??
             getConfig()?.Config.UiSettings.WebDav ??
             new WebDavUiSettings();
+        var current = getConfig()?.Config.UiSettings.WebDav;
+        if (message?.UiSettings is not null &&
+            current is not null &&
+            settings.PasswordEncryptionEnabled &&
+            string.IsNullOrEmpty(settings.EncryptionPassword) &&
+            string.IsNullOrEmpty(settings.EncryptionKeyProtected))
+        {
+            settings.EncryptionKeyProtected = current.EncryptionKeyProtected;
+        }
+
+        return settings;
+    }
+
+    /// <summary>
+    /// 导入或从 WebDAV 恢复的配置可能带有用用户加密密码加密的 WebDAV 密码：
+    /// 本机 DPAPI 密钥可解开时直接沿用；否则提示输入加密密码，成功后在内存中注入 DPAPI 保护的密钥交由配置存储解密。
+    /// 用户取消输入时清空 WebDAV 密码并关闭加密，让其余配置仍可导入。
+    /// </summary>
+    internal static async Task<(string Json, string? Notice)> PrepareImportedWebDavJsonAsync(
+        string json,
+        Func<string?, Task<string?>> promptPassword)
+    {
+        JsonObject root;
+        try
+        {
+            root = JsonNode.Parse(json) as JsonObject ?? throw new JsonException("配置根节点不是对象。");
+        }
+        catch (JsonException)
+        {
+            return (json, null);
+        }
+
+        if (root["uiSettings"] is not JsonObject uiSettings ||
+            uiSettings["webDav"] is not JsonObject webDav)
+        {
+            return (json, null);
+        }
+
+        var encryptionEnabled = webDav["passwordEncryptionEnabled"] is JsonValue enabledValue &&
+            enabledValue.TryGetValue<bool>(out var enabled) &&
+            enabled;
+        var ciphertext = ReadJsonString(webDav, "password");
+        if (!encryptionEnabled || !WebDavPasswordProtector.IsEncryptedPayload(ciphertext))
+        {
+            return (json, null);
+        }
+
+        var protectedKey = ReadJsonString(webDav, "encryptionKeyProtected");
+        if (WebDavPasswordProtector.TryUnprotectKey(protectedKey, out var localKey) &&
+            WebDavPasswordProtector.TryDecrypt(ciphertext, localKey, out _))
+        {
+            return (json, null);
+        }
+
+        string? errorMessage = null;
+        while (true)
+        {
+            var enteredPassword = await promptPassword(errorMessage);
+            if (enteredPassword is null)
+            {
+                webDav["password"] = "";
+                webDav["passwordEncryptionEnabled"] = false;
+                webDav.Remove("encryptionKeyProtected");
+                webDav.Remove("encryptionPassword");
+                return (root.ToJsonString(), "WebDAV 密码未解锁，已清空，请重新填写。");
+            }
+
+            if (WebDavPasswordProtector.TryDecrypt(ciphertext, enteredPassword, out _))
+            {
+                webDav["encryptionKeyProtected"] = WebDavPasswordProtector.ProtectKey(enteredPassword);
+                webDav.Remove("encryptionPassword");
+                return (root.ToJsonString(), null);
+            }
+
+            errorMessage = "加密密码不正确，请重试。";
+        }
+    }
+
+    private static string ReadJsonString(JsonObject node, string propertyName)
+    {
+        return node[propertyName] is JsonValue value && value.TryGetValue<string>(out var result)
+            ? result
+            : "";
+    }
+
+    private string? PromptForEncryptionPassword(string? errorMessage)
+    {
+        using var dialog = new PasswordPromptForm(
+            "输入 WebDAV 加密密码",
+            "该配置中的 WebDAV 密码已使用加密密码保护，请输入加密密码进行解密；忘记密码可取消后重新填写 WebDAV 密码。",
+            errorMessage);
+        return dialog.ShowDialog(getDialogOwner()) == DialogResult.OK ? dialog.Password : null;
+    }
+
+    private Task<string?> PromptForEncryptionPasswordAsync(string? errorMessage)
+    {
+        if (dispatch is null)
+        {
+            return Task.FromResult(PromptForEncryptionPassword(errorMessage));
+        }
+
+        var completion = new TaskCompletionSource<string?>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        dispatch(() =>
+        {
+            try
+            {
+                completion.TrySetResult(PromptForEncryptionPassword(errorMessage));
+            }
+            catch (Exception exception)
+            {
+                completion.TrySetException(exception);
+            }
+        });
+        return completion.Task;
     }
 
     /// <summary>
@@ -525,8 +668,8 @@ internal sealed class ConfigurationCoordinator : IDisposable
     }
 
     /// <summary>
-    /// Exported files must not contain the WebDAV password: exports are often copied to shared folders or
-    /// attached to bug reports. The local configuration keeps the credential.
+    /// 导出文件不保留明文 WebDAV 密码：未开启加密时继续清空密码；开启加密时保留可被同一加密密码解密的密文，
+    /// 但移除本机 DPAPI 保护的密钥，换机/换用户导入时输入加密密码解密。
     /// </summary>
     internal static string BuildExportDocument(string json)
     {
@@ -540,7 +683,17 @@ internal sealed class ConfigurationCoordinator : IDisposable
             if (root["uiSettings"] is JsonObject uiSettings &&
                 uiSettings["webDav"] is JsonObject webDav)
             {
-                webDav["password"] = "";
+                var encryptionEnabled = webDav["passwordEncryptionEnabled"] is JsonValue enabledValue &&
+                    enabledValue.TryGetValue<bool>(out var enabled) &&
+                    enabled;
+                var ciphertext = ReadJsonString(webDav, "password");
+                if (!encryptionEnabled || !WebDavPasswordProtector.IsEncryptedPayload(ciphertext))
+                {
+                    webDav["password"] = "";
+                }
+
+                webDav.Remove("encryptionKeyProtected");
+                webDav.Remove("encryptionPassword");
             }
 
             // The settings file also stores the window state; exports only carry configuration.

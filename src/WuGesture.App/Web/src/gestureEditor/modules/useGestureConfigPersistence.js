@@ -117,6 +117,10 @@ export function useGestureConfigPersistence({
   function saveUiSettings(nextSettings) {
     state.uiSettings = normalizeUiSettings(nextSettings)
     saveRules({ notifyPreview: false })
+    // 加密密码只随本次保存发送给宿主，发送后立即清除，避免明文继续留在前端状态和后续负载里。
+    if (state.uiSettings.webDav?.encryptionPassword) {
+      state.uiSettings.webDav.encryptionPassword = ''
+    }
   }
 
   function resetUiSettings() {

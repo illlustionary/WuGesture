@@ -105,6 +105,40 @@ describe('useGestureConfigPersistence.updateEdgeAction', () => {
   })
 })
 
+describe('useGestureConfigPersistence.saveUiSettings', () => {
+  it('加密密码只随本次保存发送一次，之后从前端状态清除', () => {
+    const { persistence, state, webView } = createHarness()
+    const nextSettings = {
+      ...state.uiSettings,
+      webDav: {
+        ...state.uiSettings.webDav,
+        password: 'dav-secret',
+        passwordEncryptionEnabled: true,
+        encryptionPassword: 'enc-secret'
+      }
+    }
+
+    persistence.saveUiSettings(nextSettings)
+
+    expect(webView.post).toHaveBeenCalledTimes(1)
+    expect(webView.post.mock.calls[0][0]).toMatchObject({
+      type: 'save-rules',
+      uiSettings: {
+        webDav: {
+          password: 'dav-secret',
+          passwordEncryptionEnabled: true,
+          encryptionPassword: 'enc-secret'
+        }
+      }
+    })
+    expect(state.uiSettings.webDav.passwordEncryptionEnabled).toBe(true)
+    expect(state.uiSettings.webDav.encryptionPassword).toBe('')
+
+    persistence.saveRules({ notifyPreview: false })
+    expect(webView.post.mock.calls[1][0].uiSettings.webDav.encryptionPassword).toBe('')
+  })
+})
+
 describe('useGestureConfigPersistence.diagnoseBrightness', () => {
   it('发送 diagnose-brightness，等待期间忽略重复点击，回传后归一化结果', () => {
     const { persistence, state, webView } = createHarness()

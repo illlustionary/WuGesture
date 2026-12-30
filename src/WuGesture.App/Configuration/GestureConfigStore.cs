@@ -113,6 +113,7 @@ internal sealed class GestureConfigStore
     {
         EnsureCurrentSchema(config);
         config = GestureConfigNormalizer.Normalize(config);
+        WebDavPasswordProtector.PrepareSettings(config.UiSettings.WebDav);
         var rules = GestureConfigMapper.ToRules(config);
         if (config.Rules.Count == 0)
         {
@@ -161,8 +162,15 @@ internal sealed class GestureConfigStore
     {
         EnsureCurrentSchema(config);
         config = GestureConfigNormalizer.Normalize(config);
+        WebDavPasswordProtector.PrepareSettings(config.UiSettings.WebDav);
         var configObject = JsonSerializer.SerializeToNode(config, JsonOptions) as JsonObject
             ?? throw new InvalidOperationException("无法序列化配置。");
+        if (configObject["uiSettings"] is JsonObject uiSettings &&
+            uiSettings["webDav"] is JsonObject webDav)
+        {
+            WebDavPasswordProtector.WritePersistence(config.UiSettings.WebDav, webDav);
+        }
+
         SettingsFileStore.WriteConfig(ConfigPath, configObject);
     }
 
@@ -288,6 +296,7 @@ internal sealed class GestureConfigStore
         MigrateLegacyAppBehavior(source);
         MigrateLegacyLevelOsdAutoSize(source);
         MigrateLegacyLevelOsdShadow(source);
+        var webDavEncryptionKeyProtected = ReadWebDavEncryptionKeyProtected(source);
         // Old configurations have no action library. Seed an empty array so the merge does not
         // inject the first-run default actions; inline actions are promoted afterwards by
         // GestureActionLibrary.Normalize.
@@ -297,7 +306,23 @@ internal sealed class GestureConfigStore
         var merged = MergeWithDefaults(defaults, source);
         var config = merged.Deserialize<GestureConfig>(JsonOptions)
             ?? throw new JsonException("配置内容为空。");
-        return GestureConfigNormalizer.Normalize(config);
+        config.UiSettings.WebDav.EncryptionKeyProtected = webDavEncryptionKeyProtected;
+        config = GestureConfigNormalizer.Normalize(config);
+        WebDavPasswordProtector.TryUnlockSettings(config.UiSettings.WebDav);
+        return config;
+    }
+
+    private static string ReadWebDavEncryptionKeyProtected(JsonObject root)
+    {
+        if (root["uiSettings"] is JsonObject uiSettings &&
+            uiSettings["webDav"] is JsonObject webDav &&
+            webDav["encryptionKeyProtected"] is JsonValue value &&
+            value.TryGetValue<string>(out var protectedKey))
+        {
+            return protectedKey.Trim();
+        }
+
+        return "";
     }
 
     /// <summary>

@@ -6,6 +6,7 @@ import {
   normalizeExcludedApplications,
   normalizeOnboardingSettings,
   normalizeUpdateSettings,
+  normalizeWebDavSettings,
   createDefaultUiSettings
 } from './index'
 
@@ -155,5 +156,32 @@ describe('界面设置规范化：主题、启动与排除项', () => {
     expect(normalizeOnboardingSettings({})).toEqual({ welcomeCompleted: false })
     expect(normalizeOnboardingSettings({ welcomeCompleted: true })).toEqual({ welcomeCompleted: true })
     expect(normalizeOnboardingSettings({ WelcomeCompleted: 1 })).toEqual({ welcomeCompleted: true })
+  })
+
+  it('WebDAV 密码加密默认关闭，保留开关和一次性加密密码字段', () => {
+    expect(normalizeWebDavSettings(undefined)).toMatchObject({
+      passwordEncryptionEnabled: false,
+      encryptionPassword: ''
+    })
+    expect(
+      normalizeWebDavSettings({
+        address: ' https://dav.example.com ',
+        passwordEncryptionEnabled: true,
+        encryptionPassword: 'enc-secret'
+      })
+    ).toMatchObject({
+      address: 'https://dav.example.com',
+      passwordEncryptionEnabled: true,
+      encryptionPassword: 'enc-secret'
+    })
+    expect(
+      normalizeWebDavSettings({
+        PasswordEncryptionEnabled: true,
+        EncryptionPassword: 'enc-secret'
+      })
+    ).toMatchObject({
+      passwordEncryptionEnabled: true,
+      encryptionPassword: 'enc-secret'
+    })
   })
 })

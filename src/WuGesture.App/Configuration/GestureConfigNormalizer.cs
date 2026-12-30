@@ -254,7 +254,14 @@ internal static class GestureConfigNormalizer
         webDav.UserName = (webDav.UserName ?? "").Trim();
         webDav.Password ??= "";
         webDav.RemotePath = (webDav.RemotePath ?? "").Trim();
+        webDav.EncryptionPassword ??= "";
         webDav.AutoBackupIntervalHours = NormalizeWebDavAutoBackupIntervalHours(webDav.AutoBackupIntervalHours);
+        if (!webDav.PasswordEncryptionEnabled)
+        {
+            webDav.EncryptionKeyProtected = "";
+            webDav.EncryptionPassword = "";
+        }
+
         if (string.IsNullOrWhiteSpace(webDav.Address))
         {
             webDav.AutoBackupEnabled = false;

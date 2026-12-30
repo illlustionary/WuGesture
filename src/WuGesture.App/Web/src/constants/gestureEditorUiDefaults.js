@@ -163,7 +163,9 @@ export const DEFAULT_UI_SETTINGS = {
     password: '',
     remotePath: '',
     autoBackupEnabled: false,
-    autoBackupIntervalHours: 24
+    autoBackupIntervalHours: 24,
+    passwordEncryptionEnabled: false,
+    encryptionPassword: ''
   },
   update: {
     checkForUpdates: true,

@@ -17,6 +17,8 @@ export function normalizeWebDavSettings(rawSettings: unknown) {
     password: String(settings?.password ?? DEFAULT_UI_SETTINGS.webDav.password),
     remotePath: String(settings?.remotePath ?? DEFAULT_UI_SETTINGS.webDav.remotePath).trim(),
     autoBackupEnabled: Boolean(settings?.autoBackupEnabled) && address.length > 0,
-    autoBackupIntervalHours: normalizeAutoBackupIntervalHours(settings?.autoBackupIntervalHours)
+    autoBackupIntervalHours: normalizeAutoBackupIntervalHours(settings?.autoBackupIntervalHours),
+    passwordEncryptionEnabled: Boolean(settings?.passwordEncryptionEnabled),
+    encryptionPassword: String(settings?.encryptionPassword ?? DEFAULT_UI_SETTINGS.webDav.encryptionPassword)
   }
 }

@@ -242,6 +242,28 @@ internal sealed class WebDavUiSettings
 
     /// <summary>自动备份间隔（小时），支持 6/12/24，默认 24。</summary>
     public int AutoBackupIntervalHours { get; set; } = 24;
+
+    /// <summary>是否用用户设置的加密密码加密保存 WebDAV 密码（默认关闭）。</summary>
+    public bool PasswordEncryptionEnabled { get; set; }
+
+    /// <summary>
+    /// 编辑器传来的新加密密码明文，仅用于本次保存前转换为 DPAPI 保护的密钥；
+    /// 不写入配置文件，也不由宿主回传前端。
+    /// </summary>
+    public string EncryptionPassword { get; set; } = "";
+
+    /// <summary>
+    /// 用 Windows DPAPI（当前用户）保护的加密密码（base64）。只保存在本地配置文件中，
+    /// 导出配置时移除；运行时的 <see cref="Password"/> 始终是解密后的明文。
+    /// </summary>
+    [JsonIgnore]
+    public string EncryptionKeyProtected { get; set; } = "";
+
+    [JsonIgnore]
+    internal string CachedPasswordCiphertext { get; set; } = "";
+
+    [JsonIgnore]
+    internal string CachedPasswordPlaintext { get; set; } = "";
 }
 
 internal sealed class MouseTrailUiSettings
