@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0-windows7.0": {
+      "Microsoft.Web.WebView2": {
+        "type": "Direct",
+        "requested": "[1.0.4443.33, )",
+        "resolved": "1.0.4443.33",
+        "contentHash": "LKfPP6uGcOK+Rq3FHw/fqtqcPvjT2/0xEQWf3TBwtSgK7mNoKxw72Lc9S+qcCzxMSoDcbkNemuMKpKhr1ZTUsA=="
+      },
+      "System.Management": {
+        "type": "Direct",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "jHh/AtKO2R9moMhMPHVSXVzF65iJdVHvLS8Fx7o8lGU41iveMNxUR5GPMSNR6BwC5UMcBAExcd8jai7//pYMrA==",
+        "dependencies": {
+          "System.CodeDom": "11.0.1"
+        }
+      },
+      "System.CodeDom": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "HmNWjxIvpzEZk4vURHjoR2bEEGRrwBuHxAvFpvIqM/2piBGAXa09667DVyMEAFwQ5iq7C5U995VvD1VG0W0ApQ=="
+      },
+      "wugesture.extensibility": {
+        "type": "Project"
+      }
+    }
+  }
+}

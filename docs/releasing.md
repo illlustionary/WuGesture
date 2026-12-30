@@ -51,7 +51,7 @@ git push origin main
 
 ### 发行门禁
 
-`release.yml` 会先运行共享测试流程 `test.yml`（前端 Prettier 格式检查、前端类型检查、前端 Vitest 测试、`dotnet build -warnaserror`、`dotnet format --verify-no-changes`、带覆盖率的单元测试，以及 `scripts\check-coverage.ps1` 的覆盖率下限校验），只有全部通过才会打包和发布。本地提交前可用同样的命令自查：
+`release.yml` 会先运行共享测试流程 `test.yml`（前端 Prettier 格式检查、前端类型检查、前端 Vitest 测试、`dotnet build -warnaserror`、`dotnet format --verify-no-changes`、带覆盖率的单元测试，以及 `scripts\check-coverage.ps1` 的覆盖率下限校验），只有全部通过才会打包和发布。各项目的 NuGet 依赖由 `packages.lock.json` 锁定：本地还原会同步更新锁文件，CI（`CI=true`）启用锁定模式，工程与锁文件不一致会直接还原失败；修改依赖后需提交更新后的锁文件。本地提交前可用同样的命令自查：
 
 ```pwsh
 # 在 src\WuGesture.App\Web 下执行（本机执行策略禁止 pnpm.ps1，统一用 cmd 调用）
@@ -91,7 +91,7 @@ git push origin :refs/tags/vX.Y.Z
 ## 其他维护脚本
 
 - `scripts\generate-app-icon.ps1`：由 `src\WuGesture.App\Resources\wu.svg` 调用本机 Microsoft Edge 无头模式栅格化生成多尺寸 `wu.ico`（16–64px DIB 帧、128/256px PNG 帧）；只在需要更新应用图标时手动运行（`pwsh -NoProfile -File .\scripts\generate-app-icon.ps1`），生成的 `wu.ico` 提交进仓库，不参与构建。
-- `scripts\upload-gitee-release.ps1`：`release.yml` 同步 Gitee 时调用的上传辅助脚本，通过 Gitee API 创建 Release 并上传发行 ZIP 与更新说明；由工作流传入仓库、令牌、版本与附件路径，本地一般不需要单独运行。
+- `scripts\upload-gitee-release.ps1`：`release.yml` 同步 Gitee 时调用的上传辅助脚本，通过 Gitee API 创建 Release 并上传发行 ZIP 与更新说明；由工作流传入仓库、令牌、版本与附件路径，令牌通过 `Authorization: Bearer` 请求头传递、不进入 URL，本地一般不需要单独运行。
 
 ## 预览站点
 
@@ -105,7 +105,7 @@ pwsh -NoProfile -File .\scripts\build-site.ps1
 
 ## Gitee 同步
 
-若需在 GitHub Actions 同步发布至 Gitee，请在 GitHub 仓库 Actions secrets 中配置：
+若需在 GitHub Actions 同步发布至 Gitee，请在 GitHub 仓库 Actions secrets 中配置（同名配置项与占位值也可参考根目录 `.env.example`）：
 
 - `GITEE_REPOSITORY`：Gitee 仓库路径，例如 `<your-gitee-name>/WuGesture`。
 - `GITEE_TOKEN`：拥有仓库写入权限的 Gitee 私人令牌。

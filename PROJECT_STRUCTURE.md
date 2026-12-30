@@ -20,13 +20,14 @@ WuGesture/
 - `PROJECT_STRUCTURE.md` — 项目文件位置索引（本文件）
 - `LICENSE.txt` — 项目许可全文（AGPL-3.0-only，版权方 illlustionary）
 - `WuGesture.slnx` — .NET 解决方案
-- `Directory.Build.props` — 共用构建属性与分析器开关
+- `Directory.Build.props` — 共用构建属性、分析器开关与 NuGet 依赖锁定（各项目目录 `packages.lock.json`）
 - `Directory.Build.targets` — 移除 WebView2 WPF 引用冲突
 - `coverlet.runsettings` — 覆盖率采集配置
 - `global.json` — 固定 .NET SDK 版本
 - `.editorconfig` — 代码风格与规则约定
 - `.prettierrc.json` — Prettier 格式化规则
 - `.gitignore` — Git 忽略规则
+- `.env.example` — 环境变量与 GitHub Actions secrets 配置示例（不含真实凭据）
 ## docs
 - `docs/architecture.md` — 架构与行为说明
 - `docs/releasing.md` — 本地发布与维护流程
@@ -61,7 +62,7 @@ WuGesture/
 - `.github/actions/setup-build/action.yml` — 构建环境准备 action
 - `.github/dependabot.yml` — NuGet/npm/Actions 依赖更新
 ## 桌面应用 src/WuGesture.App
-- `WuGesture.App.csproj` — 应用工程定义与前端构建集成
+- `WuGesture.App.csproj` — 应用工程定义与前端构建集成（同目录 `packages.lock.json` 锁定 NuGet 依赖）
 ### Application/（47）
 - `Application/AppIdentity.cs` — 应用身份、事件名与启动参数常量
 - `Application/AppLogger.cs` — 应用级 JSONL 日志
@@ -269,7 +270,7 @@ WuGesture/
 - `Resources/Sounds/{ngmhhy,ciallo}.mp3` — 未匹配彩蛋语音
 - Web/：前端详细结构见 `src/WuGesture.App/Web/PROJECT_STRUCTURE.md`
 ## 扩展 SDK src/WuGesture.Extensibility
-- `WuGesture.Extensibility.csproj` — SDK 工程定义
+- `WuGesture.Extensibility.csproj` — SDK 工程定义（同目录 `packages.lock.json` 锁定 NuGet 依赖）
 - `ExtensionApi.cs` — 契约版本与程序集名常量
 - `IWuGestureExtension.cs` — 扩展入口接口
 - `IExtensionAction.cs` — 扩展动作接口
@@ -284,9 +285,9 @@ WuGesture/
 - `Overlay/`（17 个）：渲染、定位、OSD 与彩蛋语音等（按场景分 partial）
 - `Updater/`（2 个）：更新服务与共享版本比较
 - `GlobalUsings.cs`、`TemporaryDirectory.cs`、`TestData.cs` — 测试全局 using 与共享辅助
-- `WuGesture.App.Tests.csproj` — xUnit 测试工程
+- `WuGesture.App.Tests.csproj` — xUnit 测试工程（同目录 `packages.lock.json` 锁定 NuGet 依赖）
 ## 测试假插件 tests/WuGesture.ExtensionTestFixtures
-- `WuGesture.ExtensionTestFixtures.csproj` — 引用 SDK 的测试假插件工程
+- `WuGesture.ExtensionTestFixtures.csproj` — 引用 SDK 的测试假插件工程（同目录 `packages.lock.json` 锁定 NuGet 依赖）
 - `TestExtension.cs` — 正常扩展：echo/fail 动作与 Dispose 标记
 - `FaultyExtensions.cs` — 构造/GetActions 异常、空动作、混合动作与释放假扩展
 - `TestMarker.cs` — 跨加载上下文追加标记文件的辅助

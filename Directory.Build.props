@@ -7,6 +7,9 @@
     <Deterministic>true</Deterministic>
     <!-- 只在 CI 中生成可复现的路径与时间戳，本地构建保持快速。 -->
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <!-- 依赖锁定：本地还原时更新各项目 packages.lock.json，CI 中锁定模式只在锁文件与工程一致时还原。 -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
   </PropertyGroup>
 
 </Project>
