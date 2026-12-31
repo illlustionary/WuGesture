@@ -1,4 +1,4 @@
-/* WuGesture 预览站点交互脚本（demo 预览） */
+/* WuGesture 预览站点交互脚本（主题切换、手势试玩、截图灯箱、回到顶部） */
 (function () {
   "use strict";
 
@@ -33,17 +33,12 @@
     });
   }
 
-  /* ---------- 滚动状态：进度条、导航阴影、回到顶部 ---------- */
-  var header = doc.getElementById("siteHeader");
-  var progress = doc.getElementById("scrollProgress");
+  /* ---------- 滚动状态：回到顶部按钮 ---------- */
   var toTop = doc.getElementById("toTop");
   var ticking = false;
 
   function onScroll() {
     var y = window.scrollY || doc.documentElement.scrollTop;
-    var max = doc.documentElement.scrollHeight - window.innerHeight;
-    if (header) header.classList.toggle("is-scrolled", y > 8);
-    if (progress) progress.style.transform = "scaleX(" + (max > 0 ? Math.min(1, y / max) : 0) + ")";
     if (toTop) toTop.classList.toggle("is-visible", y > 640);
     ticking = false;
   }
@@ -66,95 +61,26 @@
     });
   }
 
-  /* ---------- 导航高亮 ---------- */
-  var navLinks = Array.prototype.slice.call(doc.querySelectorAll(".site-nav a[href^='#']"));
-  var navSections = navLinks
-    .map(function (a) {
-      return doc.querySelector(a.getAttribute("href"));
-    })
-    .filter(Boolean);
-
-  if ("IntersectionObserver" in window && navSections.length) {
-    var spy = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          var id = "#" + entry.target.id;
-          navLinks.forEach(function (a) {
-            a.classList.toggle("is-active", a.getAttribute("href") === id);
-          });
-        });
-      },
-      { rootMargin: "-40% 0px -55% 0px", threshold: 0 }
-    );
-    navSections.forEach(function (s) {
-      spy.observe(s);
-    });
-    window.addEventListener(
-      "scroll",
-      function () {
-        if ((window.scrollY || 0) < 120) {
-          navLinks.forEach(function (a) {
-            a.classList.remove("is-active");
-          });
-        }
-      },
-      { passive: true }
-    );
+  /* ---------- 图片源回退 ----------
+     站点图片在构建时由 docs/images 复制为 assets/images；直接打开源码
+     site/index.html 时 assets/images 不存在，回退到仓库内的 docs/images。 */
+  function imageFallback(img) {
+    var src = img.getAttribute("src") || "";
+    if (img.dataset.fallback === "1" || src.indexOf("assets/images/") === -1) return;
+    img.dataset.fallback = "1";
+    img.src = src.replace("assets/images/", "../docs/images/");
   }
 
-  /* ---------- 移动端导航菜单 ---------- */
-  var navToggle = doc.getElementById("navToggle");
-  var siteNav = doc.getElementById("siteNav");
-
-  function setNav(open) {
-    if (!navToggle || !siteNav) return;
-    siteNav.classList.toggle("open", open);
-    navToggle.setAttribute("aria-expanded", open ? "true" : "false");
-    navToggle.setAttribute("aria-label", open ? "关闭导航菜单" : "打开导航菜单");
-  }
-
-  if (navToggle && siteNav) {
-    navToggle.addEventListener("click", function () {
-      setNav(!siteNav.classList.contains("open"));
-    });
-    siteNav.addEventListener("click", function (e) {
-      if (e.target.closest("a")) setNav(false);
-    });
-    doc.addEventListener("click", function (e) {
-      if (!siteNav.classList.contains("open")) return;
-      if (e.target.closest("#siteNav") || e.target.closest("#navToggle")) return;
-      setNav(false);
-    });
-    doc.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") setNav(false);
-    });
-  }
-
-  /* ---------- 滚动进入动画 ---------- */
-  var reveals = Array.prototype.slice.call(doc.querySelectorAll(".reveal"));
-  if (reveals.length) {
-    if ("IntersectionObserver" in window) {
-      var revealObserver = new IntersectionObserver(
-        function (entries, obs) {
-          entries.forEach(function (entry) {
-            if (entry.isIntersecting) {
-              entry.target.classList.add("is-visible");
-              obs.unobserve(entry.target);
-            }
-          });
-        },
-        { rootMargin: "0px 0px -8% 0px", threshold: 0.08 }
-      );
-      reveals.forEach(function (el) {
-        revealObserver.observe(el);
+  Array.prototype.slice
+    .call(doc.querySelectorAll("img[src^='assets/images/']"))
+    .forEach(function (img) {
+      img.addEventListener("error", function () {
+        imageFallback(img);
       });
-    } else {
-      reveals.forEach(function (el) {
-        el.classList.add("is-visible");
-      });
-    }
-  }
+      if (img.complete && img.naturalWidth === 0 && img.getAttribute("src")) {
+        imageFallback(img);
+      }
+    });
 
   /* ---------- 截图灯箱 ---------- */
   var lightbox = doc.getElementById("lightbox");
@@ -164,10 +90,15 @@
   var lbClose = doc.getElementById("lightboxClose");
 
   if (lightbox && lbImg && typeof lightbox.showModal === "function") {
+    lbImg.addEventListener("error", function () {
+      imageFallback(lbImg);
+    });
+
     Array.prototype.slice.call(doc.querySelectorAll(".shot-zoom")).forEach(function (btn) {
       btn.addEventListener("click", function () {
         var img = btn.querySelector("img");
-        lbImg.src = btn.dataset.full || "";
+        lbImg.removeAttribute("data-fallback");
+        lbImg.src = (img && img.currentSrc) || btn.dataset.full || "";
         lbImg.alt = img ? img.alt : "";
         if (lbTitle) lbTitle.textContent = btn.dataset.title || "";
         if (lbDesc) lbDesc.textContent = btn.dataset.desc || "";
@@ -354,7 +285,7 @@
       } else if (hintText) {
         actionEl.textContent = hintText;
       } else {
-        actionEl.textContent = "等待手势...";
+        actionEl.textContent = "等待手势…";
       }
     }
 
