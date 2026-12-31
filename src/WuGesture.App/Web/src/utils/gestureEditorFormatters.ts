@@ -26,7 +26,13 @@ import {
   type RawRecord
 } from './normalizers'
 import { formatHotkeyKeysText } from './hotkeyFormatter'
-import { formatExtensionActionLabel } from './extensions'
+import { findExtension, formatExtensionActionLabel, type ExtensionSnapshot } from './extensions'
+
+export interface ActionDisplayNameContext {
+  actions?: readonly RawRecord[] | null
+  extensions?: readonly ExtensionSnapshot[] | null
+  keyDisplayNames?: Record<string, string>
+}
 
 export function getGestureMnemonic(source: RawRecord | null | undefined): string {
   const mouseButton = normalizeMouseButton(source?.mouseButton)
@@ -77,22 +83,82 @@ export function getActionLabel(
   }
 
   if (actionType === ACTION_TYPES.extension) {
-    const name = String(rule?.name ?? '').trim() || String(rule?.actionName ?? '').trim()
-    return name || formatExtensionActionLabel(rule?.extensionId, rule?.extensionActionId)
+    return String(rule?.name ?? '').trim() || formatExtensionActionLabel(rule?.extensionId, rule?.extensionActionId)
   }
 
   const keys = formatHotkeyKeysText(rule?.keysText, keyDisplayNames)
   return keys || '点击设置'
 }
 
+/**
+ * 统一显示名称解析链：用户自定义名称 → 所引用动作库条目的名称 → 动作命令默认名。
+ */
+export function getActionDisplayName(source: RawRecord | null | undefined, ctx: ActionDisplayNameContext = {}): string {
+  if (!source) {
+    return ''
+  }
+
+  const customName = String(source.actionName ?? '').trim()
+  if (customName) {
+    return customName
+  }
+
+  const actionId = String(source.actionId ?? '').trim()
+  if (actionId) {
+    const entry = (ctx.actions ?? []).find(action => String(action?.id ?? '').trim() === actionId)
+    const libraryName = String(entry?.name ?? '').trim()
+    if (libraryName) {
+      return libraryName
+    }
+  } else {
+    const libraryName = String(source.name ?? '').trim()
+    if (libraryName) {
+      return libraryName
+    }
+  }
+
+  return getDefaultActionName(source, ctx.keyDisplayNames ?? {}, ctx.extensions ?? [])
+}
+
+function normalizeWindowOperationKey(value: unknown): string {
+  return String(value ?? '')
+    .trim()
+    .replace(/[-_]/g, '')
+    .toLowerCase()
+}
+
+function getProgramNameFromPath(rule: RawRecord | null | undefined): string {
+  const path = String(rule?.programPath ?? rule?.path ?? '').trim()
+  if (!path) {
+    return ''
+  }
+
+  const base = path.split(/[\\/]/).pop() ?? ''
+  const dot = base.lastIndexOf('.')
+  return (dot > 0 ? base.slice(0, dot) : base).trim()
+}
+
 export function getDefaultActionName(
   rule: RawRecord | null | undefined,
-  keyDisplayNames: Record<string, string> = {}
+  keyDisplayNames: Record<string, string> = {},
+  extensions: readonly ExtensionSnapshot[] = []
 ): string {
   const actionType = normalizeActionType(rule?.actionType)
   if (actionType === ACTION_TYPES.window) {
-    const operation = WINDOW_OPERATIONS.find(item => item.value === normalizeWindowOperation(rule?.windowOperation))
-    return operation ? `窗口：${operation.label}` : '窗口控制'
+    switch (normalizeWindowOperationKey(rule?.windowOperation)) {
+      case 'toggletopmost':
+      case 'topmost':
+        return '窗口：置顶/取消置顶'
+      case 'togglemaximize':
+      case 'maximize':
+        return '窗口：最大化/还原'
+      case 'minimize':
+        return '窗口：最小化'
+      case 'close':
+        return '窗口：关闭窗口'
+      default:
+        return '窗口控制'
+    }
   }
 
   if (actionType === ACTION_TYPES.volume) {
@@ -113,12 +179,16 @@ export function getDefaultActionName(
   }
 
   if (actionType === ACTION_TYPES.program) {
-    return String(rule?.programName ?? '').trim() || '打开文件或程序'
+    return String(rule?.programName ?? '').trim() || getProgramNameFromPath(rule) || '打开文件或程序'
   }
 
   if (actionType === ACTION_TYPES.extension) {
-    const name = String(rule?.name ?? '').trim() || String(rule?.actionName ?? '').trim()
-    return name || formatExtensionActionLabel(rule?.extensionId, rule?.extensionActionId)
+    const extension = findExtension(extensions, rule?.extensionId)
+    const extensionActionId = String(rule?.extensionActionId ?? '').trim()
+    const displayName = String(
+      extension?.actions?.find(item => item.id === extensionActionId)?.displayName ?? ''
+    ).trim()
+    return displayName || formatExtensionActionLabel(rule?.extensionId, rule?.extensionActionId)
   }
 
   const keys = formatHotkeyKeysText(rule?.keysText, keyDisplayNames)

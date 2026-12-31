@@ -20,6 +20,7 @@ internal sealed class ExtensionCoordinator
     private readonly Action<Action> dispatch;
     private readonly Func<Point> getCursorPosition;
     private readonly ExtensionStore? extensionStore;
+    private readonly Action? refreshNames;
 
     public ExtensionCoordinator(
         Func<LoadedGestureConfig?> getConfig,
@@ -29,7 +30,8 @@ internal sealed class ExtensionCoordinator
         Action<string, string> openDirectory,
         Action<Action> dispatch,
         Func<Point>? getCursorPosition = null,
-        ExtensionStore? extensionStore = null)
+        ExtensionStore? extensionStore = null,
+        Action? refreshNames = null)
     {
         this.getConfig = getConfig;
         this.postJson = postJson;
@@ -39,6 +41,7 @@ internal sealed class ExtensionCoordinator
         this.dispatch = dispatch;
         this.getCursorPosition = getCursorPosition ?? (() => Cursor.Position);
         this.extensionStore = extensionStore;
+        this.refreshNames = refreshNames;
     }
 
     public void GetExtensions()
@@ -180,6 +183,8 @@ internal sealed class ExtensionCoordinator
             return;
         }
 
+        // 扩展动作 displayName 可能变化，重载后刷新名称解析上下文与已加载规则。
+        refreshNames?.Invoke();
         postJson(WebViewExtensionsPayloadFactory.ExtensionOperationResult(
             operation,
             "",
@@ -571,6 +576,11 @@ internal sealed class ExtensionCoordinator
             {
                 dispatch(() =>
                 {
+                    if (success)
+                    {
+                        refreshNames?.Invoke();
+                    }
+
                     postJson(payload);
                     PostExtensions();
                 });

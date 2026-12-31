@@ -20,6 +20,7 @@ internal sealed partial class EdgeActionService : IDisposable
     private readonly object wheelQueueLock = new();
     private readonly LinkedList<WheelActionWorkItem> wheelActionQueue = new();
     private IReadOnlyList<EdgeActionConfig> actions;
+    private GestureActionNameContext nameContext = GestureActionNameContext.Empty;
     private SynchronizationContext? synchronizationContext;
     private EdgeLocation activeCorner = EdgeLocation.None;
     private EdgeLocation activeFrictionEdge = EdgeLocation.None;
@@ -35,14 +36,28 @@ internal sealed partial class EdgeActionService : IDisposable
     private long suppressUntilTimestamp;
 
     public EdgeActionService(IEnumerable<EdgeActionConfig> actions)
-        : this(actions, new EdgeActionServiceDependencies())
+        : this(actions, GestureActionNameContext.Empty, new EdgeActionServiceDependencies())
+    {
+    }
+
+    public EdgeActionService(IEnumerable<EdgeActionConfig> actions, GestureActionNameContext nameContext)
+        : this(actions, nameContext, new EdgeActionServiceDependencies())
     {
     }
 
     internal EdgeActionService(IEnumerable<EdgeActionConfig> actions, EdgeActionServiceDependencies dependencies)
+        : this(actions, GestureActionNameContext.Empty, dependencies)
+    {
+    }
+
+    internal EdgeActionService(
+        IEnumerable<EdgeActionConfig> actions,
+        GestureActionNameContext? nameContext,
+        EdgeActionServiceDependencies dependencies)
     {
         ArgumentNullException.ThrowIfNull(dependencies);
         this.actions = EdgeActionConfigNormalizer.Normalize(actions);
+        this.nameContext = nameContext ?? GestureActionNameContext.Empty;
         this.dependencies = dependencies;
         edgeActionExecutor = new EdgeActionExecutor(actionExecutor);
     }
@@ -51,11 +66,18 @@ internal sealed partial class EdgeActionService : IDisposable
 
     public event EventHandler<EdgeScrollHintEventArgs>? EdgeScrollHintRequested;
 
-    public void UpdateActions(IEnumerable<EdgeActionConfig> nextActions)
+    public void UpdateActions(
+        IEnumerable<EdgeActionConfig> nextActions,
+        GestureActionNameContext? nameContext = null)
     {
         lock (stateLock)
         {
             actions = EdgeActionConfigNormalizer.Normalize(nextActions);
+            if (nameContext is not null)
+            {
+                Volatile.Write(ref this.nameContext, nameContext);
+            }
+
             frictionTracker.Reset();
         }
     }

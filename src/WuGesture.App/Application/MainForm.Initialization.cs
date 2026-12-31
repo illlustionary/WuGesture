@@ -69,15 +69,20 @@ internal sealed partial class MainForm : Form
         // 扩展必须在配置加载完成之后、手势/边缘服务启动之前初始化，动作执行器通过静态 ExtensionRuntime 访问。
         InitializeExtensions(config.Config.UiSettings.Extensions);
         ScheduleStartupExtensionActions(config.Config.UiSettings.Extensions);
+        var actionNameContext = GestureActionNameContext.FromConfig(config.Config);
+        config = loadedConfig = config with
+        {
+            Rules = GestureConfigMapper.ToRules(config.Config, actionNameContext)
+        };
         scopeContextProvider = new ConfiguredScopeContextProvider(config.Config.Applications);
         gestureService = new GestureService(new GestureMatcher(config.Rules), scopeContextProvider);
         gestureService.UpdateExcludedApplications(config.Config.UiSettings.AppBehavior.ExcludedApplications);
         gestureService.UpdateFullscreenBehavior(config.Config.UiSettings.AppBehavior.DisableGesturesInFullscreen);
         gestureService.UpdateDesktopBehavior(config.Config.UiSettings.AppBehavior.DisableGesturesOnDesktop);
         gestureService.UpdateTargetWindowMode(config.Config.UiSettings.AppBehavior.TargetWindowMode);
-        gestureService.UpdateEdgeClickActions(config.Config.EdgeActions);
+        gestureService.UpdateEdgeClickActions(config.Config.EdgeActions, actionNameContext);
         gestureService.UpdateEdgeFullscreenBehavior(config.Config.UiSettings.AppBehavior.DisableEdgeActionsInFullscreen);
-        edgeActionService = new EdgeActionService(config.Config.EdgeActions);
+        edgeActionService = new EdgeActionService(config.Config.EdgeActions, actionNameContext);
         edgeActionService.UpdateExcludedApplications(config.Config.UiSettings.AppBehavior.ExcludedApplications);
         edgeActionService.UpdateFullscreenBehavior(config.Config.UiSettings.AppBehavior.DisableEdgeActionsInFullscreen);
         ApplyUiSettings(config.Config.UiSettings);

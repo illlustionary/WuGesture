@@ -24,94 +24,24 @@ internal static class EdgeActionLocationMapper
 internal static class EdgeActionNameFormatter
 {
     /// <summary>
-    /// Name shown in logs, failure notifications and, once the UI consumes it, the hint bubble.
-    /// A user-provided name always wins; otherwise the trigger description stays as fallback.
+    /// Name shown in logs, failure notifications and the hint bubble. Uses the same chain as
+    /// gesture rules: user custom name → library entry name → command default name.
     /// </summary>
-    public static string GetDisplayName(EdgeActionConfig config)
+    public static string GetDisplayName(EdgeActionConfig config, GestureActionNameContext? nameContext = null)
     {
-        var name = (config.ActionName ?? "").Trim();
-        return name.Length > 0 ? name : Format(config);
+        return (nameContext ?? GestureActionNameContext.Empty).Resolve(
+            config.ActionName,
+            config.ActionId,
+            config.Action);
     }
 
     /// <summary>
-    /// Name used by the press-time hint. Unlike <see cref="GetDisplayName(EdgeActionConfig)"/> it
-    /// falls back to the command summary before the trigger description, so the bubble says
-    /// "Win + Tab" instead of "边缘点击 右边 右键" when the user did not name the action.
+    /// Name used by the press-time hint; kept as a separate entry point for callers but shares the
+    /// exact resolution chain with <see cref="GetDisplayName(EdgeActionConfig, GestureActionNameContext?)"/>.
     /// </summary>
-    public static string GetHintName(EdgeActionConfig config)
+    public static string GetHintName(EdgeActionConfig config, GestureActionNameContext? nameContext = null)
     {
-        var name = (config.ActionName ?? "").Trim();
-        if (name.Length > 0)
-        {
-            return name;
-        }
-
-        var actionName = FormatAction(config.Action);
-        return actionName.Length > 0 ? actionName : Format(config);
-    }
-
-    private static string FormatAction(GestureActionConfig? config)
-    {
-        if (config is null)
-        {
-            return "";
-        }
-
-        var actionType = (config.Type ?? "").Trim().ToLowerInvariant();
-        if (string.Equals(actionType, GestureConfigContract.ActionTypes.Hotkey, StringComparison.Ordinal))
-        {
-            return HotkeyDisplayFormatter.Format(config.Keys);
-        }
-
-        if (string.Equals(actionType, GestureConfigContract.ActionTypes.Program, StringComparison.Ordinal))
-        {
-            return Path.GetFileNameWithoutExtension((config.Path ?? "").Trim());
-        }
-
-        var operation = (config.Operation ?? "").Trim().ToLowerInvariant();
-        if (string.Equals(actionType, GestureConfigContract.ActionTypes.Window, StringComparison.Ordinal))
-        {
-            return operation switch
-            {
-                GestureConfigContract.Operations.ToggleTopMost => "置顶切换",
-                GestureConfigContract.Operations.ToggleMaximize => "最大化/还原",
-                GestureConfigContract.Operations.Minimize => "最小化",
-                GestureConfigContract.Operations.Close => "关闭",
-                _ => ""
-            };
-        }
-
-        if (string.Equals(actionType, GestureConfigContract.ActionTypes.Volume, StringComparison.Ordinal))
-        {
-            return operation switch
-            {
-                GestureConfigContract.Operations.Increase => $"音量 +{config.Amount}",
-                GestureConfigContract.Operations.Decrease => $"音量 -{config.Amount}",
-                GestureConfigContract.Operations.Mute => "静音",
-                _ => ""
-            };
-        }
-
-        if (string.Equals(actionType, GestureConfigContract.ActionTypes.Brightness, StringComparison.Ordinal))
-        {
-            return operation switch
-            {
-                GestureConfigContract.Operations.Increase => $"亮度 +{config.Amount}",
-                GestureConfigContract.Operations.Decrease => $"亮度 -{config.Amount}",
-                _ => ""
-            };
-        }
-
-        if (string.Equals(actionType, GestureConfigContract.ActionTypes.Extension, StringComparison.Ordinal))
-        {
-            var extensionId = (config.ExtensionId ?? "").Trim();
-            var extensionActionId = (config.ExtensionActionId ?? "").Trim();
-            return extensionId.Length > 0 && extensionActionId.Length > 0
-                ? $"扩展: {extensionId}/{extensionActionId}"
-                : "";
-        }
-
-        return "";
+        return GetDisplayName(config, nameContext);
     }
 
     public static string Format(EdgeActionConfig config)

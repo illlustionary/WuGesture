@@ -5,11 +5,14 @@ import { useGestureRuleEditor } from './useGestureRuleEditor'
 export function createHarness({ rules = [], draft = {}, actions = [], usageCount = 0 } = {}) {
   const state = {
     rules,
+    actions,
     pendingActionRemoval: null,
     gestureEditorMode: 'add',
     gestureEditorRuleId: null,
     gestureEditorScopeKind: 'global',
     gestureEditorScopeName: '',
+    extensions: [],
+    keyDisplayNames: {},
     gestureDraft: {
       ...createEmptyGestureDraft(),
       patternText: 'Up',

@@ -31,7 +31,7 @@ const filteredRules = computed(() => {
 
   return scopeRules.value.filter(rule =>
     matchesSearchQuery(
-      [rule.actionName, editor.getGestureMnemonic(rule), editor.getActionLabel(rule)],
+      [editor.getActionDisplayName(rule), editor.getGestureMnemonic(rule), editor.getActionLabel(rule)],
       searchQuery.value
     )
   )
@@ -151,6 +151,7 @@ function addApplication() {
             :rules="filteredRules"
             :get-gesture-mnemonic="editor.getGestureMnemonic"
             :get-action-label="editor.getActionLabel"
+            :get-action-display-name="editor.getActionDisplayName"
             :key-display-names="editor.keyDisplayNames"
             :mouse-trail="editor.state.uiSettings?.mouseTrail"
             :empty-title="isFiltering ? '没有匹配的手势' : '还没有手势规则'"

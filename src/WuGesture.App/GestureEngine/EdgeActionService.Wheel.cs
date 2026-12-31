@@ -78,7 +78,7 @@ internal sealed partial class EdgeActionService : IDisposable
             EdgeScrollHintRequested?.Invoke(
                 this,
                 new EdgeScrollHintEventArgs(
-                    EdgeActionNameFormatter.GetHintName(config),
+                    EdgeActionNameFormatter.GetHintName(config, Volatile.Read(ref nameContext)),
                     location,
                     config.Action?.Type ?? "",
                     config.HintEnabled));

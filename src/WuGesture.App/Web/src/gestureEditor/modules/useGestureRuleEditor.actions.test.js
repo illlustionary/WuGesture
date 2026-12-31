@@ -72,6 +72,60 @@ describe('useGestureRuleEditor 扩展动作字段', () => {
     })
   })
 
+  it('保存空动作名称时保持为空，由显示名回退链解析', () => {
+    const { state, editor, createRule } = createHarness({
+      draft: {
+        actionName: '  ',
+        actionType: 'window',
+        windowOperation: 'minimize'
+      }
+    })
+
+    expect(editor.saveGestureEditor()).toBe(true)
+    expect(createRule).toHaveBeenCalledWith(
+      'global',
+      '',
+      expect.objectContaining({ actionName: '', actionType: 'window', windowOperation: 'minimize' })
+    )
+    expect(state.gestureDraft.actionName).toBe('')
+  })
+
+  it('录制快捷键不改写自定义动作名称', () => {
+    const { state, editor } = createHarness({
+      draft: { actionName: '', keysText: '' }
+    })
+    state.recordingHotkeyTarget = state.gestureDraft
+    state.recordingHotkeyRequestId = 'request-1'
+
+    editor.applyRecordedHotkey({ requestId: 'request-1', keys: ['Alt', 'Left'] })
+
+    expect(state.gestureDraft.keysText).toBe('Alt + Left')
+    expect(state.gestureDraft.actionName).toBe('')
+  })
+
+  it('列表改名保持空自定义名称跟随解析显示名，输入其他名称才写为自定义', () => {
+    const { state, editor } = createHarness({
+      draft: { actionName: '' },
+      actions: [{ id: 'action-1', name: '最大化', actionType: 'window', windowOperation: 'toggle-maximize' }]
+    })
+    const target = rule({
+      actionId: 'action-1',
+      actionName: '',
+      actionType: 'window',
+      windowOperation: 'toggle-maximize'
+    })
+    state.rules = [target]
+
+    editor.updateRuleActionName(target, '最大化')
+    expect(target.actionName).toBe('')
+
+    editor.updateRuleActionName(target, '放大窗口')
+    expect(target.actionName).toBe('放大窗口')
+
+    editor.updateRuleActionName(target, '')
+    expect(target.actionName).toBe('')
+  })
+
   it('打开编辑时把规则的扩展标识写入草稿', () => {
     const { state, editor } = createHarness({
       rules: [

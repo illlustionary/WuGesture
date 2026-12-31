@@ -8,6 +8,7 @@ import {
   WINDOW_OPERATIONS
 } from '@/constants/gestureEditorOptions'
 import {
+  getActionDisplayName,
   getActionLabel,
   getDefaultActionName,
   getEdgeActionLabel,
@@ -113,7 +114,8 @@ let scopeActions: ReturnType<typeof useGestureScopes>
 
 const actionLibrary = useGestureActionLibrary({
   state,
-  scheduleSaveRules
+  scheduleSaveRules,
+  saveRules
 })
 
 const {
@@ -369,7 +371,14 @@ export function useGestureEditorContext() {
     isRecordingHotkey,
     getGestureMnemonic,
     getActionLabel: (rule: Record<string, unknown>) => getActionLabel(rule, state.keyDisplayNames),
-    getDefaultActionName,
+    getDefaultActionName: (rule: Record<string, unknown>) =>
+      getDefaultActionName(rule, state.keyDisplayNames, state.extensions),
+    getActionDisplayName: (rule: Record<string, unknown>) =>
+      getActionDisplayName(rule, {
+        actions: state.actions,
+        extensions: state.extensions,
+        keyDisplayNames: state.keyDisplayNames
+      }),
     getEdgeActionLabel,
 
     // 应用选择流程

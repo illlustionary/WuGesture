@@ -5,8 +5,8 @@ import GestureRuleField from './rule-dialog/fields/GestureRuleField.vue'
 import ActionCreateDialog from './ActionCreateDialog.vue'
 import ActionPickerDialog, { type ExtensionActionSelection } from './ActionPickerDialog.vue'
 import { useGestureEditorContext } from '@/gestureEditor/context/gestureEditorContext'
-import { copyActionCommand } from '@/utils/gestureActionLibrary'
-import { getActionLabel } from '@/utils/gestureEditorFormatters'
+import { copyActionCommand, isActionCommandEmpty } from '@/utils/gestureActionLibrary'
+import { getActionDisplayName, getActionLabel } from '@/utils/gestureEditorFormatters'
 
 interface ActionReferenceDraft {
   actionId?: string
@@ -44,19 +44,33 @@ const editor = useGestureEditorContext()
 const selectedAction = computed(
   () => props.actions.find(action => action.id === String(props.draft.actionId ?? '')) ?? null
 )
+const hasSelectedCommand = computed(() => Boolean(selectedAction.value) || !isActionCommandEmpty(props.draft))
+const displayNameContext = computed(() => ({
+  actions: props.actions,
+  extensions: editor.state?.extensions ?? [],
+  keyDisplayNames: props.keyDisplayNames
+}))
 const selectedLabel = computed(() => {
-  if (!selectedAction.value) {
+  if (!hasSelectedCommand.value) {
     return '添加动作'
   }
 
-  return String(selectedAction.value.name ?? '').trim() || getActionLabel(selectedAction.value, props.keyDisplayNames)
+  if (selectedAction.value) {
+    return getActionDisplayName(
+      { ...selectedAction.value, actionName: props.draft.actionName },
+      displayNameContext.value
+    )
+  }
+
+  return getActionDisplayName(props.draft, displayNameContext.value)
 })
 const selectedDetail = computed(() => {
-  if (!selectedAction.value || !String(selectedAction.value.name ?? '').trim()) {
+  if (!hasSelectedCommand.value) {
     return ''
   }
 
-  const label = getActionLabel(selectedAction.value, props.keyDisplayNames)
+  const source = selectedAction.value ?? props.draft
+  const label = getActionLabel(source, props.keyDisplayNames)
   return label === selectedLabel.value ? '' : label
 })
 
@@ -83,9 +97,6 @@ function selectAction(action: ActionLibraryEntry) {
   props.draft.actionId = action.id
   props.draft.actionDetached = false
   copyActionCommand(action, props.draft)
-  if (!String(props.draft.actionName ?? '').trim()) {
-    props.draft.actionName = String(action.name ?? '')
-  }
 }
 
 function selectExtensionAction(action: ExtensionActionSelection) {
@@ -94,9 +105,6 @@ function selectExtensionAction(action: ExtensionActionSelection) {
   props.draft.actionId = ''
   props.draft.actionDetached = false
   copyActionCommand(action, props.draft)
-  if (!String(props.draft.actionName ?? '').trim()) {
-    props.draft.actionName = String(action.name ?? '').trim()
-  }
 }
 </script>
 
@@ -141,7 +149,7 @@ function selectExtensionAction(action: ExtensionActionSelection) {
       <span
         v-else
         class="action-reference__hint"
-        >选择已有动作可直接复用；点「＋ 新建动作」会打开新增动作弹窗，保存后自动选中。</span
+        >选择已有动作可直接复用；点「＋ 新建动作」会打开新增动作弹窗，关闭后自动保存并选中。</span
       >
     </GestureRuleField>
 

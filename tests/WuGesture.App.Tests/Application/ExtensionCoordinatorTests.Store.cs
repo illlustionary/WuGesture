@@ -162,11 +162,16 @@ public sealed partial class ExtensionCoordinatorTests : IDisposable
             catalogJson,
             () => BytesResponse(zip));
         var recorder = new Recorder();
-        var coordinator = CreateCoordinator(recorder, extensionStore: CreateStore(handler));
+        var refreshCount = 0;
+        var coordinator = CreateCoordinator(
+            recorder,
+            extensionStore: CreateStore(handler),
+            refreshNames: () => refreshCount++);
 
         coordinator.InstallExtension("""{"type":"install-extension","extensionId":"test.extension"}""");
 
         recorder.WaitForPostedCount(2);
+        Assert.Equal(1, refreshCount);
         using (var resultDocument = JsonDocument.Parse(recorder.Posted[0]))
         {
             var root = resultDocument.RootElement;

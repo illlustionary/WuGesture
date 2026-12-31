@@ -5,10 +5,13 @@ namespace WuGesture.App.Configuration;
 
 internal static class GestureConfigMapper
 {
-    public static IReadOnlyList<GestureRule> ToRules(GestureConfig config)
+    public static IReadOnlyList<GestureRule> ToRules(
+        GestureConfig config,
+        GestureActionNameContext? nameContext = null)
     {
+        nameContext ??= GestureActionNameContext.FromConfig(config);
         return config.Rules
-            .Select(ToRule)
+            .Select(rule => ToRule(rule, nameContext))
             .Where(rule => rule is not null)
             .Cast<GestureRule>()
             .ToArray();
@@ -36,7 +39,7 @@ internal static class GestureConfigMapper
         };
     }
 
-    private static GestureRule? ToRule(GestureRuleConfig config)
+    private static GestureRule? ToRule(GestureRuleConfig config, GestureActionNameContext nameContext)
     {
         var action = ToAction(config.Action);
         if (action is null)
@@ -45,9 +48,7 @@ internal static class GestureConfigMapper
         }
 
         var scope = NormalizeScope(config.Scope);
-        var actionName = string.IsNullOrWhiteSpace(config.ActionName)
-            ? GetDefaultActionName(config.Action, action)
-            : config.ActionName;
+        var actionName = nameContext.Resolve(config.ActionName, config.ActionId, config.Action);
         var mouseButton = ParseMouseButton(config.MouseButton);
         var modifierButtons = ParseModifierButtons(config.ModifierButtons, mouseButton);
         var pattern = new List<GestureDirection>();
@@ -195,20 +196,6 @@ internal static class GestureConfigMapper
         }
 
         return keys.Count == 0 ? null : new HotkeyAction(keys);
-    }
-
-    private static string GetDefaultActionName(GestureActionConfig config, GestureAction action)
-    {
-        return action switch
-        {
-            HotkeyAction => HotkeyDisplayFormatter.Format(config.Keys),
-            WindowControlAction window => ToConfigOperationName(window.Operation),
-            VolumeControlAction volume => $"{GestureConfigContract.ActionTypes.Volume}-{ToConfigOperationName(volume.Operation)}",
-            BrightnessControlAction brightness => $"{GestureConfigContract.ActionTypes.Brightness}-{ToConfigOperationName(brightness.Operation)}",
-            ProgramAction program => Path.GetFileNameWithoutExtension(program.Path),
-            ExtensionAction extension => $"扩展: {extension.ExtensionId}/{extension.ActionId}",
-            _ => ""
-        };
     }
 
     private static string NormalizeScope(string scope)

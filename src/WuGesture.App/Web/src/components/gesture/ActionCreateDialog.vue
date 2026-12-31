@@ -39,35 +39,30 @@ watch(
 
 const usageCount = computed(() => editor.getActionUsageCount(actionDraft.id))
 
-function close() {
-  emit('close')
-}
-
-function save() {
+function commit() {
   if (isActionCommandEmpty(actionDraft)) {
-    editor.setMessage('请先设置要执行的动作命令。', 'error')
-    return
+    return null
   }
 
-  if (!String(actionDraft.name ?? '').trim()) {
-    actionDraft.name = editor.getDefaultActionName(actionDraft)
-  }
-
-  const action = editor.saveAction(actionDraft)
+  const action = editor.saveAction(actionDraft, { immediate: false })
   if (!action) {
-    return
+    return null
   }
 
+  actionDraft.id = action.id
+  actionDraft.name = String(action.name ?? '')
   if (props.draft) {
     editor.applyActionToBinding(props.draft, action)
     props.draft.actionDetached = false
-    if (!String(props.draft.actionName ?? '').trim()) {
-      props.draft.actionName = String(action.name ?? '').trim()
-    }
   }
 
-  editor.setMessage('动作已保存。', 'success')
-  close()
+  editor.saveRules({ notifyPreview: false })
+  return action
+}
+
+function close() {
+  commit()
+  emit('close')
 }
 </script>
 
@@ -84,7 +79,7 @@ function save() {
       :is-recording-hotkey="editor.isRecordingHotkey"
       backdrop-class="action-create-backdrop"
       @close="close"
-      @save="save"
+      @save="commit"
       @record-hotkey="editor.startRecording(actionDraft)"
       @select-program="editor.openEdgeProgramPicker(actionDraft)"
       @open-application-folder="editor.openApplicationFolder"

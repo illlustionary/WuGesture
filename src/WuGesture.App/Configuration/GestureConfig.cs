@@ -72,6 +72,10 @@ internal sealed class GestureRuleConfig
     /// </summary>
     public bool ExecuteOnWheel { get; set; }
 
+    /// <summary>
+    /// Optional user-customized display name. Empty means the name is resolved from the referenced
+    /// library entry, then from the action command's default name.
+    /// </summary>
     public string ActionName { get; set; } = "";
 
     /// <summary>
@@ -141,8 +145,8 @@ internal sealed class EdgeActionConfig
     public int FrictionCount { get; set; } = 4;
 
     /// <summary>
-    /// Optional user-facing name for the action. Empty means "use the command summary"; the
-    /// value is not filled in automatically so a renamed command never keeps a stale name.
+    /// Optional user-customized display name. Empty means the name is resolved from the referenced
+    /// library entry, then from the action command's default name.
     /// </summary>
     public string ActionName { get; set; } = "";
 

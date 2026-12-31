@@ -38,7 +38,11 @@ const filteredActions = computed(() => {
 
   return editor.state.actions.filter(action =>
     matchesSearchQuery(
-      [action.name, editor.getActionLabel(action), isExtensionAction(action) ? extensionSourceName(action) : ''],
+      [
+        editor.getActionDisplayName(action),
+        editor.getActionLabel(action),
+        isExtensionAction(action) ? extensionSourceName(action) : ''
+      ],
       searchQuery.value
     )
   )
@@ -72,14 +76,14 @@ const usageItems = computed(() => {
       key: `rule:${rule.id}`,
       type: 'rule',
       target: rule,
-      title: rule.actionName || editor.getActionLabel(rule) || '未命名规则',
+      title: editor.getActionDisplayName(rule) || '未命名规则',
       detail: `${scopeLabel(rule)} · ${editor.getGestureMnemonic(rule) || '未录制手势'}`
     })),
     ...edgeActions.map(action => ({
       key: `edge:${getEdgeActionKey(action)}`,
       type: 'edge',
       target: action,
-      title: action.actionName || editor.getActionLabel(action) || getEdgeActionLabel(action),
+      title: editor.getActionDisplayName(action) || getEdgeActionLabel(action),
       detail: getEdgeActionLabel(action)
     }))
   ]
@@ -97,34 +101,36 @@ function openEdit(action) {
   dialogOpen.value = true
 }
 
-function closeDialog() {
-  dialogOpen.value = false
+function commitDraft() {
+  if (isActionCommandEmpty(draft)) {
+    return null
+  }
+
+  const action = editor.saveAction(draft, { immediate: true })
+  if (action) {
+    draft.id = action.id
+    draft.name = String(action.name ?? '')
+  }
+  return action
 }
 
-function commit() {
-  if (isActionCommandEmpty(draft)) {
-    editor.setMessage('请先设置要执行的动作命令。', 'error')
-    return
-  }
-
-  if (!String(draft.name ?? '').trim()) {
-    draft.name = editor.getDefaultActionName(draft)
-  }
-
-  editor.saveAction(draft)
+function closeDialog() {
+  commitDraft()
   dialogOpen.value = false
-  editor.setMessage('动作已保存。', 'success')
 }
 
 function rename(action, event) {
   const value = String(event.target.value ?? '').trim()
-  if (!value || value === action.name) {
-    event.target.value = action.name
+  const currentName = String(action.name ?? '').trim()
+  if (value && value === currentName) {
+    event.target.value = currentName
     return
   }
 
-  action.name = value
-  editor.saveAction(action)
+  const resolvedName = value || editor.getDefaultActionName(action)
+  action.name = resolvedName
+  event.target.value = resolvedName
+  editor.saveAction(action, { immediate: true })
 }
 
 function remove(action) {
@@ -258,7 +264,7 @@ function scopeLabel(rule) {
                   @dblclick="openEdit(action)"
                 >
                   <input
-                    :value="action.name"
+                    :value="editor.getActionDisplayName(action)"
                     class="action-table__cell--name inline-name-field"
                     placeholder="名称"
                     spellcheck="false"
@@ -318,7 +324,7 @@ function scopeLabel(rule) {
                 variant="compact"
                 class="action-table__empty"
                 title="动作库还是空的"
-                description="保存手势或边缘操作后会自动加入动作库，也可以点击右上角手动新增。"
+                description="新建手势或边缘操作时会自动保存动作，也可以点击右上角手动新增。"
               />
             </div>
           </div>
@@ -337,7 +343,7 @@ function scopeLabel(rule) {
     :usage-count="editor.getActionUsageCount(draft.id)"
     :is-recording-hotkey="editor.isRecordingHotkey"
     @close="closeDialog"
-    @save="commit"
+    @save="commitDraft"
     @record-hotkey="recordHotkey"
     @select-program="editor.openEdgeProgramPicker(draft)"
     @open-application-folder="editor.openApplicationFolder"
@@ -346,6 +352,7 @@ function scopeLabel(rule) {
   <ActionUsageDialog
     :open="usageDialogOpen"
     :action="usageAction"
+    :display-name="usageAction ? editor.getActionDisplayName(usageAction) : ''"
     :items="usageItems"
     @close="closeUsage"
     @select="openUsageItem"

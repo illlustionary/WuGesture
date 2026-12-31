@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createEmptyGestureDraft, createRuleModel } from './gestureEditorViewModels'
 
 describe('createRuleModel', () => {
-  it('默认使用 Left 手势和对应助记符', () => {
+  it('默认使用 Left 手势且动作名称为空', () => {
     const model = createRuleModel('global', '', {}, 3)
 
     expect(model).toMatchObject({
@@ -12,7 +12,7 @@ describe('createRuleModel', () => {
       wheelModifier: '',
       executeOnWheel: false,
       mouseButton: 'right',
-      actionName: '◑←',
+      actionName: '',
       actionType: 'hotkey',
       amount: 5
     })
@@ -48,14 +48,14 @@ describe('createRuleModel', () => {
     })
   })
 
-  it('方向 + 滚轮修饰保留方向文本并使用组合助记符', () => {
+  it('方向 + 滚轮修饰保留方向文本，动作名称保持为空', () => {
     const model = createRuleModel('global', '', { patternText: 'Up', wheelModifier: 'down', executeOnWheel: false }, 6)
 
     expect(model).toMatchObject({
       patternText: 'Up',
       wheelModifier: 'down',
       executeOnWheel: false,
-      actionName: '◑↑滚轮↓'
+      actionName: ''
     })
   })
 
@@ -66,11 +66,11 @@ describe('createRuleModel', () => {
       patternText: '',
       wheelModifier: 'up',
       executeOnWheel: true,
-      actionName: '◑滚轮↑'
+      actionName: ''
     })
   })
 
-  it('修饰键写入模型并进入助记符', () => {
+  it('修饰键写入模型', () => {
     const model = createRuleModel(
       'global',
       '',
@@ -81,7 +81,7 @@ describe('createRuleModel', () => {
     expect(model).toMatchObject({
       mouseButton: 'right',
       modifierButtons: ['left'],
-      actionName: '◑+◐↑'
+      actionName: ''
     })
   })
 

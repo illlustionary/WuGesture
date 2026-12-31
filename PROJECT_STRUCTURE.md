@@ -81,11 +81,11 @@ WuGesture/
 - `Application/ConfigurationCoordinator.cs` — 配置保存/重载/导入导出协调
 - `Application/ElevationLauncher.cs` — 提权与计划任务启动编排
 - `Application/ElevationState.cs` — 管理员令牌与用户 SID 检测
-- `Application/ExtensionCoordinator.cs` — 扩展页 WebView 消息处理、商店索引/安装/更新/卸载统一操作管线与手动执行
+- `Application/ExtensionCoordinator.cs` — 扩展页 WebView 消息处理、商店索引/安装/更新/卸载统一操作管线、手动执行与名称刷新回调
 - `Application/MainForm.cs` — 主窗字段、构造装配、关闭/服务释放与 UI 线程辅助
 - `Application/MainForm.Boot.cs` — 启动动画、WebView2 就绪等待与主窗首次显示
 - `Application/MainForm.Chrome.cs` — 主窗自绘标题栏接线
-- `Application/MainForm.Configuration.cs` — 配置应用、UI/扩展设置同步、开机自启与应用行为
+- `Application/MainForm.Configuration.cs` — 配置应用、动作名称刷新、UI/扩展设置同步、开机自启与应用行为
 - `Application/MainForm.Initialization.cs` — 后台初始化编排、服务启动与启动失败处理
 - `Application/MainForm.Overlays.cs` — 浮层窗体生命周期、覆盖层定位/预览、亮度诊断与恢复
 - `Application/MainForm.Tray.cs` — 托盘显隐/恢复、关闭行为、暂停状态与更新通知
@@ -122,13 +122,14 @@ WuGesture/
 - `Application/WindowAppearance.cs` — 标题栏/窗体/WebView 主题同步
 - `Application/WindowStateStore.cs` — 窗口位置尺寸与最大化持久化
 - `Application/WindowsAccentColor.cs` — 系统强调色读取缓存
-### Configuration/（18）
+### Configuration/（19）
 - `Configuration/ApplicationIdentityNormalizer.cs` — 程序名/进程名规范化
 - `Configuration/ConfigStorageContract.cs` — 配置文件名与存储常量契约
 - `Configuration/ConfigWriteScheduler.cs` — 配置写盘串行合并队列
 - `Configuration/DefaultGestureConfig.cs` — 默认用户配置快照
 - `Configuration/DefaultGestureRules.cs` — 默认全局手势规则
 - `Configuration/GestureActionLibrary.cs` — 动作库与引用治理
+- `Configuration/GestureActionNaming.cs` — 动作显示名称三级解析与默认名
 - `Configuration/GestureConfig.cs` — 配置 JSON DTO 模型
 - `Configuration/GestureConfigContract.cs` — 配置/运行时字符串契约
 - `Configuration/GestureConfigLoadException.cs` — 配置加载失败异常
@@ -280,7 +281,7 @@ WuGesture/
 - `README.md` — SDK 用法、许可边界与接口版本规则
 ## 测试 tests/WuGesture.App.Tests
 - `Application/`（46 个）：主窗策略、便携/更新、WebView 消息与扩展协调器（按场景分 partial）等
-- `Configuration/`（17 个）：配置存储、规范化（按场景 partial）、映射与默认配置等
+- `Configuration/`（18 个）：配置存储、规范化（按场景 partial）、映射、动作名称解析与默认配置等
 - `Contracts/`（1 个）：UI 契约一致性
 - `Extensions/`（20 个）：扩展清单解析、加载器/运行时、启动动作、加载状态、执行/禁用、卸载清理、插件商店索引/安装/更新（按场景 partial）与共享测试夹具
 - `GestureEngine/`（52 个）：识别、匹配、动作、音频、键盘、边缘与亮度等（按场景分 partial）

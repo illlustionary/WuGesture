@@ -94,9 +94,11 @@ internal sealed class GestureService : IDisposable
     /// Publishes the edge-click bindings and hot-zone width. Only the click trigger type is kept:
     /// corners, friction edges and edge scrolling stay on <see cref="EdgeActionService"/>.
     /// </summary>
-    public void UpdateEdgeClickActions(IEnumerable<EdgeActionConfig>? actions)
+    public void UpdateEdgeClickActions(
+        IEnumerable<EdgeActionConfig>? actions,
+        GestureActionNameContext? nameContext = null)
     {
-        edgeClickController.UpdateActions(actions);
+        edgeClickController.UpdateActions(actions, nameContext);
     }
 
     public void UpdateEdgeClickThickness(int thickness)

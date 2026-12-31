@@ -36,14 +36,15 @@ describe('toPayloadRule', () => {
     })
   })
 
-  it('动作名称为空时使用手势助记符', () => {
-    expect(toPayloadRule({ patternText: 'Left', mouseButton: 'right', actionType: 'hotkey' }).actionName).toBe('◑←')
+  it('动作名称为空时保持空字符串，不写入手势助记符', () => {
+    expect(toPayloadRule({ patternText: 'Left', mouseButton: 'right', actionType: 'hotkey' }).actionName).toBe('')
     expect(toPayloadRule({ patternText: '', mouseButton: 'right', actionType: 'hotkey' }).actionName).toBe('')
   })
 
-  it('缺少修饰键时写入空集合，助记符包含修饰键', () => {
+  it('缺少修饰键时写入空集合', () => {
     expect(toPayloadRule({ patternText: 'Up', mouseButton: 'right', actionType: 'hotkey' })).toMatchObject({
-      modifierButtons: []
+      modifierButtons: [],
+      actionName: ''
     })
     expect(
       toPayloadRule({
@@ -51,8 +52,11 @@ describe('toPayloadRule', () => {
         mouseButton: 'right',
         modifierButtons: ['left'],
         actionType: 'hotkey'
-      }).actionName
-    ).toBe('◑+◐↑')
+      })
+    ).toMatchObject({
+      modifierButtons: ['left'],
+      actionName: ''
+    })
   })
 
   it('保留显式动作名称并去除空白', () => {
@@ -76,7 +80,7 @@ describe('toPayloadRule', () => {
       wheelModifier: 'down',
       executeOnWheel: true
     })
-    expect(payload.actionName).toBe('●↑→滚轮↓')
+    expect(payload.actionName).toBe('')
     expect(
       toPayloadRule({ patternText: 'Left', wheelModifier: '', executeOnWheel: true, actionType: 'hotkey' })
         .executeOnWheel
@@ -116,9 +120,9 @@ describe('toPayloadRule', () => {
     expect(payload).toMatchObject({
       pattern: [],
       wheelModifier: 'up',
-      executeOnWheel: false
+      executeOnWheel: false,
+      actionName: ''
     })
-    expect(payload.actionName).toBe('◑滚轮↑')
   })
 })
 

@@ -76,6 +76,18 @@ describe('ActionDialog 扩展动作只读展示', () => {
     expect(html).not.toContain('点击录制快捷键')
   })
 
+  it('关闭或失焦自动保存，不渲染取消/确认底栏', async () => {
+    const html = await renderDialog({
+      id: 'act_hotkey',
+      name: '',
+      actionType: 'hotkey',
+      keysText: 'Alt + Up'
+    })
+
+    expect(html).toContain('关闭弹窗或输入框失焦后自动保存')
+    expect(html).not.toContain('base-dialog__actions')
+  })
+
   it('名称字段仍可编辑，扩展缺失时给出提示', async () => {
     holder.extensions = []
     const html = await renderDialog({

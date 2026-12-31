@@ -33,6 +33,7 @@ const props = withDefaults(
     rules: RuleRow[]
     getGestureMnemonic?: ((rule: RuleRow) => string) | null
     getActionLabel?: ((rule: RuleRow) => string) | null
+    getActionDisplayName?: ((rule: RuleRow) => string) | null
     keyDisplayNames?: Record<string, string>
     emptyTitle?: string
     emptyText?: string
@@ -139,8 +140,12 @@ function trajectoryReplayKey(rule: RuleRow): number {
   return trajectoryReplayKeys[String(rule.id)] ?? 0
 }
 
+function ruleDisplayName(rule: RuleRow): string {
+  return String(props.getActionDisplayName?.(rule) ?? rule?.actionName ?? '').trim()
+}
+
 function trajectoryPreviewLabel(rule: RuleRow): string {
-  const name = String(rule?.actionName ?? '').trim()
+  const name = ruleDisplayName(rule)
   return name ? `查看「${name}」的手势轨迹` : '查看手势轨迹预览'
 }
 
@@ -213,7 +218,7 @@ function closeTrajectoryPreview() {
             </span>
           </div>
           <input
-            :value="rule.actionName"
+            :value="ruleDisplayName(rule)"
             class="gesture-table__cell--name inline-name-field"
             placeholder="名称"
             spellcheck="false"
@@ -321,6 +326,7 @@ function closeTrajectoryPreview() {
     <GestureTrajectoryPreviewDialog
       :open="previewOpen"
       :rule="previewRule"
+      :display-name="previewRule ? ruleDisplayName(previewRule) : ''"
       :mouse-trail="mouseTrail"
       @close="closeTrajectoryPreview"
     />

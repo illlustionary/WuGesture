@@ -57,7 +57,11 @@ internal sealed partial class EdgeActionService : IDisposable
             return execute(config);
         }
 
-        var success = edgeActionExecutor.TryExecute(config, out var actionName, out var error);
+        var success = edgeActionExecutor.TryExecute(
+            config,
+            out var actionName,
+            out var error,
+            Volatile.Read(ref nameContext));
         return new EdgeActionExecutionResult(success, actionName, error);
     }
 }

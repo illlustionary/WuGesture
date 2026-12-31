@@ -104,6 +104,8 @@ MouseHook
 
 `GestureActionLibrary` 在加载、保存、导入和 WebDAV 恢复时把缺少引用的内嵌动作按“名称 + 命令内容”提升为 `act_` 前缀的库条目，再用库中命令刷新镜像；引用存在时以库为准，引用断裂时回退内嵌动作并自动修复 `actionId`，没有按键、路径或操作的未配置动作不会进入动作库。配置界面的“动作库”页可以集中编辑动作，并查看每个动作被哪些规则或边缘操作引用（引用位置）；仍被引用的动作不能直接删除，修改命令会同步到全部引用。
 
+动作库条目的名称留空时，前端在编辑或输入框失焦保存时自动写入该动作的默认名称（扩展动作优先取扩展快照的 `displayName`）；后端 `GestureActionLibrary.Normalize` 不做旧配置迁移，旧数据中的空名称保持原样。手势规则与边缘操作的显示名称统一按“用户自定义名称（`actionName`）→ 所引用动作库条目名称 → 动作命令默认名”三级解析（后端 `GestureActionNameContext`、前端 `getActionDisplayName`）；`actionName` 只保存用户显式输入的名称，留空时引用跟随动作库改名与命令变化，不再写入手势助记符或边缘触发描述。动作默认名在前后端保持一致：`快捷键：<按键>`（无按键为 `快捷键`）、`窗口：最大化/还原` / `窗口：置顶/取消置顶` / `窗口：最小化` / `窗口：关闭窗口`（其余 `窗口控制`）、`静音`、`音量±N`、`亮度±N`、程序文件名（缺失为 `打开文件或程序`）；扩展动作优先取扩展动作的 `displayName`，缺失时回退 `扩展: <extensionId>/<actionId>`，两者都缺失时为 `扩展动作`。扩展重载、安装、更新、卸载成功或配置应用后刷新名称上下文并重建规则与 `GestureMatcher`。动作库弹窗与手势、边缘弹窗一致：关闭弹窗或输入框失焦时自动保存（动作库页直接写盘，手势/边缘内嵌新建动作加入动作库并写回当前绑定），不再提供取消/保存按钮。
+
 ### 边缘操作与边缘点击
 
 边缘操作独立于手势规则，可配置触发角、摩擦边、边缘滚轮和边缘点击。边缘点击按每条动作配置的鼠标键（左/中/右）在屏幕四边热区触发，感应宽度由 `uiSettings.appBehavior.edgeClickThickness` 控制（1–16 物理像素，默认 5），几何命中与角落排除由 `EdgeHitTester` 计算；它不走 16ms 的 `EdgeActionService` 轮询，而是由 `GestureService` 在输入钩子路径中处理：左键先交给 `GestureInputCapture` 判断是否作为手势修饰，未命中且落在边缘热区时吞掉按下与抬起，松键位移不超过 6px 才执行该边的左键动作；右/中键沿用已有手势会话，小位移松键分支在 6px 内改执行边缘点击，否则照常重放原生点击。
@@ -164,7 +166,7 @@ Web 手势列表最左侧显示 SVG 轨迹缩略图：有录制轨迹的规则�
 
 ### 配置模型与执行入口
 
-配置模型新增动作类型 `extension`（`GestureConfigContract.ActionTypes.Extension`）：`GestureActionConfig` 携带 `extensionId` 与 `extensionActionId`，运行时映射为 `ExtensionAction` 记录并进入动作库、手势与边缘操作的共享动作链路；扩展缺失、被禁用或加载失败时不清空或删除动作库条目，只在执行时报错。扩展动作名由动作库的 `name` 携带，未显式命名时以 `扩展: <extensionId>/<actionId>` 兜底。
+配置模型新增动作类型 `extension`（`GestureConfigContract.ActionTypes.Extension`）：`GestureActionConfig` 携带 `extensionId` 与 `extensionActionId`，运行时映射为 `ExtensionAction` 记录并进入动作库、手势与边缘操作的共享动作链路；扩展缺失、被禁用或加载失败时不清空或删除动作库条目，只在执行时报错。扩展动作名由动作库的 `name` 携带；条目标名为空时自动补全为该扩展动作的 `displayName`（缺失时回退 `扩展: <extensionId>/<actionId>`，两者都缺时 `扩展动作`），未自定义名称的规则与边缘引用按统一三级回退链解析。
 
 执行入口有三条：
 

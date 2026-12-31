@@ -51,6 +51,22 @@ public sealed partial class ExtensionCoordinatorTests
     }
 
     [Fact]
+    public void ReloadExtensions_RefreshesActionNamesAfterSuccessfulReload()
+    {
+        env.WriteDefaultPlugin();
+        using var manager = env.CreateManager();
+        manager.Load();
+        ExtensionRuntime.Manager = manager;
+        var recorder = new Recorder();
+        var refreshCount = 0;
+        var coordinator = CreateCoordinator(recorder, refreshNames: () => refreshCount++);
+
+        coordinator.ReloadExtensions();
+
+        Assert.Equal(1, refreshCount);
+    }
+
+    [Fact]
     public void ReloadExtensions_NoChanges_PostsSuccessResultWithChangedFalse()
     {
         env.WriteDefaultPlugin();

@@ -61,7 +61,6 @@ const extensionSourceDetail = computed(() => {
 const extensionActionTitle = computed(
   () =>
     extensionAction.value?.displayName ||
-    String(props.draft.name ?? '').trim() ||
     formatExtensionActionLabel(props.draft.extensionId, props.draft.extensionActionId)
 )
 const extensionActionDescription = computed(() => extensionAction.value?.description || '')
@@ -83,32 +82,28 @@ function openExtensionsSettings() {
   <BaseDialog
     :open="open"
     :title="title"
-    description="动作库中的命令可以被任意手势或边缘操作复用。"
+    description="动作库中的命令可以被任意手势或边缘操作复用，关闭弹窗或输入框失焦后自动保存。"
     title-id="action-dialog-title"
     :show-close="true"
-    confirm-text="保存"
+    :show-actions="false"
     panel-class="action-dialog"
     @close="emit('close')"
-    @confirm="emit('save')"
   >
     <div class="action-dialog__form">
       <GestureRuleField
         label="名称"
-        note="留空则根据命令自动生成，例如“亮度+2”、“快捷键：Alt + Up”。"
+        note="留空将自动使用动作默认名称，例如“亮度+2”、“快捷键：Alt + Up”。"
       >
         <input
           v-model.trim="draft.name"
           class="scope-input"
-          placeholder="留空自动生成"
+          placeholder="留空自动使用默认名称"
+          @blur="emit('save')"
         />
         <span
           v-if="usageCount > 0"
           class="action-dialog__hint"
-          >{{
-            isExtensionAction
-              ? `该动作已被 ${usageCount} 处引用，保存后所有引用都会使用新的名称。`
-              : `该动作已被 ${usageCount} 处引用，保存后所有引用都会使用新的命令。`
-          }}</span
+          >该动作已被 {{ usageCount }} 处引用，修改后自动保存并应用到所有引用。</span
         >
       </GestureRuleField>
 

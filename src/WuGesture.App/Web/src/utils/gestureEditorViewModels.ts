@@ -13,7 +13,6 @@ import {
   toPatternText,
   type RawRecord
 } from './normalizers'
-import { getGestureMnemonic } from './gestureEditorFormatters'
 import { normalizeTrajectory } from './gestureTrajectory'
 
 export interface ViewRule<TId = string | number> {
@@ -148,14 +147,7 @@ export function createRuleModel<TId>(
     mouseButton,
     modifierButtons: normalizeModifierButtons(values.modifierButtons, mouseButton),
     actionId: String(values.actionId ?? '').trim(),
-    actionName:
-      values.actionName ??
-      getGestureMnemonic({
-        patternText,
-        wheelModifier,
-        mouseButton,
-        modifierButtons: values.modifierButtons
-      }),
+    actionName: String(values.actionName ?? '').trim(),
     keysText: values.keysText ?? '',
     actionType: normalizeActionType(values.actionType),
     windowOperation: normalizeWindowOperation(values.windowOperation),

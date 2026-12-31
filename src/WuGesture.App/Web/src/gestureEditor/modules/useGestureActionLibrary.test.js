@@ -5,13 +5,22 @@ function createHarness() {
   const state = {
     actions: [],
     rules: [],
-    edgeActions: []
+    edgeActions: [],
+    extensions: [
+      {
+        id: 'ext',
+        actions: [{ id: 'hide', displayName: '隐藏任务栏', description: null }]
+      }
+    ],
+    keyDisplayNames: {}
   }
   const scheduleSaveRules = vi.fn()
+  const saveRules = vi.fn()
   return {
     state,
     scheduleSaveRules,
-    library: useGestureActionLibrary({ state, scheduleSaveRules })
+    saveRules,
+    library: useGestureActionLibrary({ state, scheduleSaveRules, saveRules })
   }
 }
 
@@ -152,7 +161,51 @@ describe('useGestureActionLibrary', () => {
     expect(state.actions).toHaveLength(1)
     expect(state.actions[0]).toMatchObject({ name: '后退', keysText: 'Alt + Right' })
     expect(rule.keysText).toBe('Alt + Right')
+    expect(rule.actionName).toBe('返回')
     expect(scheduleSaveRules).toHaveBeenCalled()
+  })
+
+  it('动作库名称为空时来自扩展 displayName 的默认名，立即保存时直接写盘', () => {
+    const { state, scheduleSaveRules, saveRules, library } = createHarness()
+
+    const action = library.saveAction(
+      {
+        id: '',
+        name: '  ',
+        actionType: 'extension',
+        extensionId: 'ext',
+        extensionActionId: 'hide'
+      },
+      { immediate: true }
+    )
+
+    expect(action).toMatchObject({ name: '隐藏任务栏', actionType: 'extension' })
+    expect(state.actions).toHaveLength(1)
+    expect(saveRules).toHaveBeenCalledWith({ notifyPreview: false })
+    expect(scheduleSaveRules).not.toHaveBeenCalled()
+  })
+
+  it('保存空名称的手势动作时补全中文默认名', () => {
+    const { library } = createHarness()
+
+    const action = library.saveAction({
+      id: '',
+      name: '',
+      actionType: 'window',
+      windowOperation: 'toggle-maximize'
+    })
+
+    expect(action.name).toBe('窗口：最大化/还原')
+  })
+
+  it('新建绑定时不把默认名称写回绑定的 actionName', () => {
+    const { state, library } = createHarness()
+    const binding = hotkeyBinding({ actionName: '', keysText: 'Alt + Up' })
+
+    library.resolveActionForBinding(binding, binding.actionName)
+
+    expect(state.actions[0].name).toBe('快捷键：Alt + Up')
+    expect(binding.actionName).toBe('')
   })
 
   it('仍被引用的动作不能删除，解除引用后可以删除', () => {

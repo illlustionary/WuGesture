@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Security.Principal;
 using System.Text.Json;
 using Microsoft.Win32;
+using WuGesture.App.Configuration;
 using WuGesture.App.Extensions;
 using WuGesture.App.GestureEngine;
 using WuGesture.App.Updater;
@@ -60,21 +61,40 @@ internal sealed partial class MainForm : Form
             return;
         }
 
+        RefreshActionNames();
         scopeContextProvider?.UpdateApplications(loadedConfig.Config.Applications);
-        gestureService?.UpdateMatcher(new GestureMatcher(loadedConfig.Rules));
         gestureService?.UpdateExcludedApplications(loadedConfig.Config.UiSettings.AppBehavior.ExcludedApplications);
         gestureService?.UpdateFullscreenBehavior(loadedConfig.Config.UiSettings.AppBehavior.DisableGesturesInFullscreen);
         gestureService?.UpdateDesktopBehavior(loadedConfig.Config.UiSettings.AppBehavior.DisableGesturesOnDesktop);
         gestureService?.UpdateTargetWindowMode(loadedConfig.Config.UiSettings.AppBehavior.TargetWindowMode);
-        gestureService?.UpdateEdgeClickActions(loadedConfig.Config.EdgeActions);
         gestureService?.UpdateEdgeFullscreenBehavior(loadedConfig.Config.UiSettings.AppBehavior.DisableEdgeActionsInFullscreen);
-        edgeActionService?.UpdateActions(loadedConfig.Config.EdgeActions);
         edgeActionService?.UpdateExcludedApplications(loadedConfig.Config.UiSettings.AppBehavior.ExcludedApplications);
         edgeActionService?.UpdateFullscreenBehavior(loadedConfig.Config.UiSettings.AppBehavior.DisableEdgeActionsInFullscreen);
         ApplyAppBehaviorSettings(loadedConfig.Config.UiSettings.AppBehavior);
         ApplyUiSettings(loadedConfig.Config.UiSettings);
         ApplyGesturePauseState();
         UpdateWebDavAutoBackupTimer();
+    }
+
+    /// <summary>
+    /// 扩展加载/重载后刷新名称解析上下文：动作库与扩展动作 displayName 都参与三级名称回退，
+    /// 因此需要重建规则动作名并同步手势匹配器与边缘动作服务的显示名。
+    /// </summary>
+    private void RefreshActionNames()
+    {
+        if (loadedConfig is null)
+        {
+            return;
+        }
+
+        var actionNameContext = GestureActionNameContext.FromConfig(loadedConfig.Config);
+        loadedConfig = loadedConfig with
+        {
+            Rules = GestureConfigMapper.ToRules(loadedConfig.Config, actionNameContext)
+        };
+        gestureService?.UpdateMatcher(new GestureMatcher(loadedConfig.Rules));
+        gestureService?.UpdateEdgeClickActions(loadedConfig.Config.EdgeActions, actionNameContext);
+        edgeActionService?.UpdateActions(loadedConfig.Config.EdgeActions, actionNameContext);
     }
 
     private void PostConfigResult(bool success, string message, string operation = "action")

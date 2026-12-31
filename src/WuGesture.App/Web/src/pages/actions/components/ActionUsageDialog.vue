@@ -15,10 +15,12 @@ const props = withDefaults(
   defineProps<{
     open: boolean
     action?: Record<string, unknown> | null
+    displayName?: string
     items?: ActionUsageItem[]
   }>(),
   {
     action: null,
+    displayName: '',
     items: () => []
   }
 )
@@ -29,7 +31,7 @@ const emit = defineEmits<{
 }>()
 
 const actionName = computed(() => {
-  const name = String(props.action?.name ?? '').trim()
+  const name = String(props.displayName ?? '').trim() || String(props.action?.name ?? '').trim()
   return name || '未命名动作'
 })
 const description = computed(() => `「${actionName.value}」共被 ${props.items.length} 处引用，点击可直接跳转。`)

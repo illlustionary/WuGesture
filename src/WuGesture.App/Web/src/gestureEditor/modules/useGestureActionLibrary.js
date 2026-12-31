@@ -10,8 +10,14 @@ import { getDefaultActionName } from '@/utils/gestureEditorFormatters'
 /**
  * Owns the reusable action library in the editor state and keeps every binding's inline command in
  * sync with the entry it references.
+ *
+ * @param {{
+ *   state: any
+ *   scheduleSaveRules: () => void
+ *   saveRules?: (options?: { notifyPreview?: boolean }) => void
+ * }} options
  */
-export function useGestureActionLibrary({ state, scheduleSaveRules }) {
+export function useGestureActionLibrary({ state, scheduleSaveRules, saveRules }) {
   function listActions() {
     return state.actions
   }
@@ -100,7 +106,8 @@ export function useGestureActionLibrary({ state, scheduleSaveRules }) {
       return ''
     }
 
-    const resolvedName = String(name ?? '').trim() || getDefaultActionName(binding)
+    const resolvedName =
+      String(name ?? '').trim() || getDefaultActionName(binding, state.keyDisplayNames ?? {}, state.extensions ?? [])
 
     const referenced = getAction(binding.actionId)
     if (referenced && !detached) {
@@ -123,16 +130,28 @@ export function useGestureActionLibrary({ state, scheduleSaveRules }) {
     return action.id
   }
 
+  function persistActionChange(options = {}) {
+    if (options.immediate && typeof saveRules === 'function') {
+      saveRules({ notifyPreview: false })
+      return
+    }
+
+    scheduleSaveRules()
+  }
+
   /**
    * Saves the action-library dialog. The binding names are never touched, only the command is
    * propagated to every reference.
    */
-  function saveAction(draft) {
+  function saveAction(draft, options = {}) {
     if (!draft) {
       return null
     }
 
-    const name = String(draft.name ?? '').trim() || getDefaultActionName(draft)
+    const name =
+      String(draft.name ?? '').trim() ||
+      getDefaultActionName(draft, state.keyDisplayNames ?? {}, state.extensions ?? [])
+    draft.name = name
     let action = getAction(draft.id)
     if (action) {
       action.name = name
@@ -142,7 +161,7 @@ export function useGestureActionLibrary({ state, scheduleSaveRules }) {
     }
 
     syncReferences(action)
-    scheduleSaveRules()
+    persistActionChange(options)
     return action
   }
 

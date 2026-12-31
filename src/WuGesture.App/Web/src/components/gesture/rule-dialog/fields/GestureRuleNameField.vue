@@ -7,11 +7,14 @@ defineProps({
 </script>
 
 <template>
-  <GestureRuleField label="名称">
+  <GestureRuleField
+    label="名称"
+    note="留空则跟随动作库名称或动作默认名。"
+  >
     <input
       v-model.trim="draft.actionName"
       class="scope-input"
-      placeholder="例如：关闭标签"
+      placeholder="留空跟随动作库名称或默认名"
     />
   </GestureRuleField>
 </template>

@@ -106,7 +106,7 @@ function groupActions(type) {
 }
 
 function displayName(action) {
-  return action.actionName || actionSummary(action)
+  return editor.getActionDisplayName(action)
 }
 
 function locationLabel(action) {

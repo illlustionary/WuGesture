@@ -60,6 +60,12 @@ describe('extensions normalization', () => {
       directory: 'C:/Users/demo/WuGesture/extensions/ext.one'
     })
     expect(payload.extensions[0].actions).toEqual([{ id: 'hide', displayName: '隐藏', description: 'desc' }])
+
+    const withoutDisplayName = normalizeExtensionSnapshot({
+      id: 'ext.nameless',
+      actions: [{ id: 'run' }]
+    })
+    expect(withoutDisplayName?.actions).toEqual([{ id: 'run', displayName: '', description: null }])
     expect(payload.extensions[1]).toMatchObject({
       id: 'ext.failed',
       name: 'ext.failed',

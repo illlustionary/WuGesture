@@ -14,11 +14,12 @@ export function useQuickSearch() {
       id: `rule:${rule.id}`,
       type: 'rule',
       group: '手势规则',
-      title: rule.actionName || editor.getActionLabel(rule),
+      title: editor.getActionDisplayName(rule) || editor.getActionLabel(rule),
       detail: [getScopeLabel(rule.scopeKind, rule.scopeName), getGestureMnemonic(rule), editor.getActionLabel(rule)]
         .filter(Boolean)
         .join(' · '),
       searchText: [
+        editor.getActionDisplayName(rule),
         rule.actionName,
         rule.patternText,
         getGestureMnemonic(rule),

@@ -109,7 +109,8 @@ internal sealed partial class MainForm : Form
             configurationCoordinator.SaveCurrent,
             OpenDirectoryInExplorer,
             BeginInvokeSafe,
-            extensionStore: extensionStore);
+            extensionStore: extensionStore,
+            refreshNames: RefreshActionNames);
         applicationPickerCoordinator = new ApplicationPickerCoordinator(
             () => loadedConfig,
             TryPostWebMessage,

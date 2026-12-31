@@ -50,7 +50,7 @@ export function normalizeExtensionAction(value: unknown): ExtensionActionSummary
 
   return {
     id,
-    displayName: readText(record.displayName) || id,
+    displayName: readText(record.displayName),
     description: readOptionalText(record.description)
   }
 }

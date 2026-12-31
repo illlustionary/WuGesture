@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import PickerShell from '@/components/picker/PickerShell.vue'
 import { normalizePickerQuery, usePickerList } from '@/composables/usePickerList'
-import { getActionLabel } from '@/utils/gestureEditorFormatters'
+import { getActionDisplayName, getActionLabel } from '@/utils/gestureEditorFormatters'
 import { buildExtensionActionGroups, type ExtensionPickerActionView, type ExtensionSnapshot } from '@/utils/extensions'
 
 export interface ActionPickerAction {
@@ -77,6 +77,16 @@ const recentActions = computed(() =>
     .slice(0, RECENT_LIMIT)
 )
 
+const displayNameContext = computed(() => ({
+  actions: props.actions,
+  extensions: props.extensions,
+  keyDisplayNames: props.keyDisplayNames
+}))
+
+function actionDisplayName(action: ActionPickerAction): string {
+  return getActionDisplayName(action, displayNameContext.value)
+}
+
 const filteredActions = computed(() => {
   if (!normalizedQuery.value) {
     return props.actions
@@ -84,9 +94,11 @@ const filteredActions = computed(() => {
 
   return props.actions.filter(action => {
     const name = String(action.name ?? '')
+    const displayName = actionDisplayName(action)
     const label = getActionLabel(action, props.keyDisplayNames)
     return (
       name.toLocaleLowerCase().includes(normalizedQuery.value) ||
+      displayName.toLocaleLowerCase().includes(normalizedQuery.value) ||
       label.toLocaleLowerCase().includes(normalizedQuery.value)
     )
   })
@@ -164,6 +176,7 @@ function firstActionIndex(list: PickerItem[]) {
 }
 
 function toPickerItem(action: ActionPickerAction): PickerItem {
+  const displayName = actionDisplayName(action)
   const label = getActionLabel(action, props.keyDisplayNames)
   const name = String(action.name ?? '').trim()
   return {
@@ -171,11 +184,11 @@ function toPickerItem(action: ActionPickerAction): PickerItem {
     kind: 'action',
     action,
     extensionAction: null,
-    title: name || label,
-    detail: name && label !== name ? label : '',
+    title: displayName,
+    detail: label !== displayName ? label : '',
     reason: '',
     selectable: true,
-    searchText: `${name} ${label}`
+    searchText: `${name} ${displayName} ${label}`
   }
 }
 

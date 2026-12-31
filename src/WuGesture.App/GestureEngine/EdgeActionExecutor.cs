@@ -17,7 +17,11 @@ internal sealed class EdgeActionExecutor
     /// 执行一次边缘动作。配置没有可用动作时返回 false 且 <paramref name="error"/> 为 null；
     /// 执行抛出的异常原样带回，由调用方记录日志并上报失败事件。
     /// </summary>
-    public bool TryExecute(EdgeActionConfig config, out string actionName, out Exception? error)
+    public bool TryExecute(
+        EdgeActionConfig config,
+        out string actionName,
+        out Exception? error,
+        GestureActionNameContext? nameContext = null)
     {
         error = null;
         actionName = string.Empty;
@@ -28,7 +32,7 @@ internal sealed class EdgeActionExecutor
             return false;
         }
 
-        actionName = EdgeActionNameFormatter.GetDisplayName(config);
+        actionName = EdgeActionNameFormatter.GetDisplayName(config, nameContext);
         try
         {
             actionExecutor.Execute(

@@ -36,7 +36,8 @@ public sealed partial class ExtensionCoordinatorTests : IDisposable
         Action? saveCurrent = null,
         Action<string, string>? openDirectory = null,
         Point cursor = default,
-        ExtensionStore? extensionStore = null)
+        ExtensionStore? extensionStore = null,
+        Action? refreshNames = null)
     {
         return new ExtensionCoordinator(
             () => null,
@@ -46,7 +47,8 @@ public sealed partial class ExtensionCoordinatorTests : IDisposable
             openDirectory ?? ((_, _) => { }),
             action => action(),
             () => cursor,
-            extensionStore);
+            extensionStore,
+            refreshNames);
     }
 
     private static void ConfigureAppPaths(TemporaryDirectory temp)

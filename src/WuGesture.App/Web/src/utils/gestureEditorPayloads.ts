@@ -16,7 +16,6 @@ import {
   parsePattern,
   type RawRecord
 } from './normalizers'
-import { getGestureMnemonic } from './gestureEditorFormatters'
 import { normalizeTrajectory } from './gestureTrajectory'
 import { ACTION_TYPES } from '@/constants/gestureEditorOptions'
 
@@ -128,7 +127,7 @@ export function toPayloadRule(rule: RawRecord): PayloadRule {
     wheelModifier,
     executeOnWheel: wheelModifier !== '' && Boolean(rule.executeOnWheel),
     actionId: String(rule.actionId ?? '').trim(),
-    actionName: String(rule.actionName ?? '').trim() || getGestureMnemonic(rule),
+    actionName: String(rule.actionName ?? '').trim(),
     action: toPayloadAction(rule)
   }
 }

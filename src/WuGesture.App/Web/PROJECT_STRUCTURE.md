@@ -121,7 +121,7 @@ src/
 - `utils/overlayPreview.ts`：浮层预览样式构建与缩放。
 - `utils/brightnessDiagnostics.ts`：亮度检测结果归一化与文案。
 - `utils/gestureEditorPayloads.ts`、`gestureEditorViewModels.ts`：保存载荷与视图模型转换。
-- `utils/gestureEditorFormatters.ts`、`gestureEditorRuntimeMessages.ts`：展示文案与失败消息去重。
+- `utils/gestureEditorFormatters.ts`、`gestureEditorRuntimeMessages.ts`：展示文案、统一动作显示名解析与失败消息去重。
 - `utils/gestureEditorCollections.ts`、`gestureEditorRuleIdentity.ts`：侧栏条目聚合与应用键 / 规则身份键。
 - `utils/gestureActionLibrary.ts`：动作定义创建、复制与校验工具。
 - `utils/extensions.ts`：兼容汇总入口，再导出 `utils/extensions/index.ts`。

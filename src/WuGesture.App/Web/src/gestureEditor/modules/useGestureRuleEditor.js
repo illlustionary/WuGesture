@@ -12,7 +12,7 @@ import {
   parsePattern,
   toPatternText
 } from '@/utils/normalizers'
-import { getActionLabel, getDefaultActionName, getGestureMnemonic } from '@/utils/gestureEditorFormatters'
+import { getActionDisplayName } from '@/utils/gestureEditorFormatters'
 import { createEmptyGestureDraft } from '@/utils/gestureEditorViewModels'
 import { normalizeTrajectory } from '@/utils/gestureTrajectory'
 import { buildGestureRuleIdentity } from '@/utils/gestureEditorRuleIdentity'
@@ -129,7 +129,7 @@ export function useGestureRuleEditor({
       return false
     }
 
-    const actionName = getActionName(draft)
+    const actionName = String(draft.actionName ?? '').trim()
     draft.actionName = actionName
     const actionId = actionLibrary.resolveActionForBinding(draft, actionName)
     const values = {
@@ -198,7 +198,7 @@ export function useGestureRuleEditor({
     if (action) {
       state.pendingActionRemoval = {
         actionId,
-        actionName: String(action.name ?? '').trim() || getActionLabel(action, state.keyDisplayNames ?? {})
+        actionName: getActionDisplayName(action, getActionDisplayNameContext())
       }
     }
   }
@@ -208,7 +208,26 @@ export function useGestureRuleEditor({
       return
     }
 
-    rule.actionName = String(actionName ?? '').trim()
+    const current = String(rule.actionName ?? '').trim()
+    const next = String(actionName ?? '').trim()
+    if (!next) {
+      if (current) {
+        rule.actionName = ''
+        scheduleSaveRules()
+      }
+      return
+    }
+
+    // 列表输入框展示的是解析后的显示名；未改自定义名称时不要把解析结果写回绑定。
+    if (!current && next === getActionDisplayName(rule, getActionDisplayNameContext())) {
+      return
+    }
+
+    if (next === current) {
+      return
+    }
+
+    rule.actionName = next
     scheduleSaveRules()
   }
 
@@ -388,7 +407,6 @@ export function useGestureRuleEditor({
     target.keysText = keysText
     if (target === state.gestureDraft) {
       state.gestureDraft.keysText = keysText
-      state.gestureDraft.actionName = getActionName(state.gestureDraft)
     }
 
     if (state.gestureEditorMode === 'edit') {
@@ -421,9 +439,12 @@ export function useGestureRuleEditor({
     )
   }
 
-  function getActionName(source) {
-    const actionName = String(source?.actionName ?? '').trim()
-    return actionName || getDefaultActionName(source, state.keyDisplayNames ?? {})
+  function getActionDisplayNameContext() {
+    return {
+      actions: state.actions ?? [],
+      extensions: state.extensions ?? [],
+      keyDisplayNames: state.keyDisplayNames ?? {}
+    }
   }
 
   return {

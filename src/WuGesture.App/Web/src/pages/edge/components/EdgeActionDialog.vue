@@ -57,8 +57,9 @@ const hintMode = computed({
         <input
           v-model.trim="draft.actionName"
           class="scope-input"
-          placeholder="留空则显示命令摘要，例如：任务视图"
+          placeholder="留空则跟随动作库名称或动作默认名"
         />
+        <span class="edge-field__note">留空则跟随动作库名称或动作默认名。</span>
       </label>
 
       <div class="edge-field edge-dialog__enabled">
@@ -131,6 +132,13 @@ const hintMode = computed({
   color: var(--md-sys-color-on-surface-variant);
   font-size: var(--md-sys-typescale-label-large-size);
   line-height: var(--md-sys-typescale-label-large-line-height);
+}
+
+.edge-field__note {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line-height);
+  font-weight: var(--md-sys-typescale-body-small-weight);
 }
 
 .edge-dialog__name {

@@ -20,10 +20,12 @@ const props = withDefaults(
   defineProps<{
     open: boolean
     rule?: PreviewRule | null
+    displayName?: string
     mouseTrail?: Record<string, unknown> | null
   }>(),
   {
     rule: null,
+    displayName: '',
     mouseTrail: null
   }
 )
@@ -45,7 +47,9 @@ const points = computed(() => {
   return trajectory.length > 0 ? trajectory : synthesizePatternTrajectory(props.rule?.patternText)
 })
 const hasTrajectory = computed(() => points.value.length > 0)
-const title = computed(() => String(props.rule?.actionName ?? '').trim() || '手势轨迹预览')
+const title = computed(
+  () => String(props.displayName ?? '').trim() || String(props.rule?.actionName ?? '').trim() || '手势轨迹预览'
+)
 const description = computed(() => {
   const trigger = buildTriggerSummary(props.rule)
   return trigger ? `触发方式：${trigger}` : ''

@@ -32,6 +32,7 @@ internal sealed class EdgeClickController
     private readonly Func<bool> isSuspended;
     private readonly object leftClickLock = new();
     private IReadOnlyList<EdgeActionConfig> actions = [];
+    private GestureActionNameContext nameContext = GestureActionNameContext.Empty;
     private ApplicationExclusionMatcher exclusionMatcher = new();
     private int thickness = EdgeActionRuntimeDefaults.ClickEdgeThickness;
     private long suppressUntilTimestamp;
@@ -68,7 +69,9 @@ internal sealed class EdgeClickController
     /// Publishes the edge-click bindings and hot-zone width. Only the click trigger type is kept:
     /// corners, friction edges and edge scrolling stay on <see cref="EdgeActionService"/>.
     /// </summary>
-    public void UpdateActions(IEnumerable<EdgeActionConfig>? source)
+    public void UpdateActions(
+        IEnumerable<EdgeActionConfig>? source,
+        GestureActionNameContext? nameContext = null)
     {
         var clickActions = EdgeActionConfigNormalizer.Normalize(source)
             .Where(action => string.Equals(
@@ -76,6 +79,11 @@ internal sealed class EdgeClickController
                 GestureConfigContract.EdgeTriggerTypes.Click,
                 StringComparison.OrdinalIgnoreCase))
             .ToArray();
+        if (nameContext is not null)
+        {
+            Volatile.Write(ref this.nameContext, nameContext);
+        }
+
         Volatile.Write(ref actions, clickActions);
         Cancel();
     }
@@ -149,7 +157,7 @@ internal sealed class EdgeClickController
         e.Handled = true;
         if (IsHintAllowed(config.HintEnabled))
         {
-            hintPublisher.Show(EdgeActionNameFormatter.GetHintName(config), e.Location);
+            hintPublisher.Show(EdgeActionNameFormatter.GetHintName(config, Volatile.Read(ref nameContext)), e.Location);
         }
     }
 
@@ -216,7 +224,7 @@ internal sealed class EdgeClickController
             config is not null &&
             IsHintAllowed(config.HintEnabled))
         {
-            hintPublisher.Show(EdgeActionNameFormatter.GetHintName(config), location);
+            hintPublisher.Show(EdgeActionNameFormatter.GetHintName(config, Volatile.Read(ref nameContext)), location);
         }
     }
 
@@ -252,7 +260,7 @@ internal sealed class EdgeClickController
 
     public void CompleteHint(EdgeActionConfig config, Point location)
     {
-        hintPublisher.Complete(EdgeActionNameFormatter.GetHintName(config), location);
+        hintPublisher.Complete(EdgeActionNameFormatter.GetHintName(config, Volatile.Read(ref nameContext)), location);
     }
 
     public void ClearHint()
@@ -275,7 +283,8 @@ internal sealed class EdgeClickController
     /// <summary>在 UI 线程上执行一次边缘点击，并把失败上报给 UI。</summary>
     public void ExecuteCore(EdgeActionConfig config)
     {
-        if (edgeActionExecutor.TryExecute(config, out var actionName, out var error) || error is null)
+        if (edgeActionExecutor.TryExecute(config, out var actionName, out var error, Volatile.Read(ref nameContext)) ||
+            error is null)
         {
             return;
         }

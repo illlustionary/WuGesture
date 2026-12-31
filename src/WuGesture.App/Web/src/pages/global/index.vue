@@ -25,7 +25,7 @@ const filteredRules = computed(() => {
 
   return rulesStore.globalRules.filter(rule =>
     matchesSearchQuery(
-      [rule.actionName, rulesStore.getGestureMnemonic(rule), rulesStore.getActionLabel(rule)],
+      [rulesStore.getActionDisplayName(rule), rulesStore.getGestureMnemonic(rule), rulesStore.getActionLabel(rule)],
       searchQuery.value
     )
   )
@@ -77,6 +77,7 @@ const ruleCountSummary = computed(() =>
             :rules="filteredRules"
             :get-gesture-mnemonic="rulesStore.getGestureMnemonic"
             :get-action-label="rulesStore.getActionLabel"
+            :get-action-display-name="rulesStore.getActionDisplayName"
             :key-display-names="rulesStore.keyDisplayNames"
             :mouse-trail="rulesStore.state.uiSettings?.mouseTrail"
             :empty-title="isFiltering ? '没有匹配的手势' : '还没有手势规则'"
