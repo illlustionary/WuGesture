@@ -51,7 +51,7 @@ git push origin main
 
 ### 发行门禁
 
-`release.yml` 会先运行共享测试流程 `test.yml`（前端 Prettier 格式检查、前端类型检查、前端 Vitest 测试、`dotnet build -warnaserror`、`dotnet format --verify-no-changes`、带覆盖率的单元测试，以及 `scripts\check-coverage.ps1` 的覆盖率下限校验），只有全部通过才会打包和发布。各项目的 NuGet 依赖由 `packages.lock.json` 锁定：本地还原会同步更新锁文件，CI（`CI=true`）启用锁定模式，工程与锁文件不一致会直接还原失败；修改依赖后需提交更新后的锁文件。本地提交前可用同样的命令自查：
+`release.yml` 会先运行共享测试流程 `test.yml`（前端 Prettier 格式检查、前端类型检查、前端 Vitest 测试、`dotnet build -warnaserror`、`dotnet format --verify-no-changes`、带覆盖率的单元测试，以及 `scripts\check-coverage.ps1` 的覆盖率下限校验），只有全部通过才会打包和发布。各项目的 NuGet 依赖由 `packages.lock.json` 锁定：本地还原会同步更新锁文件，CI（`CI=true`）启用锁定模式，工程与锁文件不一致会直接还原失败；修改依赖后需提交更新后的锁文件。`WuGesture.App` 与 `WuGesture.Extensibility` 显式声明 `RuntimeIdentifiers` 为 `win-x64`，使锁文件包含 `win-x64` 运行时依赖组，`-r win-x64` 发布才能在 CI 锁定模式下还原；调整发布 RID 或依赖后需用 `dotnet restore --force-evaluate` 更新锁文件并提交。本地提交前可用同样的命令自查：
 
 ```pwsh
 # 在 src\WuGesture.App\Web 下执行（本机执行策略禁止 pnpm.ps1，统一用 cmd 调用）

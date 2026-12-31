@@ -20,6 +20,8 @@
     <ApplicationIcon>Resources\wu.ico</ApplicationIcon>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <!-- 发行固定发布 win-x64；显式声明 RID，使 packages.lock.json 覆盖 RID 依赖并在 CI 锁定模式下可发布。 -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <!--
       pnpm 的 node_modules 由大量符号链接组成，默认通配符（**/*.cs、**/*.resx）会递归扫描它并在
       部分环境中退化成字面量路径。前端源码由 WebFrontendSource 单独收集，不需要进入 .NET 默认项。

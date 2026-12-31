@@ -8,6 +8,8 @@
     <AssemblyName>WuGesture.Extensibility</AssemblyName>
     <RootNamespace>WuGesture.Extensibility</RootNamespace>
     <Version>1.0.0</Version>
+    <!-- 随宿主以 win-x64 发布；显式声明 RID，使 packages.lock.json 覆盖 RID 依赖并在 CI 锁定模式下可发布。 -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
   </PropertyGroup>
 
 </Project>

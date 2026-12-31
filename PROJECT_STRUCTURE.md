@@ -62,7 +62,7 @@ WuGesture/
 - `.github/actions/setup-build/action.yml` — 构建环境准备 action
 - `.github/dependabot.yml` — NuGet/npm/Actions 依赖更新
 ## 桌面应用 src/WuGesture.App
-- `WuGesture.App.csproj` — 应用工程定义与前端构建集成（同目录 `packages.lock.json` 锁定 NuGet 依赖）
+- `WuGesture.App.csproj` — 应用工程定义、前端构建集成与 `win-x64` 发布 RID（同目录 `packages.lock.json` 锁定 NuGet 依赖）
 ### Application/（58）
 - `Application/AppIdentity.cs` — 应用身份、事件名与启动参数常量
 - `Application/AppLogger.cs` — 应用级 JSONL 日志
@@ -273,7 +273,7 @@ WuGesture/
 - `Resources/Sounds/{ngmhhy,ciallo}.mp3` — 未匹配彩蛋语音
 - Web/：前端详细结构见 `src/WuGesture.App/Web/PROJECT_STRUCTURE.md`
 ## 扩展 SDK src/WuGesture.Extensibility
-- `WuGesture.Extensibility.csproj` — SDK 工程定义（同目录 `packages.lock.json` 锁定 NuGet 依赖）
+- `WuGesture.Extensibility.csproj` — SDK 工程定义与 `win-x64` 发布 RID（同目录 `packages.lock.json` 锁定 NuGet 依赖）
 - `ExtensionApi.cs` — 契约版本与程序集名常量
 - `IWuGestureExtension.cs` — 扩展入口接口
 - `IExtensionAction.cs` — 扩展动作接口
